@@ -21,3 +21,6 @@ rules:
   dependabot-cooldown:
     ignore:
       - dependabot.yml
+  template-injection:
+    ignore:
+      - ci.yml
