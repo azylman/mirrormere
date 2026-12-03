@@ -123,7 +123,7 @@ def test_gradle_build_config():
     assert "compileSdk = 34" in build_content
     assert "minSdk = 29" in build_content
     assert "targetSdk = 34" in build_content
-    assert 'jvmTarget = "17"' in build_content
+    assert "JvmTarget.JVM_17" in build_content
     assert "unitTests.isReturnDefaultValues = true" in build_content
     assert 'testImplementation("junit:junit:4.13.2")' in build_content
 
