@@ -459,8 +459,8 @@ function CalendarDayMealBar({ meals, dayDate, onOpenModal }: CalendarDayMealBarP
               <span
                 className="cf-mealie-title"
                 style={{
-                  fontSize: '0.70rem', fontWeight: 800, lineHeight: 1.2, color: '#ffffff', display: '-webkit-box',
-                  WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'break-word', textShadow: '0 1px 2px rgba(0,0,0,0.6)',
+                  fontSize: '0.70rem', fontWeight: 800, lineHeight: 1.2, color: '#ffffff',
+                  wordBreak: 'break-word', textShadow: '0 1px 2px rgba(0,0,0,0.6)',
                 }}
               >{cleanTitle}</span>
             </div>
