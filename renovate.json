@@ -6,13 +6,14 @@
   ],
   "timezone": "America/Los_Angeles",
   "schedule": [
-    "after 6am on saturday"
+    "at any time"
   ],
   "minimumReleaseAge": "5 days",
   "vulnerabilityAlerts": {
     "enabled": true,
     "minimumReleaseAge": "0 days"
   },
+  "automerge": true,
   "platformAutomerge": true,
   "automergeType": "pr",
   "automergeStrategy": "squash",
@@ -59,7 +60,7 @@
       "rangeStrategy": "bump"
     },
     {
-      "description": "Group and automerge non-major GitHub Actions updates",
+      "description": "Group non-major GitHub Actions updates",
       "matchManagers": [
         "github-actions"
       ],
@@ -70,22 +71,20 @@
         "pin",
         "pinDigest"
       ],
-      "groupName": "github-actions",
-      "automerge": true
+      "groupName": "github-actions"
     },
     {
-      "description": "Group major GitHub Actions updates without automerge",
+      "description": "Group major GitHub Actions updates",
       "matchManagers": [
         "github-actions"
       ],
       "matchUpdateTypes": [
         "major"
       ],
-      "groupName": "github-actions (major)",
-      "automerge": false
+      "groupName": "github-actions (major)"
     },
     {
-      "description": "Group and automerge non-major Go dependency updates",
+      "description": "Group non-major Go dependency updates",
       "matchManagers": [
         "gomod"
       ],
@@ -94,22 +93,20 @@
         "patch",
         "digest"
       ],
-      "groupName": "go-dependencies",
-      "automerge": true
+      "groupName": "go-dependencies"
     },
     {
-      "description": "Group major Go dependency updates without automerge",
+      "description": "Group major Go dependency updates",
       "matchManagers": [
         "gomod"
       ],
       "matchUpdateTypes": [
         "major"
       ],
-      "groupName": "go-dependencies (major)",
-      "automerge": false
+      "groupName": "go-dependencies (major)"
     },
     {
-      "description": "Group and automerge non-major Python dependency updates",
+      "description": "Group non-major Python dependency updates",
       "matchManagers": [
         "pip_requirements",
         "pep621"
@@ -119,11 +116,10 @@
         "patch",
         "digest"
       ],
-      "groupName": "python-dependencies",
-      "automerge": true
+      "groupName": "python-dependencies"
     },
     {
-      "description": "Group major Python dependency updates without automerge",
+      "description": "Group major Python dependency updates",
       "matchManagers": [
         "pip_requirements",
         "pep621"
@@ -131,11 +127,10 @@
       "matchUpdateTypes": [
         "major"
       ],
-      "groupName": "python-dependencies (major)",
-      "automerge": false
+      "groupName": "python-dependencies (major)"
     },
     {
-      "description": "Group and automerge non-major npm dependency updates",
+      "description": "Group non-major npm dependency updates",
       "matchManagers": [
         "npm"
       ],
@@ -144,22 +139,20 @@
         "patch",
         "digest"
       ],
-      "groupName": "npm-dependencies",
-      "automerge": true
+      "groupName": "npm-dependencies"
     },
     {
-      "description": "Group major npm dependency updates without automerge",
+      "description": "Group major npm dependency updates",
       "matchManagers": [
         "npm"
       ],
       "matchUpdateTypes": [
         "major"
       ],
-      "groupName": "npm-dependencies (major)",
-      "automerge": false
+      "groupName": "npm-dependencies (major)"
     },
     {
-      "description": "Group and automerge non-major Dockerfile base image updates",
+      "description": "Group non-major Dockerfile base image updates",
       "matchManagers": [
         "dockerfile"
       ],
@@ -171,11 +164,10 @@
         "patch",
         "digest"
       ],
-      "groupName": "docker-dependencies",
-      "automerge": true
+      "groupName": "docker-dependencies"
     },
     {
-      "description": "Group major Dockerfile base image updates without automerge",
+      "description": "Group major Dockerfile base image updates",
       "matchManagers": [
         "dockerfile"
       ],
@@ -185,8 +177,7 @@
       "matchUpdateTypes": [
         "major"
       ],
-      "groupName": "docker-dependencies (major)",
-      "automerge": false
+      "groupName": "docker-dependencies (major)"
     }
   ]
 }
