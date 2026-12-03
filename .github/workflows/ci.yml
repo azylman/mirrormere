@@ -549,7 +549,9 @@ jobs:
       - name: Run voice-fingerprinter unit tests
         if: matrix.service == 'mirrormere-voice-fingerprinter' && (github.event_name != 'push' || inputs.force_all == true)
         run: |
-          cd sidecars/voice-fingerprinter && python3 -m pytest test/ -v
+          cd sidecars/voice-fingerprinter
+          python3 -m pip install --break-system-packages -q -r requirements-test.txt
+          python3 -m pytest test/ -v
 
       - name: Set up Persistent Local Buildx Builder
         run: |
