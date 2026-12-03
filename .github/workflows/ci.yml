@@ -50,10 +50,10 @@ jobs:
       display: ${{ steps.filter.outputs.mirrormere-display }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Path Filter Check
-        uses: dorny/paths-filter@v4
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         with:
           filters: |
@@ -123,7 +123,7 @@ jobs:
       # per image (never two), then the shared test-file negations.
       # Test jobs keep gating on steps.filter.
       - name: Image Path Filter Check
-        uses: dorny/paths-filter@v4
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: images
         with:
           predicate-quantifier: 'every'
@@ -201,7 +201,7 @@ jobs:
           '
 
       - name: Checkout Aerial CI Scripts
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: azylman/aerial
           ref: 849ce5227482371d61b6779784956c505f965a16
@@ -223,7 +223,7 @@ jobs:
     runs-on: [self-hosted, ci]
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Node.js (pinned by web/ui/.nvmrc)
         uses: actions/setup-node@v7
@@ -241,7 +241,7 @@ jobs:
           npm run lint
 
       - name: Install Ruff (pinned by requirements-lint.txt)
-        uses: astral-sh/ruff-action@v4.1.0
+        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
         with:
           version-file: requirements-lint.txt
           args: --version
@@ -351,7 +351,7 @@ jobs:
         working-directory: web/ui
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Node.js (pinned by web/ui/.nvmrc)
         if: needs.changes.outputs.ui == 'true' || inputs.force_all == true
@@ -387,7 +387,7 @@ jobs:
       checks: read
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Run Repo-Wide Hygiene Guards
         run: |
@@ -531,10 +531,10 @@ jobs:
         include: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Checkout Aerial CI Scripts
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: azylman/aerial
           ref: 849ce5227482371d61b6779784956c505f965a16
@@ -574,7 +574,7 @@ jobs:
 
       - name: Log in to GitHub Container Registry
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -620,7 +620,7 @@ jobs:
       - name: Build and Push Docker Image
         id: image_push
         if: steps.tree_check.outputs.exists != 'true'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
@@ -663,7 +663,7 @@ jobs:
       checks: read
     steps:
       - name: Checkout PR Branch
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -757,7 +757,7 @@ jobs:
       HAS_BUILDS: ${{ needs.changes.outputs.has_builds }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Verify All Upstream Jobs & Container Builds
         id: upstream
@@ -786,7 +786,7 @@ jobs:
           echo "All required checks and builds passed."
 
       - name: Checkout Aerial CI Scripts
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: azylman/aerial
           ref: 849ce5227482371d61b6779784956c505f965a16
