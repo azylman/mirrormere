@@ -11,7 +11,7 @@ COPY --link web/ui/ ./
 RUN npm run build
 
 # Build stage: compile static Go binary using official Go 1.27 toolchain via mirror.gcr.io to prevent unauthenticated Docker Hub rate limits
-FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/golang:1.27.3-alpine AS builder
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/golang:1.27.4-alpine AS builder
 
 WORKDIR /src
 
