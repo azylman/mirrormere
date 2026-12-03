@@ -117,7 +117,7 @@ def test_gradle_build_config():
     build_file = REPO_ROOT / "app" / "build.gradle.kts"
     assert build_file.exists()
     build_content = build_file.read_text(encoding="utf-8")
-    assert 'id("com.android.application") version "8.2.2"' in build_content
+    assert 'id("com.android.application") version "8.13.2"' in build_content
     assert 'id("org.jetbrains.kotlin.android") version "1.9.22"' in build_content
     assert 'namespace = "ventures.brock.ember"' in build_content
     assert "compileSdk = 34" in build_content
