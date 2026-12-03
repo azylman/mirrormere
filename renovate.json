@@ -1,0 +1,192 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "timezone": "America/Los_Angeles",
+  "schedule": [
+    "after 6am on saturday"
+  ],
+  "minimumReleaseAge": "5 days",
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "minimumReleaseAge": "0 days"
+  },
+  "platformAutomerge": true,
+  "automergeType": "pr",
+  "automergeStrategy": "squash",
+  "packageRules": [
+    {
+      "description": "Exclude first-party ghcr.io/azylman/* images",
+      "matchPackageNames": [
+        "/^ghcr\\.io\\/azylman\\//"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Pin openwakeword below 0.5.0 (matches Dependabot ignore)",
+      "matchManagers": [
+        "pip_requirements",
+        "pep621"
+      ],
+      "matchPackageNames": [
+        "openwakeword"
+      ],
+      "allowedVersions": "<0.5.0"
+    },
+    {
+      "description": "Pin typescript below 6.1.0 (matches Dependabot ignore)",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<6.1.0"
+    },
+    {
+      "description": "Bump Go version directive in go.mod",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchDepNames": [
+        "go"
+      ],
+      "matchDepTypes": [
+        "golang"
+      ],
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "Group and automerge non-major GitHub Actions updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "github-actions",
+      "automerge": true
+    },
+    {
+      "description": "Group major GitHub Actions updates without automerge",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "github-actions (major)",
+      "automerge": false
+    },
+    {
+      "description": "Group and automerge non-major Go dependency updates",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "go-dependencies",
+      "automerge": true
+    },
+    {
+      "description": "Group major Go dependency updates without automerge",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "go-dependencies (major)",
+      "automerge": false
+    },
+    {
+      "description": "Group and automerge non-major Python dependency updates",
+      "matchManagers": [
+        "pip_requirements",
+        "pep621"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "python-dependencies",
+      "automerge": true
+    },
+    {
+      "description": "Group major Python dependency updates without automerge",
+      "matchManagers": [
+        "pip_requirements",
+        "pep621"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "python-dependencies (major)",
+      "automerge": false
+    },
+    {
+      "description": "Group and automerge non-major npm dependency updates",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "npm-dependencies",
+      "automerge": true
+    },
+    {
+      "description": "Group major npm dependency updates without automerge",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "npm-dependencies (major)",
+      "automerge": false
+    },
+    {
+      "description": "Group and automerge non-major Dockerfile base image updates",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "matchPackageNames": [
+        "!/^ghcr\\.io\\/azylman\\//"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "docker-dependencies",
+      "automerge": true
+    },
+    {
+      "description": "Group major Dockerfile base image updates without automerge",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "matchPackageNames": [
+        "!/^ghcr\\.io\\/azylman\\//"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "docker-dependencies (major)",
+      "automerge": false
+    }
+  ]
+}
