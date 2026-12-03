@@ -1,4 +1,4 @@
-# Baseline ignores for pre-existing workflows and dependabot config.
+# Baseline ignores for pre-existing workflows.
 # Never ignore .github/workflows/zizmor.yml.
 rules:
   unpinned-uses:
@@ -10,17 +10,9 @@ rules:
   excessive-permissions:
     ignore:
       - ci.yml
-      - dependabot-auto-merge.yml
-  dangerous-triggers:
-    ignore:
-      - dependabot-auto-merge.yml
   bot-conditions:
     ignore:
       - ci.yml
-      - dependabot-auto-merge.yml
-  dependabot-cooldown:
-    ignore:
-      - dependabot.yml
   template-injection:
     ignore:
       - ci.yml
