@@ -36,7 +36,7 @@ exec tar -cf - -C "$SCRIPT_DIR" . | docker run --rm -i "${DOCKER_ARGS[@]}" ghcr.
     tar -xf -
 
     if ! command -v gradle >/dev/null 2>&1; then
-        GRADLE_VERSION="8.5"
+        GRADLE_VERSION="8.13"
         if [ -d "/cache" ]; then
             mkdir -p /cache
             flock /cache/gradle-install.lock bash -c "
