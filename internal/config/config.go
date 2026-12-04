@@ -617,6 +617,27 @@ func validateVoiceKeys(voiceNode *yaml.Node) error {
 	return nil
 }
 
+// validateHeaderWeatherKeys rejects the removed display.header.weather latitude, longitude and
+// location keys: coordinates come only from the top-level location block.
+func validateHeaderWeatherKeys(headerNode *yaml.Node) error {
+	if headerNode.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(headerNode.Content); i += 2 {
+		weatherNode := headerNode.Content[i+1]
+		if headerNode.Content[i].Value != "weather" || weatherNode.Kind != yaml.MappingNode {
+			continue
+		}
+		for j := 0; j+1 < len(weatherNode.Content); j += 2 {
+			switch wk := weatherNode.Content[j]; wk.Value {
+			case "latitude", "longitude", "location":
+				return fmt.Errorf("line %d: display.header.weather key '%s' was removed: set coordinates under the top-level location", wk.Line, wk.Value)
+			}
+		}
+	}
+	return nil
+}
+
 func validateDisplayKeys(displayNode *yaml.Node) error {
 	for i := 0; i < len(displayNode.Content); i += 2 {
 		keyNode := displayNode.Content[i]
@@ -625,7 +646,11 @@ func validateDisplayKeys(displayNode *yaml.Node) error {
 			if err := validateVoiceKeys(displayNode.Content[i+1]); err != nil {
 				return err
 			}
-		case "rotation", "grid", "header", "widgets", "hide_cursor", "remote_url", "theme", "allow_layout_edit", "layout_override_path":
+		case "header":
+			if err := validateHeaderWeatherKeys(displayNode.Content[i+1]); err != nil {
+				return err
+			}
+		case "rotation", "grid", "widgets", "hide_cursor", "remote_url", "theme", "allow_layout_edit", "layout_override_path":
 		default:
 			return fmt.Errorf("line %d: unknown key '%s' under display", keyNode.Line, key)
 		}
