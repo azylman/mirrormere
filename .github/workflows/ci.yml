@@ -757,6 +757,7 @@ jobs:
       NEEDS_JSON: ${{ toJSON(needs) }}
       EVENT_NAME: ${{ github.event_name }}
       HAS_BUILDS: ${{ needs.changes.outputs.has_builds }}
+      ROBOREV_REQUIRED: ${{ github.event_name == 'pull_request' && (github.actor == 'azylman' || github.actor == 'mcarmody' || github.actor == 'brockventures' || github.actor == 'aerial-synapse[bot]') && (github.event.pull_request.user.login == 'azylman' || github.event.pull_request.user.login == 'mcarmody' || github.event.pull_request.user.login == 'brockventures' || github.event.pull_request.user.login == 'aerial-synapse[bot]') && (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'mcarmody/mirrormere' || github.event.pull_request.head.repo.full_name == 'brockventures/mirrormere') }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -771,13 +772,17 @@ jobs:
             echo "::error::Upstream job(s) failed or were cancelled: $FAILED"
             exit 1
           fi
-          UNEXPECTED_SKIP=$(echo "$NEEDS_JSON" | jq -r --arg event "$EVENT_NAME" --arg has_builds "${HAS_BUILDS:-false}" '
+          UNEXPECTED_SKIP=$(echo "$NEEDS_JSON" | jq -r \
+            --arg event "$EVENT_NAME" \
+            --arg has_builds "${HAS_BUILDS:-false}" \
+            --arg roborev_required "${ROBOREV_REQUIRED:-false}" '
             [to_entries[] | select(
               .value.result == "skipped" and (
                 .key == "changes" or
                 .key == "validate" or
                 ((.key == "build-and-push" or .key == "docker") and $has_builds == "true") or
-                (.key != "build-and-push" and .key != "docker" and $event == "pull_request")
+                (.key == "roborev" and $roborev_required == "true") or
+                (.key != "build-and-push" and .key != "docker" and .key != "roborev" and $event == "pull_request")
               )
             ) | .key] | join(", ")
           ')
