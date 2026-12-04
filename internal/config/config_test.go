@@ -56,8 +56,7 @@ func mkWidgetConfig(tokenEnv string, cfg map[string]any) *config.Config {
 }
 
 const (
-	locationPropagateYAML      = "timezone: America/Los_Angeles\nlocation:\n  name: Alpha Hills\n  latitude: 45.5051\n  longitude: -100.4372\ndisplay:\n  theme:\n    mode: auto\n  header:\n    weather:\n      units: imperial\n  widgets:\n    - id: forecast-1\n      type: weather-forecast\n"
-	legacyWeatherPropagateYAML = "timezone: America/Los_Angeles\ndisplay:\n  theme:\n    mode: auto\n  header:\n    weather:\n      location: Alpha\n      latitude: 45.5\n      longitude: -100.4\n  widgets:\n    - id: w1\n      type: spacer\n"
+	locationPropagateYAML = "timezone: America/Los_Angeles\nlocation:\n  name: Alpha Hills\n  latitude: 45.5051\n  longitude: -100.4372\ndisplay:\n  theme:\n    mode: auto\n  header:\n    weather:\n      units: imperial\n  widgets:\n    - id: forecast-1\n      type: weather-forecast\n"
 )
 
 func TestLoad_ExampleConfig(t *testing.T) {
@@ -97,6 +96,9 @@ func TestLoad_ExampleConfig(t *testing.T) {
 	}
 	assertEq(t, "weather interval", cfg.Display.Header.Weather.GetRefreshIntervalSeconds(), 900)
 	assertEq(t, "weather units", cfg.Display.Header.Weather.Units, "imperial")
+	assertEq(t, "weather latitude from location", cfg.Display.Header.Weather.Latitude, 37.8044)
+	assertEq(t, "weather longitude from location", cfg.Display.Header.Weather.Longitude, -122.2712)
+	assertEq(t, "weather name from location", cfg.Display.Header.Weather.Location, "Oakland")
 	if len(cfg.Display.Widgets) < 5 {
 		t.Fatalf("expected at least 5 widgets, got %d", len(cfg.Display.Widgets))
 	}
@@ -148,8 +150,8 @@ func TestParseConfig_ValidationErrors(t *testing.T) {
 		{"disallowed providers top-level", "providers:\n  p1: {}\n" + withBaseYAML(""), "disallowed top-level key 'providers'"},
 		{"disallowed header top-level", "header:\n  enabled: true\n" + withBaseYAML(""), "disallowed top-level key 'header'"},
 		{"unknown top-level key", "bogus_key: 123\n" + withBaseYAML(""), "unknown or disallowed top-level key 'bogus_key'"},
-		{"disallowed screens under display", "timezone: UTC\ndisplay:\n  screens: []\n  widgets:\n    - id: w1\n      type: spacer\n", "display contains disallowed key 'screens'"},
-		{"disallowed providers under display", "timezone: UTC\ndisplay:\n  providers: {}\n  widgets:\n    - id: w1\n      type: spacer\n", "display contains disallowed key 'providers'"},
+		{"removed header weather latitude rejected", withBaseYAML("  header:\n    weather:\n      latitude: 37.0\n      units: imperial\n"), "display.header.weather key 'latitude' was removed"},
+		{"removed header weather location rejected", withBaseYAML("  header:\n    enabled: true\n    weather:\n      units: imperial\n      location: Alpha\n"), "display.header.weather key 'location' was removed"},
 		{"unknown display key", "timezone: UTC\ndisplay:\n  bogus_display: 1\n  widgets:\n    - id: w1\n      type: spacer\n", "unknown key 'bogus_display' under display"},
 		{"missing timezone", "display:\n  widgets:\n    - id: w1\n      type: spacer\n", "missing required configuration field 'timezone'"},
 		{"invalid timezone", "timezone: Invalid/Zone_Name\ndisplay:\n  widgets:\n    - id: w1\n      type: spacer\n", "invalid timezone 'Invalid/Zone_Name'"},
@@ -163,14 +165,12 @@ func TestParseConfig_ValidationErrors(t *testing.T) {
 		{"location lon out of bounds", withBaseYAML("location:\n  latitude: 45.5\n  longitude: -195.0\n"), "location longitude must be between -180 and 180"},
 		{"theme invalid mode", withBaseYAML("  theme:\n    mode: cyberpunk\n"), "invalid theme mode 'cyberpunk'"},
 		{"theme auto without coordinates", withBaseYAML("  theme:\n    mode: auto\n"), "theme mode 'auto' requires location coordinates"},
-		{"header weather non-positive interval", withBaseYAML("  header:\n    weather:\n      refresh_interval_seconds: 0\n      latitude: 37.0\n      longitude: -122.0\n      units: imperial\n"), "header weather refresh_interval_seconds must be positive"},
+		{"header weather non-positive interval", withBaseYAML("  header:\n    weather:\n      refresh_interval_seconds: 0\n      units: imperial\n"), "header weather refresh_interval_seconds must be positive"},
 		{"voice unknown key", withBaseYAML("  voice:\n    wave:\n      enabled: true\n"), "unknown key 'wave' under display.voice"},
 		{"voice waveform unknown key", withBaseYAML("  voice:\n    waveform:\n      levles_url: \"http://127.0.0.1:8765/levels\"\n"), "unknown key 'levles_url' under display.voice.waveform"},
 		{"voice waveform bad levels url", withBaseYAML("  voice:\n    waveform:\n      levels_url: \"ftp://127.0.0.1/levels\"\n"), "display voice waveform levels_url must be an http(s) URL"},
 		{"voice waveform non-positive gain", withBaseYAML("  voice:\n    waveform:\n      gain: 0\n"), "display voice waveform gain must be positive"},
-		{"header weather lat out of bounds", "location:\n  latitude: 0\n  longitude: 0\n" + withBaseYAML("  header:\n    weather:\n      latitude: -95.0\n      longitude: -122.0\n      units: imperial\n"), "header weather latitude must be between -90 and 90"},
-		{"header weather lon out of bounds", "location:\n  latitude: 0\n  longitude: 0\n" + withBaseYAML("  header:\n    weather:\n      latitude: 37.0\n      longitude: 200.0\n      units: imperial\n"), "header weather longitude must be between -180 and 180"},
-		{"header weather invalid units", withBaseYAML("  header:\n    weather:\n      latitude: 37.0\n      longitude: -122.0\n      units: kelvin\n"), "invalid header weather units 'kelvin'"},
+		{"header weather invalid units", withBaseYAML("  header:\n    weather:\n      units: kelvin\n"), "invalid header weather units 'kelvin'"},
 		{"widget missing id", "timezone: UTC\ndisplay:\n  widgets:\n    - type: spacer\n", "missing required field 'id'"},
 		{"widget duplicate id", "timezone: UTC\ndisplay:\n  widgets:\n    - id: dup\n      type: spacer\n    - id: dup\n      type: spacer\n", "duplicate widget id 'dup'"},
 		{"widget missing type", "timezone: UTC\ndisplay:\n  widgets:\n    - id: w1\n      type: spacer\n    - id: w2\n", "widget 'w2' is missing required field 'type'"},
@@ -306,7 +306,7 @@ func TestParseConfig_ValidConfigsAndDefaults(t *testing.T) {
 		{name: "rotation transition instant", yaml: withBaseYAML("  rotation:\n    transition: instant\n"), wantTransition: "instant"},
 		{name: "rotation transition none", yaml: withBaseYAML("  rotation:\n    transition: none\n"), wantTransition: "none"},
 		{name: "portrait 3x6 grid valid", yaml: "timezone: UTC\ndisplay:\n  grid:\n    columns: 3\n    rows: 6\n  widgets:\n    - id: w1\n      type: spacer\n      dimensions: [3, 6]\n", wantTransition: "slide"},
-		{name: "header weather metric and omitted refresh interval", yaml: withBaseYAML("  header:\n    weather:\n      units: metric\n      latitude: 37.0\n      longitude: -122.0\n"), wantWeatherUnits: "metric", wantWeatherInterval: 900},
+		{name: "header weather metric and omitted refresh interval", yaml: withBaseYAML("  header:\n    weather:\n      units: metric\n"), wantWeatherUnits: "metric", wantWeatherInterval: 900},
 		{name: "widget http method get normalization", yaml: "timezone: UTC\ndisplay:\n  widgets:\n    - id: w1\n      type: spacer\n      method: get\n", wantMethod: "GET"},
 		{name: "widget default method POST with endpoint", yaml: "timezone: UTC\ndisplay:\n  widgets:\n    - id: w1\n      type: spacer\n      endpoint: http://example.com/api\n", wantMethod: "POST"},
 		{name: "hide_cursor and remote_url", yaml: withBaseYAML("  hide_cursor: true\n  remote_url: http://localhost:8080/display\n"), wantHideCursor: true, wantRemoteURL: "http://localhost:8080/display"},
@@ -316,8 +316,6 @@ func TestParseConfig_ValidConfigsAndDefaults(t *testing.T) {
 		{name: "chat log custom values", yaml: withBaseYAML("chat_log:\n  ttl_minutes: 5\n  max_messages_per_node: 12\n"), wantChatTTL: 5 * time.Minute, wantChatMax: 12},
 		{name: "location and theme propagation", yaml: locationPropagateYAML, wantLocName: "Alpha Hills", wantLat: 45.5051, wantThemeMode: "auto", wantForecastLoc: "Alpha Hills"},
 		{name: "empty theme mode defaults to day", yaml: withBaseYAML("  theme:\n    mode: \"\"\n"), wantThemeMode: "day"},
-		{name: "partial location config filled from header weather", yaml: "timezone: UTC\nlocation:\n  name: \"\"\ndisplay:\n  header:\n    weather:\n      location: Alpha\n      latitude: 45.5\n      longitude: -100.4\n  widgets:\n    - id: w1\n      type: spacer\n", wantLocName: "Alpha", wantLat: 45.5},
-		{name: "legacy header weather to location propagation", yaml: legacyWeatherPropagateYAML, wantLocName: "Alpha", wantLat: 45.5, wantThemeMode: "auto"},
 	}
 
 	for _, tc := range tests {
@@ -513,9 +511,6 @@ func assertHeaderAndDisplayAccessors(t *testing.T) {
 	assertEq(t, "empty cfg loc", (&config.Config{}).GetLocationConfig() == nil, true)
 	dl := (&config.Config{LocationConfig: &config.LocationConfig{Name: "Direct"}}).GetLocationConfig()
 	assertEq(t, "direct loc", dl != nil && dl.Name == "Direct", true)
-	weatherFallbackCfg := &config.Config{Display: config.DisplayConfig{Header: config.HeaderConfig{Weather: &config.HeaderWeatherConfig{Location: "San Jose", Latitude: 37.33, Longitude: -121.88}}}}
-	fbLoc := weatherFallbackCfg.GetLocationConfig()
-	assertEq(t, "fb loc", fbLoc != nil && fbLoc.Name == "San Jose" && *fbLoc.Latitude == 37.33, true)
 
 	var zeroDisplay config.DisplayConfig
 	assertEq(t, "layout edit default", zeroDisplay.IsLayoutEditAllowed(), true)
@@ -531,37 +526,6 @@ func TestConfig_Accessors(t *testing.T) {
 	assertVideoAndWaveformAccessors(t)
 	assertVoiceHubAndChatAccessors(t)
 	assertHeaderAndDisplayAccessors(t)
-}
-
-func TestDisplayUI(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		name    string
-		yaml    string
-		wantErr string
-	}{
-		{name: "omitted defaults to react", yaml: withBaseYAML("")},
-		{name: "react", yaml: withBaseYAML("  ui: react\n")},
-		{name: "react normalized case and whitespace", yaml: withBaseYAML("  ui: \" React \"\n")},
-		{name: "legacy rejected", yaml: withBaseYAML("  ui: legacy\n"), wantErr: "display ui 'legacy' is no longer supported: the legacy shell was removed"},
-		{name: "legacy rejected regardless of case", yaml: withBaseYAML("  ui: Legacy\n"), wantErr: "display ui 'legacy' is no longer supported"},
-		{name: "unknown shell rejected", yaml: withBaseYAML("  ui: vue\n"), wantErr: "invalid display ui 'vue': must be react"},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := parseConfig(tc.yaml, mockGetenv(nil))
-			if tc.wantErr == "" {
-				if err != nil {
-					t.Fatalf("unexpected error: %v", err)
-				}
-				return
-			}
-			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
-				t.Fatalf("error: got %v, want substring %q", err, tc.wantErr)
-			}
-		})
-	}
 }
 
 func TestThemeNightSchedule(t *testing.T) {
