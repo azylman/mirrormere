@@ -555,7 +555,7 @@ jobs:
 
       - name: Set up Persistent Local Buildx Builder
         run: |
-          mkdir -p /cache/buildx-config /root/.docker/buildx/instances
+          mkdir -p /cache/buildx-config "${HOME}/.docker/buildx/instances"
           flock /cache/buildx.lock bash -c '
             if [ ! -f /proc/sys/fs/binfmt_misc/qemu-aarch64 ]; then
               docker run --privileged --rm tonistiigi/binfmt:latest --install arm64
@@ -566,7 +566,7 @@ jobs:
               docker rm -f buildx_buildkit_calibarn-buildkit0 >/dev/null 2>&1 || true
               docker buildx create --name calibarn-buildkit --driver docker-container --driver-opt network=host --use --bootstrap
             fi
-            cp -f /cache/buildx-config/instances/calibarn-buildkit /root/.docker/buildx/instances/calibarn-buildkit
+            cp -f /cache/buildx-config/instances/calibarn-buildkit "${HOME}/.docker/buildx/instances/calibarn-buildkit"
           '
           docker buildx use calibarn-buildkit
 
