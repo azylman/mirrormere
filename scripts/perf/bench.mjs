@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 /**
- * bench.mjs - display performance bench for the legacy and React displays.
+ * bench.mjs - display performance bench for the React display.
  *
  * Launches headless Chrome, loads <url>?perf=1 with CPU throttling, waits for the first
  * screen to hydrate, sends horizontal touch swipes over raw CDP, then prints
- * window.__mmPerf.snapshot() to stdout as JSON. Progress goes to stderr. Works for the legacy
- * and React displays; the page decides which (perf.js detects it).
+ * window.__mmPerf.snapshot() to stdout as JSON. Progress goes to stderr.
  *
  * Usage:
  *   node scripts/perf/bench.mjs --url http://localhost:8080/display \

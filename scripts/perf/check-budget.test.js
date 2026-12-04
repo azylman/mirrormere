@@ -27,7 +27,6 @@ function passingBench() {
     frame: stats(290, 16.7, 16.8),
     long_task: stats(1, 79),
     screen_ready: stats(5, 650),
-    widget_update: stats(0, null, null),
     long_task_during_swipes: 0,
   };
 }
@@ -37,9 +36,16 @@ test('checkBudget passes a bench within every budget', async () => {
   const budget = JSON.parse(fs.readFileSync(budgetPath, 'utf8'));
   const results = checkBudget({ bench: passingBench(), budget, appJsGzipBytes: 78000 });
   assert.equal(results.filter((r) => !r.ok).length, 0);
-  // widget_update has no samples on React: reported as skipped, not failed.
-  const widget = results.find((r) => r.name === 'widget_update p95');
-  assert.equal(widget.skipped, true);
+  assert.equal(results.filter((r) => r.skipped).length, 0);
+});
+
+test('checkBudget skips a min_count 0 metric that has no samples instead of failing it', async () => {
+  const { checkBudget } = await loadChecker();
+  const budget = { metrics: [{ metric: 'long_task', stat: 'p95', max: 100, min_count: 0 }] };
+  const bench = { long_task: stats(0, null, null) };
+  const [result] = checkBudget({ bench, budget, appJsGzipBytes: 78000 });
+  assert.equal(result.ok, true);
+  assert.equal(result.skipped, true);
 });
 
 test('checkBudget fails a metric over its budget, and gzip or long tasks over theirs', async () => {
