@@ -4,7 +4,7 @@ import { useTouchForwarding } from './useTouchForwarding';
 import { useWebRTCStream } from './useWebRTCStream';
 import { useHlsStream } from './useHlsStream';
 
-export interface AudioManagerLike {
+interface AudioManagerLike {
   registerMediaElement?: (el: HTMLMediaElement) => void;
   unregisterMediaElement?: (el: HTMLMediaElement) => void;
 }

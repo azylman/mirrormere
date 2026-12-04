@@ -2,12 +2,8 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VideoSource } from '../sse/types';
 import { useDisplayStore } from '../store';
-import {
-  flushCompositorPaint,
-  getNormalizedVideoCoordinates,
-  VideoPlayerManager,
-  VideoStage,
-} from './VideoStage';
+import { flushCompositorPaint, VideoStage } from './VideoStage';
+import { getNormalizedVideoCoordinates } from './coordinates';
 import { postTouchEvent } from './api';
 import { itemAt } from '../test-utils/lookup';
 import { FakeRTCPeerConnection } from '../test-utils/fakeRTCPeerConnection';
@@ -16,7 +12,6 @@ describe('VideoStage Declarative Suite', () => {
 
   beforeEach(() => {
     document.body.innerHTML = '';
-    delete window.videoManager;
     delete window.videoHUD;
     delete (window as unknown as { carousel?: unknown }).carousel;
     vi.useFakeTimers();
@@ -24,7 +19,6 @@ describe('VideoStage Declarative Suite', () => {
 
   afterEach(() => {
     document.body.innerHTML = '';
-    delete window.videoManager;
     delete window.videoHUD;
     delete (window as unknown as { carousel?: unknown }).carousel;
   });
@@ -131,23 +125,10 @@ describe('VideoStage Declarative Suite', () => {
       };
       expect(getNormalizedVideoCoordinates({ clientX: 100, clientY: 100 }, zeroRectVideo)).toBeNull();
     });
-
-    it('VideoPlayerManager compatibility adapter exports getNormalizedVideoCoordinates', () => {
-      const mgr = new VideoPlayerManager({});
-      const mockVideo = {
-        videoWidth: 1920,
-        videoHeight: 1080,
-        getBoundingClientRect: () =>
-          ({ left: 0, top: 0, width: 1920, height: 1080, right: 1920, bottom: 1080 }) as DOMRect,
-      };
-      const direct = getNormalizedVideoCoordinates({ clientX: 960, clientY: 540 }, mockVideo);
-      const instance = mgr.getNormalizedVideoCoordinates({ clientX: 960, clientY: 540 }, mockVideo);
-      expect(direct).toEqual(instance);
-    });
   });
 
   describe('Presentation Mode Switching & Carousel Coordination', () => {
-    it('renders stage structure, sets window.videoManager and window.videoHUD, and cleans up on unmount', () => {
+    it('renders stage structure, sets window.videoHUD, and cleans up on unmount', () => {
       const { container, unmount } = render(<VideoStage />);
 
       expect(container.querySelector('#video-stage')).not.toBeNull();
@@ -155,12 +136,11 @@ describe('VideoStage Declarative Suite', () => {
       expect(container.querySelector('#video-pip-slot')).not.toBeNull();
       expect(container.querySelector('#video-hud-overlay')).not.toBeNull();
 
-      expect(window.videoManager).toBeDefined();
       expect(window.videoHUD).toBeDefined();
 
       unmount();
 
-      expect(window.videoManager).toBeUndefined();
+      expect(window.videoHUD).toBeUndefined();
     });
 
     it('responds to displayStore video slice updates to enter and exit video presentation mode', () => {
@@ -806,7 +786,7 @@ describe('VideoStage Declarative Suite', () => {
 
       // Swap streams
       act(() => {
-        window.videoManager?.swapStreams();
+        fireEvent.click(document.getElementById('video-pip-slot')!);
       });
       expect(hud.activeStream?.id).toBe('pip_stream');
       expect(hud.titleEl?.textContent).toBe('PiP Live');
@@ -827,7 +807,7 @@ describe('VideoStage Declarative Suite', () => {
         });
       });
 
-      expect(window.videoManager?.isSwapped).toBe(false);
+      expect(document.getElementById('video-stage')?.dataset.swapped).toBeUndefined();
       expect(hud.activeStream?.id).toBe('primary_stream');
       expect(hud.titleEl?.textContent).toBe('Primary Live');
 
@@ -880,15 +860,15 @@ describe('VideoStage Declarative Suite', () => {
 
       // Swap streams first
       act(() => {
-        window.videoManager?.swapStreams();
+        fireEvent.click(document.getElementById('video-pip-slot')!);
       });
-      expect(window.videoManager?.isSwapped).toBe(true);
+      expect(document.getElementById('video-stage')?.dataset.swapped).toBe('true');
 
       // Trigger pip image error
       fireEvent.error(pipImg);
       expect(useDisplayStore.getState().video.pip).toBeNull();
       expect(useDisplayStore.getState().video.primary?.id).toBe('p');
-      expect(window.videoManager?.isSwapped).toBe(false);
+      expect(document.getElementById('video-stage')?.dataset.swapped).toBeUndefined();
 
       // 2. PiP slot fails as sole stream: exits to widgets mode
       act(() => {
@@ -916,7 +896,7 @@ describe('VideoStage Declarative Suite', () => {
         });
       });
       act(() => {
-        window.videoManager?.swapStreams();
+        fireEvent.click(document.getElementById('video-pip-slot')!);
       });
       const primaryImg = container.querySelector('#video-primary-slot img') as HTMLImageElement;
       expect(primaryImg).not.toBeNull();
@@ -949,118 +929,7 @@ describe('VideoStage Declarative Suite', () => {
     });
   });
 
-  describe('VideoPlayerManager', () => {
-      it('exposes manager methods and managerBridge getters/actions on window.videoManager', () => {
-        render(<VideoStage />);
-        const mgr = window.videoManager!;
-        expect(mgr).toBeDefined();
-
-        // managerBridge properties & methods
-        expect(mgr.currentMode).toBe('widgets');
-        expect(mgr.isSwapped).toBe(false);
-        expect(mgr.serverPrimary).toBeNull();
-        expect(mgr.serverPip).toBeNull();
-        expect(mgr.hud).toBeDefined();
-
-        mgr.setHUD(null);
-        mgr.syncAudioFocus();
-
-        act(() => {
-          mgr.handleVideoState({
-            mode: 'video',
-            primary: { id: 'p', stream_url: 'http://p', type: 'mjpeg' },
-            pip: { id: 'pip', stream_url: 'http://pip', type: 'mjpeg' },
-          });
-        });
-        expect(useDisplayStore.getState().video.primary?.id).toBe('p');
-        expect(window.videoManager?.serverPrimary?.id).toBe('p');
-        expect(window.videoManager?.serverPip?.id).toBe('pip');
-
-        act(() => {
-          mgr.handleVideoState(undefined);
-        });
-        expect(useDisplayStore.getState().video.primary?.id).toBe('p');
-
-        act(() => {
-          mgr.handleVideoState(null);
-        });
-        expect(useDisplayStore.getState().video.mode).toBe('widgets');
-
-        act(() => {
-          window.videoManager?.exitVideoMode();
-        });
-        expect(useDisplayStore.getState().video.mode).toBe('widgets');
-
-        act(() => {
-          window.videoManager?.destroy();
-        });
-
-        // Direct VideoPlayerManager class instance
-        delete window.videoManager;
-        const vpm = new VideoPlayerManager();
-        expect(vpm.serverPrimary).toBeNull();
-        expect(vpm.serverPip).toBeNull();
-        vpm.setHUD(null);
-        vpm.syncAudioFocus();
-        vpm.swapStreams();
-        expect(vpm.isSwapped).toBe(true);
-
-        vpm.handleVideoState({
-          mode: 'video',
-          primary: { id: 'p2', stream_url: 'http://p2', type: 'mjpeg' },
-          pip: null,
-        });
-        expect(vpm.currentMode).toBe('video');
-
-        vpm.exitVideoMode();
-        expect(vpm.currentMode).toBe('widgets');
-        vpm.destroy();
-
-        // Delegation test when window.videoManager is another instance
-        const externalManager = {
-          isSwapped: false,
-          swapStreams: vi.fn(function (this: { isSwapped: boolean }) {
-            this.isSwapped = true;
-          }),
-        };
-        window.videoManager = externalManager as unknown as VideoPlayerManager;
-        const delegatingVpm = new VideoPlayerManager();
-        delegatingVpm.swapStreams();
-        expect(externalManager.swapStreams).toHaveBeenCalled();
-        expect(delegatingVpm.isSwapped).toBe(true);
-        delete window.videoManager;
-      });
-
-      it('ignores undefined state, infers video mode from streams, and resets swap state on destroy', () => {
-        const { container, unmount } = render(<VideoStage />);
-        const vpm = new VideoPlayerManager();
-
-        // 1. undefined data
-        vpm.handleVideoState(undefined);
-
-        // 2. data without mode but with primary and pip -> infers mode = 'video' and shows the stage
-        act(() => {
-          vpm.handleVideoState({
-            primary: { id: 'prim', stream_url: 'http://prim', type: 'mjpeg' },
-            pip: { id: 'pip2', stream_url: 'http://pip2', type: 'mjpeg' },
-          });
-        });
-        expect(vpm.currentMode).toBe('video');
-        expect(useDisplayStore.getState().video.mode).toBe('video');
-        expect(container.querySelector('.video-stage')?.classList.contains('active')).toBe(true);
-        // Unmount the stage so the swap below exercises this instance, not the window.videoManager bridge.
-        unmount();
-        delete window.videoManager;
-
-        // 3. swapStreams when primary and pip both exist
-        vpm.swapStreams();
-        expect(vpm.isSwapped).toBe(true);
-
-        // 4. destroy when isSwapped is true -> resets swap state
-        vpm.destroy();
-        expect(vpm.isSwapped).toBe(false);
-      });
-
+  describe('flushCompositorPaint', () => {
       it('falls back to setTimeout frames for flushCompositorPaint without requestAnimationFrame', () => {
         const origRAF = window.requestAnimationFrame;
         // @ts-expect-error remove rAF to take the setTimeout fallback

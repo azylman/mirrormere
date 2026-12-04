@@ -96,15 +96,11 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
     if (now - lastTriggerTimeRef.current < 350) return;
     lastTriggerTimeRef.current = now;
 
-    if (typeof window !== 'undefined') {
-      const win = window as unknown as {
-        videoManager?: { currentMode: string };
-        videoHUD?: { showHUD: () => void };
-      };
-      if (win.videoManager?.currentMode === 'video') {
-        win.videoHUD?.showHUD();
-        return;
+    if (video.mode === 'video') {
+      if (typeof window !== 'undefined') {
+        (window as unknown as { videoHUD?: { showHUD: () => void } }).videoHUD?.showHUD();
       }
+      return;
     }
 
     setIsLoading(true);

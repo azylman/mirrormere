@@ -1,23 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import type { VideoSource } from '../sse/types';
 import { useAudioController } from '../audio/useAudio';
 import { useDisplayStore } from '../store';
 import type { VideoHUDController } from './Hud';
 import { Hud } from './Hud';
-import type { LegacyVideoStatePayload } from './videoState';
-import { normalizeVideoState } from './videoState';
-import {
-  getNormalizedVideoCoordinates,
-} from './coordinates';
-import type {
-  CoordinateEvent,
-  NormalizedCoordinates,
-} from './coordinates';
 import { VideoSlot } from './VideoSlot';
-import type { AudioManagerLike } from './VideoSlot';
-
-export { getNormalizedVideoCoordinates } from './coordinates';
-export type { CoordinateEvent, NormalizedCoordinates } from './coordinates';
 
 /**
  * Explicitly forces a layout reflow and multi-frame damage commit on the compositor.
@@ -61,101 +47,6 @@ export function flushCompositorPaint(): void {
   };
 
   rAF(step);
-}
-
-export interface VideoPlayerManagerOptions {
-  stageElement?: HTMLElement | null;
-  primarySlot?: HTMLElement | null;
-  pipSlot?: HTMLElement | null;
-  audioManager?: AudioManagerLike | null;
-  carousel?: { pause?: () => void; resume?: () => void } | null;
-  hud?: VideoHUDController | null;
-  window?: Window | null;
-  remoteUrl?: string;
-  touchForwardingEnabled?: boolean;
-  fetch?: typeof fetch;
-  RTCPeerConnection?: typeof RTCPeerConnection;
-  negotiationTimeout?: number;
-  disconnectTimeout?: number;
-  maxReconnectAttempts?: number;
-  reconnectBaseDelay?: number;
-  reconnectBackoffFactor?: number;
-  onFallback?: (session: unknown, fallbackTarget: 'widgets' | 'pip_dismissed') => void;
-}
-
-/**
- * Lightweight compatibility adapter bridging external/legacy callers
- * to the declarative Zustand display store and VideoStage.
- */
-export class VideoPlayerManager {
-  public options: VideoPlayerManagerOptions;
-  public audioManager: AudioManagerLike | null;
-  public hud: VideoHUDController | null = null;
-  public isSwapped = false;
-  public currentMode: 'widgets' | 'video' = 'widgets';
-
-  constructor(options: VideoPlayerManagerOptions = {}) {
-    this.options = options;
-    this.audioManager = options.audioManager || null;
-    this.hud = options.hud || null;
-  }
-
-  get serverPrimary(): VideoSource | null {
-    return useDisplayStore.getState().video.primary;
-  }
-
-  get serverPip(): VideoSource | null {
-    return useDisplayStore.getState().video.pip;
-  }
-
-  swapStreams(): void {
-    if (typeof window !== 'undefined' && window.videoManager && window.videoManager !== this) {
-      window.videoManager.swapStreams();
-      this.isSwapped = window.videoManager.isSwapped;
-    } else {
-      this.isSwapped = !this.isSwapped;
-      const stage =
-        this.options.stageElement ||
-        (typeof document !== 'undefined' ? document.getElementById('video-stage') : null);
-      if (stage) {
-        stage.dataset.swapped = this.isSwapped ? 'true' : 'false';
-      }
-    }
-  }
-
-  setHUD(hud: VideoHUDController | null): void {
-    this.hud = hud;
-  }
-
-  syncAudioFocus(): void {
-    // Audio focus is owned by useAudioController; legacy callers expect the method to exist.
-  }
-
-  handleVideoState(data?: LegacyVideoStatePayload | null): void {
-    if (data !== undefined) {
-      const video = normalizeVideoState(data);
-      useDisplayStore.setState({ video });
-      this.currentMode = video.mode;
-    }
-  }
-
-  exitVideoMode(): void {
-    this.currentMode = 'widgets';
-    this.isSwapped = false;
-    useDisplayStore.setState({ video: { mode: 'widgets', primary: null, pip: null } });
-    flushCompositorPaint();
-  }
-
-  destroy(): void {
-    this.exitVideoMode();
-  }
-
-  getNormalizedVideoCoordinates(
-    e: CoordinateEvent,
-    videoEl: Parameters<typeof getNormalizedVideoCoordinates>[1],
-  ): NormalizedCoordinates | null {
-    return getNormalizedVideoCoordinates(e, videoEl);
-  }
 }
 
 /**
@@ -292,58 +183,6 @@ export function VideoStage(): React.JSX.Element {
       (window as unknown as { MIRRORMERE_REMOTE_URL?: string }).MIRRORMERE_REMOTE_URL) ||
     '';
 
-  // Compatibility bridge for window.videoManager
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const managerBridge = {
-      get currentMode() {
-        return mode;
-      },
-      get isSwapped() {
-        return effectiveSwapped;
-      },
-      swapStreams: () => {
-        if (primaryStream && pipStream) {
-          setIsSwapped((s) => !s);
-        }
-      },
-      exitVideoMode: () => {
-        useDisplayStore.setState({ video: { mode: 'widgets', primary: null, pip: null } });
-        flushCompositorPaint();
-      },
-      handleVideoState: (data?: LegacyVideoStatePayload | null) => {
-        if (data !== undefined) {
-          useDisplayStore.setState({ video: normalizeVideoState(data) });
-        }
-      },
-      destroy: () => {
-        useDisplayStore.setState({ video: { mode: 'widgets', primary: null, pip: null } });
-        flushCompositorPaint();
-      },
-      get serverPrimary() {
-        return primaryStream;
-      },
-      get serverPip() {
-        return pipStream;
-      },
-      get hud() {
-        return hudControllerRef.current;
-      },
-      setHUD: (hud: VideoHUDController | null) => {
-        hudControllerRef.current = hud;
-      },
-      syncAudioFocus: () => { /* audio focus is owned by useAudioController */ },
-    };
-
-    window.videoManager = managerBridge as unknown as VideoPlayerManager;
-    return () => {
-      if (window.videoManager === (managerBridge as unknown as VideoPlayerManager)) {
-        delete window.videoManager;
-      }
-    };
-  }, [mode, effectiveSwapped, primaryStream, pipStream]);
-
   const handleHudController = (hud: VideoHUDController | null) => {
     hudControllerRef.current = hud;
     if (typeof window !== 'undefined') {
@@ -402,21 +241,4 @@ export function VideoStage(): React.JSX.Element {
       />
     </div>
   );
-}
-
-declare global {
-  interface Window {
-    videoManager?: VideoPlayerManager;
-    MirrormereVideo?: {
-      VideoPlayerManager: typeof VideoPlayerManager;
-      getNormalizedVideoCoordinates: typeof getNormalizedVideoCoordinates;
-    };
-  }
-}
-
-if (typeof window !== 'undefined') {
-  window.MirrormereVideo = {
-    VideoPlayerManager,
-    getNormalizedVideoCoordinates,
-  };
 }

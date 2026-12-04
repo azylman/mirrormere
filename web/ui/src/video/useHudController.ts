@@ -11,8 +11,6 @@ import {
 import { useHudAutoFade } from './useHudAutoFade';
 import { formatDuration, useStreamProgress } from './useStreamProgress';
 import { useVolumeSlider } from './useVolumeSlider';
-import type { LegacyVideoStatePayload } from './videoState';
-import { normalizeVideoState } from './videoState';
 
 interface VideoHUDManagerRef {
   isSwapped?: boolean;
@@ -38,7 +36,6 @@ export interface VideoHUDHandle {
   showHUD: () => void;
   hideHUD: () => void;
   syncStream: () => void;
-  handleVideoState: (data?: LegacyVideoStatePayload | null) => void;
   handleAudioState: (data?: Partial<AudioSlice> | null) => void;
   activeStream: VideoSource | null;
   videoManager?: VideoHUDControllerOptions['videoManager'] | null;
@@ -67,7 +64,6 @@ export class VideoHUDController implements VideoHUDHandle {
   public showHUD: () => void = () => { /* replaced by useHudController once mounted */ };
   public hideHUD: () => void = () => { /* replaced by useHudController once mounted */ };
   public syncStream: () => void = () => { /* replaced by useHudController once mounted */ };
-  public handleVideoState: (data?: LegacyVideoStatePayload | null) => void = () => { /* replaced once mounted */ };
   public handleAudioState: (data?: Partial<AudioSlice> | null) => void = () => { /* replaced once mounted */ };
   public videoManager?: VideoHUDControllerOptions['videoManager'] | null = null;
   public lastVideoState?: VideoStatePayload | null = null;
@@ -373,12 +369,6 @@ export function useHudController({
         showHUD();
       }
       setSyncTick((t) => t + 1);
-    };
-
-    ctrl.handleVideoState = (data) => {
-      if (data !== undefined) {
-        useDisplayStore.setState({ video: normalizeVideoState(data) });
-      }
     };
 
     ctrl.handleAudioState = (data) => {
