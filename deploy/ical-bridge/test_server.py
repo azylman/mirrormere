@@ -957,14 +957,9 @@ class TestHandlerEndpoints(unittest.TestCase):
     def test_camera_routes_reject_non_internal_caller(self):
         get_paths = [
             "/hearth-api/cameras",
-            "/cameras",
             "/hearth-api/cameras/snapshot?id=entry_cam",
-            "/cameras/snapshot?id=entry_cam",
             "/hearth-api/cameras/entry_cam/snapshot",
             "/hearth-api/cameras/entry_cam/stream",
-            "/cameras/entry_cam/snapshot",
-            "/hearth-api/camera/snapshot/entry_cam",
-            "/hearth-api/camera/stream/entry_cam",
         ]
         for path in get_paths:
             with self.subTest(method="GET", path=path):
@@ -974,9 +969,6 @@ class TestHandlerEndpoints(unittest.TestCase):
 
         post_paths = [
             "/hearth-api/cameras/entry_cam/webrtc",
-            "/hearth-api/camera/webrtc/entry_cam",
-            "/cameras/entry_cam/webrtc",
-            "/camera/webrtc/entry_cam",
         ]
         for path in post_paths:
             with self.subTest(method="POST", path=path):
@@ -1490,7 +1482,7 @@ class TestHandlerEndpoints(unittest.TestCase):
                 )
             )
 
-        # 6. Verify HTTP handler parses ?active=1 on both /hearth-api/cameras/<key>/snapshot and /hearth-api/camera/snapshot/<key>
+        # 6. Verify HTTP handler parses ?active=1 on /hearth-api/cameras/<key>/snapshot
         with patch.object(
             srv, "fetch_camera_snapshot", return_value=(fresh_wired_jpeg, "image/jpeg")
         ) as mock_fetch:
@@ -1500,15 +1492,6 @@ class TestHandlerEndpoints(unittest.TestCase):
             h1.do_GET()
             h1.send_response.assert_called_with(200)
             mock_fetch.assert_called_with("yard_cam", force_refresh=False, active_refresh=True)
-
-            h2 = self._create_handler(
-                "GET",
-                "/hearth-api/camera/snapshot/door_entry?active=true",
-                client_ip="127.0.0.1",
-            )
-            h2.do_GET()
-            h2.send_response.assert_called_with(200)
-            mock_fetch.assert_called_with("door_entry", force_refresh=False, active_refresh=True)
 
             h3 = self._create_handler(
                 "GET", "/hearth-api/cameras/yard_cam/snapshot?active=0", client_ip="127.0.0.1"
@@ -1691,14 +1674,14 @@ class TestHandlerEndpoints(unittest.TestCase):
                 self.assertTrue(changed_next)
                 self.assertEqual(srv._CAMERA_EVENT_EPOCH.get("patio_cam"), t0 + 5.0)
 
-                # Verify GET /cameras and GET /cameras/snapshot headers
+                # Verify GET /hearth-api/cameras and /hearth-api/cameras/snapshot headers
                 fake_jpeg = b"\xff\xd8\xff\xe0test_snap\xff\xd9"
                 with patch.object(
                     srv, "fetch_camera_snapshot", return_value=(fake_jpeg, "image/jpeg")
                 ):
                     h_snap = self._create_handler(
                         "GET",
-                        "/cameras/snapshot?camera=patio_cam",
+                        "/hearth-api/cameras/snapshot?camera=patio_cam",
                         client_ip="127.0.0.1",
                     )
                     h_snap.do_GET()
@@ -1722,7 +1705,9 @@ class TestHandlerEndpoints(unittest.TestCase):
                     patch.dict(srv.CACHE, {}, clear=True),
                     patch.object(srv, "_ha_request", return_value=[]),
                 ):
-                    h_cams = self._create_handler("GET", "/cameras", client_ip="127.0.0.1")
+                    h_cams = self._create_handler(
+                        "GET", "/hearth-api/cameras", client_ip="127.0.0.1"
+                    )
                     h_cams.do_GET()
                     h_cams.send_response.assert_called_with(200)
                     payload = json.loads(h_cams.wfile.getvalue().decode("utf-8"))
