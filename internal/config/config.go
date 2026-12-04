@@ -89,7 +89,6 @@ type Config struct {
 
 // DisplayConfig specifies visual presentation, rotation parameters, and active widget instances.
 type DisplayConfig struct {
-	UI                 string              `yaml:"ui,omitempty"` // deprecated: only "react" is supported ("legacy" was removed)
 	HideCursor         bool                `yaml:"hide_cursor,omitempty"`
 	RemoteURL          string              `yaml:"remote_url,omitempty"`
 	AllowLayoutEdit    *bool               `yaml:"allow_layout_edit,omitempty"`
@@ -242,25 +241,12 @@ func (tc *ThemeConfig) IsNightAt(t time.Time) (active bool, configured bool) {
 	return nowMins >= startMins && nowMins < endMins, true
 }
 
-// GetLocationConfig returns the device location configuration, falling back to header weather coordinates if present.
+// GetLocationConfig returns the top-level device location configuration, or nil if unset.
 func (c *Config) GetLocationConfig() *LocationConfig {
 	if c == nil {
 		return nil
 	}
-	if c.LocationConfig != nil {
-		return c.LocationConfig
-	}
-	// Backwards compatibility: fallback to display.header.weather if set
-	if c.Display.Header.Weather != nil && (c.Display.Header.Weather.Latitude != 0 || c.Display.Header.Weather.Longitude != 0) {
-		lat := c.Display.Header.Weather.Latitude
-		lon := c.Display.Header.Weather.Longitude
-		return &LocationConfig{
-			Name:      c.Display.Header.Weather.Location,
-			Latitude:  &lat,
-			Longitude: &lon,
-		}
-	}
-	return nil
+	return c.LocationConfig
 }
 
 // RotationConfig configures screen advance intervals and transition visual hints.
@@ -312,13 +298,14 @@ func (hv *HeaderVideoConfig) GetType() string {
 	return trimmedOr(hv.Type, "webrtc")
 }
 
-// HeaderWeatherConfig configures the autonomous top-banner weather poller.
+// HeaderWeatherConfig configures the autonomous top-banner weather poller. Latitude, Longitude
+// and Location are not YAML keys: applyConfiguredLocation copies them from the top-level location.
 type HeaderWeatherConfig struct {
 	RefreshIntervalSeconds *int    `yaml:"refresh_interval_seconds,omitempty"`
-	Latitude               float64 `yaml:"latitude"`
-	Longitude              float64 `yaml:"longitude"`
+	Latitude               float64 `yaml:"-"`
+	Longitude              float64 `yaml:"-"`
 	Units                  string  `yaml:"units,omitempty"`
-	Location               string  `yaml:"location,omitempty"`
+	Location               string  `yaml:"-"`
 }
 
 // GetRefreshIntervalSeconds returns the weather polling cadence in seconds (default: 900).
@@ -634,15 +621,11 @@ func validateDisplayKeys(displayNode *yaml.Node) error {
 	for i := 0; i < len(displayNode.Content); i += 2 {
 		keyNode := displayNode.Content[i]
 		switch key := keyNode.Value; key {
-		case "screens":
-			return fmt.Errorf("line %d: display contains disallowed key 'screens': screens are dynamically computed by the 6x2 layout solver", keyNode.Line)
-		case "providers":
-			return fmt.Errorf("line %d: display contains disallowed key 'providers': widget instances configure their own data sources under display.widgets", keyNode.Line)
 		case "voice":
 			if err := validateVoiceKeys(displayNode.Content[i+1]); err != nil {
 				return err
 			}
-		case "rotation", "grid", "header", "widgets", "hide_cursor", "remote_url", "theme", "ui", "allow_layout_edit", "layout_override_path":
+		case "rotation", "grid", "header", "widgets", "hide_cursor", "remote_url", "theme", "allow_layout_edit", "layout_override_path":
 		default:
 			return fmt.Errorf("line %d: unknown key '%s' under display", keyNode.Line, key)
 		}
@@ -675,39 +658,12 @@ func (c *Config) applyLocationDefaults() {
 	lc := c.LocationConfig
 	if lc != nil && lc.Latitude != nil && lc.Longitude != nil {
 		c.applyConfiguredLocation(*lc.Latitude, *lc.Longitude, lc.Name)
-		return
-	}
-
-	hw := c.Display.Header.Weather
-	if hw == nil || (hw.Latitude == 0 && hw.Longitude == 0) {
-		return
-	}
-
-	lat, lon, name := hw.Latitude, hw.Longitude, hw.Location
-	if c.LocationConfig == nil {
-		c.LocationConfig = &LocationConfig{Name: name, Latitude: &lat, Longitude: &lon}
-		return
-	}
-	if c.LocationConfig.Latitude == nil {
-		c.LocationConfig.Latitude = &lat
-	}
-	if c.LocationConfig.Longitude == nil {
-		c.LocationConfig.Longitude = &lon
-	}
-	if c.LocationConfig.Name == "" {
-		c.LocationConfig.Name = name
 	}
 }
 
 func (c *Config) applyConfiguredLocation(lat, lon float64, name string) {
 	if hw := c.Display.Header.Weather; hw != nil {
-		if hw.Latitude == 0 && hw.Longitude == 0 {
-			hw.Latitude = lat
-			hw.Longitude = lon
-		}
-		if hw.Location == "" && name != "" {
-			hw.Location = name
-		}
+		hw.Latitude, hw.Longitude, hw.Location = lat, lon, name
 	}
 	c.applyWeatherForecastDefaults(lat, lon, name)
 }
@@ -793,28 +749,12 @@ func (c *Config) validateTheme() error {
 	return nil
 }
 
-// validateUI accepts an omitted display.ui or "react", the only display shell. "legacy" gets its
-// own error because that shell was removed; on reload the LKGC keeps the previous config.
-func (c *Config) validateUI() error {
-	switch strings.ToLower(trimmedOr(c.Display.UI, "react")) {
-	case "react":
-		return nil
-	case "legacy":
-		return fmt.Errorf("display ui 'legacy' is no longer supported: the legacy shell was removed; remove display.ui or set it to react")
-	default:
-		return fmt.Errorf("invalid display ui '%s': must be react", c.Display.UI)
-	}
-}
-
 func (c *Config) validateHeaderWeather() error {
 	hw := c.Display.Header.Weather
 	if hw == nil {
 		return nil
 	}
 	if err := checkPositiveInt(hw.RefreshIntervalSeconds, "header weather refresh_interval_seconds"); err != nil {
-		return err
-	}
-	if err := checkLatLon(hw.Latitude, hw.Longitude, "header weather"); err != nil {
 		return err
 	}
 	switch strings.ToLower(hw.Units) {
@@ -864,9 +804,6 @@ func (c *Config) validateDisplayAndHeader() error {
 	}
 
 	if err := c.validateTheme(); err != nil {
-		return err
-	}
-	if err := c.validateUI(); err != nil {
 		return err
 	}
 	if err := c.validateHeaderWeather(); err != nil {
