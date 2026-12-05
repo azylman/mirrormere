@@ -230,7 +230,7 @@ jobs:
 
       - name: Set up Go
         if: needs.changes.outputs.go_core == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.ci_scripts == 'true'
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
           cache: true
@@ -457,7 +457,7 @@ jobs:
 
       - name: Set up Go
         if: needs.changes.outputs.go_core == 'true' || needs.changes.outputs.ci_scripts == 'true'
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
           cache: true
@@ -492,7 +492,7 @@ jobs:
 
       - name: Run golangci-lint
         if: needs.changes.outputs.go_core == 'true' || needs.changes.outputs.ci_scripts == 'true'
-        uses: golangci/golangci-lint-action@9fae48acfc02a90574d7c304a1758ef9895495fa # v7
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
         with:
           version: v2.15.0
           args: --allow-parallel-runners ./...
