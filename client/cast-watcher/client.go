@@ -817,17 +817,9 @@ func (c *CastClient) postJSON(ctx context.Context, endpoint string, payload any,
 }
 
 func (c *CastClient) dispatchTrigger(ctx context.Context) {
-	streamURL := c.cfg.StreamURL
-	if streamURL == "" {
-		streamURL = "http://localhost:1984/api/webrtc?src=cast"
-	}
-	controlURL := c.cfg.ControlURL
-	if controlURL == "" {
-		controlURL = "http://cast-watcher:8090/action"
-	}
 	payload := map[string]any{
 		"id": overlayID, typeKey: "webrtc", "priority": "persistent",
-		"stream_url": streamURL, "controllable": true, "control_url": controlURL,
+		"stream_url": c.cfg.StreamURL, "controllable": true, "control_url": c.cfg.ControlURL,
 	}
 	c.mu.RLock()
 	title, series, season, episode := c.lastTitle, c.lastSeries, c.lastSeason, c.lastEpisode
