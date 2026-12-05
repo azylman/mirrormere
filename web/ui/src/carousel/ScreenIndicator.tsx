@@ -1,13 +1,13 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 
-/** Horizontal movement that counts as a pill swipe. Ported from carousel.js (40 px, 1.2:1). */
+/** Horizontal movement that counts as a pill swipe: at least 40 px, with a 1.2:1 horizontal-to-vertical ratio. */
 const PILL_SWIPE_PX = 40;
 const PILL_SWIPE_RATIO = 1.2;
 
 export interface ScreenIndicatorProps {
   total: number;
   active: number;
-  /** Hidden while the carousel is paused, as the legacy indicator was. */
+  /** Hidden while the carousel is paused. */
   hidden: boolean;
   pinned?: boolean;
   onSelect: (index: number) => void;

@@ -353,14 +353,10 @@ describe('HeaderVideoButton component', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     const showHUDSpy = vi.fn();
 
-    (window as unknown as {
-      videoManager?: { currentMode: string };
-      videoHUD?: { showHUD: () => void };
-    }).videoManager = { currentMode: 'video' };
-    (window as unknown as {
-      videoManager?: { currentMode: string };
-      videoHUD?: { showHUD: () => void };
-    }).videoHUD = { showHUD: showHUDSpy };
+    useDisplayStore.setState({
+      video: { mode: 'video', primary: { id: 'chromecast', stream_url: 'http://cast/stream', type: 'webrtc' }, pip: null },
+    });
+    (window as unknown as { videoHUD?: { showHUD: () => void } }).videoHUD = { showHUD: showHUDSpy };
 
     const { container } = render(<HeaderVideoButton fetchFn={fetchMock as unknown as typeof fetch} />);
     const btn = container.querySelector('#header-video-btn') as HTMLButtonElement;
@@ -372,8 +368,8 @@ describe('HeaderVideoButton component', () => {
     expect(showHUDSpy).toHaveBeenCalledOnce();
     expect(fetchMock).not.toHaveBeenCalled();
 
-    delete (window as unknown as { videoManager?: unknown }).videoManager;
     delete (window as unknown as { videoHUD?: unknown }).videoHUD;
+    useDisplayStore.setState({ video: { mode: 'widgets', primary: null, pip: null } });
   });
 
   it('exercises props fallback, wake rejection, and small drag triggering', async () => {

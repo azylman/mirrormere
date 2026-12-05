@@ -900,7 +900,6 @@ describe('Hud component and declarative decomposition', () => {
       expect(ctrl.activeStream).toBe(pipStream);
 
       // Standalone VideoHUDController default methods
-      ctrl.handleVideoState();
       ctrl.handleAudioState();
       ctrl.destroy?.();
       ctrl.syncStream();
@@ -908,7 +907,7 @@ describe('Hud component and declarative decomposition', () => {
       document.body.removeChild(title);
     });
 
-    it('applies controller video/audio state and routes play, captions, previous and next to their endpoints', async () => {
+    it('applies store video state, controller audio state and routes play, captions, previous and next to their endpoints', async () => {
       const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
       let ctrl: VideoHUDController | null = null;
 
@@ -933,9 +932,9 @@ describe('Hud component and declarative decomposition', () => {
         </div>,
       );
 
-      // handleVideoState and handleAudioState on mounted controller
+      // video state from the store and handleAudioState on mounted controller
       act(() => {
-        ctrl?.handleVideoState({ mode: 'video', primary: primaryStream, pip: null });
+        useDisplayStore.setState({ video: { mode: 'video', primary: primaryStream, pip: null } });
         ctrl?.handleAudioState({ volume: 88, muted: false });
       });
       expect(useDisplayStore.getState().video.primary?.id).toBe('s_main');
@@ -1157,12 +1156,12 @@ describe('Hud component and declarative decomposition', () => {
       });
       expect((ctrl as unknown as VideoHUDController).isVisible).toBe(false);
 
-      // handleAudioState(null) and handleVideoState(null) safe fallbacks
+      // handleAudioState(null) safe fallback leaves the audio slice untouched
+      const audioBefore = useDisplayStore.getState().audio;
       act(() => {
         (ctrl as unknown as VideoHUDController).handleAudioState(null);
-        (ctrl as unknown as VideoHUDController).handleVideoState(null);
       });
-      expect(useDisplayStore.getState().video.mode).toBe('widgets');
+      expect(useDisplayStore.getState().audio).toBe(audioBefore);
     });
   });
 

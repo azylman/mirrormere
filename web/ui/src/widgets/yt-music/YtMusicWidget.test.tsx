@@ -11,11 +11,11 @@ import {
   getSharedYtMusicState,
   isYtMusicLiveIslandActive,
   postMusicApi,
-  resetSharedYtMusicState,
   resolveAccounts,
   setSharedYtMusicState,
 } from './ytMusicTypes';
 import { itemAt } from '../../test-utils/lookup';
+import { resetSharedYtMusicState } from '../../test-utils/ytMusic';
 const mockIdleState: MusicState = {
   active_speaker: 'media_player.living_room_speaker',
   active_account: 'primary',

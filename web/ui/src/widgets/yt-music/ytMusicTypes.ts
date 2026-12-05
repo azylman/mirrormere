@@ -112,13 +112,6 @@ export function useYtMusicPrimaryInstance(isCurrentPane: boolean): boolean {
   );
 }
 
-/** Test hook: clears primary-instance registrations and restores the shared store. */
-export function resetSharedYtMusicState(): void {
-  ytmInstances.clear();
-  notifyYtMusicPrimaryListeners();
-  setSharedYtMusicState(DEFAULT_SHARED_YTM_STATE);
-}
-
 function subscribeSharedYtMusicState(listener: () => void): () => void {
   sharedYtMusicListeners.add(listener);
   return () => {

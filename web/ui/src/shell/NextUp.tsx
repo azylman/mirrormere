@@ -20,12 +20,7 @@ import {
 import type { NowPlaying, SharedYtMusicState } from '../widgets/yt-music/ytMusicTypes';
 import { resolveActiveTimezone } from './Clock';
 import {
-  formatRelativeCountdown,
-  formatTimerCountdown,
-  getSharedPlexSession,
   isPlexLiveIslandActive,
-  parseEventDates,
-  resetSharedPlexSession,
   resolveNextUpEvent,
   resolveScreenIndexForWidgetType,
   selectCalendarEvents,
@@ -38,13 +33,6 @@ import type {
   PlexNowPlayingSession,
   RawCalendarEvent,
 } from './nextUpHelpers';
-
-export type { HaLiveIslandActivity, PlexNowPlayingSession, RawCalendarEvent };
-export {
-  formatRelativeCountdown, formatTimerCountdown, getSharedPlexSession, isPlexLiveIslandActive,
-  parseEventDates, resetSharedPlexSession, resolveNextUpEvent, resolveScreenIndexForWidgetType,
-  selectCalendarEvents, selectHomeAssistantLiveActivities, setSharedPlexSession,
-};
 
 let cachedCalendarWidgets: unknown = null;
 let cachedCalendarEvents: RawCalendarEvent[] = [];
