@@ -53,23 +53,23 @@ func TestPerf_Post(t *testing.T) {
 	}{
 		{
 			name: "valid_batch_observes_histograms", method: http.MethodPost, wantStatus: http.StatusNoContent,
-			body:       `{"samples":[{"metric":"swipe_settle","value_ms":42.5,"ui":"legacy"},{"metric":"frame","value_ms":16.7,"ui":"react"}]}`,
-			wantDeltas: map[string]float64{`mirrormere_display_swipe_settle_ms_count{ui="legacy"}`: 1, `mirrormere_display_frame_ms_count{ui="react"}`: 1},
+			body:       `{"samples":[{"metric":"swipe_settle","value_ms":42.5,"ui":"react"},{"metric":"frame","value_ms":16.7,"ui":"react"}]}`,
+			wantDeltas: map[string]float64{`mirrormere_display_swipe_settle_ms_count{ui="react"}`: 1, `mirrormere_display_frame_ms_count{ui="react"}`: 1},
 		},
 		{
 			// Upper bounds are inclusive, so 16.7 lands in the le="16.7" bucket.
 			name: "bucket_includes_boundary", method: http.MethodPost, wantStatus: http.StatusNoContent,
-			body:       `{"samples":[{"metric":"screen_ready","value_ms":16.7,"ui":"legacy"}]}`,
-			wantDeltas: map[string]float64{`mirrormere_display_screen_ready_ms_bucket{ui="legacy",le="16.7"}`: 1},
+			body:       `{"samples":[{"metric":"screen_ready","value_ms":16.7,"ui":"react"}]}`,
+			wantDeltas: map[string]float64{`mirrormere_display_screen_ready_ms_bucket{ui="react",le="16.7"}`: 1},
 		},
 		{
 			name: "rejected_batch_observes_nothing", method: http.MethodPost, wantStatus: http.StatusBadRequest,
-			body:       `{"samples":[{"metric":"long_task","value_ms":80,"ui":"legacy"},{"metric":"bogus","value_ms":1,"ui":"legacy"}]}`,
-			wantDeltas: map[string]float64{`mirrormere_display_long_task_ms_count{ui="legacy"}`: 0},
+			body:       `{"samples":[{"metric":"long_task","value_ms":80,"ui":"react"},{"metric":"bogus","value_ms":1,"ui":"react"}]}`,
+			wantDeltas: map[string]float64{`mirrormere_display_long_task_ms_count{ui="react"}`: 0},
 		},
 		{
 			name: "max_batch_accepted", method: http.MethodPost, body: fullBatch(), wantStatus: http.StatusNoContent,
-			wantDeltas: map[string]float64{`mirrormere_display_interaction_ms_count{ui="legacy"}`: 200},
+			wantDeltas: map[string]float64{`mirrormere_display_interaction_ms_count{ui="react"}`: 200},
 		},
 		{name: "wrong_method", method: http.MethodGet, wantStatus: http.StatusMethodNotAllowed, wantAllow: http.MethodPost},
 	}
@@ -102,14 +102,14 @@ func TestPerf_Validation(t *testing.T) {
 		wantCode int
 		wantSub  string
 	}{
-		{"unknown_metric", `{"samples":[{"metric":"nope","value_ms":1,"ui":"legacy"}]}`, http.StatusBadRequest, "unknown metric"},
+		{"unknown_metric", `{"samples":[{"metric":"nope","value_ms":1,"ui":"react"}]}`, http.StatusBadRequest, "unknown metric"},
 		{"bad_ui", `{"samples":[{"metric":"frame","value_ms":1,"ui":"web"}]}`, http.StatusBadRequest, "ui must be"},
-		{"negative_value", `{"samples":[{"metric":"frame","value_ms":-1,"ui":"legacy"}]}`, http.StatusBadRequest, "value_ms"},
+		{"negative_value", `{"samples":[{"metric":"frame","value_ms":-1,"ui":"react"}]}`, http.StatusBadRequest, "value_ms"},
 		{"empty_samples", `{"samples":[]}`, http.StatusBadRequest, "between 1 and 200"},
 		{"missing_samples", `{}`, http.StatusBadRequest, "between 1 and 200"},
 		{"malformed_json", `{"samples":`, http.StatusBadRequest, "invalid JSON body"},
 		{"oversize_batch", oversizeBatch(), http.StatusBadRequest, "between 1 and 200"},
-		{"oversize_body", `{"samples":[{"metric":"frame","value_ms":1,"ui":"legacy"}],"pad":"` + strings.Repeat("x", 70<<10) + `"}`, http.StatusBadRequest, "invalid JSON body"},
+		{"oversize_body", `{"samples":[{"metric":"frame","value_ms":1,"ui":"react"}],"pad":"` + strings.Repeat("x", 70<<10) + `"}`, http.StatusBadRequest, "invalid JSON body"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -132,7 +132,7 @@ func oversizeBatch() string {
 		if i > 0 {
 			b.WriteByte(',')
 		}
-		b.WriteString(`{"metric":"frame","value_ms":16,"ui":"legacy"}`)
+		b.WriteString(`{"metric":"frame","value_ms":16,"ui":"react"}`)
 	}
 	b.WriteString(`]}`)
 	return b.String()
@@ -145,7 +145,7 @@ func fullBatch() string {
 		if i > 0 {
 			b.WriteByte(',')
 		}
-		fmt.Fprintf(&b, `{"metric":"interaction","value_ms":%d,"ui":"legacy"}`, i)
+		fmt.Fprintf(&b, `{"metric":"interaction","value_ms":%d,"ui":"react"}`, i)
 	}
 	b.WriteString(`]}`)
 	return b.String()
