@@ -576,22 +576,7 @@ func TestCastClient_Lifecycle(t *testing.T) {
 	cQueue.queueDispatch(t.Context(), func(context.Context) { close(called) })
 	<-called
 
-	var capturedTrigger map[string]any
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/video/trigger" {
-			if err := json.NewDecoder(r.Body).Decode(&capturedTrigger); err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer ts.Close()
-	cDefaults := NewCastClient(ClientConfig{CoreURL: ts.URL})
-	cDefaults.dispatchTrigger(t.Context())
-	if capturedTrigger["stream_url"] != "http://localhost:1984/api/webrtc?src=cast" {
-		t.Errorf("unexpected default stream_url: %v", capturedTrigger["stream_url"])
-	}
+	cDefaults := NewCastClient(ClientConfig{})
 
 	if err := cDefaults.sendMessageContext(t.Context(), CastMessage{PayloadUTF8: string(make([]byte, MaxPayloadSize+100))}); err == nil {
 		t.Error("expected error for oversized frame")

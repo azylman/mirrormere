@@ -249,12 +249,10 @@ func (c *Config) GetLocationConfig() *LocationConfig {
 	return c.LocationConfig
 }
 
-// RotationConfig configures screen advance intervals and transition visual hints.
+// RotationConfig configures screen advance and pause intervals.
 type RotationConfig struct {
-	IntervalSeconds      *int   `yaml:"interval_seconds,omitempty"`
-	Transition           string `yaml:"transition,omitempty"`
-	PauseOnTouch         *bool  `yaml:"pause_on_touch,omitempty"`
-	PauseDurationSeconds *int   `yaml:"pause_duration_seconds,omitempty"`
+	IntervalSeconds      *int `yaml:"interval_seconds,omitempty"`
+	PauseDurationSeconds *int `yaml:"pause_duration_seconds,omitempty"`
 }
 
 // HeaderConfig configures the persistent glance banner at the top of the display.
@@ -716,9 +714,6 @@ func (c *Config) applyHeaderAndThemeDefaults() {
 }
 
 func (c *Config) applyDefaults() {
-	if c.Display.Rotation.Transition == "" {
-		c.Display.Rotation.Transition = "slide"
-	}
 	if c.Display.Grid.Columns == 0 {
 		c.Display.Grid.Columns = 6
 	}
@@ -816,12 +811,6 @@ func (c *Config) validateDisplayAndHeader() error {
 	if err := checkNonNegativeInt(c.Display.Rotation.PauseDurationSeconds, "rotation pause_duration_seconds"); err != nil {
 		return err
 	}
-	switch c.Display.Rotation.Transition {
-	case "slide", "fade", "instant", "none":
-	default:
-		return fmt.Errorf("invalid rotation transition '%s': must be one of slide, fade, instant, none", c.Display.Rotation.Transition)
-	}
-
 	if lc := c.LocationConfig; lc != nil && (lc.Latitude != nil || lc.Longitude != nil) {
 		if err := checkLatLon(derefOr(lc.Latitude, 0), derefOr(lc.Longitude, 0), "location"); err != nil {
 			return err

@@ -34,7 +34,6 @@ display:
 
   rotation:
     interval_seconds: 30
-    transition: "slide"
 
   # Persistent Fixed Header
   header:
