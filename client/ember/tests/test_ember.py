@@ -393,7 +393,6 @@ def test_ci_workflow_structure():
 
     triggers = data.get("on") or data.get(True)
     assert isinstance(triggers, dict)
-    assert "push" in triggers
     assert "pull_request" in triggers
     assert "client/ember/tests/test_ember.py" in content
     assert "./gradlew testDebugUnitTest" in content

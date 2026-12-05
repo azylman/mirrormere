@@ -1,0 +1,291 @@
+name: Publish Images
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - '.gitignore'
+      - '.gitattributes'
+      - 'LICENSE'
+  workflow_dispatch:
+    inputs:
+      force_all:
+        description: 'Force build and publish all container images'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: publish-images-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  changes:
+    name: Detect Changed Microservices
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: read
+      checks: write
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+      has_builds: ${{ steps.set-matrix.outputs.has_builds }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Image Path Filter Check
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
+        id: images
+        with:
+          predicate-quantifier: 'every'
+          filters: |
+            mirrormere:
+              - '{Dockerfile,.dockerignore,go.mod,go.sum,Makefile,cmd/**,internal/**,api/**,web/ui/**,web/templates/**,web/static/**,widgets/**}'
+              - &test_only_negations
+                - '!**/*_test.go'
+                - '!**/*.test.{ts,tsx,js,cjs,mjs}'
+                - '!**/testdata/**'
+                - '!**/__tests__/**'
+                - '!**/{test,tests}/**'
+                - '!**/test_*.py'
+                - '!**/conftest.py'
+                - '!web/ui/src/test-utils/**'
+                - '!internal/testutil/**'
+                - '!web/ui/src/sse/fake-event-source.ts'
+            mirrormere-cast-watcher:
+              - '{.dockerignore,go.mod,go.sum,client/cast-watcher/**}'
+              - *test_only_negations
+            mirrormere-eink-renderer:
+              - 'sidecars/eink-renderer/**'
+              - *test_only_negations
+            mirrormere-voice-fingerprinter:
+              - 'sidecars/voice-fingerprinter/**'
+              - *test_only_negations
+            mirrormere-ear:
+              - 'client/ear/**'
+              - *test_only_negations
+            mirrormere-remote:
+              - 'client/remote/**'
+              - *test_only_negations
+            mirrormere-hass-proxy:
+              - '{.dockerignore,go.mod,go.sum,sidecars/hass-proxy/**}'
+              - *test_only_negations
+            mirrormere-display:
+              - 'deploy/display/**'
+              - *test_only_negations
+
+      - name: Compute Dynamic Build Matrix
+        id: set-matrix
+        env:
+          IMG_MIRRORMERE: ${{ steps.images.outputs.mirrormere }}
+          IMG_CAST_WATCHER: ${{ steps.images.outputs.mirrormere-cast-watcher }}
+          IMG_EINK_RENDERER: ${{ steps.images.outputs.mirrormere-eink-renderer }}
+          IMG_VOICE_FINGERPRINTER: ${{ steps.images.outputs.mirrormere-voice-fingerprinter }}
+          IMG_EAR: ${{ steps.images.outputs.mirrormere-ear }}
+          IMG_REMOTE: ${{ steps.images.outputs.mirrormere-remote }}
+          IMG_HASS_PROXY: ${{ steps.images.outputs.mirrormere-hass-proxy }}
+          IMG_DISPLAY: ${{ steps.images.outputs.mirrormere-display }}
+          FORCE_ALL: ${{ inputs.force_all }}
+        run: |
+          node -e '
+            const filter = {
+              mirrormere: process.env.IMG_MIRRORMERE,
+              "mirrormere-cast-watcher": process.env.IMG_CAST_WATCHER,
+              "mirrormere-eink-renderer": process.env.IMG_EINK_RENDERER,
+              "mirrormere-voice-fingerprinter": process.env.IMG_VOICE_FINGERPRINTER,
+              "mirrormere-ear": process.env.IMG_EAR,
+              "mirrormere-remote": process.env.IMG_REMOTE,
+              "mirrormere-hass-proxy": process.env.IMG_HASS_PROXY,
+              "mirrormere-display": process.env.IMG_DISPLAY
+            };
+
+            const catalog = [
+              { service: "mirrormere", context: ".", file: "./Dockerfile", image_name: "mirrormere" },
+              { service: "mirrormere-cast-watcher", context: ".", file: "./client/cast-watcher/Dockerfile", image_name: "mirrormere-cast-watcher" },
+              { service: "mirrormere-eink-renderer", context: "./sidecars/eink-renderer", file: "./sidecars/eink-renderer/Dockerfile", image_name: "mirrormere-eink-renderer" },
+              { service: "mirrormere-voice-fingerprinter", context: "./sidecars/voice-fingerprinter", file: "./sidecars/voice-fingerprinter/Dockerfile", image_name: "mirrormere-voice-fingerprinter" },
+              { service: "mirrormere-ear", context: "./client/ear", file: "./client/ear/Dockerfile", image_name: "mirrormere-ear" },
+              { service: "mirrormere-remote", context: "./client/remote", file: "./client/remote/Dockerfile", image_name: "mirrormere-remote" },
+              { service: "mirrormere-hass-proxy", context: ".", file: "./sidecars/hass-proxy/Dockerfile", image_name: "mirrormere-hass-proxy" },
+              { service: "mirrormere-display", context: "./deploy/display", file: "./deploy/display/Dockerfile", image_name: "mirrormere-display" }
+            ];
+
+            const forceAll = process.env.FORCE_ALL === "true";
+            const matrix = forceAll ? catalog : catalog.filter(c => filter[c.service] === "true");
+            console.log("Computed matrix:", JSON.stringify(matrix));
+            const hasBuilds = matrix.length > 0;
+            const fs = require("fs");
+            const output = process.env.GITHUB_OUTPUT;
+            const safeMatrix = hasBuilds ? matrix : [{ service: "none", context: ".", file: "./Dockerfile", image_name: "none" }];
+            fs.appendFileSync(output, `matrix=${JSON.stringify(safeMatrix)}\n`);
+            fs.appendFileSync(output, `has_builds=${hasBuilds}\n`);
+          '
+
+      - name: Checkout Aerial CI Scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: azylman/aerial
+          ref: 849ce5227482371d61b6779784956c505f965a16
+          sparse-checkout: scripts
+          path: .aerial
+          persist-credentials: false
+
+      - name: Publish Build Selection
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MATRIX_JSON: ${{ steps.set-matrix.outputs.matrix }}
+          HAS_BUILDS: ${{ steps.set-matrix.outputs.has_builds }}
+        run: node .aerial/scripts/build-metadata.cjs manifest
+
+  docker:
+    name: Build & Publish Container Image (${{ matrix.service }})
+    needs: changes
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.has_builds == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      checks: write
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      MATRIX_JSON: ${{ needs.changes.outputs.matrix }}
+      HAS_BUILDS: ${{ needs.changes.outputs.has_builds }}
+      SERVICE_JSON: ${{ toJSON(matrix) }}
+      PUSH_ALLOWED: "true"
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.matrix) }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Checkout Aerial CI Scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: azylman/aerial
+          ref: 849ce5227482371d61b6779784956c505f965a16
+          sparse-checkout: scripts
+          path: .aerial
+          persist-credentials: false
+
+      - name: Publish Build Progress
+        id: metadata_progress
+        run: node .aerial/scripts/build-metadata.cjs running
+
+      - name: Run voice-fingerprinter unit tests
+        if: matrix.service == 'mirrormere-voice-fingerprinter'
+        run: |
+          cd sidecars/voice-fingerprinter
+          python3 -m pip install --break-system-packages -q -r requirements-test.txt
+          python3 -m pytest test/ -v
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Lowercase Repository Owner
+        id: repo_owner
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: echo "owner=${OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and Push Docker Image
+        id: image_push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          cache-from: type=gha,scope=mirrormere-${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=mirrormere-${{ matrix.service }}
+          tags: |
+            ghcr.io/${{ steps.repo_owner.outputs.owner }}/${{ matrix.image_name }}:${{ github.sha }}
+            ghcr.io/${{ steps.repo_owner.outputs.owner }}/${{ matrix.image_name }}:latest
+          labels: |
+            org.opencontainers.image.title=${{ matrix.image_name }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=MIT
+
+      - name: Publish Build Result
+        if: always()
+        env:
+          RESULT_CHECK_ID: ${{ steps.metadata_progress.outputs.check_id }}
+          STEPS_JSON: ${{ toJSON(steps) }}
+          JOB_STATUS: ${{ job.status }}
+          IMAGE_DIGEST: ${{ steps.image_push.outputs.digest }}
+        run: node .aerial/scripts/build-metadata.cjs result
+
+  finalize:
+    name: Finalize Publish
+    permissions:
+      contents: read
+      checks: write
+    needs: [changes, docker]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      NEEDS_JSON: ${{ toJSON(needs) }}
+      HAS_BUILDS: ${{ needs.changes.outputs.has_builds }}
+    steps:
+      - name: Verify All Publish Jobs
+        id: upstream
+        run: |
+          set -euo pipefail
+          echo "$NEEDS_JSON" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          FAILED=$(echo "$NEEDS_JSON" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "\(.key)=\(.value.result)"] | join(", ")')
+          if [ -n "$FAILED" ]; then
+            echo "::error::Upstream job(s) failed or were cancelled: $FAILED"
+            exit 1
+          fi
+          UNEXPECTED_SKIP=$(echo "$NEEDS_JSON" | jq -r --arg has_builds "${HAS_BUILDS:-false}" '
+            [to_entries[] | select(
+              .value.result == "skipped" and (
+                .key == "changes" or
+                (.key == "docker" and $has_builds == "true")
+              )
+            ) | .key] | join(", ")
+          ')
+          if [ -n "$UNEXPECTED_SKIP" ]; then
+            echo "::error::Required upstream job(s) were unexpectedly skipped: $UNEXPECTED_SKIP"
+            exit 1
+          fi
+          echo "All publish jobs completed."
+
+      - name: Checkout Aerial CI Scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: azylman/aerial
+          ref: 849ce5227482371d61b6779784956c505f965a16
+          sparse-checkout: scripts
+          path: .aerial
+          persist-credentials: false
+
+      - name: Publish Final Build Metadata
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MATRIX_JSON: ${{ needs.changes.outputs.matrix }}
+          GATE_STATUS: ${{ steps.upstream.outcome }}
+          MATRIX_RESULT: ${{ needs.docker.result }}
+        run: node .aerial/scripts/build-metadata.cjs final
