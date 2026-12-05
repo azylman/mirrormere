@@ -477,27 +477,24 @@ jobs:
             mv "$BIN_DIR/code-health" "$CODE_HEALTH_BIN"
           fi
           if [ "$SAME_REPO_PR" = "true" ]; then
-            RC=0
-            "$CODE_HEALTH_BIN" -fix -root . -baseline .code-health-baseline.json -config .code-health-config.json || RC=$?
+            "$CODE_HEALTH_BIN" -fix -root . -baseline .code-health-baseline.json -config .code-health-config.json || true
             if ! git diff --quiet; then
               git fetch origin "${GITHUB_HEAD_REF}"
               git checkout -B "${GITHUB_HEAD_REF}" "origin/${GITHUB_HEAD_REF}"
-              RC=0
-              "$CODE_HEALTH_BIN" -fix -root . -baseline .code-health-baseline.json -config .code-health-config.json || RC=$?
+              "$CODE_HEALTH_BIN" -fix -root . -baseline .code-health-baseline.json -config .code-health-config.json || true
               git config user.name "github-actions[bot]"
               git config user.email "github-actions[bot]@users.noreply.github.com"
               git commit -am "chore: auto-sort server routes and handlers [skip ci]"
               git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}"
             fi
-            exit "$RC"
-          else
-            "$CODE_HEALTH_BIN" -root . -baseline .code-health-baseline.json -config .code-health-config.json
           fi
+          "$CODE_HEALTH_BIN" -root . -baseline .code-health-baseline.json -config .code-health-config.json
 
       - name: Run golangci-lint
         if: needs.changes.outputs.go_core == 'true' || needs.changes.outputs.ci_scripts == 'true'
         uses: golangci/golangci-lint-action@9fae48acfc02a90574d7c304a1758ef9895495fa # v7
         with:
+          version: v2.15.0
           args: --allow-parallel-runners ./...
 
       - name: Run gofmt & Deadcode Analysis

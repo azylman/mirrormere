@@ -26,6 +26,7 @@ permissions: {}
 jobs:
   changes:
     name: Detect Changed Microservices
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: read
       checks: write
@@ -146,7 +147,7 @@ jobs:
   docker:
     name: Build & Publish Container Image (${{ matrix.service }})
     needs: changes
-    if: needs.changes.outputs.has_builds == 'true'
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.has_builds == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -241,7 +242,7 @@ jobs:
       contents: read
       checks: write
     needs: [changes, docker]
-    if: always()
+    if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       NEEDS_JSON: ${{ toJSON(needs) }}
