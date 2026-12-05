@@ -110,21 +110,15 @@ func LoadConfig(path string) (*Config, error) {
 	return cfg, nil
 }
 
-// resolveConfigPath locates an existing config file from explicit path or default candidates.
+// resolveConfigPath checks that the explicit -config path exists.
 func resolveConfigPath(path string) (string, error) {
-	if path != "" {
-		if _, err := os.Stat(path); err != nil {
-			return "", fmt.Errorf("specified config file does not exist %q: %w", path, err)
-		}
-		return filepath.Clean(path), nil
+	if path == "" {
+		return "", fmt.Errorf("config path is required: pass -config <path>")
 	}
-	candidates := []string{"/config/config.yaml", "/config/hass-proxy.yaml", "config.yaml", "hass-proxy.yaml", "config/config.yaml"}
-	for _, cand := range candidates {
-		if fi, err := os.Stat(cand); err == nil && !fi.IsDir() {
-			return filepath.Clean(cand), nil
-		}
+	if _, err := os.Stat(path); err != nil {
+		return "", fmt.Errorf("specified config file does not exist %q: %w", path, err)
 	}
-	return "", fmt.Errorf("no config file found in candidate paths: %s", strings.Join(candidates, ", "))
+	return filepath.Clean(path), nil
 }
 
 // Validate checks required fields and value ranges.
