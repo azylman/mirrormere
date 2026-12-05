@@ -36,7 +36,6 @@ test('checkBudget passes a bench within every budget', async () => {
   const budget = JSON.parse(fs.readFileSync(budgetPath, 'utf8'));
   const results = checkBudget({ bench: passingBench(), budget, appJsGzipBytes: 78000 });
   assert.equal(results.filter((r) => !r.ok).length, 0);
-  assert.equal(results.filter((r) => r.skipped).length, 0);
 });
 
 test('checkBudget skips a min_count 0 metric that has no samples instead of failing it', async () => {

@@ -13,7 +13,7 @@ All timings are milliseconds. The display records them when the page is loaded w
 | --- | --- |
 | `gesture_first_frame` | `touchstart` to the first animation frame after it. Main-thread responsiveness to touch. |
 | `swipe_settle` | `touchend` or `pointerup` followed within 1 s by `body[data-animating]` becoming `1`, to the first frame after `data-animating` returns to `0` with the current `#grid-canvas` hydrated. The carousel sends its navigation request after the settle, so the start does not use the request. |
-| `frame` | Gap between consecutive animation frames, sampled only while a screen transition is running. Around 16.7 means 60 fps. |
+| `frame` | Gap between consecutive animation frames, sampled only while `body[data-animating]` is `1` (screen transitions, photo crossfades and the voice waveform). Around 16.7 means 60 fps. |
 | `long_task` | Main-thread tasks of 50 ms or more (`PerformanceObserver` `longtask`). |
 | `interaction` | Event Timing duration for input events slower than 16 ms. |
 | `screen_ready` | Navigation start to the first hydrated screen. Not recorded if the screen was already hydrated before the instrumentation loaded. |
@@ -147,5 +147,7 @@ The payload carries timings only, no user data.
 
 `static/js/perf.js` is included only when the display page (`display_react.html`) is requested
 with `?perf=1`. Without the parameter, the page loads no perf script.
-The React carousel sets `body.dataset.animating` during transitions; perf.js reads it for `frame`
-and `swipe_settle`.
+The display sets `body.dataset.animating` through the ref-counted `beginAnimation`/`endAnimation`
+helpers (`web/ui/src/perf/animating.ts`). The screen carousel, the photo carousel crossfade and the
+voice waveform all use them, so `frame` includes samples from all three, and a tap followed within
+1 s by a crossfade or waveform animation can start a `swipe_settle` sample.

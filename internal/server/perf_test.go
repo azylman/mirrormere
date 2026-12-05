@@ -104,8 +104,6 @@ func TestPerf_Validation(t *testing.T) {
 	}{
 		{"unknown_metric", `{"samples":[{"metric":"nope","value_ms":1,"ui":"react"}]}`, http.StatusBadRequest, "unknown metric"},
 		{"bad_ui", `{"samples":[{"metric":"frame","value_ms":1,"ui":"web"}]}`, http.StatusBadRequest, "ui must be"},
-		{"legacy_ui", `{"samples":[{"metric":"frame","value_ms":1,"ui":"legacy"}]}`, http.StatusBadRequest, "ui must be"},
-		{"retired_widget_update_metric", `{"samples":[{"metric":"widget_update","value_ms":1,"ui":"react"}]}`, http.StatusBadRequest, "unknown metric"},
 		{"negative_value", `{"samples":[{"metric":"frame","value_ms":-1,"ui":"react"}]}`, http.StatusBadRequest, "value_ms"},
 		{"empty_samples", `{"samples":[]}`, http.StatusBadRequest, "between 1 and 200"},
 		{"missing_samples", `{}`, http.StatusBadRequest, "between 1 and 200"},

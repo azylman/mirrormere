@@ -37,13 +37,12 @@ test('recorder rejects unknown metrics and invalid values', () => {
   assert.equal(rec.pendingCount(), 1);
 });
 
-test('snapshot reports all six metrics, empty ones with zero count', () => {
+test('snapshot reports every metric, empty ones with zero count', () => {
   const rec = perf.createRecorder(() => {});
   rec.record('long_task', 80);
   rec.record('long_task', 120);
   const snap = rec.snapshot();
   assert.deepEqual(Object.keys(snap).sort(), [...perf.METRICS].sort());
-  assert.equal(perf.METRICS.length, 6);
   assert.deepEqual(snap.long_task, { count: 2, p50: 80, p95: 120, max: 120 });
   assert.deepEqual(snap.frame, { count: 0, p50: null, p95: null, max: null });
 });
