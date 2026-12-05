@@ -116,19 +116,37 @@ func TestLoadConfig(t *testing.T) {
 	}
 }
 
-func TestResolveConfigPath_Candidates(t *testing.T) {
-	if _, err := resolveConfigPath(""); err == nil {
-		t.Fatal("expected error when no candidate files exist")
-	}
+func TestResolveConfigPath(t *testing.T) {
+	t.Parallel()
 	tmpDir := t.TempDir()
-	t.Chdir(tmpDir)
-
-	if err := os.WriteFile(filepath.Join(tmpDir, "config.yaml"), []byte("homeassistant:\n  url: http://localhost:8123\n"), 0o600); err != nil {
-		t.Fatalf("failed to write config.yaml: %v", err)
+	existing := filepath.Join(tmpDir, "hass-proxy.yaml")
+	if err := os.WriteFile(existing, []byte("homeassistant:\n  url: http://localhost:8123\n"), 0o600); err != nil {
+		t.Fatalf("failed to write config: %v", err)
 	}
-	resolved, err := resolveConfigPath("")
-	if err != nil || !strings.HasSuffix(resolved, "config.yaml") {
-		t.Fatalf("resolved=%q, err=%v", resolved, err)
+	tests := []struct {
+		name       string
+		path       string
+		want       string
+		wantErrSub string
+	}{
+		{name: "empty_path_rejected", path: "", wantErrSub: "config path is required"},
+		{name: "missing_path_rejected", path: filepath.Join(tmpDir, "absent.yaml"), wantErrSub: "specified config file does not exist"},
+		{name: "existing_path_cleaned", path: tmpDir + "/./hass-proxy.yaml", want: existing},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := resolveConfigPath(tc.path)
+			if tc.wantErrSub != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantErrSub) {
+					t.Fatalf("err=%v, want substring %q", err, tc.wantErrSub)
+				}
+				return
+			}
+			if err != nil || got != tc.want {
+				t.Fatalf("got=%q err=%v, want %q", got, err, tc.want)
+			}
+		})
 	}
 }
 
