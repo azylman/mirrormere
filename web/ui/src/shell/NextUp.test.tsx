@@ -2,12 +2,10 @@ import { Profiler } from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../store';
+import { setSharedYtMusicState } from '../widgets/yt-music/ytMusicTypes';
+import { resetSharedYtMusicState } from '../test-utils/ytMusic';
+import { NextUp, useCalendarEvents } from './NextUp';
 import {
-  resetSharedYtMusicState,
-  setSharedYtMusicState,
-} from '../widgets/yt-music/ytMusicTypes';
-import {
-  NextUp,
   formatRelativeCountdown,
   formatTimerCountdown,
   getSharedPlexSession,
@@ -19,9 +17,8 @@ import {
   selectCalendarEvents,
   selectHomeAssistantLiveActivities,
   setSharedPlexSession,
-  useCalendarEvents,
-} from './NextUp';
-import type { RawCalendarEvent } from './NextUp';
+} from './nextUpHelpers';
+import type { RawCalendarEvent } from './nextUpHelpers';
 import { itemAt } from '../test-utils/lookup';
 import { seedWidget, widgetMeta } from '../test-utils/widget';
 

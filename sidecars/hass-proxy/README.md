@@ -39,7 +39,7 @@ homeassistant:
 
 ### CLI Flags
 
-- `-config <path>`: Path to YAML configuration file (default candidates: `/config/config.yaml`, `/config/hass-proxy.yaml`, `config.yaml`).
+- `-config <path>`: Path to YAML configuration file (required; startup fails if it is missing).
 
 ## API Contract
 

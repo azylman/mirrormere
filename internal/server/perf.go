@@ -29,7 +29,6 @@ var perfMetricNames = []string{
 	"long_task",
 	"interaction",
 	"screen_ready",
-	"widget_update",
 }
 
 // perfBucketsMs are the histogram upper bounds in milliseconds. 16.7 is one 60Hz frame.
@@ -101,8 +100,8 @@ func validatePerfBatch(req api.PerfBatchRequest, hists map[string]*prometheus.Hi
 		if _, ok := hists[sample.Metric]; !ok {
 			return fmt.Errorf("samples[%d]: unknown metric %q", i, sample.Metric)
 		}
-		if sample.UI != api.UILegacy && sample.UI != api.UIReact {
-			return fmt.Errorf("samples[%d]: ui must be \"legacy\" or \"react\"", i)
+		if sample.UI != api.UIReact {
+			return fmt.Errorf("samples[%d]: ui must be %q", i, api.UIReact)
 		}
 		if math.IsNaN(sample.ValueMs) || math.IsInf(sample.ValueMs, 0) || sample.ValueMs < 0 {
 			return fmt.Errorf("samples[%d]: value_ms must be a finite number >= 0", i)

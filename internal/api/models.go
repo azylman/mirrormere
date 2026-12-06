@@ -7,11 +7,8 @@ import (
 	"github.com/azylman/mirrormere/internal/video"
 )
 
-// Display UI label constants for performance telemetry batches.
-const (
-	UILegacy = "legacy"
-	UIReact  = "react"
-)
+// UIReact is the only display UI label accepted in performance telemetry batches.
+const UIReact = "react"
 
 // ActionResponse represents a generic status confirmation response.
 type ActionResponse struct {

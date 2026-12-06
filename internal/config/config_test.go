@@ -87,7 +87,6 @@ func TestLoad_ExampleConfig(t *testing.T) {
 	assertEq(t, "timezone", cfg.Timezone, "America/Los_Angeles")
 	assertEq(t, "location", cfg.Location().String(), "America/Los_Angeles")
 	assertEq(t, "rotation interval", cfg.Display.Rotation.GetIntervalSeconds(), 30)
-	assertEq(t, "transition", cfg.Display.Rotation.Transition, "slide")
 	assertEq(t, "pause_duration", cfg.Display.Rotation.GetPauseDurationSeconds(), 120)
 	assertEq(t, "header enabled", cfg.Display.Header.IsEnabled(), true)
 	assertEq(t, "elements len", len(cfg.Display.Header.Elements), 4)
@@ -160,7 +159,6 @@ func TestParseConfig_ValidationErrors(t *testing.T) {
 		{"grid arbitrary 3x4 invalid", withBaseYAML("  grid:\n    columns: 3\n    rows: 4\n"), "grid dimensions must be 6x2 or 3x6"},
 		{"negative rotation interval", withBaseYAML("  rotation:\n    interval_seconds: -5\n"), "rotation interval_seconds must be non-negative"},
 		{"negative rotation pause", withBaseYAML("  rotation:\n    pause_duration_seconds: -1\n"), "rotation pause_duration_seconds must be non-negative"},
-		{"invalid rotation transition", withBaseYAML("  rotation:\n    transition: zoom\n"), "invalid rotation transition 'zoom'"},
 		{"location lat out of bounds", withBaseYAML("location:\n  latitude: 95.0\n  longitude: -100.4\n"), "location latitude must be between -90 and 90"},
 		{"location lon out of bounds", withBaseYAML("location:\n  latitude: 45.5\n  longitude: -195.0\n"), "location longitude must be between -180 and 180"},
 		{"theme invalid mode", withBaseYAML("  theme:\n    mode: cyberpunk\n"), "invalid theme mode 'cyberpunk'"},
@@ -214,13 +212,13 @@ func TestParseConfig_ValidationErrors(t *testing.T) {
 }
 
 type validConfigCase struct {
-	name, yaml                                                                   string
-	wantTransition, wantWeatherUnits, wantMethod, wantRemoteURL, wantVideoStream string
-	wantLocName, wantThemeMode, wantForecastLoc                                  string
-	wantWeatherInterval, wantChatMax                                             int
-	wantHideCursor, wantVoiceHub, wantSpeakerID, wantFastPath, wantVideoEnabled  bool
-	wantChatTTL                                                                  time.Duration
-	wantLat                                                                      float64
+	name, yaml                                                                  string
+	wantWeatherUnits, wantMethod, wantRemoteURL, wantVideoStream                string
+	wantLocName, wantThemeMode, wantForecastLoc                                 string
+	wantWeatherInterval, wantChatMax                                            int
+	wantHideCursor, wantVoiceHub, wantSpeakerID, wantFastPath, wantVideoEnabled bool
+	wantChatTTL                                                                 time.Duration
+	wantLat                                                                     float64
 }
 
 func assertValidConfigResult(t *testing.T, cfg *config.Config, tc validConfigCase) {
@@ -232,9 +230,6 @@ func assertValidConfigResult(t *testing.T, cfg *config.Config, tc validConfigCas
 
 func assertConfigDisplayProps(t *testing.T, cfg *config.Config, tc validConfigCase) {
 	t.Helper()
-	if tc.wantTransition != "" {
-		assertEq(t, "transition", cfg.Display.Rotation.Transition, tc.wantTransition)
-	}
 	if tc.wantWeatherUnits != "" && cfg.Display.Header.Weather != nil {
 		assertEq(t, "weather units", cfg.Display.Header.Weather.Units, tc.wantWeatherUnits)
 	}
@@ -301,11 +296,8 @@ func TestParseConfig_ValidConfigsAndDefaults(t *testing.T) {
 	t.Parallel()
 
 	tests := []validConfigCase{
-		{name: "comment interpolation allowed and default transition", yaml: "# ${VAR} in comment is allowed\n" + withBaseYAML(""), wantTransition: "slide"},
-		{name: "rotation transition fade", yaml: withBaseYAML("  rotation:\n    transition: fade\n"), wantTransition: "fade"},
-		{name: "rotation transition instant", yaml: withBaseYAML("  rotation:\n    transition: instant\n"), wantTransition: "instant"},
-		{name: "rotation transition none", yaml: withBaseYAML("  rotation:\n    transition: none\n"), wantTransition: "none"},
-		{name: "portrait 3x6 grid valid", yaml: "timezone: UTC\ndisplay:\n  grid:\n    columns: 3\n    rows: 6\n  widgets:\n    - id: w1\n      type: spacer\n      dimensions: [3, 6]\n", wantTransition: "slide"},
+		{name: "comment interpolation allowed", yaml: "# ${VAR} in comment is allowed\n" + withBaseYAML("")},
+		{name: "portrait 3x6 grid valid", yaml: "timezone: UTC\ndisplay:\n  grid:\n    columns: 3\n    rows: 6\n  widgets:\n    - id: w1\n      type: spacer\n      dimensions: [3, 6]\n"},
 		{name: "header weather metric and omitted refresh interval", yaml: withBaseYAML("  header:\n    weather:\n      units: metric\n"), wantWeatherUnits: "metric", wantWeatherInterval: 900},
 		{name: "widget http method get normalization", yaml: "timezone: UTC\ndisplay:\n  widgets:\n    - id: w1\n      type: spacer\n      method: get\n", wantMethod: "GET"},
 		{name: "widget default method POST with endpoint", yaml: "timezone: UTC\ndisplay:\n  widgets:\n    - id: w1\n      type: spacer\n      endpoint: http://example.com/api\n", wantMethod: "POST"},
@@ -490,7 +482,7 @@ func assertHeaderAndDisplayAccessors(t *testing.T) {
 	assertEq(t, "rot nil", nilRot.GetIntervalSeconds() == 30 && nilRot.GetPauseDurationSeconds() == 120, true)
 	zeroRot := config.RotationConfig{}
 	assertEq(t, "rot zero", zeroRot.GetIntervalSeconds() == 30 && zeroRot.GetPauseDurationSeconds() == 120, true)
-	popRot := config.RotationConfig{IntervalSeconds: new(10), Transition: "fade", PauseOnTouch: new(false), PauseDurationSeconds: new(60)}
+	popRot := config.RotationConfig{IntervalSeconds: new(10), PauseDurationSeconds: new(60)}
 	assertEq(t, "rot pop", popRot.GetIntervalSeconds() == 10 && popRot.GetPauseDurationSeconds() == 60, true)
 
 	var nilHdr *config.HeaderConfig

@@ -185,7 +185,6 @@ function resolveModalDateLabel(ev: FamilyEvent, dateStr?: string, endDateStr?: s
 
 /**
  * Native React calendar grid and family planner widget.
- * Ports widgets/calendar-grid/views/widget.html and web/static/js/calendar_family.js.
  */
 export function CalendarGridWidget({
   id,

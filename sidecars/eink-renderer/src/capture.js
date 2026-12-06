@@ -11,12 +11,13 @@ const { decodePNG, applySelectiveDithering, encode1BitPNG, computeETag } = requi
  *
  * Settled means:
  *  - the document has finished loading, AND
- *  - the carousel has hydrated the current screen (handleScreenRotate in
- *    carousel.js sets data-screen-hydrated="true" and data-widget-count=<N> on
- *    the canvas), AND all N widgets are mounted (data-widget-id per node).
- *    N may be 0 for a header-only screen, which is settled once hydrated, AND
- *  - the canvas is not mid hot-swap transition (carousel.js toggles the
- *    `transitioning` class on the canvas for ~150ms around the DOM swap).
+ *  - the carousel has hydrated the current screen (the React Screen component
+ *    in web/ui/src/carousel/Screen.tsx sets data-screen-hydrated="true" and
+ *    data-widget-count=<N> on the visible canvas), AND all N widgets are
+ *    mounted (data-widget-id per node). N may be 0 for a header-only screen,
+ *    which is settled once hydrated, AND
+ *  - the canvas does not carry a `transitioning` class (the React UI never
+ *    sets it today; the guard stays as a cheap safety check).
  *
  * Before SSE delivers `screen.rotate` and the widget fetches resolve, the page
  * only shows the header + placeholder text ("--:-- ------ --°"), so the
@@ -29,8 +30,8 @@ const SETTLE_PREDICATE_EXPRESSION = `
     if (document.readyState !== 'complete') return false;
     var canvas = document.querySelector('#grid-canvas');
     if (!canvas) return false;
-    // carousel.js stamps data-screen-hydrated / data-widget-count on the canvas
-    // after each screen.rotate hot-swap. The count is the number of widgets the
+    // Screen.tsx stamps data-screen-hydrated / data-widget-count on the visible
+    // canvas once its placements render. The count is the number of widgets the
     // screen is configured for, which is 0 for an intentional header-only view.
     var ds = canvas.dataset || {};
     if (ds.screenHydrated !== 'true') return false;

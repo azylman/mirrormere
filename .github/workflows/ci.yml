@@ -1,44 +1,30 @@
-name: Continuous Delivery
+name: PR CI
 
 on:
-  push:
-    branches: [ main ]
-    paths-ignore:
-      - 'docs/**'
-      - '*.md'
-      - '.gitignore'
-      - '.gitattributes'
-      - 'LICENSE'
   pull_request:
     branches: [ main ]
-  workflow_dispatch:
-    inputs:
-      force_all:
-        description: 'Force build and publish all container images'
-        required: false
-        default: false
-        type: boolean
+    types: [ opened, synchronize, reopened, ready_for_review ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
-permissions:
-  contents: read
-  packages: write
-  checks: read
+permissions: {}
 
 jobs:
   changes:
     name: Detect Changed Microservices
     permissions:
       contents: read
-      checks: write
-    runs-on: [self-hosted, ci]
+    runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
       has_builds: ${{ steps.set-matrix.outputs.has_builds }}
       ci_scripts: ${{ steps.filter.outputs.ci_scripts }}
+      github_workflows: ${{ steps.filter.outputs.github_workflows }}
+      js_lint: ${{ steps.filter.outputs.js_lint }}
+      py_lint: ${{ steps.filter.outputs.py_lint }}
+      sh_lint: ${{ steps.filter.outputs.sh_lint }}
       go_core: ${{ steps.filter.outputs.go_core }}
       web: ${{ steps.filter.outputs.web }}
       ui: ${{ steps.filter.outputs.ui }}
@@ -51,6 +37,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Path Filter Check
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
@@ -60,6 +48,26 @@ jobs:
             ci_scripts:
               - 'scripts/**'
               - '.github/workflows/ci.yml'
+            github_workflows:
+              - '.github/**'
+            js_lint:
+              - 'package.json'
+              - 'package-lock.json'
+              - 'eslint.config.*'
+              - '.eslintrc*'
+              - '**/*.js'
+              - '**/*.mjs'
+              - '**/*.cjs'
+              - '!web/ui/**'
+            py_lint:
+              - 'requirements-lint.txt'
+              - 'pyproject.toml'
+              - 'ruff.toml'
+              - '.ruff.toml'
+              - '**/*.py'
+            sh_lint:
+              - 'requirements-lint.txt'
+              - '**/*.sh'
             go_core:
               - 'Dockerfile'
               - 'go.mod'
@@ -165,17 +173,26 @@ jobs:
 
       - name: Compute Dynamic Build Matrix
         id: set-matrix
+        env:
+          IMG_MIRRORMERE: ${{ steps.images.outputs.mirrormere }}
+          IMG_CAST_WATCHER: ${{ steps.images.outputs.mirrormere-cast-watcher }}
+          IMG_EINK_RENDERER: ${{ steps.images.outputs.mirrormere-eink-renderer }}
+          IMG_VOICE_FINGERPRINTER: ${{ steps.images.outputs.mirrormere-voice-fingerprinter }}
+          IMG_EAR: ${{ steps.images.outputs.mirrormere-ear }}
+          IMG_REMOTE: ${{ steps.images.outputs.mirrormere-remote }}
+          IMG_HASS_PROXY: ${{ steps.images.outputs.mirrormere-hass-proxy }}
+          IMG_DISPLAY: ${{ steps.images.outputs.mirrormere-display }}
         run: |
           node -e '
             const filter = {
-              mirrormere: "${{ steps.images.outputs.mirrormere }}",
-              "mirrormere-cast-watcher": "${{ steps.images.outputs.mirrormere-cast-watcher }}",
-              "mirrormere-eink-renderer": "${{ steps.images.outputs.mirrormere-eink-renderer }}",
-              "mirrormere-voice-fingerprinter": "${{ steps.images.outputs.mirrormere-voice-fingerprinter }}",
-              "mirrormere-ear": "${{ steps.images.outputs.mirrormere-ear }}",
-              "mirrormere-remote": "${{ steps.images.outputs.mirrormere-remote }}",
-              "mirrormere-hass-proxy": "${{ steps.images.outputs.mirrormere-hass-proxy }}",
-              "mirrormere-display": "${{ steps.images.outputs.mirrormere-display }}"
+              mirrormere: process.env.IMG_MIRRORMERE,
+              "mirrormere-cast-watcher": process.env.IMG_CAST_WATCHER,
+              "mirrormere-eink-renderer": process.env.IMG_EINK_RENDERER,
+              "mirrormere-voice-fingerprinter": process.env.IMG_VOICE_FINGERPRINTER,
+              "mirrormere-ear": process.env.IMG_EAR,
+              "mirrormere-remote": process.env.IMG_REMOTE,
+              "mirrormere-hass-proxy": process.env.IMG_HASS_PROXY,
+              "mirrormere-display": process.env.IMG_DISPLAY
             };
 
             const catalog = [
@@ -189,8 +206,7 @@ jobs:
               { service: "mirrormere-display", context: "./deploy/display", file: "./deploy/display/Dockerfile", image_name: "mirrormere-display" }
             ];
 
-            const forceAll = "${{ inputs.force_all }}" === "true";
-            const matrix = forceAll ? catalog : catalog.filter(c => filter[c.service] === "true");
+            const matrix = catalog.filter(c => filter[c.service] === "true");
             console.log("Computed matrix:", JSON.stringify(matrix));
             const hasBuilds = matrix.length > 0;
             const fs = require("fs");
@@ -200,33 +216,28 @@ jobs:
             fs.appendFileSync(output, `has_builds=${hasBuilds}\n`);
           '
 
-      - name: Checkout Aerial CI Scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: azylman/aerial
-          ref: 849ce5227482371d61b6779784956c505f965a16
-          sparse-checkout: scripts
-          path: .aerial
-          persist-credentials: false
-
-      - name: Publish Build Selection
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MATRIX_JSON: ${{ steps.set-matrix.outputs.matrix }}
-          HAS_BUILDS: ${{ steps.set-matrix.outputs.has_builds }}
-        run: node .aerial/scripts/build-metadata.cjs manifest --image-tag tree
-
   verify:
     name: Verify Codebase
     needs: changes
-    if: github.event_name != 'push' || inputs.force_all == true
-    runs-on: [self-hosted, ci]
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        if: needs.changes.outputs.go_core == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.ci_scripts == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: true
 
       - name: Set up Node.js (pinned by web/ui/.nvmrc)
-        uses: actions/setup-node@v7
+        if: needs.changes.outputs.js_lint == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.eink_renderer == 'true' || needs.changes.outputs.ci_scripts == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: web/ui/.nvmrc
           cache: npm
@@ -235,18 +246,21 @@ jobs:
             web/ui/package-lock.json
 
       - name: Lint Vanilla JS (root ESLint)
+        if: needs.changes.outputs.js_lint == 'true' || needs.changes.outputs.ci_scripts == 'true'
         run: |
           set -e
           npm ci --no-audit --no-fund
           npm run lint
 
       - name: Install Ruff (pinned by requirements-lint.txt)
+        if: needs.changes.outputs.py_lint == 'true' || needs.changes.outputs.ci_scripts == 'true'
         uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
         with:
           version-file: requirements-lint.txt
           args: --version
 
       - name: Lint & Format-Check Python (ruff)
+        if: needs.changes.outputs.py_lint == 'true' || needs.changes.outputs.ci_scripts == 'true'
         run: |
           set -e
           # ruff-action falls back to the latest release if it cannot parse the
@@ -261,11 +275,11 @@ jobs:
           ruff format --check
 
       - name: Install ShellCheck (pinned by requirements-lint.txt)
+        if: needs.changes.outputs.sh_lint == 'true' || needs.changes.outputs.ci_scripts == 'true'
         run: |
           set -eu
           # shellcheck-py==X.Y.Z.N wraps upstream ShellCheck vX.Y.Z; install that
           # exact upstream release binary and fail closed if the pin is missing.
-          # Use the .tar.gz asset: the self-hosted runner image has no xz.
           version=$(sed -n 's/^shellcheck-py==\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' requirements-lint.txt)
           if [ -z "$version" ]; then
             echo "🚨 shellcheck-py pin missing from requirements-lint.txt" >&2
@@ -278,6 +292,7 @@ jobs:
           echo "$dest" >> "$GITHUB_PATH"
 
       - name: Lint Shell Scripts (shellcheck)
+        if: needs.changes.outputs.sh_lint == 'true' || needs.changes.outputs.ci_scripts == 'true'
         run: |
           set -e
           pinned=$(sed -n 's/^shellcheck-py==\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' requirements-lint.txt)
@@ -289,44 +304,55 @@ jobs:
           git ls-files -z '*.sh' | xargs -0 shellcheck --severity=style --format=gcc
 
       - name: Run Go Unit Tests & Coverage Gate
-        if: needs.changes.outputs.go_core == 'true' || needs.changes.outputs.ci_scripts == 'true' || inputs.force_all == true
+        if: needs.changes.outputs.go_core == 'true' || needs.changes.outputs.ci_scripts == 'true'
         run: |
           sh scripts/check-coverage.sh --check --summary
 
       - name: Run Web & Sidecar Node.js Unit Tests
-        if: needs.changes.outputs.web == 'true' || needs.changes.outputs.eink_renderer == 'true' || needs.changes.outputs.ci_scripts == 'true' || inputs.force_all == true
+        if: needs.changes.outputs.web == 'true' || needs.changes.outputs.eink_renderer == 'true' || needs.changes.outputs.ci_scripts == 'true'
+        env:
+          CHG_WEB: ${{ needs.changes.outputs.web }}
+          CHG_GO_CORE: ${{ needs.changes.outputs.go_core }}
+          CHG_EINK_RENDERER: ${{ needs.changes.outputs.eink_renderer }}
+          CHG_CI_SCRIPTS: ${{ needs.changes.outputs.ci_scripts }}
         run: |
           set -e
-          if [ "${{ needs.changes.outputs.web }}" = "true" ] || [ "${{ needs.changes.outputs.ci_scripts }}" = "true" ] || [ "${{ inputs.force_all }}" = "true" ]; then
+          if [ "$CHG_WEB" = "true" ] || [ "$CHG_CI_SCRIPTS" = "true" ]; then
             echo "Running web client test suite..."
             TZ=UTC node --test scripts/perf/*.test.js
-            if [ "${{ needs.changes.outputs.go_core }}" != "true" ] && [ "${{ needs.changes.outputs.ci_scripts }}" != "true" ] && [ "${{ inputs.force_all }}" != "true" ]; then
+            if [ "$CHG_GO_CORE" != "true" ] && [ "$CHG_CI_SCRIPTS" != "true" ]; then
               echo "Validating HTML templates and widget manifests with Go tests..."
               go test ./web ./internal/render ./internal/server ./internal/widget
             fi
           fi
-          if [ "${{ needs.changes.outputs.eink_renderer }}" = "true" ] || [ "${{ needs.changes.outputs.ci_scripts }}" = "true" ] || [ "${{ inputs.force_all }}" = "true" ]; then
+          if [ "$CHG_EINK_RENDERER" = "true" ] || [ "$CHG_CI_SCRIPTS" = "true" ]; then
             echo "Running eink-renderer sidecar test suite..."
             TZ=UTC node --test sidecars/eink-renderer/test/*.test.js
           fi
 
       - name: Run Python Client Unit Tests
-        if: needs.changes.outputs.eink_node == 'true' || needs.changes.outputs.ear == 'true' || needs.changes.outputs.remote == 'true' || needs.changes.outputs.ember == 'true' || needs.changes.outputs.ci_scripts == 'true' || inputs.force_all == true
+        if: needs.changes.outputs.eink_node == 'true' || needs.changes.outputs.ear == 'true' || needs.changes.outputs.remote == 'true' || needs.changes.outputs.ember == 'true' || needs.changes.outputs.ci_scripts == 'true'
+        env:
+          CHG_EINK_NODE: ${{ needs.changes.outputs.eink_node }}
+          CHG_EAR: ${{ needs.changes.outputs.ear }}
+          CHG_REMOTE: ${{ needs.changes.outputs.remote }}
+          CHG_EMBER: ${{ needs.changes.outputs.ember }}
+          CHG_CI_SCRIPTS: ${{ needs.changes.outputs.ci_scripts }}
         run: |
           set -e
-          if [ "${{ needs.changes.outputs.eink_node }}" = "true" ] || [ "${{ needs.changes.outputs.ci_scripts }}" = "true" ] || [ "${{ inputs.force_all }}" = "true" ]; then
+          if [ "$CHG_EINK_NODE" = "true" ] || [ "$CHG_CI_SCRIPTS" = "true" ]; then
             echo "Running e-ink node client test suite..."
             PYTHONPATH="client/eink-node" python3 -m unittest discover -s client/eink-node/tests -p "test_*.py"
           fi
-          if [ "${{ needs.changes.outputs.ear }}" = "true" ] || [ "${{ needs.changes.outputs.ci_scripts }}" = "true" ] || [ "${{ inputs.force_all }}" = "true" ]; then
+          if [ "$CHG_EAR" = "true" ] || [ "$CHG_CI_SCRIPTS" = "true" ]; then
             echo "Running edge ear (voice) daemon test suite..."
             PYTHONPATH="." python3 -m unittest discover -s client/ear/tests -p "test_*.py"
           fi
-          if [ "${{ needs.changes.outputs.remote }}" = "true" ] || [ "${{ needs.changes.outputs.ci_scripts }}" = "true" ] || [ "${{ inputs.force_all }}" = "true" ]; then
+          if [ "$CHG_REMOTE" = "true" ] || [ "$CHG_CI_SCRIPTS" = "true" ]; then
             echo "Running remote (bluetooth/chromecast) client test suite..."
             PYTHONPATH="client/remote" python3 -m unittest discover -s client/remote/tests -p "test_*.py"
           fi
-          if [ "${{ needs.changes.outputs.ember }}" = "true" ] || [ "${{ needs.changes.outputs.ci_scripts }}" = "true" ] || [ "${{ inputs.force_all }}" = "true" ]; then
+          if [ "$CHG_EMBER" = "true" ] || [ "$CHG_CI_SCRIPTS" = "true" ]; then
             echo "Running EMBER Android client test suite..."
             if ! python3 -c "import pytest, yaml" >/dev/null 2>&1; then
               echo "Installing pytest and pyyaml..."
@@ -344,25 +370,28 @@ jobs:
   ui:
     name: React UI (web/ui)
     needs: changes
-    if: github.event_name != 'push' || inputs.force_all == true
-    runs-on: [self-hosted, ci]
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: web/ui
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js (pinned by web/ui/.nvmrc)
-        if: needs.changes.outputs.ui == 'true' || inputs.force_all == true
-        uses: actions/setup-node@v7
+        if: needs.changes.outputs.ui == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: web/ui/.nvmrc
           cache: npm
           cache-dependency-path: web/ui/package-lock.json
 
       - name: Install, lint, typecheck, test with coverage, and build
-        if: needs.changes.outputs.ui == 'true' || inputs.force_all == true
+        if: needs.changes.outputs.ui == 'true'
         run: |
           set -euo pipefail
           npm ci
@@ -380,8 +409,7 @@ jobs:
   lint:
     name: Lint Microservices & Frontend
     needs: changes
-    if: github.event_name != 'push' || inputs.force_all == true
-    runs-on: [self-hosted, ci]
+    runs-on: ubuntu-latest
     permissions:
       contents: write
       checks: read
@@ -427,22 +455,50 @@ jobs:
             exit 1
           fi
 
-      - name: Auto-sort Server Routes and Handlers
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          GOFLAGS=-mod=mod go run github.com/azylman/aerial/scripts/code-health@fc8e678006b9b84a63486b5cc08cc24bc77c966c -fix -root . -baseline .code-health-baseline.json -config .code-health-config.json
-          if ! git diff --quiet; then
-            git fetch origin "${GITHUB_HEAD_REF}"
-            git checkout -B "${GITHUB_HEAD_REF}" "origin/${GITHUB_HEAD_REF}"
-            GOFLAGS=-mod=mod go run github.com/azylman/aerial/scripts/code-health@fc8e678006b9b84a63486b5cc08cc24bc77c966c -fix -root . -baseline .code-health-baseline.json -config .code-health-config.json
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git commit -am "chore: auto-sort server routes and handlers [skip ci]"
-            git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}"
-          fi
+      - name: Set up Go
+        if: needs.changes.outputs.go_core == 'true' || needs.changes.outputs.ci_scripts == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: true
 
-      - name: Run Static Analysis, Codegen Drift & Linting
-        if: needs.changes.outputs.go_core == 'true' || needs.changes.outputs.ci_scripts == 'true' || inputs.force_all == true
+      - name: Run Code Health & Auto-sort Server Routes
+        if: needs.changes.outputs.go_core == 'true' || needs.changes.outputs.ci_scripts == 'true'
+        env:
+          SAME_REPO_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          set -eu
+          GOPATH_DIR="$(go env GOPATH 2>/dev/null || true)"
+          BIN_DIR="${GOPATH_DIR:-$HOME/go}/bin"
+          mkdir -p "$BIN_DIR"
+          CODE_HEALTH_BIN="$BIN_DIR/aerial-code-health-fc8e678006b9"
+          if [ ! -x "$CODE_HEALTH_BIN" ]; then
+            GOBIN="$BIN_DIR" GOFLAGS=-mod=mod go install github.com/azylman/aerial/scripts/code-health@fc8e678006b9b84a63486b5cc08cc24bc77c966c
+            mv "$BIN_DIR/code-health" "$CODE_HEALTH_BIN"
+          fi
+          if [ "$SAME_REPO_PR" = "true" ]; then
+            "$CODE_HEALTH_BIN" -fix -root . -baseline .code-health-baseline.json -config .code-health-config.json || true
+            if ! git diff --quiet; then
+              git fetch origin "${GITHUB_HEAD_REF}"
+              git checkout -B "${GITHUB_HEAD_REF}" "origin/${GITHUB_HEAD_REF}"
+              "$CODE_HEALTH_BIN" -fix -root . -baseline .code-health-baseline.json -config .code-health-config.json || true
+              git config user.name "github-actions[bot]"
+              git config user.email "github-actions[bot]@users.noreply.github.com"
+              git commit -am "chore: auto-sort server routes and handlers [skip ci]"
+              git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}"
+            fi
+          fi
+          "$CODE_HEALTH_BIN" -root . -baseline .code-health-baseline.json -config .code-health-config.json
+
+      - name: Run golangci-lint
+        if: needs.changes.outputs.go_core == 'true' || needs.changes.outputs.ci_scripts == 'true'
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        with:
+          version: v2.15.0
+          args: --allow-parallel-runners ./...
+
+      - name: Run gofmt & Deadcode Analysis
+        if: needs.changes.outputs.go_core == 'true' || needs.changes.outputs.ci_scripts == 'true'
         run: |
           set -eu
           UNFORMATTED=$(gofmt -l . 2>/dev/null | grep -v -E '(^|/)vendor/' || true)
@@ -455,41 +511,26 @@ jobs:
           GOPATH_DIR="$(go env GOPATH 2>/dev/null || true)"
           BIN_DIR="${GOPATH_DIR:-$HOME/go}/bin"
           export PATH="$BIN_DIR:$PATH"
-          mkdir -p "$BIN_DIR"
-          CODE_HEALTH_BIN="$BIN_DIR/aerial-code-health-fc8e678006b9"
-          if [ ! -x "$CODE_HEALTH_BIN" ]; then
-            GOBIN="$BIN_DIR" GOFLAGS=-mod=mod go install github.com/azylman/aerial/scripts/code-health@fc8e678006b9b84a63486b5cc08cc24bc77c966c
-            mv "$BIN_DIR/code-health" "$CODE_HEALTH_BIN"
-          fi
           if ! command -v deadcode >/dev/null 2>&1; then
             go install golang.org/x/tools/cmd/deadcode@v0.52.0
           fi
 
           MAIN_PKGS=$(go list -f '{{if eq .Name "main"}}{{.ImportPath}}{{end}}' ./...)
-          LOG_HEALTH=$(mktemp)
-          LOG_LINT=$(mktemp)
           LOG_DEAD_PROD=$(mktemp)
           LOG_DEAD_TEST=$(mktemp)
 
-          "$CODE_HEALTH_BIN" -root . -baseline .code-health-baseline.json -config .code-health-config.json > "$LOG_HEALTH" 2>&1 &
-          P_HEALTH=$!
-          golangci-lint run --allow-parallel-runners ./... > "$LOG_LINT" 2>&1 &
-          P_LINT=$!
           # shellcheck disable=SC2086
           deadcode $MAIN_PKGS > "$LOG_DEAD_PROD" 2>&1 &
           P_DEAD_PROD=$!
           deadcode -test ./... > "$LOG_DEAD_TEST" 2>&1 &
           P_DEAD_TEST=$!
 
-          RC_HEALTH=0; wait "$P_HEALTH" || RC_HEALTH=$?
-          RC_LINT=0; wait "$P_LINT" || RC_LINT=$?
           RC_DEAD_PROD=0; wait "$P_DEAD_PROD" || RC_DEAD_PROD=$?
           RC_DEAD_TEST=0; wait "$P_DEAD_TEST" || RC_DEAD_TEST=$?
 
-          cat "$LOG_HEALTH" "$LOG_LINT"
           DEAD_PROD=$(cat "$LOG_DEAD_PROD" 2>/dev/null || true)
           DEAD_TEST=$(cat "$LOG_DEAD_TEST" 2>/dev/null || true)
-          rm -f "$LOG_HEALTH" "$LOG_LINT" "$LOG_DEAD_PROD" "$LOG_DEAD_TEST"
+          rm -f "$LOG_DEAD_PROD" "$LOG_DEAD_TEST"
 
           if [ "$RC_DEAD_PROD" -ne 0 ] || [ -n "$DEAD_PROD" ]; then
             echo "🚨 [Mirrormere Verify] Unreachable production code or compiled-in test hooks detected:" >&2
@@ -501,9 +542,6 @@ jobs:
             echo "$DEAD_TEST" | sed 's/^/   • /' >&2
             exit 1
           fi
-          if [ "$RC_HEALTH" -ne 0 ] || [ "$RC_LINT" -ne 0 ]; then
-            exit 1
-          fi
 
       - name: Emit Agent Pre-Flight Remediation Guidance
         if: failure()
@@ -511,20 +549,12 @@ jobs:
           echo "::error::🚨 [Mirrormere CI] Lint & static analysis failed. Before pushing a fix, stage all changes and run 'git add -A && sh scripts/verify.sh --staged' locally so all touched Go, web/ui, Node, and Python checks run in one pass."
 
   docker:
-    name: Build & Publish Container Image (${{ matrix.service }})
+    name: Dry-Run Container Images (${{ matrix.service }})
     needs: changes
     if: needs.changes.outputs.has_builds == 'true'
-    runs-on: [self-hosted, ci]
+    runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
-      checks: write
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      MATRIX_JSON: ${{ needs.changes.outputs.matrix }}
-      HAS_BUILDS: ${{ needs.changes.outputs.has_builds }}
-      SERVICE_JSON: ${{ toJSON(matrix) }}
-      PUSH_ALLOWED: ${{ ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
     strategy:
       fail-fast: false
       matrix:
@@ -532,121 +562,48 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Checkout Aerial CI Scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: azylman/aerial
-          ref: 849ce5227482371d61b6779784956c505f965a16
-          sparse-checkout: scripts
-          path: .aerial
           persist-credentials: false
 
-      - name: Publish Build Progress
-        id: metadata_progress
-        run: node .aerial/scripts/build-metadata.cjs running --image-tag tree
-
       - name: Run voice-fingerprinter unit tests
-        if: matrix.service == 'mirrormere-voice-fingerprinter' && (github.event_name != 'push' || inputs.force_all == true)
+        if: matrix.service == 'mirrormere-voice-fingerprinter'
         run: |
           cd sidecars/voice-fingerprinter
           python3 -m pip install --break-system-packages -q -r requirements-test.txt
           python3 -m pytest test/ -v
 
-      - name: Set up Persistent Local Buildx Builder
-        run: |
-          mkdir -p /cache/buildx-config "${HOME}/.docker/buildx/instances"
-          flock /cache/buildx.lock bash -c '
-            if [ ! -f /proc/sys/fs/binfmt_misc/qemu-aarch64 ]; then
-              docker run --privileged --rm tonistiigi/binfmt:latest --install arm64
-            fi
-            export BUILDX_CONFIG=/cache/buildx-config
-            if ! docker buildx inspect --bootstrap calibarn-buildkit >/dev/null 2>&1; then
-              docker buildx rm -f calibarn-buildkit >/dev/null 2>&1 || true
-              docker rm -f buildx_buildkit_calibarn-buildkit0 >/dev/null 2>&1 || true
-              docker buildx create --name calibarn-buildkit --driver docker-container --driver-opt network=host --use --bootstrap
-            fi
-            cp -f /cache/buildx-config/instances/calibarn-buildkit "${HOME}/.docker/buildx/instances/calibarn-buildkit"
-          '
-          docker buildx use calibarn-buildkit
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      - name: Lowercase Repository Owner
-        id: repo_owner
-        run: echo "owner=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
-
-      - name: Log in to GitHub Container Registry
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Resolve Git Tree SHA
-        id: tree_check
-        env:
-          OWNER: ${{ steps.repo_owner.outputs.owner }}
-          IMAGE_NAME: ${{ matrix.image_name }}
-          EVENT_NAME: ${{ github.event_name }}
-          REF: ${{ github.ref }}
-          FORCE_ALL: ${{ inputs.force_all }}
-        run: |
-          set -euo pipefail
-          TREE_SHA=$(git rev-parse HEAD^{tree})
-          echo "tree_sha=${TREE_SHA}" >> "$GITHUB_OUTPUT"
-          if { [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "workflow_dispatch" ]; } && [ "$REF" = "refs/heads/main" ] && [ "$FORCE_ALL" != "true" ]; then
-            if docker buildx imagetools inspect "ghcr.io/${OWNER}/${IMAGE_NAME}:tree-${TREE_SHA}" >/dev/null 2>&1; then
-              echo "exists=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          fi
-          echo "exists=false" >> "$GITHUB_OUTPUT"
-
-      - name: Push Image from PR Tree Cache (${{ matrix.service }})
-        id: cache_push
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.tree_check.outputs.exists == 'true'
-        env:
-          OWNER: ${{ steps.repo_owner.outputs.owner }}
-          IMAGE_NAME: ${{ matrix.image_name }}
-          SHA: ${{ github.sha }}
-          TREE_SHA: ${{ steps.tree_check.outputs.tree_sha }}
-        run: |
-          set -euo pipefail
-          SRC="ghcr.io/${OWNER}/${IMAGE_NAME}:tree-${TREE_SHA}"
-          docker buildx imagetools create \
-            --tag "ghcr.io/${OWNER}/${IMAGE_NAME}:${SHA}" \
-            --tag "ghcr.io/${OWNER}/${IMAGE_NAME}:latest" \
-            --annotation "index:org.opencontainers.image.revision=${SHA}" \
-            "$SRC"
-
-      - name: Build and Push Docker Image
-        id: image_push
-        if: steps.tree_check.outputs.exists != 'true'
+      - name: Dry-Run Build Container Image (linux/amd64)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
-          platforms: linux/amd64,linux/arm64
-          push: ${{ ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
-          tags: |
-            ghcr.io/${{ steps.repo_owner.outputs.owner }}/${{ matrix.image_name }}:tree-${{ steps.tree_check.outputs.tree_sha }}
-            ${{ ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') && format('ghcr.io/{0}/{1}:{2}', steps.repo_owner.outputs.owner, matrix.image_name, github.sha) || '' }}
-            ${{ ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') && format('ghcr.io/{0}/{1}:latest', steps.repo_owner.outputs.owner, matrix.image_name) || '' }}
-          labels: |
-            org.opencontainers.image.title=${{ matrix.image_name }}
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.licenses=MIT
+          platforms: linux/amd64
+          push: false
+          cache-from: type=gha,scope=mirrormere-${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=mirrormere-${{ matrix.service }}
 
-      - name: Publish Build Result
-        if: always()
-        env:
-          RESULT_CHECK_ID: ${{ steps.metadata_progress.outputs.check_id }}
-          STEPS_JSON: ${{ toJSON(steps) }}
-          JOB_STATUS: ${{ job.status }}
-          TREE_SHA: ${{ steps.tree_check.outputs.tree_sha }}
-          IMAGE_DIGEST: ${{ steps.image_push.outputs.digest }}
-        run: node .aerial/scripts/build-metadata.cjs result --image-tag tree
+  zizmor:
+    name: Audit GitHub Actions (zizmor)
+    needs: changes
+    if: needs.changes.outputs.github_workflows == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Enforce zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+          config: .github/zizmor.yml
 
   roborev:
     name: roborev
@@ -749,20 +706,15 @@ jobs:
     name: CI Gate
     permissions:
       contents: read
-      checks: write
-    needs: [changes, verify, lint, ui, roborev, docker]
+    needs: [changes, verify, lint, ui, zizmor, roborev, docker]
     if: always()
-    runs-on: [self-hosted, ci]
+    runs-on: ubuntu-latest
     env:
       NEEDS_JSON: ${{ toJSON(needs) }}
-      EVENT_NAME: ${{ github.event_name }}
       HAS_BUILDS: ${{ needs.changes.outputs.has_builds }}
+      HAS_ZIZMOR: ${{ needs.changes.outputs.github_workflows }}
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
       - name: Verify All Upstream Jobs & Container Builds
-        id: upstream
         run: |
           set -euo pipefail
           echo "$NEEDS_JSON" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
@@ -771,13 +723,16 @@ jobs:
             echo "::error::Upstream job(s) failed or were cancelled: $FAILED"
             exit 1
           fi
-          UNEXPECTED_SKIP=$(echo "$NEEDS_JSON" | jq -r --arg event "$EVENT_NAME" --arg has_builds "${HAS_BUILDS:-false}" '
+          UNEXPECTED_SKIP=$(echo "$NEEDS_JSON" | jq -r --arg has_builds "${HAS_BUILDS:-false}" --arg has_zizmor "${HAS_ZIZMOR:-false}" '
             [to_entries[] | select(
               .value.result == "skipped" and (
                 .key == "changes" or
-                .key == "validate" or
-                ((.key == "build-and-push" or .key == "docker") and $has_builds == "true") or
-                (.key != "build-and-push" and .key != "docker" and $event == "pull_request")
+                .key == "verify" or
+                .key == "lint" or
+                .key == "ui" or
+                .key == "roborev" or
+                (.key == "docker" and $has_builds == "true") or
+                (.key == "zizmor" and $has_zizmor == "true")
               )
             ) | .key] | join(", ")
           ')
@@ -786,21 +741,3 @@ jobs:
             exit 1
           fi
           echo "All required checks and builds passed."
-
-      - name: Checkout Aerial CI Scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: azylman/aerial
-          ref: 849ce5227482371d61b6779784956c505f965a16
-          sparse-checkout: scripts
-          path: .aerial
-          persist-credentials: false
-
-      - name: Publish Final Build Metadata
-        if: success()
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MATRIX_JSON: ${{ needs.changes.outputs.matrix }}
-          GATE_STATUS: ${{ steps.upstream.outcome }}
-          MATRIX_RESULT: ${{ needs.docker.result }}
-        run: node .aerial/scripts/build-metadata.cjs final --image-tag tree

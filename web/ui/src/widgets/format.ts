@@ -10,9 +10,6 @@ export interface TasksStatsResult {
   overdue: number;
 }
 
-/** Escapes XML/HTML special characters for safe inclusion in SVG markup. */
-export { escapeHtml } from './formatWeather';
-
 function parseTaskDue(rawDue: unknown, nowUTC: number, nowMs: number): boolean {
   if (typeof rawDue !== 'string' || rawDue.trim() === '') return false;
   const dueStr = rawDue.trim();
@@ -86,10 +83,8 @@ export function tasksStats(input: unknown, now: Date = new Date()): TasksStatsRe
 }
 
 export {
-  isValidTimezone,
   formatTime,
   formatDate,
-  relDate,
 } from './formatDate';
 
 export {

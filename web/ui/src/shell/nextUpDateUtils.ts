@@ -1,5 +1,5 @@
 import { isValidTimezone } from './Clock';
-import type { RawCalendarEvent } from './NextUp';
+import type { RawCalendarEvent } from './nextUpHelpers';
 
 const tzOffsetFormatters = new Map<string, Intl.DateTimeFormat>();
 

@@ -1,11 +1,10 @@
 /**
- * Mirrormere display performance instrumentation (legacy and React UI).
+ * Mirrormere display performance instrumentation for the React display.
  *
- * Loaded only when the page is requested with ?perf=1 (see display_react.html and
- * display_react.html). Records long tasks, Event Timing interactions, frame timing during
- * screen transitions, and gesture / screen / widget latency. Samples are flushed to POST api/perf every 10 s
- * and kept in memory for window.__mmPerf.snapshot() (p50 / p95 / max per metric).
- * Each sample is tagged 'react' when the React bundle is in the document, else 'legacy'.
+ * Loaded only when the page is requested with ?perf=1 (see display_react.html). Records long
+ * tasks, Event Timing interactions, frame timing during screen transitions, and gesture and
+ * screen latency. Samples are flushed to POST api/perf every 10 s and kept in memory for
+ * window.__mmPerf.snapshot() (p50 / p95 / max per metric). Every sample is tagged ui 'react'.
  */
 (function () {
   'use strict';
@@ -17,16 +16,14 @@
     'long_task',
     'interaction',
     'screen_ready',
-    'widget_update',
   ];
-  const UI_SCRIPT_SELECTOR = 'script[src*="static/ui/app.js"]';
+  const UI_LABEL = 'react';
   const GRID_CANVAS_ID = 'grid-canvas';
   const MAX_BATCH = 200; // POST /api/perf accepts at most 200 samples per request
   const MAX_BUFFER = 2000; // unsent samples kept before the oldest are dropped
   const MAX_RETAINED = 1000; // per-metric samples kept for snapshot()
   const FLUSH_INTERVAL_MS = 10000;
-  const SCREEN_NAV_RE = /(^|\/)api\/screen\/(advance|select)$/;
-  const SWIPE_TOUCH_WINDOW_MS = 1000; // a navigation fetch this soon after touchend belongs to that touch
+  const SWIPE_TOUCH_WINDOW_MS = 1000; // data-animating this soon after a gesture end belongs to that gesture
   const SWIPE_SETTLE_MAX_MS = 10000; // drop a pending swipe that never settled (e.g. paused carousel)
 
   /** Nearest-rank percentile of an unsorted numeric array; null when empty. */
@@ -57,32 +54,10 @@
   }
 
   /**
-   * Returns a function that reports 'react' once the React bundle's script tag is in the
-   * document and 'legacy' before that. perf.js runs before that tag is parsed, so the
-   * check happens per call; the 'react' answer is kept once it is found.
-   */
-  function createUiDetector(doc) {
-    let detected = null;
-    return function uiOf() {
-      if (detected === null && doc && typeof doc.querySelector === 'function' && doc.querySelector(UI_SCRIPT_SELECTOR)) {
-        detected = 'react';
-      }
-      return detected || 'legacy';
-    };
-  }
-
-  /** Whether a fetch URL is a screen navigation request (advance or select). */
-  function isScreenNavigation(url) {
-    return typeof url === 'string' && SCREEN_NAV_RE.test(url.replace(/[?#].*$/, ''));
-  }
-
-  /**
    * Sample buffer with retained per-metric history. `send(body)` posts one JSON
-   * body and returns whether it was accepted for delivery. `uiOf()` gives the value
-   * each sample is tagged with.
+   * body and returns whether it was accepted for delivery.
    */
-  function createRecorder(send, uiOf) {
-    const ui = uiOf || (() => 'legacy');
+  function createRecorder(send) {
     const retained = {};
     for (const m of METRICS) retained[m] = [];
     let pending = [];
@@ -95,7 +70,7 @@
         const history = retained[metric];
         history.push(valueMs);
         if (history.length > MAX_RETAINED) history.splice(0, history.length - MAX_RETAINED);
-        pending.push({ metric, value_ms: valueMs, ui: ui() });
+        pending.push({ metric, value_ms: valueMs, ui: UI_LABEL });
         if (pending.length > MAX_BUFFER) pending = pending.slice(pending.length - MAX_BUFFER);
         return true;
       },
@@ -125,8 +100,6 @@
     MAX_BATCH,
     percentile,
     summarize,
-    isScreenNavigation,
-    createUiDetector,
     createRecorder,
   };
 
@@ -151,11 +124,10 @@
     }
   }
 
-  function install(recorder, uiOf) {
+  function install(recorder) {
     const body = document.body;
     // #grid-canvas moves between panes in the React carousel, so it is looked up at each use.
     const canvasNow = () => document.getElementById(GRID_CANVAS_ID);
-    const isReact = () => uiOf() === 'react';
     const isAnimating = () => body.dataset.animating === '1';
 
     window.__mmPerf = { snapshot: () => recorder.snapshot() };
@@ -183,16 +155,13 @@
       requestAnimationFrame(frameTick);
     };
 
-    // swipe_settle. Legacy: a touchend followed by a screen navigation fetch starts it, and
-    // the class-based end is checked below. React: a touchend or pointerup followed by
-    // data-animating becoming '1' starts it (the navigation fetch comes after the settle, so
-    // it cannot). The end is the first frame after data-animating returns to '0' with the
-    // current #grid-canvas hydrated.
-    let touchEndAt = null; // legacy: matched against the navigation fetch
-    let gestureEndAt = null; // React: matched against data-animating becoming '1'
+    // swipe_settle: a touchend or pointerup followed by data-animating becoming '1' starts it
+    // (the carousel's navigation fetch comes after the settle, so it cannot). The end is the
+    // first frame after data-animating returns to '0' with the current #grid-canvas hydrated.
+    let gestureEndAt = null; // matched against data-animating becoming '1'
     let swipeStart = null;
 
-    const checkReactSettle = () => {
+    const checkSettle = () => {
       if (swipeStart === null || isAnimating()) return;
       const canvas = canvasNow();
       if (canvas && canvas.dataset.screenHydrated === 'true') {
@@ -205,7 +174,7 @@
         swipeStart = null;
         return;
       }
-      requestAnimationFrame(checkReactSettle);
+      requestAnimationFrame(checkSettle);
     };
 
     new MutationObserver(() => {
@@ -219,36 +188,22 @@
         if (gestureEndAt !== null) {
           const t0 = gestureEndAt;
           gestureEndAt = null;
-          if (isReact() && performance.now() - t0 < SWIPE_TOUCH_WINDOW_MS) swipeStart = t0;
+          if (performance.now() - t0 < SWIPE_TOUCH_WINDOW_MS) swipeStart = t0;
         }
-      } else if (swipeStart !== null && isReact()) {
-        requestAnimationFrame(checkReactSettle);
+      } else if (swipeStart !== null) {
+        requestAnimationFrame(checkSettle);
       }
     }).observe(body, { attributes: true, attributeFilter: ['data-animating'] });
 
-    window.addEventListener('touchend', () => {
-      touchEndAt = performance.now();
-      gestureEndAt = touchEndAt;
-    }, { passive: true, capture: true });
-    window.addEventListener('pointerup', () => {
-      gestureEndAt = performance.now();
-    }, { passive: true, capture: true });
-
-    const nativeFetch = window.fetch;
-    if (typeof nativeFetch === 'function') {
-      window.fetch = function (input, _init) {
-        const url = typeof input === 'string' ? input : (input && input.url) || '';
-        if (touchEndAt !== null && performance.now() - touchEndAt < SWIPE_TOUCH_WINDOW_MS && isScreenNavigation(url) && !isReact()) {
-          swipeStart = touchEndAt;
-          touchEndAt = null;
-        }
-        return nativeFetch.apply(window, arguments);
-      };
+    for (const type of ['touchend', 'pointerup']) {
+      window.addEventListener(type, () => {
+        gestureEndAt = performance.now();
+      }, { passive: true, capture: true });
     }
 
     // screen_ready: navigation start to the first data-screen-hydrated stamp on #grid-canvas.
     // A page that was already hydrated when this script ran has no usable stamp time, so it
-    // is not recorded. Legacy swipe_settle end: the canvas is hydrated and not transitioning.
+    // is not recorded.
     const hydratedNow = () => {
       const canvas = canvasNow();
       return canvas !== null && canvas.dataset.screenHydrated === 'true';
@@ -259,41 +214,7 @@
         screenReadyDone = true;
         recorder.record('screen_ready', performance.now());
       }
-      if (swipeStart !== null && !isReact()) {
-        const canvas = canvasNow();
-        const settled = hydratedNow() && !canvas.classList.contains('transitioning');
-        if (settled) {
-          const t0 = swipeStart;
-          swipeStart = null;
-          if (performance.now() - t0 < SWIPE_SETTLE_MAX_MS) {
-            requestAnimationFrame(() => recorder.record('swipe_settle', performance.now() - t0));
-          }
-        }
-      }
-    }).observe(body, { attributes: true, subtree: true, attributeFilter: ['data-screen-hydrated', 'class', 'id'] });
-
-    // widget_update: widget.update delivery (handleWidgetUpdate call) to the first frame after
-    // the widget node has been replaced. Recorded only when a replacement actually happened.
-    const Carousel = window.MirrormereCarousel;
-    if (Carousel && Carousel.prototype && typeof Carousel.prototype.handleWidgetUpdate === 'function') {
-      const original = Carousel.prototype.handleWidgetUpdate;
-      const findWidget = (root, id) => {
-        if (!root || !id) return null;
-        return Array.from(root.querySelectorAll('[data-widget-id]')).find((el) => el.dataset.widgetId === id) || null;
-      };
-      Carousel.prototype.handleWidgetUpdate = function (data) {
-        const t0 = performance.now();
-        const id = data && data.widget_id;
-        const before = findWidget(this.canvas, id);
-        return Promise.resolve(original.apply(this, arguments)).then((result) => {
-          const after = findWidget(this.canvas, id);
-          if (before && after && after !== before) {
-            requestAnimationFrame(() => recorder.record('widget_update', performance.now() - t0));
-          }
-          return result;
-        });
-      };
-    }
+    }).observe(body, { attributes: true, subtree: true, attributeFilter: ['data-screen-hydrated', 'id'] });
 
     setInterval(() => recorder.flush(), FLUSH_INTERVAL_MS);
     const flushIfHidden = () => {
@@ -304,7 +225,6 @@
   }
 
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.body) {
-    const uiOf = createUiDetector(document);
-    install(createRecorder(sendBeacon, uiOf), uiOf);
+    install(createRecorder(sendBeacon));
   }
 })();

@@ -3,17 +3,15 @@ import {
   calendarFeedActiveCalendars,
   calendarFeedDayGroups,
   computeHourlyGraphLayout,
-  escapeHtml,
   formatDate,
   formatTime,
-  isValidTimezone,
-  relDate,
   tasksStats,
   todayPrecipProb,
   type TasksStatsResult,
 } from './format';
 import { type CalendarFeedActiveCalendar } from './formatCalendar';
-import { normalizeMonthDay } from './formatDate';
+import { isValidTimezone, normalizeMonthDay, relDate } from './formatDate';
+import { escapeHtml } from './formatWeather';
 import { itemAt } from '../test-utils/lookup';
 
 describe('format helpers', () => {
