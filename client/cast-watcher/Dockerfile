@@ -20,7 +20,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go build -cover -coverpkg=./client/cast-watcher/...,./internal/api/...,./internal/covflush/...,./internal/runutil/... -covermode=atomic -trimpath -ldflags="-s -w -extldflags '-static'" -o /app/cast-watcher ./client/cast-watcher
 
 # Runtime stage: minimal hardened Alpine 3.24 environment
-FROM alpine:3.24
+FROM alpine:3.25
 
 # Install runtime certificates and create non-root user (no tzdata needed)
 RUN --mount=type=cache,target=/etc/apk/cache,sharing=locked \
