@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go build -cover -coverpkg=./sidecars/hass-proxy/...,./internal/api/...,./internal/covflush/...,./internal/runutil/... -covermode=atomic -trimpath -ldflags="-s -w -extldflags '-static'" -o /app/hass-proxy ./sidecars/hass-proxy
 
 # Runtime stage: minimal hardened Alpine 3.24 environment
-FROM alpine:3.24
+FROM alpine:3.25
 
 # Install runtime certificates and create non-root user
 RUN --mount=type=cache,target=/etc/apk/cache,sharing=locked \
