@@ -4,8 +4,8 @@
 torch==2.15.0+cpu
 torchaudio==2.11.1+cpu
 speechbrain==1.1.2
-fastapi==0.165.1
+fastapi==0.165.2
 uvicorn==0.55.0
 soundfile==0.14.0
 numpy==2.5.5
-huggingface-hub==2.5.0
+huggingface-hub==2.6.0
