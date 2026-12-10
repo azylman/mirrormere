@@ -3,6 +3,6 @@
 # real torch/speechbrain are never imported and no model is downloaded.
 pytest==9.2.0
 httpx==0.29.0
-fastapi==0.165.1
+fastapi==0.165.2
 numpy==2.5.5
 soundfile==0.14.0
