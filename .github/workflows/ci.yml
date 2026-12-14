@@ -609,11 +609,15 @@ jobs:
     name: roborev
     if: >
       github.event_name == 'pull_request' &&
-      (github.actor == 'azylman' || github.actor == 'mcarmody' || github.actor == 'brockventures' || github.actor == 'aerial-synapse[bot]') &&
-      (github.event.pull_request.user.login == 'azylman' || github.event.pull_request.user.login == 'mcarmody' || github.event.pull_request.user.login == 'brockventures' || github.event.pull_request.user.login == 'aerial-synapse[bot]') &&
       (github.event.pull_request.head.repo.full_name == github.repository ||
-       github.event.pull_request.head.repo.full_name == 'mcarmody/mirrormere' ||
-       github.event.pull_request.head.repo.full_name == 'brockventures/mirrormere')
+       (github.event.pull_request.head.repo.owner.login == github.event.pull_request.user.login &&
+        (github.event.pull_request.author_association == 'OWNER' ||
+         github.event.pull_request.author_association == 'MEMBER' ||
+         github.event.pull_request.author_association == 'COLLABORATOR'))) &&
+      (github.event.pull_request.author_association == 'OWNER' ||
+       github.event.pull_request.author_association == 'MEMBER' ||
+       github.event.pull_request.author_association == 'COLLABORATOR' ||
+       endsWith(github.event.pull_request.user.login, '[bot]'))
     runs-on: [self-hosted, roborev]
     timeout-minutes: 20
     permissions:
@@ -631,13 +635,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_OWNER: ${{ github.repository_owner }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          OVERRIDE_ACTORS: ${{ vars.ROBOREV_OVERRIDE_ACTORS }}
         run: |
           set -o pipefail
-          if [ "${PR_AUTHOR:-}" = "aerial-synapse[bot]" ] && case "${HEAD_REF:-}" in renovate/*) true ;; *) false ;; esac; then
+          if [ "${PR_AUTHOR_TYPE:-}" = "Bot" ] && [ "${GITHUB_ACTOR:-}" = "${PR_AUTHOR:-}" ] && case "${HEAD_REF:-}" in renovate/*) true ;; *) false ;; esac; then
             echo "Renovate PR detected; skipping RoboRev LLM review gate."
             exit 0
           fi
@@ -649,8 +656,20 @@ jobs:
           export GITHUB_TOKEN="${GITHUB_PAT:-${GITHUB_TOKEN}}"
           SHORT_SHA="${HEAD_SHA:0:7}"
           if [ -n "${PR_NUMBER:-}" ] && [ -n "${HEAD_SHA:-}" ]; then
-            OVERRIDE_COMMENT=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
-              --jq "[.[] | select(.user.login == \"azylman\" and (.body | contains(\"## roborev-override\")) and ((.body | contains(\"${HEAD_SHA}\")) or (.body | contains(\"${SHORT_SHA}\"))))] | last | .body // empty" 2>/dev/null || true)
+            OVERRIDE_COMMENT=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" 2>/dev/null | jq -r \
+              --arg repo_owner "${REPO_OWNER}" \
+              --arg head_sha "${HEAD_SHA}" \
+              --arg short_sha "${SHORT_SHA}" \
+              --arg extra_actors "${OVERRIDE_ACTORS:-}" \
+              '[.[] | (.user.login // "") as $login | select(
+                (
+                  (.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") or
+                  (.user.type == "Bot" and (.performed_via_github_app.owner.login // "") == $repo_owner and (.performed_via_github_app.permissions.contents // "") == "write") or
+                  ($extra_actors != "" and (($extra_actors | split(",") | map(gsub("^\\s+|\\s+$"; "")) | index($login)) != null))
+                ) and
+                ((.body // "") | contains("## roborev-override")) and
+                (((.body // "") | contains($head_sha)) or ((.body // "") | contains($short_sha)))
+              )] | last | .body // empty' 2>/dev/null || true)
             if [ -n "${OVERRIDE_COMMENT}" ]; then
               echo "${OVERRIDE_COMMENT}" >> "$GITHUB_STEP_SUMMARY"
               echo "RoboRev gate overridden for commit ${SHORT_SHA} via verified technical rebuttal."
