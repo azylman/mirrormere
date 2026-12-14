@@ -609,7 +609,9 @@ jobs:
     name: roborev
     if: >
       github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       (vars.ROBOREV_TRUSTED_FORKS != '' &&
+        contains(format(',{0},', vars.ROBOREV_TRUSTED_FORKS), format(',{0},', github.event.pull_request.head.repo.full_name)))) &&
       (github.event.pull_request.author_association == 'OWNER' ||
        github.event.pull_request.author_association == 'MEMBER' ||
        github.event.pull_request.author_association == 'COLLABORATOR' ||
