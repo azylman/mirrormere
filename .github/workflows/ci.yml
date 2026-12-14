@@ -609,7 +609,11 @@ jobs:
     name: roborev
     if: >
       github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       (github.event.pull_request.head.repo.owner.login == github.event.pull_request.user.login &&
+        (github.event.pull_request.author_association == 'OWNER' ||
+         github.event.pull_request.author_association == 'MEMBER' ||
+         github.event.pull_request.author_association == 'COLLABORATOR'))) &&
       (github.event.pull_request.author_association == 'OWNER' ||
        github.event.pull_request.author_association == 'MEMBER' ||
        github.event.pull_request.author_association == 'COLLABORATOR' ||
@@ -728,7 +732,6 @@ jobs:
       NEEDS_JSON: ${{ toJSON(needs) }}
       HAS_BUILDS: ${{ needs.changes.outputs.has_builds }}
       HAS_ZIZMOR: ${{ needs.changes.outputs.github_workflows }}
-      SAME_REPO_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - name: Verify All Upstream Jobs & Container Builds
         run: |
@@ -739,14 +742,14 @@ jobs:
             echo "::error::Upstream job(s) failed or were cancelled: $FAILED"
             exit 1
           fi
-          UNEXPECTED_SKIP=$(echo "$NEEDS_JSON" | jq -r --arg has_builds "${HAS_BUILDS:-false}" --arg has_zizmor "${HAS_ZIZMOR:-false}" --arg same_repo_pr "${SAME_REPO_PR:-false}" '
+          UNEXPECTED_SKIP=$(echo "$NEEDS_JSON" | jq -r --arg has_builds "${HAS_BUILDS:-false}" --arg has_zizmor "${HAS_ZIZMOR:-false}" '
             [to_entries[] | select(
               .value.result == "skipped" and (
                 .key == "changes" or
                 .key == "verify" or
                 .key == "lint" or
                 .key == "ui" or
-                (.key == "roborev" and $same_repo_pr == "true") or
+                .key == "roborev" or
                 (.key == "docker" and $has_builds == "true") or
                 (.key == "zizmor" and $has_zizmor == "true")
               )
