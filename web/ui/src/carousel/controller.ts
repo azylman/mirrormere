@@ -299,8 +299,12 @@ export class CarouselController {
     }
     if (!this.animator.gesturing) {
       this.animator.beginGesture();
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- jsdom does not implement pointer capture
-      this.options.viewport.setPointerCapture?.(this.pointerId);
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- older DOM environments may not implement pointer capture
+        this.options.viewport.setPointerCapture?.(this.pointerId);
+      } catch {
+        // Ignore NotFoundError when pointer is synthetic or no longer active.
+      }
     }
     this.animator.drag(dx);
   };
