@@ -1,17 +1,31 @@
-import { act, fireEvent, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useDisplayStore } from '../store';
 import {
   STORAGE_KEY_THEME_OVERRIDE,
-  ThemeToggle,
   applyThemeToDOM,
-  computeThemeButtonAttrs,
   getStoredThemeOverride,
-  nextThemeOnTap,
   normalizeTheme,
   resolveEffectiveTheme,
   setStoredThemeOverride,
+  useTheme,
 } from './theme';
+
+function ThemeHookHarness() {
+  const { activeTheme, serverTheme, override, setManualTheme, resetToAuto } = useTheme();
+  return (
+    <div
+      id="theme-harness"
+      data-active={activeTheme}
+      data-server={serverTheme}
+      data-override={override ?? 'none'}
+    >
+      <button id="set-day" type="button" onClick={() => { setManualTheme('day'); }}>Day</button>
+      <button id="set-night" type="button" onClick={() => { setManualTheme('night'); }}>Night</button>
+      <button id="set-auto" type="button" onClick={() => { resetToAuto(); }}>Auto</button>
+    </div>
+  );
+}
 
 describe('theme pure helpers', () => {
   it('normalizeTheme maps values correctly', () => {
@@ -68,45 +82,6 @@ describe('theme pure helpers', () => {
     expect(resolveEffectiveTheme('night', null)).toBe('night');
     expect(resolveEffectiveTheme('day', null)).toBe('day');
   });
-
-  it('nextThemeOnTap follows the 3-step cycle', () => {
-    // Server theme is 'day'
-    // Step 0: auto 'day', override null -> tap sets override to 'night'
-    const step1 = nextThemeOnTap('day', 'day', null);
-    expect(step1).toEqual({ activeTheme: 'night', nextOverride: 'night' });
-
-    // Step 1: active 'night', override 'night' -> tap sets override to 'day' (same as server)
-    const step2 = nextThemeOnTap('night', 'day', 'night');
-    expect(step2).toEqual({ activeTheme: 'day', nextOverride: 'day' });
-
-    // Step 2: active 'day', override 'day' -> tap resets override to null (Auto Solar)
-    const step3 = nextThemeOnTap('day', 'day', 'day');
-    expect(step3).toEqual({ activeTheme: 'day', nextOverride: null });
-
-    // Server theme is 'night'
-    const nightStep1 = nextThemeOnTap('night', 'night', null);
-    expect(nightStep1).toEqual({ activeTheme: 'day', nextOverride: 'day' });
-
-    const nightStep2 = nextThemeOnTap('day', 'night', 'day');
-    expect(nightStep2).toEqual({ activeTheme: 'night', nextOverride: 'night' });
-
-    const nightStep3 = nextThemeOnTap('night', 'night', 'night');
-    expect(nightStep3).toEqual({ activeTheme: 'night', nextOverride: null });
-  });
-
-  it('computeThemeButtonAttrs creates proper aria-label and title', () => {
-    const autoAttrs = computeThemeButtonAttrs('day', 'day', null);
-    expect(autoAttrs.mode).toBe('auto');
-    expect(autoAttrs.ariaLabel).toBe('Switch to Dark Mode (Currently Light Mode)');
-    expect(autoAttrs.title).toContain('Auto Solar');
-
-    const manualAttrs = computeThemeButtonAttrs('night', 'day', 'night');
-    expect(manualAttrs.mode).toBe('manual');
-    expect(manualAttrs.title).toContain('Manual Override — Tap for Light Mode, Long-press for Auto Solar');
-
-    const sameManualAttrs = computeThemeButtonAttrs('day', 'day', 'day');
-    expect(sameManualAttrs.title).toContain('Manual Override — Tap or Long-press for Auto Solar');
-  });
 });
 
 describe('applyThemeToDOM', () => {
@@ -153,11 +128,10 @@ describe('applyThemeToDOM', () => {
   });
 });
 
-describe('ThemeToggle component', () => {
+describe('useTheme hook', () => {
   let appEl: HTMLDivElement;
 
   beforeEach(() => {
-    vi.useFakeTimers();
     window.localStorage.removeItem(STORAGE_KEY_THEME_OVERRIDE);
     useDisplayStore.setState({
       theme: { theme: 'day' },
@@ -174,131 +148,33 @@ describe('ThemeToggle component', () => {
     delete document.body.dataset.theme;
   });
 
-  it('renders button with correct sun/moon icons and initial auto attributes', () => {
-    const { container } = render(<ThemeToggle />);
-    const btn = container.querySelector('#theme-toggle-btn') as HTMLButtonElement;
-    expect(btn).not.toBeNull();
-    expect(btn.dataset.theme).toBe('day');
-    expect(btn.dataset.mode).toBe('auto');
+  it('syncs server theme and allows manual override and reset to auto', () => {
+    const { container } = render(<ThemeHookHarness />);
+    const harness = container.querySelector('#theme-harness') as HTMLDivElement;
+    expect(harness.dataset.active).toBe('day');
+    expect(harness.dataset.override).toBe('none');
+    expect(document.documentElement.dataset.theme).toBe('day');
 
-    expect(btn.querySelector('.theme-icon-sun')).not.toBeNull();
-    expect(btn.querySelector('.theme-icon-moon')).not.toBeNull();
-  });
-
-  it('executes 3-step tap-to-toggle cycle on clicks', () => {
-    const { container } = render(<ThemeToggle />);
-    const btn = container.querySelector('#theme-toggle-btn') as HTMLButtonElement;
-
-    // Click 1: Day -> Night (manual override)
-    fireEvent.click(btn);
-    expect(btn.dataset.theme).toBe('night');
-    expect(btn.dataset.mode).toBe('manual');
+    act(() => {
+      (container.querySelector('#set-night') as HTMLButtonElement).click();
+    });
+    expect(harness.dataset.active).toBe('night');
+    expect(harness.dataset.override).toBe('night');
     expect(window.localStorage.getItem(STORAGE_KEY_THEME_OVERRIDE)).toBe('night');
+    expect(document.documentElement.dataset.theme).toBe('night');
 
-    // Click 2: Night -> Day (manual override)
-    fireEvent.click(btn);
-    expect(btn.dataset.theme).toBe('day');
-    expect(btn.dataset.mode).toBe('manual');
-    expect(window.localStorage.getItem(STORAGE_KEY_THEME_OVERRIDE)).toBe('day');
-
-    // Click 3: Day -> Auto Solar (resets override)
-    fireEvent.click(btn);
-    expect(btn.dataset.theme).toBe('day');
-    expect(btn.dataset.mode).toBe('auto');
-    expect(window.localStorage.getItem(STORAGE_KEY_THEME_OVERRIDE)).toBeNull();
-  });
-
-  it('retains manual override across server theme updates', () => {
-    const { container } = render(<ThemeToggle />);
-    const btn = container.querySelector('#theme-toggle-btn') as HTMLButtonElement;
-
-    // Set manual override to night
-    fireEvent.click(btn);
-    expect(btn.dataset.theme).toBe('night');
-
-    // Server sends theme update with 'day'
+    // Server theme updates do not clobber manual override
     act(() => {
       useDisplayStore.setState({ theme: { theme: 'day' } });
     });
-    expect(btn.dataset.theme).toBe('night');
+    expect(harness.dataset.active).toBe('night');
 
-    // Server sends theme update with 'night'
+    // Reset to auto restores server theme
     act(() => {
-      useDisplayStore.setState({ theme: { theme: 'night' } });
+      (container.querySelector('#set-auto') as HTMLButtonElement).click();
     });
-    expect(btn.dataset.theme).toBe('night');
-  });
-
-  it('resets to auto on 500ms long-press and suppresses subsequent click', () => {
-    const { container } = render(<ThemeToggle />);
-    const btn = container.querySelector('#theme-toggle-btn') as HTMLButtonElement;
-
-    // Tap once to enter manual override
-    fireEvent.click(btn);
-    expect(btn.dataset.mode).toBe('manual');
-    expect(window.localStorage.getItem(STORAGE_KEY_THEME_OVERRIDE)).toBe('night');
-
-    // Start long-press
-    fireEvent.pointerDown(btn);
-
-    // Advance 500ms to trigger long-press reset
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
-
-    expect(btn.dataset.mode).toBe('auto');
+    expect(harness.dataset.active).toBe('day');
+    expect(harness.dataset.override).toBe('none');
     expect(window.localStorage.getItem(STORAGE_KEY_THEME_OVERRIDE)).toBeNull();
-
-    // Release pointer and trigger click; click should be suppressed
-    fireEvent.pointerUp(btn);
-    fireEvent.click(btn);
-
-    // Mode should still be auto because click was suppressed
-    expect(btn.dataset.mode).toBe('auto');
-    expect(window.localStorage.getItem(STORAGE_KEY_THEME_OVERRIDE)).toBeNull();
-  });
-
-  it('cancels long-press when pointer leaves before 500ms', () => {
-    const { container } = render(<ThemeToggle />);
-    const btn = container.querySelector('#theme-toggle-btn') as HTMLButtonElement;
-
-    // Tap once to enter manual override
-    fireEvent.click(btn);
-    expect(btn.dataset.mode).toBe('manual');
-
-    // Pointer down, then leave at 200ms
-    fireEvent.pointerDown(btn);
-    act(() => {
-      vi.advanceTimersByTime(200);
-    });
-    fireEvent.pointerLeave(btn);
-
-    // Advance past 500ms
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
-
-    // Still manual, because long-press was cancelled
-    expect(btn.dataset.mode).toBe('manual');
-  });
-
-  it('cancels long-press when pointer cancels before 500ms', () => {
-    const { container } = render(<ThemeToggle />);
-    const btn = container.querySelector('#theme-toggle-btn') as HTMLButtonElement;
-
-    fireEvent.click(btn);
-    expect(btn.dataset.mode).toBe('manual');
-
-    fireEvent.pointerDown(btn);
-    act(() => {
-      vi.advanceTimersByTime(200);
-    });
-    fireEvent.pointerCancel(btn);
-
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
-
-    expect(btn.dataset.mode).toBe('manual');
   });
 });
