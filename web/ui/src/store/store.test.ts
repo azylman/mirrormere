@@ -198,6 +198,20 @@ describe('display store', () => {
       });
     });
 
+    it('appends ?node= when hydrating a widget on a named display node', async () => {
+      window.history.replaceState({}, '', '/display?node=apolosign');
+      try {
+        const fetchMock = stubFetch(detail({ widget_id: 'cal', type: 'calendar-grid' }));
+        await useDisplayStore.getState().hydrateWidget('cal');
+        expect(fetchMock).toHaveBeenCalledWith(
+          'api/widgets/cal?node=apolosign',
+          expect.objectContaining({ headers: { Accept: 'application/json' } }),
+        );
+      } finally {
+        window.history.replaceState({}, '', '/');
+      }
+    });
+
     it('rejects on a non-OK response and leaves the store alone', async () => {
       vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 404 })));
       await expect(useDisplayStore.getState().hydrateWidget('missing')).rejects.toThrow('HTTP 404');

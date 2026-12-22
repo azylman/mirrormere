@@ -1,4 +1,5 @@
 import type { ScreensResponse, WidgetDetailResponse } from '../sse/types';
+import { withNodeParam } from '../node';
 import type { WidgetEntry } from './types';
 
 /**
@@ -10,7 +11,7 @@ export const REFETCH_ON_UPDATE: ReadonlySet<string> = new Set(['calendar-grid'])
 
 function widgetDetailURL(id: string): string {
   // Relative, like the legacy api/events URL: resolves under the page's /api prefix.
-  return `api/widgets/${encodeURIComponent(id)}`;
+  return withNodeParam(`api/widgets/${encodeURIComponent(id)}`);
 }
 
 export async function fetchWidgetDetail(
@@ -44,7 +45,7 @@ export function toWidgetEntry(body: WidgetDetailResponse): WidgetEntry {
 const SCREENS_URL = 'api/screens';
 
 export async function fetchScreenLayouts(fetchImpl: typeof fetch = fetch): Promise<ScreensResponse> {
-  const res = await fetchImpl(SCREENS_URL, { headers: { Accept: 'application/json' } });
+  const res = await fetchImpl(withNodeParam(SCREENS_URL), { headers: { Accept: 'application/json' } });
   if (!res.ok) {
     throw new Error(`screens: HTTP ${res.status}`);
   }
