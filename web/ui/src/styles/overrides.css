@@ -23,3 +23,20 @@ html[data-visible="false"] .video-spinner-ring {
 .grid-pane:not(#grid-canvas) .header-video-spinner {
   animation-play-state: paused;
 }
+
+/* Suppress offscreen backdrop blur readbacks while animating so low-end ARM/WebView
+   GPUs avoid per-frame blur recompositing mid-swipe. */
+body[data-animating="1"] .header-zone,
+body[data-animating="1"] .photo-carousel-controls,
+body[data-animating="1"] .photo-transport-controls {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-track,
+  .grid-pane {
+    transition: none !important;
+    animation: none !important;
+  }
+}

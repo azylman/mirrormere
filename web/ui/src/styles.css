@@ -51,6 +51,7 @@ body[data-theme="night"] {
   position: absolute;
   inset: 0;
   touch-action: pan-y;
+  will-change: transform;
 }
 
 /* Override hud.css touch-action: manipulation so horizontal touch drags on the indicator
@@ -109,12 +110,15 @@ body[data-theme="night"] .screen-indicator-pin.active,
 .grid-pane {
   position: absolute;
   top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   grid-template-rows: repeat(2, 1fr);
   gap: var(--mm-grid-gap);
+  contain: strict;
+  will-change: transform;
 }
 
 body[data-grid="3x6"] .grid-pane {

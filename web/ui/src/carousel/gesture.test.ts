@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   COMMIT_DISTANCE_RATIO,
+  COMMIT_VELOCITY_PX_PER_MS,
   INTENT_PX,
   isExcludedTarget,
   releaseDirection,
@@ -14,25 +15,25 @@ const at = (x: number, y: number, t: number): PointerSample => ({ x, y, t });
 describe('releaseDirection', () => {
   const width = 1000;
 
-  it('commits next when the drag passes 25% of the width to the left', () => {
+  it('commits next when the drag passes 15% of the width to the left', () => {
     expect(releaseDirection({ dx: -(width * COMMIT_DISTANCE_RATIO) - 1, velocity: 0 }, width)).toBe('next');
   });
 
-  it('commits prev when the drag passes 25% of the width to the right', () => {
+  it('commits prev when the drag passes 15% of the width to the right', () => {
     expect(releaseDirection({ dx: width * COMMIT_DISTANCE_RATIO + 1, velocity: 0 }, width)).toBe('prev');
   });
 
-  it('springs back at exactly 25% of the width', () => {
+  it('springs back at exactly 15% of the width', () => {
     expect(releaseDirection({ dx: -width * COMMIT_DISTANCE_RATIO, velocity: 0 }, width)).toBeNull();
   });
 
-  it('commits on velocity above 0.4 px/ms in the drag direction, however short the drag', () => {
-    expect(releaseDirection({ dx: -40, velocity: -0.41 }, width)).toBe('next');
-    expect(releaseDirection({ dx: 40, velocity: 0.41 }, width)).toBe('prev');
+  it('commits on velocity above 0.3 px/ms in the drag direction, however short the drag', () => {
+    expect(releaseDirection({ dx: -40, velocity: -(COMMIT_VELOCITY_PX_PER_MS + 0.01) }, width)).toBe('next');
+    expect(releaseDirection({ dx: 40, velocity: COMMIT_VELOCITY_PX_PER_MS + 0.01 }, width)).toBe('prev');
   });
 
-  it('springs back at exactly 0.4 px/ms', () => {
-    expect(releaseDirection({ dx: -40, velocity: -0.4 }, width)).toBeNull();
+  it('springs back at exactly 0.3 px/ms', () => {
+    expect(releaseDirection({ dx: -40, velocity: -COMMIT_VELOCITY_PX_PER_MS }, width)).toBeNull();
   });
 
   it('springs back on a fast flick against the drag direction', () => {

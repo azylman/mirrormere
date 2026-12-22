@@ -13,15 +13,24 @@ export interface Pane {
   offset: -1 | 0 | 1 | null;
 }
 
-/** The panes mounted around `shown`: previous, current, next, and parked panes (when total >= 3). */
+/**
+ * The panes mounted around `shown` in stable `0..total-1` order:
+ * - For 1 screen: only the current pane (`offset: 0`).
+ * - For 2 screens: current (`offset: 0`) and the single inactive screen (`offset: 1` by default,
+ *   repositioned to `-100%` by the controller during rightward/`prev` swipes) without cloning.
+ * - For 3+ screens: previous (`-1`), current (`0`), next (`1`), and parked (`null`).
+ */
 export function panesFor(shown: number, total: number): Pane[] {
   if (total <= 1) return [{ index: shown, offset: 0 }];
   if (total === 2) {
-    return [
-      { index: neighbourOf(shown, total, 'prev'), offset: -1 },
-      { index: shown, offset: 0 },
-      { index: neighbourOf(shown, total, 'next'), offset: 1 },
-    ];
+    const panes: Pane[] = [];
+    for (let i = 0; i < total; i++) {
+      panes.push({
+        index: i,
+        offset: i === shown ? 0 : 1,
+      });
+    }
+    return panes;
   }
   const prev = neighbourOf(shown, total, 'prev');
   const next = neighbourOf(shown, total, 'next');
@@ -36,12 +45,10 @@ export function panesFor(shown: number, total: number): Pane[] {
 }
 
 /**
- * Keys panes by screen index, so a neighbour that becomes current keeps its DOM and
- * its mounted widgets. With two screens, previous and next are the same screen, so the
- * previous pane gets its own key.
+ * Keys panes by screen index, so every screen keeps its DOM node and mounted widgets across swipes.
  */
-export function paneKey(pane: Pane, total: number): string {
-  return pane.offset === -1 && total === 2 ? `${pane.index}-prev` : String(pane.index);
+export function paneKey(pane: Pane): string {
+  return String(pane.index);
 }
 
 /**
@@ -150,7 +157,7 @@ export function Carousel({ hidden }: CarouselProps = {}) {
         <div ref={trackRef} className="carousel-track">
           {panes.map((pane) => (
             <Screen
-              key={paneKey(pane, total)}
+              key={paneKey(pane)}
               index={pane.index}
               offset={pane.offset}
               placements={placementsByIndex.get(pane.index) ?? NO_PLACEMENTS}
