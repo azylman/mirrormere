@@ -31,8 +31,9 @@ var perfMetricNames = []string{
 	"screen_ready",
 }
 
-// perfBucketsMs are the histogram upper bounds in milliseconds. 16.7 is one 60Hz frame.
-var perfBucketsMs = []float64{4, 8, 16.7, 33, 50, 100, 200, 300, 500, 1000, 2000, 5000}
+// perfBucketsMs are the histogram upper bounds in milliseconds. 16.7 is one 60Hz frame,
+// and 20 separates minor rAF vsync jitter from genuinely dropped frames (33ms+).
+var perfBucketsMs = []float64{4, 8, 16.7, 20, 33, 50, 100, 200, 300, 500, 1000, 2000, 5000}
 
 var (
 	defaultPerfOnce       sync.Once

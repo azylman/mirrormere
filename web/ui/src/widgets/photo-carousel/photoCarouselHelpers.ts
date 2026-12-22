@@ -87,11 +87,11 @@ export function getBackdropPhotoURL(rawUrl?: string, isGif = false): string {
 }
 export function getSizedPhotoURL(rawUrl?: string, containerSize?: ContainerSize, isVideo = false, isGif = false): string {
   if (!rawUrl) return '';
-  const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
-  const screenWidth = Math.round((((typeof window !== 'undefined' && (window.screen.width || window.innerWidth)) || 1920) * dpr));
-  const screenHeight = Math.round((((typeof window !== 'undefined' && (window.screen.height || window.innerHeight)) || 1080) * dpr));
-  const rectW = Math.round((containerSize?.width || 0) * dpr);
-  const rectH = Math.round((containerSize?.height || 0) * dpr);
+  // Cap at 1x CSS pixels to avoid multi-megabyte high-DPR texture decode overhead on wall displays.
+  const screenWidth = Math.round((typeof window !== 'undefined' && (window.screen.width || window.innerWidth)) || 1920);
+  const screenHeight = Math.round((typeof window !== 'undefined' && (window.screen.height || window.innerHeight)) || 1080);
+  const rectW = Math.round(containerSize?.width || 0);
+  const rectH = Math.round(containerSize?.height || 0);
   const suffix = isVideo ? '-no' : isGif ? '-k' : '';
   return `${rawUrl}=w${rectW > 0 ? rectW : screenWidth}-h${rectH > 0 ? rectH : screenHeight}${suffix}`;
 }

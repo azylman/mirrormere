@@ -882,17 +882,26 @@ describe('CarouselController', () => {
       h.track.append(pane0, pane1);
 
       // Drag right (dx > 0) positions inactive pane at -100% before drag frame.
+      const qsaSpy = vi.spyOn(h.track, 'querySelectorAll');
       h.down(500, 100);
       h.move(540, 100, 200);
       expect(pane1.style.transform).toBe('translate3d(-100%, 0px, 0px)');
+      expect(qsaSpy).toHaveBeenCalledTimes(1);
+
+      // Additional pointermove events on the same side reuse the cached side without querying the DOM.
+      h.move(580, 100, 200);
+      h.move(600, 100, 200);
+      expect(qsaSpy).toHaveBeenCalledTimes(1);
 
       // Reversing to drag left (dx < 0) repositions inactive pane to +100%.
       h.move(460, 100, 200);
       expect(pane1.style.transform).toBe('translate3d(100%, 0px, 0px)');
+      expect(qsaSpy).toHaveBeenCalledTimes(2);
 
       // Drag right lightly and release to spring back: restores inactive pane to +100%.
       h.move(530, 100, 200);
       expect(pane1.style.transform).toBe('translate3d(-100%, 0px, 0px)');
+      expect(qsaSpy).toHaveBeenCalledTimes(3);
       h.up(530, 100, 200);
       h.transitionEnd();
       expect(h.host.commit).not.toHaveBeenCalled();

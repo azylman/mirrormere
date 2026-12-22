@@ -73,15 +73,15 @@ describe('PhotoCarouselWidget helpers', () => {
       expect(getSizedPhotoURL(undefined)).toBe('');
     });
 
-    it('computes sized URL based on containerSize, DPR, and screen resolution without -c', () => {
+    it('computes sized URL capped at 1x DPR based on containerSize and screen resolution without -c', () => {
       const originalDpr = window.devicePixelRatio;
       window.devicePixelRatio = 2;
       try {
         const url = getSizedPhotoURL('https://example.com/pic.jpg', { width: 400, height: 300 });
-        expect(url).toBe('https://example.com/pic.jpg=w800-h600');
+        expect(url).toBe('https://example.com/pic.jpg=w400-h300');
         expect(url).not.toContain('-c');
         const fallbackUrl = getSizedPhotoURL('https://example.com/pic.jpg', { width: 0, height: 0 });
-        expect(fallbackUrl).toBe('https://example.com/pic.jpg=w2048-h1536');
+        expect(fallbackUrl).toBe('https://example.com/pic.jpg=w1024-h768');
       } finally {
         window.devicePixelRatio = originalDpr;
       }

@@ -209,12 +209,16 @@
       return canvas !== null && canvas.dataset.screenHydrated === 'true';
     };
     let screenReadyDone = hydratedNow();
-    new MutationObserver(() => {
-      if (!screenReadyDone && hydratedNow()) {
-        screenReadyDone = true;
-        recorder.record('screen_ready', performance.now());
-      }
-    }).observe(body, { attributes: true, subtree: true, attributeFilter: ['data-screen-hydrated', 'id'] });
+    if (!screenReadyDone) {
+      const screenReadyObserver = new MutationObserver(() => {
+        if (!screenReadyDone && hydratedNow()) {
+          screenReadyDone = true;
+          screenReadyObserver.disconnect();
+          recorder.record('screen_ready', performance.now());
+        }
+      });
+      screenReadyObserver.observe(body, { attributes: true, subtree: true, attributeFilter: ['data-screen-hydrated', 'id'] });
+    }
 
     setInterval(() => recorder.flush(), FLUSH_INTERVAL_MS);
     const flushIfHidden = () => {

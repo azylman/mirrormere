@@ -164,8 +164,9 @@ function harness() {
   };
 
   class FakeMutationObserver {
-    constructor(cb) { this.cb = cb; observers.push(this); }
-    observe(target, options) { this.target = target; this.options = options; }
+    constructor(cb) { this.cb = cb; this.disconnected = false; observers.push(this); }
+    observe(target, options) { this.target = target; this.options = options; this.disconnected = false; }
+    disconnect() { this.disconnected = true; }
   }
   class FakePerformanceObserver {
     observe() {}
@@ -185,7 +186,7 @@ function harness() {
 
   const fire = (attr) => {
     for (const o of observers) {
-      if (o.options.attributeFilter && o.options.attributeFilter.includes(attr)) o.cb([]);
+      if (!o.disconnected && o.options.attributeFilter && o.options.attributeFilter.includes(attr)) o.cb([]);
     }
   };
   const runFrames = () => {
@@ -195,6 +196,7 @@ function harness() {
     win,
     doc,
     beacons,
+    observers,
     snapshot: () => win.__mmPerf.snapshot(),
     flush: () => { for (const cb of intervals) cb(); },
     pendingFrames: () => frames.length,
@@ -220,6 +222,8 @@ test('canvas lookup: #grid-canvas is resolved at each use, so a pane that become
   h.setCanvas(neighbour); // the carousel moves #grid-canvas onto a pane that was not hydrated
   h.setHydrated(true);
   assert.equal(h.snapshot().screen_ready.count, 1);
+  const screenReadyObs = h.observers.find((o) => o.options.subtree === true);
+  assert.equal(screenReadyObs?.disconnected, true, 'screen_ready observer disconnects once hydrated');
   // Hydration is recorded once; a later change of current pane does not record it again.
   h.setCanvas(h.makePane(true));
   assert.equal(h.snapshot().screen_ready.count, 1);
