@@ -80,15 +80,38 @@ class MotionLumaMonitor(
     @Volatile
     private var captureSession: CameraCaptureSession? = null
     @Volatile
+    private var captureRequest: CaptureRequest? = null
+    @Volatile
     private var imageReader: ImageReader? = null
     private var backgroundThread: HandlerThread? = null
     private var backgroundHandler: Handler? = null
 
     private var previousFramePixels: ByteArray? = null
-    private var lastSampleTime: Long = 0L
 
     @Volatile
     private var isRunning: Boolean = false
+
+    private val sampleCaptureRunnable = object : Runnable {
+        override fun run() {
+            val activeSession: CameraCaptureSession?
+            val request: CaptureRequest?
+            synchronized(this@MotionLumaMonitor) {
+                if (!isRunning || cameraDevice == null) return
+                activeSession = captureSession
+                request = captureRequest
+            }
+            if (activeSession != null && request != null) {
+                try {
+                    activeSession.capture(request, null, backgroundHandler)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to submit periodic camera capture", e)
+                }
+            }
+            if (isRunning) {
+                backgroundHandler?.postDelayed(this, sampleIntervalMs)
+            }
+        }
+    }
 
     val running: Boolean
         get() = isRunning
@@ -132,13 +155,15 @@ class MotionLumaMonitor(
         if (!isRunning) return
         isRunning = false
 
+        backgroundHandler?.removeCallbacks(sampleCaptureRunnable)
+
         try {
-            captureSession?.stopRepeating()
             captureSession?.close()
         } catch (e: Exception) {
             Log.w(TAG, "Error closing capture session", e)
         } finally {
             captureSession = null
+            captureRequest = null
         }
 
         try {
@@ -159,7 +184,6 @@ class MotionLumaMonitor(
 
         stopBackgroundThread()
         previousFramePixels = null
-        lastSampleTime = 0L
         Log.i(TAG, "MotionLumaMonitor stopped")
     }
 
@@ -200,13 +224,6 @@ class MotionLumaMonitor(
                 null
             } ?: return@setOnImageAvailableListener
 
-            val now = System.currentTimeMillis()
-            if (now - lastSampleTime < sampleIntervalMs) {
-                image.close()
-                return@setOnImageAvailableListener
-            }
-            lastSampleTime = now
-
             try {
                 processImage(image)
             } catch (e: Exception) {
@@ -237,6 +254,9 @@ class MotionLumaMonitor(
                 override fun onDisconnected(camera: CameraDevice) {
                     Log.w(TAG, "Camera disconnected")
                     synchronized(this@MotionLumaMonitor) {
+                        backgroundHandler?.removeCallbacks(sampleCaptureRunnable)
+                        captureSession = null
+                        captureRequest = null
                         camera.close()
                         if (cameraDevice == camera) {
                             cameraDevice = null
@@ -247,6 +267,9 @@ class MotionLumaMonitor(
                 override fun onError(camera: CameraDevice, error: Int) {
                     Log.e(TAG, "Camera device error: $error")
                     synchronized(this@MotionLumaMonitor) {
+                        backgroundHandler?.removeCallbacks(sampleCaptureRunnable)
+                        captureSession = null
+                        captureRequest = null
                         camera.close()
                         if (cameraDevice == camera) {
                             cameraDevice = null
@@ -280,13 +303,18 @@ class MotionLumaMonitor(
                             surfaceTarget = activeReader.surface
                         }
                         try {
-                            val requestBuilder = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
+                            val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                                 addTarget(surfaceTarget)
                                 set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
+                            }.build()
+                            synchronized(this@MotionLumaMonitor) {
+                                if (!isRunning || captureSession !== session) return
+                                captureRequest = request
                             }
-                            session.setRepeatingRequest(requestBuilder.build(), null, backgroundHandler)
+                            backgroundHandler?.removeCallbacks(sampleCaptureRunnable)
+                            sampleCaptureRunnable.run()
                         } catch (e: Exception) {
-                            Log.e(TAG, "Failed to set repeating preview request", e)
+                            Log.e(TAG, "Failed to start periodic camera capture", e)
                         }
                     }
 

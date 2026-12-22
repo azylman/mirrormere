@@ -299,6 +299,12 @@ class MainActivity : Activity() {
                 trimmed.startsWith("https://photos.app.goo.gl/")
         }
 
+        fun shouldResetIdleOnTouchAction(actionMasked: Int): Boolean {
+            return actionMasked == MotionEvent.ACTION_DOWN ||
+                actionMasked == MotionEvent.ACTION_UP ||
+                actionMasked == MotionEvent.ACTION_CANCEL
+        }
+
         fun extractGooglePhotosUrls(html: String?): List<String> {
             if (html.isNullOrBlank()) return emptyList()
             val normalized = html.replace("\\u003d", "=").replace("\\/", "/")
@@ -433,7 +439,9 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         setImmersiveMode()
-        webView.onResume()
+        if (!isAsleep) {
+            webView.onResume()
+        }
         resetIdleTimer()
         startNightScheduleCheck()
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
@@ -472,9 +480,14 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {
-        lastTouchOrWakeTime = System.currentTimeMillis()
-        resetIdleTimer()
-        if (isAsleep) {
+        val action = ev?.actionMasked ?: MotionEvent.ACTION_DOWN
+        if (shouldResetIdleOnTouchAction(action)) {
+            lastTouchOrWakeTime = System.currentTimeMillis()
+            resetIdleTimer()
+            if (isAsleep) {
+                wake()
+            }
+        } else if (isAsleep) {
             wake()
         }
         return super.dispatchTouchEvent(ev)
@@ -489,6 +502,9 @@ class MainActivity : Activity() {
             lp.screenBrightness = SLEEP_BRIGHTNESS
             window.attributes = lp
             sleepOverlay.visibility = View.VISIBLE
+            if (::webView.isInitialized) {
+                webView.onPause()
+            }
         }
     }
 
@@ -505,6 +521,9 @@ class MainActivity : Activity() {
             lp.screenBrightness = AWAKE_BRIGHTNESS
             window.attributes = lp
             sleepOverlay.visibility = View.GONE
+            if (::webView.isInitialized) {
+                webView.onResume()
+            }
         }
     }
 
@@ -1134,6 +1153,11 @@ class MainActivity : Activity() {
             loadWithOverviewMode = true
             cacheMode = WebSettings.LOAD_DEFAULT
         }
+
+        webView.overScrollMode = View.OVER_SCROLL_NEVER
+        webView.isHorizontalScrollBarEnabled = false
+        webView.isVerticalScrollBarEnabled = false
+        webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
 
         val cookieManager = CookieManager.getInstance()
         cookieManager.setAcceptCookie(true)

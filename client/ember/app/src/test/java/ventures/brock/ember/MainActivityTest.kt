@@ -1,5 +1,6 @@
 package ventures.brock.ember
 
+import android.view.MotionEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -604,5 +605,15 @@ class MainActivityTest {
         )
         assertEquals(MotionLumaMonitor.DEFAULT_MOTION_THRESHOLD, deltaDefault, 0.001)
         assertTrue(motionDefault)
+    }
+
+    @Test
+    fun testShouldResetIdleOnTouchAction() {
+        assertTrue(MainActivity.shouldResetIdleOnTouchAction(MotionEvent.ACTION_DOWN))
+        assertTrue(MainActivity.shouldResetIdleOnTouchAction(MotionEvent.ACTION_UP))
+        assertTrue(MainActivity.shouldResetIdleOnTouchAction(MotionEvent.ACTION_CANCEL))
+        assertFalse(MainActivity.shouldResetIdleOnTouchAction(MotionEvent.ACTION_MOVE))
+        assertFalse(MainActivity.shouldResetIdleOnTouchAction(MotionEvent.ACTION_POINTER_DOWN))
+        assertFalse(MainActivity.shouldResetIdleOnTouchAction(MotionEvent.ACTION_POINTER_UP))
     }
 }
