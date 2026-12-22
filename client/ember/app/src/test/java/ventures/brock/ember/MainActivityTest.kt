@@ -1,5 +1,6 @@
 package ventures.brock.ember
 
+import android.content.pm.ApplicationInfo
 import android.view.MotionEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -615,5 +616,17 @@ class MainActivityTest {
         assertFalse(MainActivity.shouldResetIdleOnTouchAction(MotionEvent.ACTION_MOVE))
         assertFalse(MainActivity.shouldResetIdleOnTouchAction(MotionEvent.ACTION_POINTER_DOWN))
         assertFalse(MainActivity.shouldResetIdleOnTouchAction(MotionEvent.ACTION_POINTER_UP))
+    }
+
+    @Test
+    fun testShouldEnableWebContentsDebugging() {
+        assertTrue(MainActivity.shouldEnableWebContentsDebugging(ApplicationInfo.FLAG_DEBUGGABLE))
+        assertTrue(
+            MainActivity.shouldEnableWebContentsDebugging(
+                ApplicationInfo.FLAG_DEBUGGABLE or ApplicationInfo.FLAG_HAS_CODE
+            )
+        )
+        assertFalse(MainActivity.shouldEnableWebContentsDebugging(0))
+        assertFalse(MainActivity.shouldEnableWebContentsDebugging(ApplicationInfo.FLAG_HAS_CODE))
     }
 }

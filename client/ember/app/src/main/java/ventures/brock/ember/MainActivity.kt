@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -97,6 +98,10 @@ class MainActivity : Activity() {
         const val EXTRA_ALLOW_MIXED_CONTENT = "allow_mixed_content"
         const val DEFAULT_OTA_ENABLED = true
         const val DEFAULT_ALLOW_MIXED_CONTENT = false
+
+        fun shouldEnableWebContentsDebugging(applicationFlags: Int): Boolean {
+            return (applicationFlags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        }
 
         fun parseTimeMinutes(hhmm: String, fallbackMinutes: Int): Int {
             return try {
@@ -1135,6 +1140,9 @@ class MainActivity : Activity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun configureWebView() {
+        if (shouldEnableWebContentsDebugging(applicationInfo.flags)) {
+            WebView.setWebContentsDebuggingEnabled(true)
+        }
         val allowMixed = resolveAllowMixedContent()
         webView.settings.apply {
             javaScriptEnabled = true
