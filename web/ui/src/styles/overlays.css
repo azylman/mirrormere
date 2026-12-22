@@ -5,8 +5,6 @@
   right: 0;
   bottom: 0;
   background: rgba(10, 8, 18, 0.78);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -308,8 +306,6 @@
   inset: 0;
   z-index: 1000;
   background: var(--mm-bg-canvas);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   display: flex;
   flex-direction: column;
   color: var(--mm-text-body);
