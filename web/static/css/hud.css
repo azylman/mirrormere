@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap');
-
 /* ==========================================================================
    Mirrormere Default Stylesheet: Pastel Bento Theme (Touch Kiosk / Desktop)
    Complies with SPEC-001, SPEC-003, SPEC-004, SPEC-007, SPEC-010, SPEC-011
@@ -92,8 +90,8 @@
   --mm-border-radius-lg: 26px;
 
   /* Typography Scales (Apple SF Pro / Inter optical polish) */
-  --mm-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
-  --mm-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", var(--mm-font-family);
+  --mm-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter Variable", "Inter", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --mm-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", "Inter", var(--mm-font-family);
   --mm-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
 
   /* Touch Target Standards (Touch Kiosk Profile A: minimum 48px target size) */
@@ -1517,7 +1515,7 @@ button {
 }
 
 .video-hud-time {
-  font-family: 'Nunito', monospace;
+  font-family: 'Nunito Variable', 'Nunito', monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--mm-text-muted, #71717a);
@@ -2630,7 +2628,7 @@ button {
 }
 
 .weather-temp-main {
-  font-family: var(--mm-font-bubbly, Comfortaa, sans-serif);
+  font-family: var(--mm-font-bubbly, 'Comfortaa Variable', 'Comfortaa', sans-serif);
   font-size: 1.95rem;
   font-weight: 900;
   color: var(--mm-text-title);
