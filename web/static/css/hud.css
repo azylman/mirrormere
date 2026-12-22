@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@600;700&family=Nunito:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap');
 
 /* ==========================================================================
    Mirrormere Default Stylesheet: Pastel Bento Theme (Touch Kiosk / Desktop)
@@ -7,17 +7,33 @@
    ========================================================================== */
 
 :root {
-  /* Surface & Canvas Palette (Warm Oat / Marshmallow Bento) */
-  --mm-bg-canvas: #f8f5ee;
-  --mm-bg-surface: #ffffff;
-  --mm-bg-card: #ffffff;
-  --mm-bg-card-hover: #faf7f2;
-  --mm-bg-glass: rgba(255, 255, 255, 0.92);
+  /* Surface & Canvas Palette (Apple-Style Pastel Bento) */
+  --mm-bg-canvas: #ebe5da;
+  --mm-bg-ambient:
+    radial-gradient(ellipse 85% 55% at 15% 8%, rgba(255, 138, 118, 0.22), transparent 60%),
+    radial-gradient(ellipse 75% 50% at 88% 12%, rgba(155, 120, 245, 0.18), transparent 58%),
+    radial-gradient(ellipse 80% 55% at 50% 92%, rgba(86, 198, 165, 0.14), transparent 62%);
+  --mm-bg-surface: rgba(255, 255, 255, 0.72);
+  --mm-bg-card: rgba(255, 255, 255, 0.72);
+  --mm-bg-card-hover: rgba(255, 255, 255, 0.80);
+  --mm-bg-glass: rgba(255, 255, 255, 0.64);
+  --mm-glass-blur: blur(28px) saturate(180%);
+  --mm-pill-blur: blur(24px) saturate(180%);
 
-  /* Card Shadows & Warm Borders */
-  --mm-card-border: rgba(90, 60, 30, 0.08);
-  --mm-card-shadow: 0 12px 28px -6px rgba(130, 100, 70, 0.09), 0 3px 8px -2px rgba(80, 50, 20, 0.04);
-  --mm-card-shadow-hover: 0 16px 36px -6px rgba(130, 100, 70, 0.14), 0 4px 12px -2px rgba(80, 50, 20, 0.06);
+  /* Card Shadows & Hairline Specular Borders */
+  --mm-card-border: rgba(255, 255, 255, 0.78);
+  --mm-card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 14px 36px -10px rgba(60, 48, 36, 0.12),
+    0 2px 6px -1px rgba(60, 48, 36, 0.05);
+  --mm-card-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 18px 42px -10px rgba(60, 48, 36, 0.15),
+    0 3px 8px -1px rgba(60, 48, 36, 0.06);
+  --mm-pill-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.90),
+    0 4px 14px -4px rgba(42, 35, 56, 0.10),
+    0 1px 2px rgba(42, 35, 56, 0.05);
 
   /* Playful Pastel Bento Accents */
   --mm-coral: #ff6f59;
@@ -71,15 +87,15 @@
   --mm-status-error: var(--mm-rose);
 
   /* Radii & Borders */
-  --mm-border-hud: 1.5px solid var(--mm-card-border);
-  --mm-border-accent: 1.5px solid var(--mm-coral);
+  --mm-border-hud: 0.5px solid var(--mm-card-border);
+  --mm-border-accent: 1px solid var(--mm-coral);
   --mm-border-radius-sm: 10px;
-  --mm-border-radius-md: 20px;
-  --mm-border-radius-lg: 24px;
+  --mm-border-radius-md: 16px;
+  --mm-border-radius-lg: 26px;
 
-  /* Typography Scales */
-  --mm-font-family: 'Nunito', ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
-  --mm-font-display: 'Comfortaa', var(--mm-font-family);
+  /* Typography Scales (Apple SF Pro / Inter optical polish) */
+  --mm-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --mm-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", var(--mm-font-family);
   --mm-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
 
   /* Touch Target Standards (Touch Kiosk Profile A: minimum 48px target size) */
@@ -100,17 +116,30 @@
 :root[data-theme="night"],
 body[data-theme="night"],
 #mirrormere-app[data-theme="night"] {
-  /* Surface & Canvas Palette (Sailor HG Fairyfloss Theme) */
-  --mm-bg-canvas: #3b364c;
-  --mm-bg-surface: #47415e;
-  --mm-bg-card: #5a5475;
-  --mm-bg-card-hover: #676084;
-  --mm-bg-glass: rgba(90, 84, 117, 0.94);
+  /* Surface & Canvas Palette (Apple-Style Sailor HG Fairyfloss) */
+  --mm-bg-canvas: #211c30;
+  --mm-bg-ambient:
+    radial-gradient(ellipse 85% 55% at 14% 6%, rgba(197, 163, 255, 0.24), transparent 58%),
+    radial-gradient(ellipse 75% 50% at 90% 18%, rgba(255, 133, 127, 0.16), transparent 56%),
+    radial-gradient(ellipse 80% 55% at 50% 94%, rgba(194, 255, 223, 0.10), transparent 60%);
+  --mm-bg-surface: rgba(62, 56, 86, 0.58);
+  --mm-bg-card: rgba(62, 56, 86, 0.58);
+  --mm-bg-card-hover: rgba(74, 67, 102, 0.66);
+  --mm-bg-glass: rgba(68, 62, 94, 0.54);
 
-  /* Card Shadows & Night Borders */
-  --mm-card-border: rgba(197, 163, 255, 0.16);
-  --mm-card-shadow: 0 12px 28px -6px rgba(20, 16, 32, 0.45), 0 3px 8px -2px rgba(20, 16, 32, 0.3);
-  --mm-card-shadow-hover: 0 16px 36px -6px rgba(20, 16, 32, 0.55), 0 4px 12px -2px rgba(20, 16, 32, 0.35);
+  /* Card Shadows & Night Specular Borders */
+  --mm-card-border: rgba(255, 255, 255, 0.13);
+  --mm-card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 18px 42px -10px rgba(8, 6, 18, 0.52),
+    0 2px 6px -1px rgba(8, 6, 18, 0.30);
+  --mm-card-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 22px 48px -10px rgba(8, 6, 18, 0.60),
+    0 3px 8px -1px rgba(8, 6, 18, 0.34);
+  --mm-pill-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 6px 18px -4px rgba(10, 7, 20, 0.42);
 
   /* Fairyfloss Accents */
   --mm-coral: #ff857f;
@@ -156,10 +185,12 @@ body[data-theme="night"],
 /* Night Mode Component Overrides */
 [data-theme="night"] .weather-pill,
 [data-theme="night"] .next-event-pill {
-  background: rgba(71, 65, 94, 0.85);
-  border-color: rgba(197, 163, 255, 0.2);
+  background: var(--mm-bg-glass);
+  backdrop-filter: var(--mm-pill-blur);
+  -webkit-backdrop-filter: var(--mm-pill-blur);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
   color: var(--mm-text-body);
-  box-shadow: 0 4px 14px -2px rgba(20, 16, 32, 0.4);
+  box-shadow: var(--mm-pill-shadow);
 }
 
 [data-theme="night"] .next-event-label {
@@ -303,54 +334,55 @@ body[data-theme="night"],
 
 [data-theme="night"] .task-item,
 [data-theme="night"] .task-item-active {
-  background: var(--mm-bg-surface);
-  border-color: var(--mm-card-border);
+  background: rgba(255, 255, 255, 0.055);
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
 }
 
 [data-theme="night"] .task-item-done {
-  background: rgba(59, 54, 76, 0.5);
-  border: 1px solid rgba(197, 163, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  border: none;
 }
 
 [data-theme="night"] .task-checkbox-ring {
-  background: rgba(59, 54, 76, 0.6);
+  background: rgba(33, 28, 48, 0.5);
   border: 2px solid var(--mm-coral);
   box-shadow: 0 1px 4px rgba(20, 16, 32, 0.3);
 }
 
 [data-theme="night"] .task-checkbox-done {
   background: var(--mm-mint);
-  color: #3b364c;
-  box-shadow: 0 0 8px rgba(194, 255, 223, 0.5);
+  color: #211c30;
+  box-shadow: 0 0 8px rgba(194, 255, 223, 0.4);
 }
 
 [data-theme="night"] .tasks-icon-box {
-  background: rgba(194, 255, 223, 0.15);
+  background: transparent;
   color: var(--mm-mint);
-  border: 1px solid rgba(194, 255, 223, 0.25);
-  box-shadow: 0 1px 4px rgba(20, 16, 32, 0.3);
+  border: none;
+  box-shadow: none;
 }
 
 [data-theme="night"] .tasks-progress {
-  background: rgba(194, 255, 223, 0.15);
-  color: var(--mm-mint);
-  border: 1px solid rgba(194, 255, 223, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(248, 248, 242, 0.8);
+  border: 0.5px solid rgba(255, 255, 255, 0.10);
 }
 
 /* Upcoming Calendar Feed in Night Mode */
 [data-theme="night"] .calendar-header-chips {
-  background: rgba(59, 54, 76, 0.85);
-  border: 1px solid rgba(197, 163, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+  border: 0.5px solid rgba(255, 255, 255, 0.10);
 }
 
 [data-theme="night"] .calendar-avatar-dot {
-  border-color: #3b364c;
+  border-color: #211c30;
 }
 
 [data-theme="night"] .calendar-day-card {
-  background: var(--mm-bg-surface);
-  border: 1px solid rgba(197, 163, 255, 0.15);
-  box-shadow: 0 2px 8px rgba(20, 16, 32, 0.3);
+  background: rgba(255, 255, 255, 0.045);
+  border: 0.5px solid rgba(255, 255, 255, 0.07);
+  box-shadow: none;
 }
 
 [data-theme="night"] .calendar-day-card .calendar-event-item {
@@ -360,40 +392,42 @@ body[data-theme="night"],
 }
 
 [data-theme="night"] .calendar-day-card .calendar-event-item:hover {
-  background: rgba(197, 163, 255, 0.05);
+  background: rgba(255, 255, 255, 0.04);
   border-color: transparent;
 }
 
 [data-theme="night"] .calendar-day-card .calendar-event-item + .calendar-event-item {
-  border-top: 1px solid rgba(197, 163, 255, 0.12);
+  border-top: 0.5px solid rgba(255, 255, 255, 0.07);
 }
 
 [data-theme="night"] .calendar-event-item {
-  background: var(--mm-bg-surface);
-  border: 1px solid rgba(197, 163, 255, 0.15);
-  box-shadow: 0 2px 8px rgba(20, 16, 32, 0.3);
+  background: rgba(255, 255, 255, 0.045);
+  border: 0.5px solid rgba(255, 255, 255, 0.07);
+  box-shadow: none;
 }
 
 [data-theme="night"] .calendar-event-item:hover {
-  border-color: rgba(255, 133, 127, 0.4);
+  border-color: rgba(255, 133, 127, 0.35);
 }
 
 [data-theme="night"] .event-time-col {
-  background: rgba(59, 54, 76, 0.9);
-  border: 1px solid rgba(197, 163, 255, 0.15);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  background: rgba(197, 163, 255, 0.12);
+  border: none;
+  box-shadow: none;
 }
 
 [data-theme="night"] .event-time-val {
   color: var(--mm-coral);
+  font-variant-numeric: tabular-nums;
 }
 
 [data-theme="night"] .event-time-ampm {
-  color: rgba(197, 163, 255, 0.7);
+  color: rgba(248, 248, 242, 0.62);
 }
 
 [data-theme="night"] .event-time-chip {
   color: var(--mm-text-title);
+  font-variant-numeric: tabular-nums;
 }
 
 [data-theme="night"] .event-time-allday {
@@ -405,33 +439,38 @@ body[data-theme="night"],
 }
 
 [data-theme="night"] .event-location-text {
-  color: rgba(197, 163, 255, 0.8);
+  color: rgba(248, 248, 242, 0.62);
 }
 
 [data-theme="night"] .event-calendar-pill {
-  background: color-mix(in srgb, var(--pill-color, var(--mm-lavender)) 22%, #3b364c) !important;
-  color: color-mix(in srgb, var(--pill-color, var(--mm-lavender)) 80%, white) !important;
-  border: 1px solid color-mix(in srgb, var(--pill-color, var(--mm-lavender)) 30%, transparent) !important;
+  background: transparent !important;
+  color: color-mix(in srgb, var(--pill-color, var(--mm-lavender)) 78%, white) !important;
+  border: none !important;
+  padding-right: 0 !important;
+  opacity: 0.78;
 }
 
 [data-theme="night"] .day-pill-future {
-  background: rgba(59, 54, 76, 0.9);
-  color: var(--mm-lavender);
-  border: 1px solid rgba(197, 163, 255, 0.15);
+  background: transparent;
+  color: rgba(248, 248, 242, 0.68);
+  border: none;
+  padding-left: 2px;
 }
 
 [data-theme="night"] .day-pill-today {
-  background: rgba(255, 133, 127, 0.2);
+  background: transparent;
   color: var(--mm-coral);
+  padding-left: 2px;
 }
 
 [data-theme="night"] .day-pill-tomorrow {
-  background: rgba(197, 163, 255, 0.2);
+  background: transparent;
   color: var(--mm-lavender);
+  padding-left: 2px;
 }
 
 [data-theme="night"] .day-divider-line {
-  background: rgba(197, 163, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 /* Night Mode Video Overlay & Presentation Controls */
@@ -600,24 +639,24 @@ html, body {
   box-sizing: border-box;
   padding: 16px;
   background-color: var(--mm-bg-canvas);
+  background-image: var(--mm-bg-ambient);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Header Area (Fixed Top Zone - SPEC-005, SPEC-011) */
+/* Header Area (Floating Borderless System Chrome - SPEC-005, SPEC-011) */
 .header-zone {
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: var(--mm-header-height);
-  padding: 0 28px;
+  padding: 4px 10px 2px;
   margin-bottom: var(--mm-grid-gap);
-  background: var(--mm-bg-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: var(--mm-border-hud);
+  background: transparent;
+  border: none;
   border-radius: var(--mm-border-radius-lg);
-  box-shadow: var(--mm-card-shadow);
+  box-shadow: none;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -634,9 +673,9 @@ html, body {
 
 .header-clock {
   font-family: var(--mm-font-display);
-  font-size: 2.05rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: 2.15rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
   color: var(--mm-text-title);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -647,10 +686,11 @@ html, body {
 
 .header-clock-ampm {
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--mm-coral);
+  opacity: 0.78;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   margin-left: 2px;
 }
 
@@ -665,15 +705,16 @@ html, body {
 
 .header-date-weekday {
   font-size: 0.85rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--mm-text-title);
   letter-spacing: -0.01em;
 }
 
 .header-date-full {
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--mm-text-dim);
+  opacity: 0.72;
 }
 
 /* Center: Next Up Event Pill (SPEC-011, Header Event Indicator) */
@@ -696,10 +737,12 @@ html, body {
   max-width: min(480px, 42vw);
   min-width: 0;
   padding: 8px 20px 8px 18px;
-  background: var(--mm-bg-surface);
-  border: 1.5px solid rgba(90, 60, 30, 0.09);
+  background: var(--mm-bg-glass);
+  backdrop-filter: var(--mm-pill-blur);
+  -webkit-backdrop-filter: var(--mm-pill-blur);
+  border: 0.5px solid var(--mm-card-border);
   border-radius: 9999px;
-  box-shadow: 0 4px 12px -2px rgba(130, 100, 70, 0.08);
+  box-shadow: var(--mm-pill-shadow);
   box-sizing: border-box;
   color: var(--mm-text-title);
   cursor: pointer;
@@ -782,8 +825,9 @@ html, body {
 .header-video-btn {
   display: inline-flex; align-items: center; justify-content: center; position: relative;
   min-width: 52px; min-height: 52px; width: 52px; height: 52px; padding: 0;
-  background: var(--mm-bg-surface); border: 1.5px solid rgba(90, 60, 30, 0.09); border-radius: 9999px;
-  box-shadow: 0 4px 12px -2px rgba(130, 100, 70, 0.08); color: var(--mm-text-title);
+  background: var(--mm-bg-glass); backdrop-filter: var(--mm-pill-blur); -webkit-backdrop-filter: var(--mm-pill-blur);
+  border: 0.5px solid var(--mm-card-border); border-radius: 9999px;
+  box-shadow: var(--mm-pill-shadow); color: var(--mm-text-title);
   cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
   transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
 }
@@ -827,10 +871,12 @@ html, body {
   gap: 14px;
   min-height: 52px;
   padding: 8px 20px 8px 16px;
-  background: var(--mm-bg-surface);
-  border: 1.5px solid rgba(90, 60, 30, 0.09);
+  background: var(--mm-bg-glass);
+  backdrop-filter: var(--mm-pill-blur);
+  -webkit-backdrop-filter: var(--mm-pill-blur);
+  border: 0.5px solid var(--mm-card-border);
   border-radius: 9999px;
-  box-shadow: 0 4px 12px -2px rgba(130, 100, 70, 0.08);
+  box-shadow: var(--mm-pill-shadow);
   box-sizing: border-box;
 }
 
@@ -865,9 +911,10 @@ html, body {
 .weather-temp {
   font-family: var(--mm-font-display);
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--mm-text-title);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
@@ -1073,18 +1120,22 @@ body[data-theme="night"] .screen-indicator-dot.active::after,
   box-shadow: 0 0 12px rgba(197, 163, 255, 0.55);
 }
 
-/* Universal Widget Container Card (Marshmallow Squircle) */
+/* Universal Widget Container Card (Frosted Apple Glass) */
 .widget-card {
   display: flex;
   flex-direction: column;
   background: var(--mm-bg-card);
+  backdrop-filter: var(--mm-glass-blur);
+  -webkit-backdrop-filter: var(--mm-glass-blur);
   border: var(--mm-border-hud);
   border-radius: var(--mm-border-radius-lg);
   padding: 18px;
   box-sizing: border-box;
   overflow: hidden;
   box-shadow: var(--mm-card-shadow);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition-property: transform, box-shadow;
+  transition-duration: 0.22s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .widget-card:hover {
@@ -1977,10 +2028,10 @@ button {
 }
 
 .calendar-header-icon-box {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: var(--mm-coral-light);
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
   color: var(--mm-coral);
   display: flex;
   align-items: center;
@@ -1989,16 +2040,16 @@ button {
 }
 
 .calendar-header-icon {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
 }
 
 .calendar-header-title {
-  font-size: 1.05rem;
-  font-weight: 800;
+  font-size: 1.12rem;
+  font-weight: 650;
   color: var(--mm-text-title);
   margin: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
 }
 
 .calendar-header-chips {
@@ -2043,9 +2094,18 @@ button {
   min-height: 0;
   overflow-y: auto;
   gap: 8px;
-  padding-right: 4px;
+  padding-right: 0;
+  padding-bottom: 18px;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, black 0%, black 91%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 91%, transparent 100%);
+}
+
+.calendar-agenda-container::-webkit-scrollbar {
+  display: none;
 }
 
 /* Calendar Day Group */
@@ -2319,30 +2379,31 @@ button {
 }
 
 .tasks-icon-box {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--mm-mint-light);
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
   color: var(--mm-mint);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 1px 3px rgba(56, 178, 143, 0.12);
+  box-shadow: none;
 }
 
 .tasks-title, .weather-header-title, .cf-range-label {
-  font-size: 0.95rem;
-  font-weight: 800;
+  font-size: 1.12rem;
+  font-weight: 650;
   color: var(--mm-text-title);
   line-height: 1.2;
+  letter-spacing: -0.025em;
 }
 
 .tasks-progress {
   font-size: 0.72rem;
-  font-weight: 800;
-  background: var(--mm-mint-light);
-  color: var(--mm-mint);
+  font-weight: 650;
+  background: rgba(42, 35, 56, 0.055);
+  color: var(--mm-text-body);
   padding: 4px 11px;
   border-radius: 9999px;
   letter-spacing: 0.01em;
@@ -2364,9 +2425,15 @@ button {
   height: calc(100% - 58px);
   overflow-y: auto;
   gap: 6px;
-  padding-right: 4px;
+  padding-right: 0;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.tasks-items-container::-webkit-scrollbar {
+  display: none;
 }
 
 .task-item {

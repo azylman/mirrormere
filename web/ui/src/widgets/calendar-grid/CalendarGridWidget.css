@@ -105,12 +105,78 @@
 }
 
 .cf-pattern-hatch {
-  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.18) 4px, transparent 4px, transparent 8px) !important;
+  background-image: none;
 }
 
 .cf-pattern-dots {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.3) 1.5px, transparent 1.5px) !important;
-  background-size: 6px 6px !important;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.25) 1.5px, transparent 1.5px);
+  background-size: 6px 6px;
+}
+
+/* Apple Calendar Quiet Header, Border Diet & Tinted Events */
+.cf-title-badge {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 0 !important;
+}
+
+.cf-title {
+  font-size: 1.12rem !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.025em !important;
+}
+
+.cf-member-chip {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 2px 4px !important;
+}
+
+.cf-day {
+  border: none !important;
+  border-left: 0.5px solid rgba(42, 35, 56, 0.07) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.cf-day:first-child {
+  border-left: none !important;
+}
+
+.cf-day.cf-today {
+  background: rgba(139, 96, 237, 0.05) !important;
+  border-radius: 14px !important;
+  border-left: none !important;
+}
+
+[data-theme="night"] .cf-day {
+  border-left-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+[data-theme="night"] .cf-day.cf-today {
+  background: rgba(197, 163, 255, 0.09) !important;
+}
+
+.cf-event[style*="--cf-event-color"],
+.cf-day-event[style*="--cf-event-color"] {
+  background-color: color-mix(in srgb, var(--cf-event-color) 14%, transparent) !important;
+  background-image: none !important;
+  border: none !important;
+  border-left: 3.5px solid var(--cf-event-color) !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+  color: color-mix(in srgb, var(--cf-event-color) 52%, #181226) !important;
+}
+
+[data-theme="night"] .cf-event[style*="--cf-event-color"],
+[data-theme="night"] .cf-day-event[style*="--cf-event-color"] {
+  background-color: color-mix(in srgb, var(--cf-event-color) 24%, transparent) !important;
+  color: color-mix(in srgb, var(--cf-event-color) 36%, #ffffff) !important;
 }
 
 .cf-pattern-outline {
@@ -137,22 +203,22 @@
 .cf-view-switcher {
   display: inline-flex;
   align-items: center;
-  background: var(--mm-bg-surface, #f5f1e8);
-  border-radius: 9999px;
-  padding: 2px 3px;
+  background: rgba(42, 35, 56, 0.06);
+  border-radius: 10px;
+  padding: 3px;
   gap: 2px;
-  border: 1px solid var(--mm-card-border, rgba(90, 60, 30, 0.08));
-  box-shadow: inset 0 1px 2px rgba(90, 60, 30, 0.04);
+  border: none;
+  box-shadow: none;
 }
 
 .cf-view-btn {
   background: transparent;
   border: none;
-  color: var(--mm-text-dim, #8b819f);
+  color: rgba(42, 35, 56, 0.62);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 500;
   padding: 3px 11px;
-  border-radius: 9999px;
+  border-radius: 8px;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
@@ -166,18 +232,18 @@
 .cf-view-btn.active {
   background: #ffffff;
   color: var(--mm-text-title, #2a2338);
-  font-weight: 800;
-  box-shadow: 0 2px 6px rgba(90, 60, 30, 0.08), 0 1px 2px rgba(90, 60, 30, 0.04);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(42, 35, 56, 0.12), 0 0.5px 1px rgba(42, 35, 56, 0.08);
 }
 
 [data-theme="night"] .cf-view-switcher {
-  background: rgba(59, 54, 76, 0.85);
-  border-color: rgba(197, 163, 255, 0.18);
-  box-shadow: inset 0 1px 2px rgba(20, 16, 32, 0.4);
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  box-shadow: none;
 }
 
 [data-theme="night"] .cf-view-btn {
-  color: rgba(197, 163, 255, 0.7);
+  color: rgba(248, 248, 242, 0.65);
 }
 
 [data-theme="night"] .cf-view-btn:hover {
@@ -185,10 +251,10 @@
 }
 
 [data-theme="night"] .cf-view-btn.active {
-  background: var(--mm-coral);
-  color: #3b364c;
-  font-weight: 800;
-  box-shadow: 0 2px 6px rgba(20, 16, 32, 0.4);
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(10, 7, 20, 0.35);
 }
 
 .cf-event-clickable {
@@ -273,19 +339,19 @@
   pointer-events: none;
 }
 
-/* Special Day Highlights */
+/* Special Day Highlights (Subtle Apple-style wash without harsh top borders) */
 .cf-day.cf-special-birthday,
 .cf-month-day.cf-special-birthday {
-  border-top: 3px solid #f472b6 !important;
-  box-shadow: inset 0 3px 12px rgba(244, 114, 182, 0.25);
-  background: linear-gradient(180deg, rgba(244, 114, 182, 0.12) 0%, rgba(244, 114, 182, 0.02) 40%, transparent 100%) !important;
+  border-top: none !important;
+  box-shadow: none;
+  background: linear-gradient(180deg, rgba(244, 114, 182, 0.09) 0%, rgba(244, 114, 182, 0.015) 45%, transparent 100%) !important;
 }
 
 .cf-day.cf-special-holiday,
 .cf-month-day.cf-special-holiday {
-  border-top: 3px solid #fbbf24 !important;
-  box-shadow: inset 0 3px 12px rgba(251, 191, 36, 0.25);
-  background: linear-gradient(180deg, rgba(251, 191, 36, 0.12) 0%, rgba(251, 191, 36, 0.02) 40%, transparent 100%) !important;
+  border-top: none !important;
+  box-shadow: none;
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.09) 0%, rgba(251, 191, 36, 0.015) 45%, transparent 100%) !important;
 }
 
 .cf-special-pill {
@@ -294,27 +360,35 @@
   justify-content: center;
   gap: 3px;
   font-size: 0.55rem;
-  font-weight: 800;
+  font-weight: 600;
   padding: 1px 6px;
   border-radius: 999px;
   line-height: 1.15;
   white-space: nowrap;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   margin-top: 2px;
   pointer-events: none;
   box-sizing: border-box;
 }
 
 .cf-special-pill.cf-pill-birthday {
-  background: rgba(244, 114, 182, 0.22);
-  color: #f472b6;
-  border: 1px solid rgba(244, 114, 182, 0.45);
+  background: rgba(244, 114, 182, 0.14);
+  color: #be185d;
+  border: none;
 }
 
 .cf-special-pill.cf-pill-holiday {
-  background: rgba(251, 191, 36, 0.22);
-  color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  border: none;
+}
+
+[data-theme="night"] .cf-special-pill.cf-pill-birthday {
+  color: #f9a8d4;
+}
+
+[data-theme="night"] .cf-special-pill.cf-pill-holiday {
+  color: #fde68a;
 }
 
 /* Event Flair Watermark */
@@ -322,7 +396,7 @@
   position: absolute;
   right: 2px;
   bottom: 2px;
-  opacity: 0.22;
+  opacity: 0.09;
   pointer-events: none;
   display: flex;
   align-items: center;
