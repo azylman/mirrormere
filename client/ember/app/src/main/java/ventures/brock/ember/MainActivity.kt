@@ -775,12 +775,7 @@ class MainActivity : Activity() {
                 cleanupPhotosSync()
             }
             isPhotosSyncInFlight = true
-            webView.overScrollMode = View.OVER_SCROLL_NEVER
-        webView.isHorizontalScrollBarEnabled = false
-        webView.isVerticalScrollBarEnabled = false
-        webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
-
-        val cookieManager = CookieManager.getInstance()
+            val cookieManager = CookieManager.getInstance()
             cookieManager.setAcceptCookie(true)
             val syncWebView = WebView(this).apply {
                 settings.javaScriptEnabled = true
