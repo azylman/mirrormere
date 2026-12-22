@@ -72,6 +72,7 @@ type VideoPlayerState = 'playing' | 'paused' | 'buffering' | 'idle';
 export interface VideoSource {
   id: string;
   stream_url: string;
+  poster_url?: string;
   type: VideoStreamType;
   priority?: 'persistent' | 'temporary';
   timeout_seconds?: number;

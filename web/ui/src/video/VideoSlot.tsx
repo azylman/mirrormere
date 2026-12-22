@@ -4,6 +4,7 @@ import { useTouchForwarding } from './useTouchForwarding';
 import { useWebRTCStream } from './useWebRTCStream';
 import { useHlsStream } from './useHlsStream';
 import { useVerifiedVideoReady } from './frameGuard';
+import { defaultSnapshotCache } from './snapshotCache';
 
 interface AudioManagerLike {
   registerMediaElement?: (el: HTMLMediaElement) => void;
@@ -26,6 +27,24 @@ export interface VideoSlotProps {
   RTCPeerConnectionClass?: typeof RTCPeerConnection;
   allowProtocolFallback?: boolean;
   style?: React.CSSProperties | undefined;
+}
+
+function normalizeStreamProtocol(type?: string): 'webrtc' | 'hls' | 'mjpeg' {
+  const t = (type || 'webrtc').toLowerCase();
+  return t === 'mjpeg' || t === 'hls' ? t : 'webrtc';
+}
+
+function getStreamKey(stream: VideoSource | null): string | null {
+  return stream ? `${stream.id}:${stream.stream_url}:${stream.type}` : null;
+}
+
+function resolvePosterSrc(stream: VideoSource | null, isWebRTCWaiting: boolean): string | null {
+  if (!stream || !isWebRTCWaiting) return null;
+  const rawPosterUrl = stream.poster_url?.trim() || '';
+  if (rawPosterUrl) {
+    return defaultSnapshotCache.get(rawPosterUrl)?.objectUrl ?? rawPosterUrl;
+  }
+  return defaultSnapshotCache.get(stream.stream_url)?.objectUrl ?? null;
 }
 
 /**
@@ -51,13 +70,13 @@ export function VideoSlot({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
-  const [protocol, setProtocol] = useState<'webrtc' | 'hls' | 'mjpeg'>(() => {
-    const t = (stream?.type || 'webrtc').toLowerCase();
-    return t === 'mjpeg' || t === 'hls' ? t : 'webrtc';
-  });
+  const [protocol, setProtocol] = useState<'webrtc' | 'hls' | 'mjpeg'>(() =>
+    normalizeStreamProtocol(stream?.type),
+  );
 
   const [isLoaded, setIsLoaded] = useState(false);
   const [isFadingOut, setIsFadingOut] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
   const [showSpinner, setShowSpinner] = useState(() =>
     Boolean(isPresentationPrimary && !isPipSlot && stream),
   );
@@ -96,17 +115,15 @@ export function VideoSlot({
     };
   }, []);
 
-  const [prevStreamKey, setPrevStreamKey] = useState<string | null>(
-    stream ? `${stream.id}:${stream.stream_url}:${stream.type}` : null,
-  );
-  const streamKey = stream ? `${stream.id}:${stream.stream_url}:${stream.type}` : null;
+  const [prevStreamKey, setPrevStreamKey] = useState<string | null>(() => getStreamKey(stream));
+  const streamKey = getStreamKey(stream);
 
   if (streamKey !== prevStreamKey) {
     setPrevStreamKey(streamKey);
-    const t = (streamType || 'webrtc').toLowerCase();
-    setProtocol(t === 'mjpeg' || t === 'hls' ? t : 'webrtc');
+    setProtocol(normalizeStreamProtocol(streamType));
     setIsLoaded(false);
     setIsFadingOut(false);
+    setPosterFailed(false);
     setShowSpinner(isPresentationPrimary && !isPipSlot && hasStream);
   }
 
@@ -189,6 +206,8 @@ export function VideoSlot({
     enabled: isWebRTCActive,
     streamKey,
   });
+  const isWebRTCWaiting = isWebRTCActive && !isWebRTCFrameReady && !isLoaded;
+  const posterSrc = posterFailed ? null : resolvePosterSrc(stream, isWebRTCWaiting);
 
   useEffect(() => {
     if (isWebRTCActive && isWebRTCFrameReady && !isLoaded) {
@@ -235,6 +254,19 @@ export function VideoSlot({
             handleTerminalFailure();
           }}
           {...(isPresentationPrimary ? touchHandlers : {})}
+        />
+      )}
+
+      {posterSrc && (
+        <img
+          className="video-stream-poster video-stream-media"
+          src={posterSrc}
+          alt=""
+          aria-hidden="true"
+          style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+          onError={() => {
+            setPosterFailed(true);
+          }}
         />
       )}
 
