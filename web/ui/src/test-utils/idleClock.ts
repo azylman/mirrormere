@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
+import { BOOT_SETTLE_MS } from '../carousel/Screen';
 import type { ScreensResponse } from '../sse/types';
 
 /**
@@ -11,10 +12,15 @@ export function fakeIdleClock(): void {
 }
 
 /**
- * Steps the fake clock until the idle steps are done. act() applies state only when its scope
- * ends, so each pass gives every neighbour pane one step and lets it schedule the next.
+ * Steps the fake clock past the boot settle window and until the idle steps are done. act() applies
+ * state only when its scope ends, so each pass gives every neighbour pane one step and lets it
+ * schedule the next.
  */
 export async function runIdleSteps(): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/require-await -- an async act scope flushes the effects scheduled by the settle timer
+  await act(async () => {
+    vi.advanceTimersByTime(BOOT_SETTLE_MS);
+  });
   for (let pass = 0; pass < 20; pass++) {
     // eslint-disable-next-line @typescript-eslint/require-await -- an async act scope flushes the effects each step schedules
     await act(async () => {

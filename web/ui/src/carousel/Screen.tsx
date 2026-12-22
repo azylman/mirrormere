@@ -58,58 +58,56 @@ interface Subscriber {
   step: () => void;
 }
 
+/** Delay after `ready` first becomes true before off-screen panes begin idle hydration. */
+export const BOOT_SETTLE_MS = 1500;
+
 const subscribers = new Set<Subscriber>();
 let cancelPendingStep: (() => void) | null = null;
+let bootSettled = false;
+let settleTimer: number | null = null;
 
-function runCoordinator(): void {
-  if (cancelPendingStep !== null) return;
-
+function findNextCandidate(): Subscriber | null {
   // Prioritize immediate neighbors (-1 or 1) before parked panes (null)
-  let candidate: Subscriber | null = null;
   for (const sub of subscribers) {
     if (!sub.isReady() || !sub.hasWork()) continue;
     const off = sub.getOffset();
-    if (off === -1 || off === 1) {
-      candidate = sub;
-      break;
+    if (off === -1 || off === 1) return sub;
+  }
+  for (const sub of subscribers) {
+    if (!sub.isReady() || !sub.hasWork()) continue;
+    if (sub.getOffset() === null) return sub;
+  }
+  return null;
+}
+
+function anySubscriberReady(): boolean {
+  for (const sub of subscribers) {
+    if (sub.isReady()) return true;
+  }
+  return false;
+}
+
+function runCoordinator(): void {
+  if (!bootSettled) {
+    if (settleTimer === null && anySubscriberReady()) {
+      settleTimer = window.setTimeout(() => {
+        settleTimer = null;
+        bootSettled = true;
+        runCoordinator();
+      }, BOOT_SETTLE_MS);
     }
+    return;
   }
 
-  if (!candidate) {
-    for (const sub of subscribers) {
-      if (!sub.isReady() || !sub.hasWork()) continue;
-      const off = sub.getOffset();
-      if (off === null) {
-        candidate = sub;
-        break;
-      }
-    }
-  }
+  if (cancelPendingStep !== null) return;
 
+  const candidate = findNextCandidate();
   if (!candidate) return;
 
   cancelPendingStep = scheduleIdleStep(() => {
     cancelPendingStep = null;
     // Re-evaluate target in case state/offsets changed during the idle wait
-    let target: Subscriber | null = null;
-    for (const sub of subscribers) {
-      if (!sub.isReady() || !sub.hasWork()) continue;
-      const off = sub.getOffset();
-      if (off === -1 || off === 1) {
-        target = sub;
-        break;
-      }
-    }
-    if (!target) {
-      for (const sub of subscribers) {
-        if (!sub.isReady() || !sub.hasWork()) continue;
-        const off = sub.getOffset();
-        if (off === null) {
-          target = sub;
-          break;
-        }
-      }
-    }
+    const target = findNextCandidate();
     if (target) {
       target.step();
     } else {
@@ -159,9 +157,16 @@ export function Screen({ index, offset, placements, ready }: ScreenProps) {
     return () => {
       subscribers.delete(sub);
       // If the picked subscriber unmounts mid-wait, the callback re-evaluates targets on fire so canceling only when subscribers.size === 0 is safe.
-      if (subscribers.size === 0 && cancelPendingStep !== null) {
-        cancelPendingStep();
-        cancelPendingStep = null;
+      if (subscribers.size === 0) {
+        if (cancelPendingStep !== null) {
+          cancelPendingStep();
+          cancelPendingStep = null;
+        }
+        if (settleTimer !== null) {
+          window.clearTimeout(settleTimer);
+          settleTimer = null;
+        }
+        bootSettled = false;
       }
     };
   }, [index]);
