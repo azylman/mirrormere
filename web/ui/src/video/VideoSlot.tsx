@@ -3,6 +3,7 @@ import type { VideoSource } from '../sse/types';
 import { useTouchForwarding } from './useTouchForwarding';
 import { useWebRTCStream } from './useWebRTCStream';
 import { useHlsStream } from './useHlsStream';
+import { useVerifiedVideoReady } from './frameGuard';
 
 interface AudioManagerLike {
   registerMediaElement?: (el: HTMLMediaElement) => void;
@@ -183,6 +184,18 @@ export function VideoSlot({
     enabled: Boolean(stream) && protocol === 'hls',
   });
 
+  const isWebRTCActive = Boolean(stream) && protocol === 'webrtc';
+  const isWebRTCFrameReady = useVerifiedVideoReady(videoRef, {
+    enabled: isWebRTCActive,
+    streamKey,
+  });
+
+  useEffect(() => {
+    if (isWebRTCActive && isWebRTCFrameReady && !isLoaded) {
+      dismissSpinnerRef.current();
+    }
+  }, [isWebRTCActive, isWebRTCFrameReady, isLoaded]);
+
   const mediaRef = protocol === 'mjpeg' ? imgRef : videoRef;
   const touchHandlers = useTouchForwarding({
     enabled: Boolean(stream?.controllable) && isPresentationPrimary && touchForwardingEnabled,
@@ -232,9 +245,13 @@ export function VideoSlot({
           autoPlay
           playsInline
           muted={!isPresentationPrimary}
-          style={{ touchAction: 'none' }}
-          onPlaying={dismissSpinner}
-          onLoadedData={dismissSpinner}
+          style={
+            isWebRTCActive && !isWebRTCFrameReady && !isLoaded
+              ? { touchAction: 'none', opacity: 0 }
+              : { touchAction: 'none' }
+          }
+          onPlaying={protocol === 'webrtc' ? undefined : dismissSpinner}
+          onLoadedData={protocol === 'webrtc' ? undefined : dismissSpinner}
           onError={() => {
             dismissSpinner();
             if (protocol === 'webrtc') {
