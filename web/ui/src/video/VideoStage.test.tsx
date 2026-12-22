@@ -302,6 +302,113 @@ describe('VideoStage Declarative Suite', () => {
 
       window.RTCPeerConnection = originalPC;
     });
+
+    it('keeps WebRTC video hidden and spinner active through corrupt green frames until a valid frame arrives', async () => {
+      const originalPC = window.RTCPeerConnection;
+      window.RTCPeerConnection = FakeRTCPeerConnection as unknown as typeof RTCPeerConnection;
+      window.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () => 'v=0\r\ns=ok',
+      });
+
+      let greenPhase = true;
+      const greenRgba = new Uint8ClampedArray(16 * 16 * 4);
+      const variedRgba = new Uint8ClampedArray(16 * 16 * 4);
+      for (let i = 0; i < 16 * 16; i++) {
+        greenRgba[i * 4 + 1] = 140;
+        greenRgba[i * 4 + 3] = 255;
+        variedRgba[i * 4] = (i * 17) % 256;
+        variedRgba[i * 4 + 1] = (i * 31 + 40) % 256;
+        variedRgba[i * 4 + 2] = (i * 53 + 90) % 256;
+        variedRgba[i * 4 + 3] = 255;
+      }
+      const getContextSpy = vi
+        .spyOn(HTMLCanvasElement.prototype, 'getContext')
+        .mockImplementation(() => ({
+          drawImage: vi.fn(),
+          getImageData: vi.fn(() => ({
+            data: greenPhase ? greenRgba : variedRgba,
+            width: 16,
+            height: 16,
+            colorSpace: 'srgb',
+          })),
+        }) as unknown as CanvasRenderingContext2D);
+
+      try {
+        render(<VideoStage />);
+
+        act(() => {
+          useDisplayStore.setState({
+            video: {
+              mode: 'video',
+              primary: { id: 'green_cam', stream_url: 'http://go2rtc/green', type: 'webrtc' },
+              pip: null,
+            },
+          });
+        });
+
+        const primarySlot = document.getElementById('video-primary-slot')!;
+        const video = primarySlot.querySelector('video') as HTMLVideoElement;
+        Object.defineProperty(video, 'readyState', { configurable: true, value: 2 });
+        Object.defineProperty(video, 'videoWidth', { configurable: true, value: 640 });
+        Object.defineProperty(video, 'videoHeight', { configurable: true, value: 480 });
+
+        // onPlaying / onLoadedData must not reveal a corrupt green frame or dismiss the spinner
+        act(() => {
+          fireEvent.playing(video);
+          fireEvent.loadedData(video);
+        });
+        expect(video.style.opacity).toBe('0');
+        expect(primarySlot.querySelector('.video-stream-spinner')).not.toBeNull();
+        expect(primarySlot.querySelector('.video-stream-spinner.fade-out')).toBeNull();
+
+        // Advance one poll cycle while still green
+        act(() => {
+          vi.advanceTimersByTime(80);
+        });
+        expect(video.style.opacity).toBe('0');
+        expect(primarySlot.querySelector('.video-stream-spinner.fade-out')).toBeNull();
+
+        // Present a valid varied frame -> video reveals and spinner fades out
+        greenPhase = false;
+        act(() => {
+          vi.advanceTimersByTime(80);
+        });
+        expect(video.style.opacity).toBe('');
+        expect(primarySlot.querySelector('.video-stream-spinner.fade-out')).not.toBeNull();
+
+        act(() => {
+          vi.advanceTimersByTime(450);
+        });
+        expect(primarySlot.querySelector('.video-stream-spinner')).toBeNull();
+      } finally {
+        getContextSpy.mockRestore();
+        window.RTCPeerConnection = originalPC;
+      }
+    });
+
+    it('still dismisses HLS spinner immediately on onPlaying without hiding video', () => {
+      render(<VideoStage />);
+      act(() => {
+        useDisplayStore.setState({
+          video: {
+            mode: 'video',
+            primary: { id: 'hls_fast', stream_url: 'http://host/fast.m3u8', type: 'hls' },
+            pip: null,
+          },
+        });
+      });
+
+      const primarySlot = document.getElementById('video-primary-slot')!;
+      const video = primarySlot.querySelector('video') as HTMLVideoElement;
+      expect(video.style.opacity).toBe('');
+
+      act(() => {
+        fireEvent.playing(video);
+      });
+      expect(primarySlot.querySelector('.video-stream-spinner.fade-out')).not.toBeNull();
+    });
   });
 
   describe('Zero-Reparenting PiP Swap & Audio Focus', () => {

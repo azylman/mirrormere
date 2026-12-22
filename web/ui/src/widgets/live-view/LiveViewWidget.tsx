@@ -6,15 +6,23 @@ import { withNodeParam } from '../../node';
 import { useDisplayStore } from '../../store';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
+import { useVerifiedVideoReady } from '../../video/frameGuard';
+import { defaultPrewarmPool } from '../../video/webrtcPrewarm';
 import {
   activeAutoLiveStreams,
   attachTrackToVideo,
-  buildSnapshotUrl,
+  buildTriggerPayload,
+  computeMediaPresentation,
   computeStaggerDelayMs,
+  deriveLiveViewFlags,
   exchangeWhepSDP,
   getPointerCoords,
+  nowMs,
   parseLiveViewConfig,
+  scheduleSnapshotRefresh,
+  seedSnapshotElement,
   useAutoLiveMotion,
+  useCachedSnapshotUrl,
   waitForIceGathering,
   type LiveViewConfig,
 } from './liveViewHelpers';
@@ -44,6 +52,12 @@ function isContinuousMjpegUrl(
   return streamType === 'mjpeg' && Boolean(streamUrl) && !isFiniteSnapshotEndpoint(streamUrl);
 }
 
+function prewarmIfWebRTC(expandStreamType: string, expandStreamUrl: string): void {
+  if (expandStreamType === 'webrtc' && expandStreamUrl) {
+    defaultPrewarmPool.prewarm(expandStreamUrl);
+  }
+}
+
 export function LiveViewWidget({ id }: WidgetComponentProps) {
   const entry = useWidget(id);
   const isCurrentPane = useIsCurrentPane();
@@ -54,7 +68,7 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
   const config = parseLiveViewConfig(rawConfig, id);
   const {
     stream_url: streamUrl, stream_type: streamType, fit, title, poster_url: posterUrl,
-    expand_on_click: expandOnClick, stream_id: streamId, priority, timeout_seconds: timeoutSeconds,
+    expand_on_click: expandOnClick, stream_id: streamId,
     controllable, control_url: controlUrl, expand_stream_url: expandStreamUrl, expand_stream_type: expandStreamType,
     refresh_interval_seconds: refreshIntervalSeconds, background_refresh_interval_seconds: backgroundRefreshIntervalSeconds,
     stagger_index: staggerIndex, idle_timeout_seconds: idleTimeoutSeconds,
@@ -171,22 +185,45 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
   };
 
   const isContinuousMjpegStream = isContinuousMjpegUrl(streamType, streamUrl);
-  const clearMjpeg = streamType !== 'mjpeg' || isContinuousMjpegStream;
+  const {
+    isFiniteSnapshot,
+    clearMjpeg,
+    snapshotKey,
+    shouldPlay,
+    shouldBackgroundRefresh,
+    windowSec,
+    canPollMotion,
+  } = deriveLiveViewFlags({
+    streamType,
+    streamUrl,
+    expandStreamUrl,
+    isContinuousMjpegStream,
+    isCurrentPane,
+    isDocumentVisible,
+    isIntersecting,
+    videoMode,
+    isIdle,
+    autoLiveOnMotionSeconds,
+  });
+  const [cachedSnapshotUrl, setCachedSnapshotUrl] = useCachedSnapshotUrl(snapshotKey);
 
-  const shouldPlay =
-    isCurrentPane && isDocumentVisible && isIntersecting && videoMode !== 'video' && !isIdle && Boolean(streamUrl);
-  const shouldBackgroundRefresh =
-    !isCurrentPane &&
-    isDocumentVisible &&
-    videoMode !== 'video' &&
-    Boolean(streamUrl) &&
-    streamType === 'mjpeg' &&
-    !isContinuousMjpegStream;
-  const windowSec = autoLiveOnMotionSeconds ?? 0;
-  const canPollMotion = shouldPlay && streamType === 'mjpeg' && Boolean(expandStreamUrl) && windowSec > 0;
+  useEffect(() => {
+    if (!isDocumentVisible) {
+      defaultPrewarmPool.clear();
+    }
+  }, [isDocumentVisible]);
+
   const activeAutoLive = useAutoLiveMotion(
     id, streamId, streamUrl, canPollMotion, windowSec, maxAutoLiveStreams ?? 2,
   );
+
+  const effectiveType = activeAutoLive ? 'webrtc' : streamType;
+  const effectiveUrl = activeAutoLive ? expandStreamUrl : streamUrl;
+  const isWebRTCActive = shouldPlay && effectiveType === 'webrtc' && Boolean(effectiveUrl);
+  const isWebRTCFrameReady = useVerifiedVideoReady(videoRef, {
+    enabled: isWebRTCActive,
+    streamKey: isWebRTCActive ? `${id}:${effectiveUrl}` : null,
+  });
 
   useEffect(() => {
     if (!shouldPlay) {
@@ -201,28 +238,28 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
     };
     abortControllerRef.current = ac;
 
-    const effectiveType = activeAutoLive ? 'webrtc' : streamType;
-    const effectiveUrl = activeAutoLive ? expandStreamUrl : streamUrl;
-
     if (effectiveType === 'mjpeg') {
-      if (imgRef.current) imgRef.current.src = streamUrl;
       if (isContinuousMjpegStream) {
+        if (imgRef.current) imgRef.current.src = streamUrl;
         return () => { stopDecoders(clearMjpeg); };
       }
+      seedSnapshotElement(imgRef.current, streamUrl, false);
       const intervalSec = refreshIntervalSeconds ?? 15;
       if (intervalSec <= 0) return () => { stopDecoders(clearMjpeg); };
-      const intervalMs = intervalSec * 1000;
-      const staggerMs = computeStaggerDelayMs(id, staggerIndex, 1600);
-      let intervalId: ReturnType<typeof setInterval> | null = null;
-      const timeoutId = setTimeout(() => {
-        if (imgRef.current) imgRef.current.src = buildSnapshotUrl(streamUrl, Date.now());
-        intervalId = setInterval(() => {
-          if (imgRef.current) imgRef.current.src = buildSnapshotUrl(streamUrl, Date.now());
-        }, intervalMs);
-      }, staggerMs);
+      const cancelRefresh = scheduleSnapshotRefresh(
+        streamUrl,
+        ac.signal,
+        computeStaggerDelayMs(id, staggerIndex, 1600),
+        intervalSec * 1000,
+        true,
+        isStale,
+        (objectUrl) => {
+          if (imgRef.current) imgRef.current.src = objectUrl;
+          setCachedSnapshotUrl(objectUrl);
+        },
+      );
       return () => {
-        clearTimeout(timeoutId);
-        if (intervalId) clearInterval(intervalId);
+        cancelRefresh();
         stopDecoders(clearMjpeg);
       };
     }
@@ -237,15 +274,24 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
     }
 
     const startWebRTC = async () => {
+      if (videoRef.current) {
+        videoRef.current.muted = true;
+        videoRef.current.volume = 0;
+      }
+      const claimed = defaultPrewarmPool.claim(effectiveUrl);
+      if (claimed) {
+        pcRef.current = claimed.pc;
+        if (videoRef.current) {
+          videoRef.current.srcObject = claimed.stream;
+          videoRef.current.play().catch(() => { /* autoplay can be refused; the element stays paused */ });
+        }
+        return;
+      }
       const PeerConnection =
         typeof RTCPeerConnection !== 'undefined'
           ? RTCPeerConnection
           : (window as unknown as { RTCPeerConnection?: typeof RTCPeerConnection }).RTCPeerConnection;
       if (!PeerConnection) return;
-      if (videoRef.current) {
-        videoRef.current.muted = true;
-        videoRef.current.volume = 0;
-      }
       try {
         const pc = new PeerConnection();
         pcRef.current = pc;
@@ -273,30 +319,37 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
 
     void startWebRTC();
     return () => { stopDecoders(clearMjpeg); };
-  }, [shouldPlay, streamUrl, streamType, expandStreamUrl, activeAutoLive, id, refreshIntervalSeconds, staggerIndex, clearMjpeg, isContinuousMjpegStream]);
+  }, [shouldPlay, streamUrl, effectiveType, effectiveUrl, id, refreshIntervalSeconds, staggerIndex, clearMjpeg, isContinuousMjpegStream, setCachedSnapshotUrl]);
 
   useEffect(() => {
     if (!shouldBackgroundRefresh) return;
-    if (imgRef.current && !imgRef.current.getAttribute('src')) imgRef.current.src = streamUrl;
+    const ac = new AbortController();
+    seedSnapshotElement(imgRef.current, streamUrl, true);
     const bgIntervalSec = backgroundRefreshIntervalSeconds ?? 300;
-    if (bgIntervalSec <= 0) return;
-    const bgIntervalMs = bgIntervalSec * 1000;
-    const staggerMs = computeStaggerDelayMs(id, staggerIndex, 5000);
-    let intervalId: ReturnType<typeof setInterval> | null = null;
-    const timeoutId = setTimeout(() => {
-      intervalId = setInterval(() => {
-        if (imgRef.current) imgRef.current.src = buildSnapshotUrl(streamUrl, Date.now());
-      }, bgIntervalMs);
-    }, staggerMs);
+    if (bgIntervalSec <= 0) {
+      return () => { ac.abort(); };
+    }
+    const cancelRefresh = scheduleSnapshotRefresh(
+      streamUrl,
+      ac.signal,
+      computeStaggerDelayMs(id, staggerIndex, 5000),
+      bgIntervalSec * 1000,
+      false,
+      () => ac.signal.aborted,
+      (objectUrl) => {
+        if (imgRef.current) imgRef.current.src = objectUrl;
+        setCachedSnapshotUrl(objectUrl);
+      },
+    );
     return () => {
-      clearTimeout(timeoutId);
-      if (intervalId) clearInterval(intervalId);
+      ac.abort();
+      cancelRefresh();
     };
-  }, [shouldBackgroundRefresh, streamUrl, id, backgroundRefreshIntervalSeconds, staggerIndex]);
+  }, [shouldBackgroundRefresh, streamUrl, id, backgroundRefreshIntervalSeconds, staggerIndex, setCachedSnapshotUrl]);
 
   const triggerExpand = async () => {
     if (!expandOnClick || isLoading || !streamUrl) return;
-    const now = Date.now();
+    const now = nowMs();
     if (now - lastTriggerTimeRef.current < 350) return;
     lastTriggerTimeRef.current = now;
 
@@ -307,11 +360,9 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
       safetyTimerRef.current = null;
     }, 2000);
 
-    const payload: Record<string, unknown> = {
-      id: streamId, stream_url: expandStreamUrl, type: expandStreamType,
-      priority, controllable, control_url: controlUrl,
-      ...(timeoutSeconds !== undefined && timeoutSeconds > 0 ? { timeout_seconds: timeoutSeconds } : {}),
-    };
+    const payload = buildTriggerPayload(config);
+
+    prewarmIfWebRTC(expandStreamType, expandStreamUrl);
 
     if (controllable && controlUrl) {
       fetch(controlUrl, {
@@ -348,13 +399,13 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
     pointerDownCoordsRef.current = null;
     const coords = getPointerCoords(e);
     if (start && coords && Math.hypot(coords.x - start.x, coords.y - start.y) >= 15) {
-      lastDragTimeRef.current = Date.now();
+      lastDragTimeRef.current = nowMs();
       return;
     }
     void triggerExpand();
   };
   const handleClick = () => {
-    if (Date.now() - lastDragTimeRef.current < 400) return;
+    if (nowMs() - lastDragTimeRef.current < 400) return;
     void triggerExpand();
   };
 
@@ -364,6 +415,15 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
       safetyTimerRef.current = null;
     }
   }, []);
+
+  const { showImg, videoStyle } = computeMediaPresentation(
+    streamType,
+    isFiniteSnapshot,
+    activeAutoLive,
+    isWebRTCActive,
+    isWebRTCFrameReady,
+    cachedSnapshotUrl,
+  );
 
   return (
     <div
@@ -376,6 +436,13 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
       onClick={handleClick}
     >
       <div className="live-view-viewport">
+        <img
+          ref={imgRef}
+          className="live-view-mjpeg"
+          alt={title}
+          src={cachedSnapshotUrl ?? undefined}
+          style={showImg ? undefined : { display: 'none' }}
+        />
         <video
           ref={videoRef}
           className="live-view-media"
@@ -383,13 +450,7 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
           playsInline
           muted
           poster={posterUrl || undefined}
-          style={streamType === 'mjpeg' && !activeAutoLive ? { display: 'none' } : undefined}
-        />
-        <img
-          ref={imgRef}
-          className="live-view-mjpeg"
-          alt={title}
-          style={streamType === 'mjpeg' && !activeAutoLive ? undefined : { display: 'none' }}
+          style={videoStyle}
         />
         <div className="live-view-badge">
           <span className="live-view-dot" />
