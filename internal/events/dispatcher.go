@@ -2,6 +2,8 @@ package events
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/azylman/mirrormere/internal/config"
@@ -25,11 +27,15 @@ type SystemReloadEvent struct {
 }
 
 func (h *Hub) publishJSON(eventType string, payload any) error {
+	return h.publishJSONForNode("", eventType, payload)
+}
+
+func (h *Hub) publishJSONForNode(nodeID, eventType string, payload any) error {
 	data, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
-	h.Publish(eventType, data)
+	h.PublishForNode(nodeID, eventType, data)
 	return nil
 }
 
@@ -91,10 +97,8 @@ func (h *Hub) DispatchConfigReload(snapshot *config.Snapshot, diff *config.Confi
 	// 2. Broadcast screen.rotate via rotation coordinator if registered, or fallback to layout
 	if rc := h.RotationCoordinator(); rc != nil {
 		rc.UpdateConfig(snapshot)
-	} else if snapshot.Layout != nil && len(snapshot.Layout.Screens) > 0 {
-		if err := h.publishJSON(EventScreenRotate, buildScreenRotateFromSnapshot(snapshot)); err != nil {
-			return err
-		}
+	} else if err := h.dispatchFallbackScreenRotates(snapshot); err != nil {
+		return err
 	}
 
 	// Reconcile active providers if provider coordinator registered
@@ -105,6 +109,23 @@ func (h *Hub) DispatchConfigReload(snapshot *config.Snapshot, diff *config.Confi
 	}
 
 	return h.dispatchDiffReloads(snapshot, diff)
+}
+
+func (h *Hub) dispatchFallbackScreenRotates(snapshot *config.Snapshot) error {
+	if snapshot.Layout != nil && len(snapshot.Layout.Screens) > 0 {
+		if err := h.publishJSONForNode("", EventScreenRotate, buildScreenRotateFromNode(snapshot.ResolveNode(""))); err != nil {
+			return err
+		}
+	}
+	for _, nodeID := range slices.Sorted(maps.Keys(snapshot.Nodes)) {
+		ns := snapshot.Nodes[nodeID]
+		if ns != nil && ns.Layout != nil && len(ns.Layout.Screens) > 0 {
+			if err := h.publishJSONForNode(nodeID, EventScreenRotate, buildScreenRotateFromNode(ns)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (h *Hub) dispatchDegradedWidgetUpdates(diff *config.ConfigDiff, nowStr string) error {

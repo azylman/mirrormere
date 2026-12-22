@@ -6,6 +6,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/azylman/mirrormere/internal/config"
 )
 
 func TestHub(t *testing.T) {
@@ -140,6 +142,43 @@ func TestHub_PublishSyncsStateProvider(t *testing.T) {
 			}
 			if len(frames) != 1 || !strings.Contains(frames[0], tc.wantSub) {
 				t.Fatalf("hydration %s frames = %q, want one containing %q", tc.eventType, frames, tc.wantSub)
+			}
+		})
+	}
+}
+
+func TestHub_EventMatchesNode(t *testing.T) {
+	t.Parallel()
+	snap := &config.Snapshot{
+		Nodes: map[string]*config.NodeSnapshot{
+			"landscape": {NodeID: "landscape"},
+			"portrait":  {NodeID: "portrait"},
+		},
+	}
+	tests := []struct {
+		name      string
+		evt       *Event
+		subNodeID string
+		snap      *config.Snapshot
+		want      bool
+	}{
+		{"nil_event", nil, "", snap, false},
+		{"global_widget_to_node", &Event{Type: EventWidgetUpdate, NodeID: ""}, "portrait", snap, true},
+		{"global_widget_to_default", &Event{Type: EventWidgetUpdate, NodeID: ""}, "", snap, true},
+		{"default_rotate_to_default", &Event{Type: EventScreenRotate, NodeID: ""}, "", snap, true},
+		{"default_rotate_to_undeclared", &Event{Type: EventScreenRotate, NodeID: ""}, "kiosk-unknown", snap, true},
+		{"default_rotate_excluded_from_declared", &Event{Type: EventScreenRotate, NodeID: ""}, "portrait", snap, false},
+		{"node_rotate_exact_match", &Event{Type: EventScreenRotate, NodeID: "portrait"}, "portrait", snap, true},
+		{"node_rotate_other_node", &Event{Type: EventScreenRotate, NodeID: "portrait"}, "landscape", snap, false},
+		{"node_rotate_default_sub", &Event{Type: EventScreenRotate, NodeID: "portrait"}, "", snap, false},
+		{"node_rotate_nil_snap_exact", &Event{Type: EventScreenRotate, NodeID: "portrait"}, "portrait", nil, true},
+		{"node_rotate_nil_snap_other", &Event{Type: EventScreenRotate, NodeID: "portrait"}, "landscape", nil, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := eventMatchesNode(tc.evt, tc.subNodeID, tc.snap); got != tc.want {
+				t.Fatalf("eventMatchesNode(%+v, %q) = %v, want %v", tc.evt, tc.subNodeID, got, tc.want)
 			}
 		})
 	}
