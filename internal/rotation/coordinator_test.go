@@ -34,7 +34,7 @@ func TestCoordinator_LifecycleAndUpdateConfig(t *testing.T) {
 	coord := NewCoordinator(Config{Broadcaster: mb}, snap)
 	defer coord.Stop()
 
-	if data := coord.ScreenRotateData(); coord.CurrentScreen() != 0 || coord.paused || data.CurrentScreen != 0 || data.TotalScreens != 3 || data.IntervalSeconds != 30 || len(data.Widgets) != 1 {
+	if data := coord.ScreenRotateData(); coord.CurrentScreen() != 0 || coord.defaultState().paused || data.CurrentScreen != 0 || data.TotalScreens != 3 || data.IntervalSeconds != 30 || len(data.Widgets) != 1 {
 		t.Fatalf("unexpected initial state or screen rotate data")
 	}
 
@@ -49,7 +49,7 @@ func TestCoordinator_LifecycleAndUpdateConfig(t *testing.T) {
 		t.Fatalf("expected 0 total screens on nil update")
 	}
 
-	NewCoordinator(Config{Broadcaster: nil}, snap).publishRotateLocked(events.ScreenRotateData{})
+	NewCoordinator(Config{Broadcaster: nil}, snap).publishRotateLocked("", events.ScreenRotateData{})
 	coord.Stop()
 	for _, fn := range []func() error{
 		func() error {
@@ -127,16 +127,16 @@ func TestCoordinator_AutoRotateAndPauseTimers(t *testing.T) {
 	coord := NewCoordinator(Config{Broadcaster: &eventstest.Broadcaster{}}, makeTestSnapshot(2, 1, 120))
 	defer coord.Stop()
 
-	if cur, err := coord.PauseRotation(-1); err != nil || cur != 0 || !coord.paused {
+	if cur, err := coord.PauseRotation(-1); err != nil || cur != 0 || !coord.defaultState().paused {
 		t.Fatal("unexpected PauseRotation(-1)")
 	}
-	if cur, err := coord.PauseRotation(0); err != nil || cur != 0 || !coord.paused {
+	if cur, err := coord.PauseRotation(0); err != nil || cur != 0 || !coord.defaultState().paused {
 		t.Fatal("unexpected PauseRotation(0)")
 	}
-	if cur, err := coord.ResumeRotation(); err != nil || cur != 0 || coord.paused {
+	if cur, err := coord.ResumeRotation(); err != nil || cur != 0 || coord.defaultState().paused {
 		t.Fatal("unexpected ResumeRotation")
 	}
-	if _, err := coord.ResumeRotation(); err != nil || coord.paused {
+	if _, err := coord.ResumeRotation(); err != nil || coord.defaultState().paused {
 		t.Fatal("expected idempotent resume")
 	}
 
@@ -144,53 +144,52 @@ func TestCoordinator_AutoRotateAndPauseTimers(t *testing.T) {
 		t.Fatalf("unexpected pause rotation error: %v", err)
 	}
 	coord.mu.Lock()
-	pGen := coord.pauseGen
+	pGen := coord.ensureNodeStateLocked("").pauseGen
 	coord.mu.Unlock()
-	coord.onPauseTimeout(pGen)
-	if coord.paused {
+	coord.onPauseTimeout("", pGen)
+	if coord.defaultState().paused {
 		t.Fatal("expected auto-resume to clear paused flag")
 	}
 
-	coord.onPauseTimeout(pGen - 1)
-	coord.onPauseTimeout(pGen)
+	coord.onPauseTimeout("", pGen-1)
+	coord.onPauseTimeout("", pGen)
 	coord.Stop()
-	coord.onPauseTimeout(pGen)
+	coord.onPauseTimeout("", pGen)
 
 	coord2 := NewCoordinator(Config{Broadcaster: &eventstest.Broadcaster{}}, makeTestSnapshot(2, 1, 120))
 	defer coord2.Stop()
 	coord2.mu.Lock()
-	rGen := coord2.timerGen
+	rGen := coord2.ensureNodeStateLocked("").timerGen
 	coord2.mu.Unlock()
-	coord2.onRotateTimeout(rGen)
+	coord2.onRotateTimeout("", rGen)
 	if coord2.CurrentScreen() != 1 {
 		t.Fatalf("expected screen 1, got %d", coord2.CurrentScreen())
 	}
 	coord2.mu.Lock()
-	tGen1 := coord2.timerGen
+	tGen1 := coord2.ensureNodeStateLocked("").timerGen
 	coord2.mu.Unlock()
-	coord2.onRotateTimeout(tGen1)
+	coord2.onRotateTimeout("", tGen1)
 	if coord2.CurrentScreen() != 0 {
 		t.Fatalf("expected screen 0, got %d", coord2.CurrentScreen())
 	}
 
-	coord2.onRotateTimeout(rGen)
+	coord2.onRotateTimeout("", rGen)
 	coord2.mu.Lock()
-	coord2.paused = true
+	st2 := coord2.ensureNodeStateLocked("")
+	st2.paused = true
+	tGen2 := st2.timerGen
 	coord2.mu.Unlock()
-	coord2.mu.Lock()
-	tGen2 := coord2.timerGen
-	coord2.mu.Unlock()
-	coord2.onRotateTimeout(tGen2)
+	coord2.onRotateTimeout("", tGen2)
 	coord2.Stop()
 	coord2.mu.Lock()
-	tGen3 := coord2.timerGen
+	tGen3 := coord2.ensureNodeStateLocked("").timerGen
 	coord2.mu.Unlock()
-	coord2.onRotateTimeout(tGen3)
+	coord2.onRotateTimeout("", tGen3)
 	coord2.mu.Lock()
 	coord2.stopped, coord2.snapshot = false, nil
-	tGen4 := coord2.timerGen
+	tGen4 := coord2.ensureNodeStateLocked("").timerGen
 	coord2.mu.Unlock()
-	coord2.onRotateTimeout(tGen4)
+	coord2.onRotateTimeout("", tGen4)
 
 	NewCoordinator(Config{}, makeTestSnapshot(2, 0, 120)).Stop()
 }
@@ -264,9 +263,9 @@ func TestCoordinator_Concurrency(t *testing.T) {
 	}
 	runWorker(func() {
 		coord.mu.Lock()
-		gen := coord.timerGen
+		gen := coord.ensureNodeStateLocked("").timerGen
 		coord.mu.Unlock()
-		coord.onRotateTimeout(gen)
+		coord.onRotateTimeout("", gen)
 	})
 	runWorker(func() {
 		if _, err := coord.AdvanceScreen("next"); err != nil && err.Error() != "coordinator stopped" {
@@ -306,4 +305,125 @@ func TestCoordinator_ScreenLayout(t *testing.T) {
 	if noConfig.IntervalSeconds != 30 || len(noConfig.Screens) != 1 {
 		t.Errorf("layout without config ScreenLayout = %+v", noConfig)
 	}
+}
+
+type nodeRecordingBroadcaster struct {
+	mu     sync.Mutex
+	events []*events.Event
+}
+
+func (b *nodeRecordingBroadcaster) Publish(eventType string, data []byte) *events.Event {
+	return b.PublishForNode("", eventType, data)
+}
+
+func (b *nodeRecordingBroadcaster) PublishForNode(nodeID, eventType string, data []byte) *events.Event {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	evt := &events.Event{Type: eventType, Data: data, NodeID: nodeID}
+	b.events = append(b.events, evt)
+	return evt
+}
+
+func (b *nodeRecordingBroadcaster) Events() []*events.Event {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return slices.Clone(b.events)
+}
+
+func makeNodeSnapshot(nodeID string, totalScreens, intervalSec, pauseSec int, widgetPrefix string) *config.NodeSnapshot {
+	screens := make([]layout.Screen, totalScreens)
+	for i := range totalScreens {
+		screens[i] = layout.Screen{Index: i, Widgets: []layout.PlacedWidget{{WidgetID: widgetPrefix, Dimensions: domain.Dimension{Cols: 3, Rows: 2}}}}
+	}
+	return &config.NodeSnapshot{
+		NodeID:   nodeID,
+		Rotation: config.RotationConfig{IntervalSeconds: &intervalSec, PauseDurationSeconds: &pauseSec},
+		Layout:   &layout.Layout{TotalScreens: totalScreens, Screens: screens},
+	}
+}
+
+func assertNodeEventsPresent(t *testing.T, nb *nodeRecordingBroadcaster, wantNodes ...string) {
+	t.Helper()
+	seen := make(map[string]bool)
+	for _, evt := range nb.Events() {
+		seen[evt.NodeID] = true
+	}
+	for _, node := range wantNodes {
+		if !seen[node] {
+			t.Fatalf("expected screen.rotate event for node %q", node)
+		}
+	}
+}
+
+func assertReconciledNodes(t *testing.T, coord *Coordinator, nb *nodeRecordingBroadcaster) {
+	t.Helper()
+	updated := makeTestSnapshot(2, 30, 120)
+	updated.Nodes = map[string]*config.NodeSnapshot{
+		"portrait": makeNodeSnapshot("portrait", 2, 15, 60, "w-port"),
+		"kiosk-c":  makeNodeSnapshot("kiosk-c", 3, 25, 60, "w-c"),
+	}
+	coord.UpdateConfig(updated)
+	if coord.CurrentScreenForNode("portrait") != 0 {
+		t.Fatalf("expected portrait screen clamped to 0, got %d", coord.CurrentScreenForNode("portrait"))
+	}
+	coord.mu.RLock()
+	_, landExists := coord.nodes["landscape"]
+	_, cExists := coord.nodes["kiosk-c"]
+	coord.mu.RUnlock()
+	if landExists || !cExists {
+		t.Fatalf("reconcile mismatch: landExists=%v cExists=%v", landExists, cExists)
+	}
+	assertNodeEventsPresent(t, nb, "portrait", "kiosk-c")
+}
+
+func TestCoordinator_PerNodeIsolationAndReconcile(t *testing.T) {
+	t.Parallel()
+	snap := makeTestSnapshot(2, 30, 120)
+	snap.Nodes = map[string]*config.NodeSnapshot{
+		"landscape": makeNodeSnapshot("landscape", 2, 20, 60, "w-land"),
+		"portrait":  makeNodeSnapshot("portrait", 4, 45, 90, "w-port"),
+	}
+	nb := &nodeRecordingBroadcaster{}
+	coord := NewCoordinator(Config{Broadcaster: nb}, snap)
+	defer coord.Stop()
+
+	if _, err := coord.SelectScreenForNode("portrait", 3); err != nil {
+		t.Fatalf("SelectScreenForNode(portrait, 3): %v", err)
+	}
+	if _, err := coord.AdvanceScreenForNode("landscape", "next"); err != nil {
+		t.Fatalf("AdvanceScreenForNode(landscape, next): %v", err)
+	}
+	if cur, err := coord.PauseRotationForNode("portrait", time.Hour); err != nil || cur != 3 {
+		t.Fatalf("PauseRotationForNode(portrait) = (%d, %v), want (3, nil)", cur, err)
+	}
+	if coord.CurrentScreen() != 0 || coord.CurrentScreenForNode("landscape") != 1 || coord.CurrentScreenForNode("portrait") != 3 {
+		t.Fatalf("unexpected screens: default=%d landscape=%d portrait=%d",
+			coord.CurrentScreen(), coord.CurrentScreenForNode("landscape"), coord.CurrentScreenForNode("portrait"))
+	}
+	if coord.CurrentScreenForNode("undeclared") != 0 {
+		t.Fatalf("undeclared node should map to default screen 0, got %d", coord.CurrentScreenForNode("undeclared"))
+	}
+	if portLayout := coord.ScreenLayoutForNode("portrait"); portLayout.CurrentScreen != 3 || portLayout.IntervalSeconds != 45 || len(portLayout.Screens) != 4 {
+		t.Fatalf("unexpected portrait ScreenLayout: %+v", portLayout)
+	}
+	if landLayout := coord.ScreenLayoutForNode("landscape"); landLayout.CurrentScreen != 1 || landLayout.IntervalSeconds != 20 || len(landLayout.Screens) != 2 {
+		t.Fatalf("unexpected landscape ScreenLayout: %+v", landLayout)
+	}
+
+	coord.mu.Lock()
+	landGen := coord.nodes["landscape"].timerGen
+	portGen := coord.nodes["portrait"].timerGen
+	portPauseGen := coord.nodes["portrait"].pauseGen
+	coord.mu.Unlock()
+	coord.onRotateTimeout("landscape", landGen)
+	coord.onRotateTimeout("portrait", portGen)
+	if coord.CurrentScreenForNode("landscape") != 0 || coord.CurrentScreenForNode("portrait") != 3 {
+		t.Fatalf("expected only landscape to auto-rotate: landscape=%d portrait=%d",
+			coord.CurrentScreenForNode("landscape"), coord.CurrentScreenForNode("portrait"))
+	}
+	coord.onPauseTimeout("portrait", portPauseGen)
+	if _, err := coord.ResumeRotationForNode("portrait"); err != nil {
+		t.Fatalf("ResumeRotationForNode(portrait): %v", err)
+	}
+	assertReconciledNodes(t, coord, nb)
 }

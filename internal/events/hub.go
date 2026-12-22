@@ -60,6 +60,7 @@ const (
 
 type subscriber struct {
 	id     uint64
+	nodeID string
 	ch     chan *Event
 	done   <-chan struct{}
 	mu     sync.Mutex
@@ -143,10 +144,47 @@ func (h *Hub) ProviderCoordinator() ProviderCoordinator {
 }
 
 func (h *Hub) Publish(eventType string, data []byte) *Event {
+	return h.PublishForNode("", eventType, data)
+}
+
+func (h *Hub) PublishForNode(nodeID, eventType string, data []byte) *Event {
 	now := h.cfg.NowFunc()
-	evt := &Event{ID: h.idGen.Next(now), Type: eventType, Data: data, Timestamp: now}
+	evt := &Event{ID: h.idGen.Next(now), Type: eventType, Data: data, Timestamp: now, NodeID: nodeID}
 	h.PublishEvent(evt)
 	return evt
+}
+
+func (h *Hub) currentSnapshot() *config.Snapshot {
+	if h.stateProvider == nil {
+		return nil
+	}
+	return h.stateProvider.CurrentSnapshot()
+}
+
+func effectiveNodeKey(nodeID string, snap *config.Snapshot) string {
+	if nodeID == "" || snap == nil || snap.Nodes == nil {
+		return ""
+	}
+	if ns, ok := snap.Nodes[nodeID]; ok && ns != nil {
+		return nodeID
+	}
+	return ""
+}
+
+func eventMatchesNode(evt *Event, subNodeID string, snap *config.Snapshot) bool {
+	if evt == nil {
+		return false
+	}
+	if evt.NodeID == "" {
+		if evt.Type == EventScreenRotate {
+			return effectiveNodeKey(subNodeID, snap) == ""
+		}
+		return true
+	}
+	if subNodeID == evt.NodeID {
+		return true
+	}
+	return effectiveNodeKey(subNodeID, snap) == evt.NodeID
 }
 
 func (h *Hub) PublishEvent(evt *Event) {
@@ -165,11 +203,14 @@ func (h *Hub) PublishEvent(evt *Event) {
 	if isp, ok := h.stateProvider.(*InMemoryStateProvider); ok {
 		syncStateProvider(isp, evt)
 	}
+	snap := h.currentSnapshot()
 
 	h.mu.RLock()
 	subs := make([]*subscriber, 0, len(h.subscribers))
 	for _, sub := range h.subscribers {
-		subs = append(subs, sub)
+		if eventMatchesNode(evt, sub.nodeID, snap) {
+			subs = append(subs, sub)
+		}
 	}
 	h.mu.RUnlock()
 
@@ -190,12 +231,16 @@ func (h *Hub) PublishEvent(evt *Event) {
 }
 
 func (h *Hub) Subscribe(ctx context.Context) (<-chan *Event, func()) {
+	return h.SubscribeForNode(ctx, "")
+}
+
+func (h *Hub) SubscribeForNode(ctx context.Context, nodeID string) (<-chan *Event, func()) {
 	subID := h.nextSubID.Add(1)
 	var done <-chan struct{}
 	if ctx != nil {
 		done = ctx.Done()
 	}
-	sub := &subscriber{id: subID, ch: make(chan *Event, h.cfg.SubscriberBuffer), done: done}
+	sub := &subscriber{id: subID, nodeID: nodeID, ch: make(chan *Event, h.cfg.SubscriberBuffer), done: done}
 	h.mu.Lock()
 	if !h.closed.Load() {
 		h.subscribers[subID] = sub
@@ -218,7 +263,14 @@ func (h *Hub) Unsubscribe(subID uint64) {
 
 func (h *Hub) ReplaySince(id string) ([]*Event, bool) { return h.ring.ReplaySince(id) }
 func (h *Hub) BuildHydration() []*Event {
-	return BuildHydrationBatch(h.stateProvider, h.idGen, h.cfg.NowFunc())
+	return h.BuildHydrationForNode("")
+}
+
+func (h *Hub) BuildHydrationForNode(nodeID string) []*Event {
+	if nodeID == "" {
+		return BuildHydrationBatch(h.stateProvider, h.idGen, h.cfg.NowFunc())
+	}
+	return BuildHydrationBatchForNode(h.stateProvider, h.idGen, h.cfg.NowFunc(), nodeID)
 }
 
 func (h *Hub) Close() {
@@ -247,7 +299,9 @@ func unmarshalInto[T any](data []byte, set func(*T)) {
 func syncStateProvider(isp *InMemoryStateProvider, evt *Event) {
 	switch evt.Type {
 	case EventScreenRotate:
-		unmarshalInto(evt.Data, isp.SetScreenRotateData)
+		unmarshalInto(evt.Data, func(rd *ScreenRotateData) {
+			isp.SetScreenRotateDataForNode(evt.NodeID, rd)
+		})
 	case EventAudioState:
 		unmarshalInto(evt.Data, isp.SetAudioState)
 	case EventVideoState:

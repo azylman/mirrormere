@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/azylman/mirrormere/internal/api"
@@ -13,11 +14,11 @@ import (
 
 // ScreenController abstracts operations needed by the screen rotation HTTP handler.
 type ScreenController interface {
-	SelectScreen(index int) (events.ScreenRotateData, error)
-	AdvanceScreen(direction string) (events.ScreenRotateData, error)
-	PauseRotation(duration time.Duration) (int, error)
-	ResumeRotation() (int, error)
-	ScreenLayout() ScreenLayoutSnapshot
+	SelectScreenForNode(nodeID string, index int) (events.ScreenRotateData, error)
+	AdvanceScreenForNode(nodeID, direction string) (events.ScreenRotateData, error)
+	PauseRotationForNode(nodeID string, duration time.Duration) (int, error)
+	ResumeRotationForNode(nodeID string) (int, error)
+	ScreenLayoutForNode(nodeID string) ScreenLayoutSnapshot
 }
 
 // Handler serves HTTP endpoints for screen navigation.
@@ -50,7 +51,8 @@ func (h *Handler) PostScreenSelect(w http.ResponseWriter, r *http.Request) {
 		api.WriteError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
 		return
 	}
-	data, err := h.controller.SelectScreen(req.ScreenIndex)
+	nodeID := strings.TrimSpace(r.URL.Query().Get("node"))
+	data, err := h.controller.SelectScreenForNode(nodeID, req.ScreenIndex)
 	if err != nil {
 		api.WriteError(w, http.StatusBadRequest, err.Error())
 		return
@@ -72,7 +74,8 @@ func (h *Handler) PostScreenAdvance(w http.ResponseWriter, r *http.Request) {
 			direction = req.Direction
 		}
 	}
-	data, err := h.controller.AdvanceScreen(direction)
+	nodeID := strings.TrimSpace(r.URL.Query().Get("node"))
+	data, err := h.controller.AdvanceScreenForNode(nodeID, direction)
 	if err != nil {
 		api.WriteError(w, http.StatusBadRequest, err.Error())
 		return
@@ -94,6 +97,7 @@ func (h *Handler) PostScreenPause(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	nodeID := strings.TrimSpace(r.URL.Query().Get("node"))
 	var currentScreen int
 	var err error
 	if *req.Paused {
@@ -101,9 +105,9 @@ func (h *Handler) PostScreenPause(w http.ResponseWriter, r *http.Request) {
 		if req.DurationSeconds != nil {
 			dur = time.Duration(*req.DurationSeconds) * time.Second
 		}
-		currentScreen, err = h.controller.PauseRotation(dur)
+		currentScreen, err = h.controller.PauseRotationForNode(nodeID, dur)
 	} else {
-		currentScreen, err = h.controller.ResumeRotation()
+		currentScreen, err = h.controller.ResumeRotationForNode(nodeID)
 	}
 	if err != nil {
 		api.WriteError(w, http.StatusBadRequest, err.Error())
@@ -123,7 +127,8 @@ func (h *Handler) GetScreens(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	snap := h.controller.ScreenLayout()
+	nodeID := strings.TrimSpace(r.URL.Query().Get("node"))
+	snap := h.controller.ScreenLayoutForNode(nodeID)
 	resp := api.ScreensResponse{
 		CurrentScreen:   snap.CurrentScreen,
 		IntervalSeconds: snap.IntervalSeconds,

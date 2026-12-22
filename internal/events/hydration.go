@@ -3,6 +3,7 @@ package events
 import (
 	"encoding/json"
 	"maps"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -107,31 +108,33 @@ type widgetStateEntry struct {
 }
 
 type InMemoryStateProvider struct {
-	mu           sync.RWMutex
-	mgr          *config.Manager
-	snapshot     *config.Snapshot
-	status       *config.Status
-	widgetStates map[string]widgetStateEntry
-	weather      *HeaderWeather
-	videoState   *VideoStateData
-	audioState   *AudioStateData
-	voiceState   *VoiceStateData
-	theme        string
-	providers    map[string]string
-	screenRotate *ScreenRotateData
-	bootID       string
+	mu               sync.RWMutex
+	mgr              *config.Manager
+	snapshot         *config.Snapshot
+	status           *config.Status
+	widgetStates     map[string]widgetStateEntry
+	weather          *HeaderWeather
+	videoState       *VideoStateData
+	audioState       *AudioStateData
+	voiceState       *VoiceStateData
+	theme            string
+	providers        map[string]string
+	screenRotate     *ScreenRotateData
+	nodeScreenRotate map[string]*ScreenRotateData
+	bootID           string
 }
 
 func NewInMemoryStateProvider(mgr *config.Manager) *InMemoryStateProvider {
 	return &InMemoryStateProvider{
-		mgr:          mgr,
-		bootID:       strconv.FormatInt(time.Now().UnixNano(), 10),
-		widgetStates: make(map[string]widgetStateEntry),
-		providers:    make(map[string]string),
-		theme:        config.ThemeModeDay,
-		videoState:   &VideoStateData{Mode: defaultVideoMode},
-		audioState:   &AudioStateData{Volume: 75},
-		voiceState:   &VoiceStateData{State: defaultVoiceState},
+		mgr:              mgr,
+		bootID:           strconv.FormatInt(time.Now().UnixNano(), 10),
+		widgetStates:     make(map[string]widgetStateEntry),
+		providers:        make(map[string]string),
+		nodeScreenRotate: make(map[string]*ScreenRotateData),
+		theme:            config.ThemeModeDay,
+		videoState:       &VideoStateData{Mode: defaultVideoMode},
+		audioState:       &AudioStateData{Volume: 75},
+		voiceState:       &VoiceStateData{State: defaultVoiceState},
 	}
 }
 
@@ -287,43 +290,74 @@ func (p *InMemoryStateProvider) GetProvidersStatus() map[string]string {
 	return copied
 }
 
+func cloneScreenRotateData(data *ScreenRotateData) *ScreenRotateData {
+	if data == nil {
+		return nil
+	}
+	cp := *data
+	cp.Widgets = slices.Clone(data.Widgets)
+	return &cp
+}
+
 func (p *InMemoryStateProvider) SetScreenRotateData(data *ScreenRotateData) {
+	p.SetScreenRotateDataForNode("", data)
+}
+
+func (p *InMemoryStateProvider) SetScreenRotateDataForNode(nodeID string, data *ScreenRotateData) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.screenRotate = data
+	if nodeID == "" {
+		p.screenRotate = cloneScreenRotateData(data)
+		return
+	}
+	if p.nodeScreenRotate == nil {
+		p.nodeScreenRotate = make(map[string]*ScreenRotateData)
+	}
+	if data == nil {
+		delete(p.nodeScreenRotate, nodeID)
+		return
+	}
+	p.nodeScreenRotate[nodeID] = cloneScreenRotateData(data)
 }
 
 func (p *InMemoryStateProvider) GetScreenRotateData() *ScreenRotateData {
+	return p.GetScreenRotateDataForNode("")
+}
+
+func (p *InMemoryStateProvider) GetScreenRotateDataForNode(nodeID string) *ScreenRotateData {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
-	if p.screenRotate == nil {
-		return nil
+	if nodeID == "" {
+		return cloneScreenRotateData(p.screenRotate)
 	}
-	cp := *p.screenRotate
-	return &cp
+	return cloneScreenRotateData(p.nodeScreenRotate[nodeID])
 }
 
 func (p *InMemoryStateProvider) BootID() string { return p.bootID }
 
-func appendHydrationEvent(events []*Event, idGen *IDGenerator, now time.Time, eventType string, payload any) []*Event {
+func appendHydrationEventForNode(events []*Event, idGen *IDGenerator, now time.Time, nodeID, eventType string, payload any) []*Event {
 	data, err := json.Marshal(payload)
 	if err != nil {
 		return events
 	}
-	return append(events, &Event{ID: idGen.Next(now), Type: eventType, Data: data, Timestamp: now})
+	return append(events, &Event{ID: idGen.Next(now), Type: eventType, Data: data, Timestamp: now, NodeID: nodeID})
 }
 
-func buildScreenRotateFromSnapshot(snap *config.Snapshot) ScreenRotateData {
+func appendHydrationEvent(events []*Event, idGen *IDGenerator, now time.Time, eventType string, payload any) []*Event {
+	return appendHydrationEventForNode(events, idGen, now, "", eventType, payload)
+}
+
+func buildScreenRotateFromNode(ns *config.NodeSnapshot) ScreenRotateData {
 	rd := ScreenRotateData{TotalScreens: 1, IntervalSeconds: 30, Widgets: []ScreenRotateWidget{}}
-	if snap == nil || snap.Config == nil {
+	if ns == nil {
 		return rd
 	}
-	rd.IntervalSeconds = snap.Config.Display.Rotation.GetIntervalSeconds()
-	if snap.Layout == nil || len(snap.Layout.Screens) == 0 {
+	rd.IntervalSeconds = ns.Rotation.GetIntervalSeconds()
+	if ns.Layout == nil || len(ns.Layout.Screens) == 0 {
 		return rd
 	}
-	rd.TotalScreens = snap.Layout.TotalScreens
-	for _, pw := range snap.Layout.Screens[0].Widgets {
+	rd.TotalScreens = ns.Layout.TotalScreens
+	for _, pw := range ns.Layout.Screens[0].Widgets {
 		rd.Widgets = append(rd.Widgets, ScreenRotateWidget{WidgetID: pw.WidgetID, Origin: pw.Origin, Dimensions: pw.Dimensions})
 	}
 	return rd
@@ -376,11 +410,11 @@ func buildWidgetUpdatePayload(provider StateProvider, widgetID, nowStr string) W
 	return payload
 }
 
-func appendWidgetHydrationEvents(events []*Event, snap *config.Snapshot, provider StateProvider, idGen *IDGenerator, now time.Time, nowStr string) []*Event {
-	if snap == nil || snap.Config == nil {
+func appendWidgetHydrationEventsForNode(events []*Event, ns *config.NodeSnapshot, provider StateProvider, idGen *IDGenerator, now time.Time, nowStr string) []*Event {
+	if ns == nil {
 		return events
 	}
-	for _, w := range snap.Config.Display.Widgets {
+	for _, w := range ns.Widgets {
 		payload := buildWidgetUpdatePayload(provider, w.ID, nowStr)
 		events = appendHydrationEvent(events, idGen, now, EventWidgetUpdate, payload)
 	}
@@ -435,23 +469,45 @@ func resolveSubsystemHydrationState(provider StateProvider, snap *config.Snapsho
 	return st
 }
 
+func resolveScreenRotateForHydration(provider StateProvider, ns *config.NodeSnapshot, effectiveKey string) ScreenRotateData {
+	rotateData := buildScreenRotateFromNode(ns)
+	if provider == nil {
+		return rotateData
+	}
+	if effectiveKey != "" {
+		if nrp, ok := provider.(interface {
+			GetScreenRotateDataForNode(nodeID string) *ScreenRotateData
+		}); ok {
+			if rd := nrp.GetScreenRotateDataForNode(effectiveKey); rd != nil {
+				return *rd
+			}
+		}
+		return rotateData
+	}
+	if rd := provider.GetScreenRotateData(); rd != nil {
+		return *rd
+	}
+	return rotateData
+}
+
 func BuildHydrationBatch(provider StateProvider, idGen *IDGenerator, now time.Time) []*Event {
+	return BuildHydrationBatchForNode(provider, idGen, now, "")
+}
+
+func BuildHydrationBatchForNode(provider StateProvider, idGen *IDGenerator, now time.Time, nodeID string) []*Event {
 	events := make([]*Event, 0, 8)
 	nowStr := now.UTC().Format(time.RFC3339)
 	var snap *config.Snapshot
 	if provider != nil {
 		snap = provider.CurrentSnapshot()
 	}
+	effectiveKey := effectiveNodeKey(nodeID, snap)
+	ns := snap.ResolveNode(nodeID)
 
-	rotateData := buildScreenRotateFromSnapshot(snap)
-	if provider != nil {
-		if rd := provider.GetScreenRotateData(); rd != nil {
-			rotateData = *rd
-		}
-	}
-	events = appendHydrationEvent(events, idGen, now, EventScreenRotate, rotateData)
+	rotateData := resolveScreenRotateForHydration(provider, ns, effectiveKey)
+	events = appendHydrationEventForNode(events, idGen, now, effectiveKey, EventScreenRotate, rotateData)
 
-	events = appendWidgetHydrationEvents(events, snap, provider, idGen, now, nowStr)
+	events = appendWidgetHydrationEventsForNode(events, ns, provider, idGen, now, nowStr)
 
 	st := resolveSubsystemHydrationState(provider, snap)
 
