@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { useDocumentVisible } from '../lifecycle/visibility';
+import { withNodeParam } from '../node';
 import { useDisplayStore } from '../store';
 import { deepEqual } from '../store/equal';
 import { applyOptimisticUpdate, dispatchWidgetAction } from '../widgets/home-assistant/homeAssistantTypes';
@@ -91,7 +92,7 @@ function navigateToScreenOrWidget(widgetType: string, selector: string, onPillCl
       window.postMessage({ type: 'hearth-screen-select', screen_index: targetScreen }, window.location.origin);
     } else {
       store.setCurrentScreen(targetScreen);
-      fetch('api/screen/select', {
+      fetch(withNodeParam('api/screen/select'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ screen_index: targetScreen }),

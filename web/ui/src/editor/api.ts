@@ -3,13 +3,14 @@ import type {
   LayoutEditorUpdateRequest,
   LayoutEditorWidgetPlacement,
 } from '../sse/types';
+import { withNodeParam } from '../node';
 
 export const LAYOUT_EDITOR_URL = 'api/layout/editor';
 
 export async function fetchLayoutEditor(
   fetchImpl: typeof fetch = fetch,
 ): Promise<LayoutEditorResponse> {
-  const res = await fetchImpl(LAYOUT_EDITOR_URL, {
+  const res = await fetchImpl(withNodeParam(LAYOUT_EDITOR_URL), {
     headers: { Accept: 'application/json' },
   });
   if (!res.ok) {
@@ -23,7 +24,7 @@ export async function saveLayoutEditor(
   fetchImpl: typeof fetch = fetch,
 ): Promise<LayoutEditorResponse> {
   const payload: LayoutEditorUpdateRequest = { widgets };
-  const res = await fetchImpl(LAYOUT_EDITOR_URL, {
+  const res = await fetchImpl(withNodeParam(LAYOUT_EDITOR_URL), {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -40,7 +41,7 @@ export async function saveLayoutEditor(
 export async function resetLayoutEditor(
   fetchImpl: typeof fetch = fetch,
 ): Promise<LayoutEditorResponse> {
-  const res = await fetchImpl(LAYOUT_EDITOR_URL, {
+  const res = await fetchImpl(withNodeParam(LAYOUT_EDITOR_URL), {
     method: 'DELETE',
     headers: { Accept: 'application/json' },
   });

@@ -2,6 +2,7 @@ import './LiveViewWidget.css';
 import { useEffect, useRef, useState } from 'react';
 import type { WidgetComponentProps } from '../registry';
 import { useWidget } from '../../store/hooks';
+import { withNodeParam } from '../../node';
 import { useDisplayStore } from '../../store';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
@@ -107,7 +108,7 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
           if (store.screen.currentScreen > 0) {
             store.setCurrentScreen(0);
             Promise.resolve(
-              fetch('api/screen/select', {
+              fetch(withNodeParam('api/screen/select'), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ screen_index: 0 }),

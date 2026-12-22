@@ -83,4 +83,27 @@ describe('editor api', () => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response('Forbidden', { status: 403 }));
     await expect(resetLayoutEditor(fetchMock)).rejects.toThrow('reset layout editor: HTTP 403');
   });
+
+  it('appends active node query param to GET, PUT, and DELETE calls', async () => {
+    window.history.replaceState({}, '', '/display?node=apolosign');
+    try {
+      const seenUrls: string[] = [];
+      const fetchMock = vi.fn<typeof fetch>(async (url) => {
+        seenUrls.push(String(url));
+        return new Response(JSON.stringify(sampleResponse), { status: 200 });
+      });
+
+      await fetchLayoutEditor(fetchMock);
+      await saveLayoutEditor([], fetchMock);
+      await resetLayoutEditor(fetchMock);
+
+      expect(seenUrls).toEqual([
+        `${LAYOUT_EDITOR_URL}?node=apolosign`,
+        `${LAYOUT_EDITOR_URL}?node=apolosign`,
+        `${LAYOUT_EDITOR_URL}?node=apolosign`,
+      ]);
+    } finally {
+      window.history.replaceState({}, '', '/');
+    }
+  });
 });
