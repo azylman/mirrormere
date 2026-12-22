@@ -92,7 +92,7 @@ func TestGetDisplay_RoutingAndResolution(t *testing.T) {
 
 type displayGetters struct {
 	tz, remote, theme, grid string
-	hide                    bool
+	hide, perf              bool
 	video                   *display.HeaderVideoTemplateData
 	wave                    *display.VoiceWaveformTemplateData
 }
@@ -116,14 +116,15 @@ func TestHandler_Getters(t *testing.T) {
 		{"provider_values", []display.HandlerOption{
 			display.WithTimezoneProvider(displayString("America/Los_Angeles")), display.WithRemoteURLProvider(displayString("http://remote.example.com")),
 			display.WithThemeProvider(displayString("night")), display.WithGridProvider(displayString("3x6")), display.WithHideCursorProvider(displayBool(true)),
+			display.WithPerfProvider(displayBool(true)),
 			display.WithHeaderVideoProvider(displayVideo(video)), display.WithVoiceWaveformProvider(displayWave(wave)),
-		}, displayGetters{tz: "America/Los_Angeles", remote: "http://remote.example.com", theme: "night", grid: "3x6", hide: true, video: video, wave: wave}},
+		}, displayGetters{tz: "America/Los_Angeles", remote: "http://remote.example.com", theme: "night", grid: "3x6", hide: true, perf: true, video: video, wave: wave}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			h := display.NewHandler(tc.opts...)
-			got := displayGetters{tz: h.Timezone(), remote: h.RemoteURL(), theme: h.Theme(), grid: h.Grid(), hide: h.HideCursor(), video: h.HeaderVideo(), wave: h.VoiceWaveform()}
+			got := displayGetters{tz: h.Timezone(), remote: h.RemoteURL(), theme: h.Theme(), grid: h.Grid(), hide: h.HideCursor(), perf: h.Perf(), video: h.HeaderVideo(), wave: h.VoiceWaveform()}
 			if got != tc.want {
 				t.Fatalf("getters = %+v, want %+v", got, tc.want)
 			}
@@ -334,6 +335,11 @@ func TestGetDisplay_RepoTemplate(t *testing.T) {
 		{name: "perf_zero", path: "/display?perf=0", wantSubs: []string{bundle}, wantNoSubs: []string{perfScript}},
 		{name: "perf_one", path: "/display?perf=1", wantSubs: []string{perfScript, bundle}},
 		{name: "perf_one_with_other_params", path: "/display?hide_cursor=true&perf=1", wantSubs: []string{perfScript, bundle}},
+		{name: "perf_provider_default", path: "/display", opts: []display.HandlerOption{display.WithPerfProvider(displayBool(true))}, wantSubs: []string{perfScript, bundle}},
+		{name: "perf_query_zero_overrides_provider", path: "/display?perf=0", opts: []display.HandlerOption{display.WithPerfProvider(displayBool(true))}, wantSubs: []string{bundle}, wantNoSubs: []string{perfScript}},
+		{name: "perf_node_provider_enables", path: "/display?node=kiosk-a", opts: []display.HandlerOption{display.WithPerfForNodeProvider(func(id string) bool { return id == "kiosk-a" })}, wantSubs: []string{perfScript, bundle}},
+		{name: "perf_node_provider_disables", path: "/display?node=kiosk-b", opts: []display.HandlerOption{display.WithPerfProvider(displayBool(true)), display.WithPerfForNodeProvider(func(id string) bool { return id == "kiosk-a" })}, wantSubs: []string{bundle}, wantNoSubs: []string{perfScript}},
+		{name: "perf_query_one_overrides_node_false", path: "/display?node=kiosk-b&perf=1", opts: []display.HandlerOption{display.WithPerfForNodeProvider(func(id string) bool { return id == "kiosk-a" })}, wantSubs: []string{perfScript, bundle}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -363,7 +369,7 @@ func TestGetDisplay_RepoTemplate(t *testing.T) {
 
 func TestGetDisplay_NodeAwareProvidersAndFallback(t *testing.T) {
 	t.Parallel()
-	tmpl := []byte(`<body data-node="{{ .NodeID }}" data-grid="{{ .Grid }}" data-hide="{{ .HideCursor }}">{{ if .HeaderVideo }}<video id="{{ .HeaderVideo.StreamID }}"></video>{{ end }}</body>`)
+	tmpl := []byte(`<body data-node="{{ .NodeID }}" data-grid="{{ .Grid }}" data-hide="{{ .HideCursor }}" data-perf="{{ .Perf }}">{{ if .HeaderVideo }}<video id="{{ .HeaderVideo.StreamID }}"></video>{{ end }}</body>`)
 	baseVideo := &display.HeaderVideoTemplateData{Enabled: true, StreamID: "base-cam"}
 	nodeVideo := &display.HeaderVideoTemplateData{Enabled: true, StreamID: "node-cam"}
 
@@ -380,9 +386,10 @@ func TestGetDisplay_NodeAwareProvidersAndFallback(t *testing.T) {
 			opts: []display.HandlerOption{
 				display.WithGridProvider(displayString("3x6")),
 				display.WithHideCursorProvider(displayBool(true)),
+				display.WithPerfProvider(displayBool(true)),
 				display.WithHeaderVideoProvider(displayVideo(baseVideo)),
 			},
-			wantSub: `data-node="apolosign" data-grid="3x6" data-hide="true"><video id="base-cam"></video>`,
+			wantSub: `data-node="apolosign" data-grid="3x6" data-hide="true" data-perf="true"><video id="base-cam"></video>`,
 		},
 		{
 			name: "node_providers_override_zero_arg",
@@ -390,6 +397,7 @@ func TestGetDisplay_NodeAwareProvidersAndFallback(t *testing.T) {
 			opts: []display.HandlerOption{
 				display.WithGridProvider(displayString("6x2")),
 				display.WithHideCursorProvider(displayBool(false)),
+				display.WithPerfProvider(displayBool(false)),
 				display.WithHeaderVideoProvider(displayVideo(baseVideo)),
 				display.WithGridForNodeProvider(func(nodeID string) string {
 					if nodeID == "apolosign" {
@@ -398,6 +406,7 @@ func TestGetDisplay_NodeAwareProvidersAndFallback(t *testing.T) {
 					return "6x2"
 				}),
 				display.WithHideCursorForNodeProvider(func(nodeID string) bool { return nodeID == "apolosign" }),
+				display.WithPerfForNodeProvider(func(nodeID string) bool { return nodeID == "apolosign" }),
 				display.WithHeaderVideoForNodeProvider(func(nodeID string) *display.HeaderVideoTemplateData {
 					if nodeID == "apolosign" {
 						return nodeVideo
@@ -405,7 +414,7 @@ func TestGetDisplay_NodeAwareProvidersAndFallback(t *testing.T) {
 					return nil
 				}),
 			},
-			wantSub: `data-node="apolosign" data-grid="3x6" data-hide="true"><video id="node-cam"></video>`,
+			wantSub: `data-node="apolosign" data-grid="3x6" data-hide="true" data-perf="true"><video id="node-cam"></video>`,
 		},
 		{
 			name: "node_grid_invalid_defaults_to_6x2",
@@ -423,6 +432,22 @@ func TestGetDisplay_NodeAwareProvidersAndFallback(t *testing.T) {
 				display.WithHideCursorForNodeProvider(func(string) bool { return true }),
 			},
 			wantSub: `data-hide="false"`,
+		},
+		{
+			name: "query_perf_overrides_node_provider",
+			path: "/display?node=apolosign&perf=0",
+			opts: []display.HandlerOption{
+				display.WithPerfForNodeProvider(func(string) bool { return true }),
+			},
+			wantSub: `data-perf="false"`,
+		},
+		{
+			name: "empty_node_falls_back_to_perf_for_node_provider",
+			path: "/display?node=%20%20",
+			opts: []display.HandlerOption{
+				display.WithPerfForNodeProvider(func(nodeID string) bool { return nodeID == "" }),
+			},
+			wantSub: `data-node=""`,
 		},
 		{
 			name: "empty_node_omits_node_id",

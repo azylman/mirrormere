@@ -112,6 +112,7 @@ type NodeWidgetOverride struct {
 type NodeDisplayConfig struct {
 	Grid               *GridConfig          `yaml:"grid,omitempty"`
 	HideCursor         *bool                `yaml:"hide_cursor,omitempty"`
+	Perf               *bool                `yaml:"perf,omitempty"`
 	AllowLayoutEdit    *bool                `yaml:"allow_layout_edit,omitempty"`
 	LayoutOverridePath string               `yaml:"layout_override_path,omitempty"`
 	Header             *HeaderConfig        `yaml:"header,omitempty"`
@@ -122,6 +123,7 @@ type NodeDisplayConfig struct {
 // DisplayConfig specifies visual presentation, rotation parameters, and active widget instances.
 type DisplayConfig struct {
 	HideCursor         bool                         `yaml:"hide_cursor,omitempty"`
+	Perf               bool                         `yaml:"perf,omitempty"`
 	RemoteURL          string                       `yaml:"remote_url,omitempty"`
 	AllowLayoutEdit    *bool                        `yaml:"allow_layout_edit,omitempty"`
 	LayoutOverridePath string                       `yaml:"layout_override_path,omitempty"`
@@ -738,7 +740,7 @@ func validateSingleNodeKeys(nodeID string, nodeCfg *yaml.Node) error {
 			if err := validateNodeWidgetsKeys(nodeID, valNode); err != nil {
 				return err
 			}
-		case "grid", "hide_cursor", "allow_layout_edit", "layout_override_path", "rotation":
+		case "grid", "hide_cursor", "perf", "allow_layout_edit", "layout_override_path", "rotation":
 		default:
 			return fmt.Errorf("line %d: unknown key '%s' under display.nodes.%s", keyNode.Line, key, nodeID)
 		}
@@ -774,7 +776,7 @@ func validateDisplayKeys(displayNode *yaml.Node) error {
 			if err := validateNodesKeys(displayNode.Content[i+1]); err != nil {
 				return err
 			}
-		case "rotation", "grid", "widgets", "hide_cursor", "remote_url", "theme", "allow_layout_edit", "layout_override_path":
+		case "rotation", "grid", "widgets", "hide_cursor", "perf", "remote_url", "theme", "allow_layout_edit", "layout_override_path":
 		default:
 			return fmt.Errorf("line %d: unknown key '%s' under display", keyNode.Line, key)
 		}
