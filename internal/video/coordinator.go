@@ -119,6 +119,7 @@ func (c *Coordinator) promotePipOrResetLocked() {
 
 func normalizeAndValidateStream(stream *VideoStream) error {
 	stream.ID, stream.StreamURL = strings.TrimSpace(stream.ID), strings.TrimSpace(stream.StreamURL)
+	stream.PosterURL = strings.TrimSpace(stream.PosterURL)
 	if stream.ID == "" || stream.StreamURL == "" || stream.ID == "all" || stream.ID == "*" {
 		return ErrInvalidStream
 	}
@@ -289,6 +290,9 @@ func (c *Coordinator) UpdatePlayerState(id string, update VideoStream) (VideoSta
 func copyMetadata(target, src *VideoStream, overwrite bool) {
 	if src == nil {
 		return
+	}
+	if src.PosterURL != "" && (overwrite || target.PosterURL == "") {
+		target.PosterURL = src.PosterURL
 	}
 	if overwrite && src.Title != "" {
 		target.Title = src.Title

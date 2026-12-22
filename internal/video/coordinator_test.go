@@ -520,3 +520,90 @@ func TestCoordinator_Concurrency(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func decodeVideoStateMap(t *testing.T, st VideoState) map[string]any {
+	t.Helper()
+	raw, err := json.Marshal(st)
+	if err != nil {
+		t.Fatalf("json.Marshal(st) error: %v", err)
+	}
+	var decoded map[string]any
+	if err = json.Unmarshal(raw, &decoded); err != nil {
+		t.Fatalf("json.Unmarshal error: %v", err)
+	}
+	return decoded
+}
+
+func assertPosterURLJSON(t *testing.T, decoded map[string]any, slot, want string) {
+	t.Helper()
+	slotMap, ok := decoded[slot].(map[string]any)
+	if !ok {
+		t.Fatalf("expected %s object in JSON, got: %+v", slot, decoded[slot])
+	}
+	got, exists := slotMap["poster_url"]
+	if want == "" {
+		if exists {
+			t.Fatalf("empty poster_url in %s should be omitted via omitempty, got: %+v", slot, slotMap)
+		}
+		return
+	}
+	if !exists || got != want {
+		t.Fatalf("expected poster_url=%q in %s JSON, got: %+v", want, slot, slotMap)
+	}
+}
+
+func TestCoordinator_PosterURL(t *testing.T) {
+	t.Parallel()
+	coord := NewCoordinator(nil)
+	t.Cleanup(coord.Close)
+
+	// Trigger with poster_url (with surrounding whitespace) and verify JSON round-trip.
+	st := mustTrigger(t, coord, VideoStream{
+		ID: "doorbell", StreamURL: "http://cam/webrtc", PosterURL: "  http://cam/snapshot.jpg  ",
+		Type: TypeWebRTC, Priority: PriorityTemporary,
+	})
+	assertPosterURLJSON(t, decodeVideoStateMap(t, st), "primary", "http://cam/snapshot.jpg")
+
+	// Re-trigger without poster_url preserves existing poster_url even when Title is set.
+	st = mustTrigger(t, coord, VideoStream{
+		ID: "doorbell", StreamURL: "http://cam/webrtc-hd", Type: TypeWebRTC,
+		Priority: PriorityTemporary, Title: "Front Door",
+	})
+	if st.Primary == nil || st.Primary.PosterURL != "http://cam/snapshot.jpg" {
+		t.Fatalf("expected poster_url preserved on re-trigger, got: %+v", st.Primary)
+	}
+
+	// UpdatePlayerState without poster_url preserves it; with poster_url updates it.
+	st = mustUpdatePlayerState(t, coord, "doorbell", VideoStream{PlayerState: PlayerStatePaused, Title: "Front Door Live"})
+	if st.Primary == nil || st.Primary.PosterURL != "http://cam/snapshot.jpg" {
+		t.Fatalf("expected poster_url preserved on UpdatePlayerState, got: %+v", st.Primary)
+	}
+	st = mustUpdatePlayerState(t, coord, "doorbell", VideoStream{PlayerState: PlayerStatePlaying, PosterURL: "http://cam/snapshot-v2.jpg"})
+	if st.Primary == nil || st.Primary.PosterURL != "http://cam/snapshot-v2.jpg" {
+		t.Fatalf("expected poster_url updated on UpdatePlayerState, got: %+v", st.Primary)
+	}
+
+	// Demote temporary stream to PiP by triggering a persistent stream with whitespace-only poster_url.
+	st = mustTrigger(t, coord, VideoStream{
+		ID: "cast", StreamURL: "http://cast/webrtc", PosterURL: "   ",
+		Type: TypeWebRTC, Priority: PriorityPersistent,
+	})
+	decoded := decodeVideoStateMap(t, st)
+	assertPosterURLJSON(t, decoded, "primary", "")
+	assertPosterURLJSON(t, decoded, "pip", "http://cam/snapshot-v2.jpg")
+
+	// Dismiss primary and verify promoted PiP retains poster_url.
+	st = mustDismiss(t, coord, "cast")
+	if st.Primary == nil || st.Primary.ID != "doorbell" || st.Primary.PosterURL != "http://cam/snapshot-v2.jpg" {
+		t.Fatalf("expected promoted pip to retain poster_url, got: %+v", st.Primary)
+	}
+
+	// Re-trigger with explicit new poster_url replaces it.
+	st = mustTrigger(t, coord, VideoStream{
+		ID: "doorbell", StreamURL: "http://cam/webrtc-hd", PosterURL: "http://cam/snapshot-v3.jpg",
+		Type: TypeWebRTC, Priority: PriorityTemporary,
+	})
+	if st.Primary == nil || st.Primary.PosterURL != "http://cam/snapshot-v3.jpg" {
+		t.Fatalf("expected re-trigger to replace poster_url, got: %+v", st.Primary)
+	}
+}

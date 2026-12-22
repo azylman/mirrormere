@@ -32,6 +32,9 @@
         "stream_url": {
           "type": "string"
         },
+        "poster_url": {
+          "type": "string"
+        },
         "type": {
           "type": "string",
           "enum": [
@@ -117,6 +120,9 @@
           "type": "string"
         },
         "stream_url": {
+          "type": "string"
+        },
+        "poster_url": {
           "type": "string"
         },
         "type": {
