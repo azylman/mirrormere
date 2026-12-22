@@ -40,8 +40,6 @@ export function WeatherPill() {
       ? `${Math.round(weather.temperature)}°${(weather.units || '°').replace('°', '')}`
       : '--°';
 
-  const locationText = weather?.location || 'Oakland';
-
   const conditionToken = weather?.icon || weather?.condition || '';
   const customDesc = weather?.description;
 
@@ -82,9 +80,6 @@ export function WeatherPill() {
           <div className="weather-primary-row">
             <span className="weather-temp" id="weather-temp">
               {tempText}
-            </span>
-            <span className="weather-location" id="weather-location">
-              {locationText}
             </span>
           </div>
           <span className="weather-desc" id="weather-desc">

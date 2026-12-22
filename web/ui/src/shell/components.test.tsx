@@ -15,7 +15,7 @@ describe('WeatherPill component', () => {
   it('renders fallback markup when weather data is null', () => {
     const { container } = render(<WeatherPill />);
     expect(container.querySelector('#weather-temp')?.textContent).toBe('--°');
-    expect(container.querySelector('#weather-location')?.textContent).toBe('Oakland');
+    expect(container.querySelector('#weather-location')).toBeNull();
     expect(container.querySelector('#weather-desc')?.textContent).toBe('Sunny & Mild');
     expect(container.querySelector('#weather-condition svg')).not.toBeNull();
   });
@@ -37,7 +37,7 @@ describe('WeatherPill component', () => {
 
     const { container } = render(<WeatherPill />);
     expect(container.querySelector('#weather-temp')?.textContent).toBe('68°F');
-    expect(container.querySelector('#weather-location')?.textContent).toBe('Alpha City');
+    expect(container.querySelector('#weather-location')).toBeNull();
     expect(container.querySelector('#weather-desc')?.textContent).toBe('Sunny & Mild');
     const svg = container.querySelector('.mm-icon-weather-sunny');
     expect(svg).not.toBeNull();

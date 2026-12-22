@@ -106,7 +106,7 @@ describe('Header component', () => {
   it('updates weather pill details when store weather changes', () => {
     const { container } = render(<Header />);
     expect(container.querySelector('#weather-temp')?.textContent).toBe('65°F');
-    expect(container.querySelector('#weather-location')?.textContent).toBe('Oakland');
+    expect(container.querySelector('#weather-location')).toBeNull();
     expect(container.querySelector('#weather-desc')?.textContent).toBe('Partly Cloudy');
 
     act(() => {
@@ -125,7 +125,7 @@ describe('Header component', () => {
     });
 
     expect(container.querySelector('#weather-temp')?.textContent).toBe('72°F');
-    expect(container.querySelector('#weather-location')?.textContent).toBe('Berkeley');
+    expect(container.querySelector('#weather-location')).toBeNull();
   });
 
   it('applies cursor suppression from search query overrides', () => {
