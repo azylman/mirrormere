@@ -1,4 +1,5 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import { Suspense } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../../store';
 import { WIDGET_COMPONENTS, widgetComponentFor } from '../registry';
@@ -29,9 +30,19 @@ function setHaWidget(id: string, data: Record<string, unknown>, state = 'healthy
 
 describe('HomeAssistantWidget', () => {
 
-  it('registers in WIDGET_COMPONENTS and widgetComponentFor resolves home-assistant', () => {
-    expect(WIDGET_COMPONENTS['home-assistant']).toBe(HomeAssistantWidget);
-    expect(widgetComponentFor('home-assistant')).toBe(HomeAssistantWidget);
+  it('registers in WIDGET_COMPONENTS and widgetComponentFor lazily resolves home-assistant', async () => {
+    const LazyHomeAssistant = widgetComponentFor('home-assistant');
+    expect(WIDGET_COMPONENTS['home-assistant']).toBe(LazyHomeAssistant);
+    expect(LazyHomeAssistant).toBeDefined();
+    setHaWidget('ha-reg', {});
+    const { container } = render(
+      <Suspense fallback={<div className="widget-card-placeholder">home-assistant</div>}>
+        {LazyHomeAssistant ? <LazyHomeAssistant id="ha-reg" type="home-assistant" /> : null}
+      </Suspense>,
+    );
+    await waitFor(() => {
+      expect(container.querySelector('.widget-home-assistant')).not.toBeNull();
+    });
   });
 
   it('extracts domain, entity name, and icons correctly', () => {
