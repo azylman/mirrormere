@@ -1036,6 +1036,28 @@ html, body {
   grid-template-rows: repeat(6, 1fr);
 }
 
+/* Portrait 3x6 Header Layout */
+body[data-grid="3x6"] .header-zone {
+  padding: 0 18px;
+}
+
+body[data-grid="3x6"] .header-time-block {
+  gap: 12px;
+}
+
+body[data-grid="3x6"] .header-next-event {
+  display: none;
+}
+
+body[data-grid="3x6"] .header-right-cluster {
+  gap: 10px;
+}
+
+body[data-grid="3x6"] .weather-pill {
+  gap: 10px;
+  padding: 8px 16px 8px 14px;
+}
+
 #mirrormere-app:has(.screen-indicator[style*="display: none"]) .grid-canvas,
 #mirrormere-app:has(.screen-indicator.paused) .grid-canvas,
 #mirrormere-app:has(.screen-indicator[hidden]) .grid-canvas {
