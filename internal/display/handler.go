@@ -333,6 +333,14 @@ func (h *Handler) GetDisplay(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func staticCacheControl(clean string) string {
+	slash := filepath.ToSlash(clean)
+	if strings.HasPrefix(slash, "ui/fonts/") || strings.HasPrefix(slash, "ui/chunks/") {
+		return "public, max-age=31536000, immutable"
+	}
+	return "public, max-age=0, must-revalidate"
+}
+
 func tryServeStaticFile(w http.ResponseWriter, r *http.Request, baseDir, clean string) bool {
 	if baseDir == "" {
 		return false
@@ -341,7 +349,7 @@ func tryServeStaticFile(w http.ResponseWriter, r *http.Request, baseDir, clean s
 	if rel, err := filepath.Rel(baseDir, fullPath); err == nil && !strings.HasPrefix(rel, "..") {
 		if fi, err := os.Stat(fullPath); err == nil && !fi.IsDir() {
 			w.Header().Set("Content-Type", detectContentType(clean))
-			w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
+			w.Header().Set("Cache-Control", staticCacheControl(clean))
 			http.ServeFile(w, r, fullPath)
 			return true
 		}

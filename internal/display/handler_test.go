@@ -176,19 +176,28 @@ func TestGetStatic(t *testing.T) {
 	localDir := t.TempDir()
 
 	files := map[string][]byte{
-		"app.js":      []byte("console.log('primary');"),
-		"test.css":    []byte(".a { color: red; }"),
-		"test.js":     []byte("const x = 1;"),
-		"test.svg":    []byte("<svg></svg>"),
-		"test.png":    {0x89, 'P', 'N', 'G'},
-		"test.jpg":    {0xFF, 0xD8, 0xFF},
-		"test.woff2":  []byte("wOF2"),
-		"test.html":   []byte("<html>test</html>"),
-		"test.bin":    []byte("binary data"),
-		"test.custom": []byte("custom data"),
+		"app.js":                      []byte("console.log('primary');"),
+		"ui/app.js":                   []byte("console.log('entry');"),
+		"ui/app.css":                  []byte(".entry { color: blue; }"),
+		"js/perf.js":                  []byte("console.log('perf');"),
+		"ui/chunks/widget-abc123.js":  []byte("export const w = 1;"),
+		"ui/fonts/inter-def456.woff2": []byte("wOF2"),
+		"test.css":                    []byte(".a { color: red; }"),
+		"test.js":                     []byte("const x = 1;"),
+		"test.svg":                    []byte("<svg></svg>"),
+		"test.png":                    {0x89, 'P', 'N', 'G'},
+		"test.jpg":                    {0xFF, 0xD8, 0xFF},
+		"test.woff2":                  []byte("wOF2"),
+		"test.html":                   []byte("<html>test</html>"),
+		"test.bin":                    []byte("binary data"),
+		"test.custom":                 []byte("custom data"),
 	}
 	for relPath, data := range files {
-		if err := os.WriteFile(filepath.Join(tempDir, relPath), data, 0o644); err != nil {
+		fullPath := filepath.Join(tempDir, relPath)
+		if err := os.MkdirAll(filepath.Dir(fullPath), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(fullPath, data, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -200,37 +209,43 @@ func TestGetStatic(t *testing.T) {
 	hFallback := display.NewHandler(display.WithStaticDir(""), display.WithLocalStaticDir(localDir))
 
 	tests := []struct {
-		name     string
-		method   string
-		path     string
-		useEmpty bool
-		wantCode int
-		wantMime string
-		wantSub  string
-		wantHead bool
+		name      string
+		method    string
+		path      string
+		useEmpty  bool
+		wantCode  int
+		wantMime  string
+		wantCache string
+		wantSub   string
+		wantHead  bool
 	}{
-		{"options", http.MethodOptions, "app.js", false, http.StatusNoContent, "", "", false},
-		{"post_not_allowed", http.MethodPost, "app.js", false, http.StatusMethodNotAllowed, "", `"status":"error"`, false},
-		{"traversal_dotdot", http.MethodGet, "..", false, http.StatusBadRequest, "", "", false},
-		{"traversal_dotdot_file", http.MethodGet, "../secret.txt", false, http.StatusBadRequest, "", "", false},
-		{"traversal_escape", http.MethodGet, "../../etc/passwd", false, http.StatusBadRequest, "", "", false},
-		{"traversal_abs", http.MethodGet, "/etc/passwd", false, http.StatusBadRequest, "", "", false},
-		{"traversal_win", http.MethodGet, `\windows\system32`, false, http.StatusBadRequest, "", "", false},
-		{"traversal_dot", http.MethodGet, ".", false, http.StatusBadRequest, "", "", false},
-		{"traversal_dot_rel", http.MethodGet, "./something", false, http.StatusBadRequest, "", "", false},
-		{"primary_static", http.MethodGet, "app.js", false, http.StatusOK, "", "primary", false},
-		{"local_fallback", http.MethodGet, "theme.css", true, http.StatusOK, "", "background: #000", false},
-		{"head_method", http.MethodHead, "app.js", false, http.StatusOK, "", "", true},
-		{"missing_file", http.MethodGet, "missing.txt", false, http.StatusNotFound, "", `"status":"error"`, false},
-		{"mime_css", http.MethodGet, "test.css", false, http.StatusOK, "text/css; charset=utf-8", "", false},
-		{"mime_js", http.MethodGet, "test.js", false, http.StatusOK, "text/javascript; charset=utf-8", "", false},
-		{"mime_svg", http.MethodGet, "test.svg", false, http.StatusOK, "image/svg+xml", "", false},
-		{"mime_png", http.MethodGet, "test.png", false, http.StatusOK, "image/png", "", false},
-		{"mime_jpg", http.MethodGet, "test.jpg", false, http.StatusOK, "image/jpeg", "", false},
-		{"mime_woff2", http.MethodGet, "test.woff2", false, http.StatusOK, "font/woff2", "", false},
-		{"mime_html", http.MethodGet, "test.html", false, http.StatusOK, "text/html; charset=utf-8", "", false},
-		{"mime_bin", http.MethodGet, "test.bin", false, http.StatusOK, "application/octet-stream", "", false},
-		{"mime_custom", http.MethodGet, "test.custom", false, http.StatusOK, "application/octet-stream", "", false},
+		{"options", http.MethodOptions, "app.js", false, http.StatusNoContent, "", "", "", false},
+		{"post_not_allowed", http.MethodPost, "app.js", false, http.StatusMethodNotAllowed, "", "", `"status":"error"`, false},
+		{"traversal_dotdot", http.MethodGet, "..", false, http.StatusBadRequest, "", "", "", false},
+		{"traversal_dotdot_file", http.MethodGet, "../secret.txt", false, http.StatusBadRequest, "", "", "", false},
+		{"traversal_escape", http.MethodGet, "../../etc/passwd", false, http.StatusBadRequest, "", "", "", false},
+		{"traversal_abs", http.MethodGet, "/etc/passwd", false, http.StatusBadRequest, "", "", "", false},
+		{"traversal_win", http.MethodGet, `\windows\system32`, false, http.StatusBadRequest, "", "", "", false},
+		{"traversal_dot", http.MethodGet, ".", false, http.StatusBadRequest, "", "", "", false},
+		{"traversal_dot_rel", http.MethodGet, "./something", false, http.StatusBadRequest, "", "", "", false},
+		{"primary_static", http.MethodGet, "app.js", false, http.StatusOK, "", "public, max-age=0, must-revalidate", "primary", false},
+		{"local_fallback", http.MethodGet, "theme.css", true, http.StatusOK, "", "public, max-age=0, must-revalidate", "background: #000", false},
+		{"head_method", http.MethodHead, "app.js", false, http.StatusOK, "", "public, max-age=0, must-revalidate", "", true},
+		{"missing_file", http.MethodGet, "missing.txt", false, http.StatusNotFound, "", "", `"status":"error"`, false},
+		{"cache_ui_app_js", http.MethodGet, "ui/app.js", false, http.StatusOK, "text/javascript; charset=utf-8", "public, max-age=0, must-revalidate", "", false},
+		{"cache_ui_app_css", http.MethodGet, "ui/app.css", false, http.StatusOK, "text/css; charset=utf-8", "public, max-age=0, must-revalidate", "", false},
+		{"cache_perf_js", http.MethodGet, "js/perf.js", false, http.StatusOK, "text/javascript; charset=utf-8", "public, max-age=0, must-revalidate", "", false},
+		{"cache_hashed_chunk", http.MethodGet, "ui/chunks/widget-abc123.js", false, http.StatusOK, "text/javascript; charset=utf-8", "public, max-age=31536000, immutable", "", false},
+		{"cache_hashed_font", http.MethodGet, "ui/fonts/inter-def456.woff2", false, http.StatusOK, "font/woff2", "public, max-age=31536000, immutable", "", false},
+		{"mime_css", http.MethodGet, "test.css", false, http.StatusOK, "text/css; charset=utf-8", "public, max-age=0, must-revalidate", "", false},
+		{"mime_js", http.MethodGet, "test.js", false, http.StatusOK, "text/javascript; charset=utf-8", "public, max-age=0, must-revalidate", "", false},
+		{"mime_svg", http.MethodGet, "test.svg", false, http.StatusOK, "image/svg+xml", "public, max-age=0, must-revalidate", "", false},
+		{"mime_png", http.MethodGet, "test.png", false, http.StatusOK, "image/png", "public, max-age=0, must-revalidate", "", false},
+		{"mime_jpg", http.MethodGet, "test.jpg", false, http.StatusOK, "image/jpeg", "public, max-age=0, must-revalidate", "", false},
+		{"mime_woff2", http.MethodGet, "test.woff2", false, http.StatusOK, "font/woff2", "public, max-age=0, must-revalidate", "", false},
+		{"mime_html", http.MethodGet, "test.html", false, http.StatusOK, "text/html; charset=utf-8", "public, max-age=0, must-revalidate", "", false},
+		{"mime_bin", http.MethodGet, "test.bin", false, http.StatusOK, "application/octet-stream", "public, max-age=0, must-revalidate", "", false},
+		{"mime_custom", http.MethodGet, "test.custom", false, http.StatusOK, "application/octet-stream", "public, max-age=0, must-revalidate", "", false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -249,6 +264,9 @@ func TestGetStatic(t *testing.T) {
 			}
 			if tc.wantMime != "" && rec.Header().Get("Content-Type") != tc.wantMime {
 				t.Fatalf("mime: got %q, want %q", rec.Header().Get("Content-Type"), tc.wantMime)
+			}
+			if tc.wantCache != "" && rec.Header().Get("Cache-Control") != tc.wantCache {
+				t.Fatalf("cache-control: got %q, want %q", rec.Header().Get("Cache-Control"), tc.wantCache)
 			}
 			if tc.wantSub != "" && !strings.Contains(rec.Body.String(), tc.wantSub) {
 				t.Fatalf("body: got %q, want substring %q", rec.Body.String(), tc.wantSub)
@@ -298,7 +316,8 @@ func TestVoiceWaveformProvider(t *testing.T) {
 // wantSubs must appear in order.
 func TestGetDisplay_RepoTemplate(t *testing.T) {
 	t.Parallel()
-	const perfScript = `<script src="static/js/perf.js"></script>`
+	const faviconLink = `<link rel="icon" href="data:,">`
+	const perfScript = `<script defer src="static/js/perf.js"></script>`
 	const bundle = `<script type="module" src="static/ui/app.js"></script>`
 	providers := []display.HandlerOption{
 		display.WithHideCursorProvider(displayBool(true)), display.WithRemoteURLProvider(displayString("http://remote.example/display")),
@@ -324,7 +343,7 @@ func TestGetDisplay_RepoTemplate(t *testing.T) {
 		wantSubs, wantNoSubs []string
 	}{
 		{name: "shell_with_providers", path: "/display", opts: providers, wantSubs: []string{
-			`<base href="./">`, `data-hide-cursor="true"`, `class="mm-touch-display"`, `data-remote-url="http://remote.example/display"`, `<div id="root"></div>`, bundle,
+			faviconLink, `<base href="./">`, `data-hide-cursor="true"`, `class="mm-touch-display"`, `data-remote-url="http://remote.example/display"`, `<div id="root"></div>`, bundle,
 		}, wantNoSubs: []string{perfScript, `data-node=`}},
 		{name: "node_portrait_shell", path: "/display?node=%20apolosign%20", opts: nodeProviders, wantSubs: []string{
 			`data-grid="3x6"`, `data-node="apolosign"`, `data-hide-cursor="true"`, `class="mm-touch-display"`, `data-header-video="true"`, `data-stream-id="apolo-cam"`, bundle,
