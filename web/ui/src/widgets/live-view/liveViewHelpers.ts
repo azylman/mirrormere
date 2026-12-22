@@ -93,7 +93,29 @@ export function nowMs(): number {
   return Date.now();
 }
 
+function isFiniteSnapshotUrl(streamUrl: string): boolean {
+  const raw = (streamUrl.split(/[?#]/)[0] ?? '').toLowerCase();
+  let path = raw;
+  try {
+    path = new URL(raw, 'http://localhost').pathname.toLowerCase();
+  } catch {
+    /* keep raw path */
+  }
+  return (
+    path.includes('/hearth-api/cameras/') ||
+    /(?:^|\/)snapshot(?:$|[/.])/.test(path) ||
+    path.startsWith('/api/camera_proxy/') ||
+    /\.(?:jpe?g|png|webp)$/.test(path)
+  );
+}
+
 export function buildTriggerPayload(config: LiveViewConfig): Record<string, unknown> {
+  const explicitPoster = config.poster_url.trim();
+  const posterUrl =
+    explicitPoster ||
+    (config.stream_type === 'mjpeg' && config.stream_url && isFiniteSnapshotUrl(config.stream_url)
+      ? config.stream_url
+      : '');
   return {
     id: config.stream_id,
     stream_url: config.expand_stream_url,
@@ -101,6 +123,7 @@ export function buildTriggerPayload(config: LiveViewConfig): Record<string, unkn
     priority: config.priority,
     controllable: config.controllable,
     control_url: config.control_url,
+    ...(posterUrl ? { poster_url: posterUrl } : {}),
     ...(config.timeout_seconds !== undefined && config.timeout_seconds > 0
       ? { timeout_seconds: config.timeout_seconds }
       : {}),

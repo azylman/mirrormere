@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, createEvent, act } from '@testing-library/react';
 import { LiveViewWidget, parseLiveViewConfig, computeStaggerDelayMs, activeAutoLiveStreams } from './LiveViewWidget';
-import { resolveCamerasStatusUrl } from './liveViewHelpers';
+import { buildTriggerPayload, resolveCamerasStatusUrl } from './liveViewHelpers';
 import { useDisplayStore } from '../../store';
 import { PaneContext } from '../../carousel/PaneContext';
 import { resetDefaultSnapshotCache, defaultSnapshotCache } from '../../video/snapshotCache';
@@ -157,6 +157,55 @@ describe('LiveViewWidget helpers', () => {
       expect(hashed).toBeGreaterThanOrEqual(0);
       expect(hashed).toBeLessThan(9 * 1600);
       expect(hashed % 1600).toBe(0);
+    });
+  });
+
+  describe('buildTriggerPayload', () => {
+    it('prefers explicit trimmed poster_url over stream_url', () => {
+      const cfg = parseLiveViewConfig({
+        stream_id: 'front',
+        stream_url: '/hearth-api/cameras/front/stream',
+        stream_type: 'mjpeg',
+        expand_stream_url: 'http://localhost:1984/api/webrtc?src=front',
+        expand_stream_type: 'webrtc',
+        poster_url: '  https://cam.example.com/custom-poster.jpg  ',
+      });
+      expect(buildTriggerPayload(cfg).poster_url).toBe('https://cam.example.com/custom-poster.jpg');
+    });
+
+    it.each([
+      '/hearth-api/cameras/porch/stream',
+      '/api/camera_proxy/camera.porch',
+      'https://cam.example.com/snapshot.jpg?quality=high',
+      'https://cam.example.com/latest.png',
+    ])('forwards finite snapshot mjpeg stream_url (%s) as poster_url when poster_url is empty', (streamUrl) => {
+      const cfg = parseLiveViewConfig({
+        stream_id: 'porch',
+        stream_url: streamUrl,
+        stream_type: 'mjpeg',
+        expand_stream_url: 'http://localhost:1984/api/webrtc?src=porch',
+        expand_stream_type: 'webrtc',
+      });
+      expect(buildTriggerPayload(cfg).poster_url).toBe(streamUrl);
+    });
+
+    it('omits poster_url for continuous mjpeg and non-mjpeg streams when poster_url is empty', () => {
+      const continuousCfg = parseLiveViewConfig({
+        stream_id: 'continuous',
+        stream_url: '/api/camera_proxy_stream/camera.front',
+        stream_type: 'mjpeg',
+        expand_stream_url: 'http://localhost:1984/api/webrtc?src=front',
+        expand_stream_type: 'webrtc',
+      });
+      expect(buildTriggerPayload(continuousCfg)).not.toHaveProperty('poster_url');
+
+      const webrtcCfg = parseLiveViewConfig({
+        stream_id: 'live',
+        stream_url: 'http://localhost:1984/api/webrtc?src=live',
+        stream_type: 'webrtc',
+        poster_url: '   ',
+      });
+      expect(buildTriggerPayload(webrtcCfg)).not.toHaveProperty('poster_url');
     });
   });
 });
