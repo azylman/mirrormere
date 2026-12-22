@@ -8,7 +8,7 @@ import stylesSource from '../styles.css?raw';
 import { Carousel, panesFor, paneKey } from './Carousel';
 import { SETTLE_FALLBACK_MS } from './track';
 import { PaneContext } from './PaneContext';
-import { scheduleIdleStep } from './Screen';
+import { BOOT_SETTLE_MS, Screen, scheduleIdleStep } from './Screen';
 import { WIDGET_COMPONENTS } from '../widgets/registry';
 import { itemAt } from '../test-utils/lookup';
 import { fakeIdleClock, runIdleSteps, stubScreensApi } from '../test-utils/idleClock';
@@ -689,6 +689,129 @@ describe('Carousel', () => {
     expect(viewport?.style.display).toBe('');
   });
 
+  describe('Screen boot settle hydration', () => {
+    const activePlacements = [{ widget_id: 'cur-1', type: 'clock', origin: [0, 0] as [number, number], dimensions: [2, 1] as [number, number] }];
+    const neighborPlacements = [
+      { widget_id: 'nbr-1', type: 'clock', origin: [0, 0] as [number, number], dimensions: [2, 1] as [number, number] },
+      { widget_id: 'nbr-2', type: 'clock', origin: [2, 0] as [number, number], dimensions: [2, 1] as [number, number] },
+    ];
+
+    beforeEach(() => {
+      delete window.__einkReady;
+      stubScreensApi(screens);
+    });
+
+    it('hydrates the current pane immediately when ready is true', () => {
+      fakeIdleClock();
+      const { container } = render(<Screen index={0} offset={0} placements={activePlacements} ready />);
+      const pane = container.querySelector<HTMLElement>('.grid-pane');
+      expect(pane?.dataset.paneHydrated).toBe('true');
+      expect(pane?.dataset.screenHydrated).toBe('true');
+      expect(window.__einkReady).toBe(true);
+      expect(pane?.querySelectorAll('[data-widget-id]')).toHaveLength(1);
+    });
+
+    it('defers neighbor hydration until the 1,500 ms boot settle window and idle step complete', async () => {
+      fakeIdleClock();
+      const { container } = render(
+        <>
+          <Screen index={0} offset={0} placements={activePlacements} ready />
+          <Screen index={1} offset={1} placements={neighborPlacements} ready />
+        </>,
+      );
+      const panes = container.querySelectorAll<HTMLElement>('.grid-pane');
+      const neighbor = panes[1]!;
+
+      expect(neighbor.querySelectorAll('[data-widget-id]')).toHaveLength(0);
+      expect(neighbor.dataset.paneHydrated).toBeUndefined();
+
+      await act(async () => {
+        vi.advanceTimersByTime(BOOT_SETTLE_MS - 1);
+      });
+      expect(neighbor.querySelectorAll('[data-widget-id]')).toHaveLength(0);
+      expect(neighbor.dataset.paneHydrated).toBeUndefined();
+
+      await act(async () => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(neighbor.querySelectorAll('[data-widget-id]')).toHaveLength(0);
+
+      await act(async () => {
+        vi.advanceTimersByTime(16);
+      });
+      expect(neighbor.querySelectorAll('[data-widget-id]')).toHaveLength(1);
+      expect(neighbor.dataset.paneHydrated).toBeUndefined();
+
+      await act(async () => {
+        vi.advanceTimersByTime(16);
+      });
+      expect(neighbor.querySelectorAll('[data-widget-id]')).toHaveLength(2);
+      expect(neighbor.dataset.paneHydrated).toBe('true');
+    });
+
+    it('hydrates an unhydrated pane immediately when offset switches to 0 during the settle window', () => {
+      fakeIdleClock();
+      const { container, rerender } = render(
+        <>
+          <Screen index={0} offset={0} placements={activePlacements} ready />
+          <Screen index={1} offset={1} placements={neighborPlacements} ready />
+        </>,
+      );
+      const neighborBefore = container.querySelectorAll<HTMLElement>('.grid-pane')[1]!;
+      expect(neighborBefore.querySelectorAll('[data-widget-id]')).toHaveLength(0);
+
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(neighborBefore.querySelectorAll('[data-widget-id]')).toHaveLength(0);
+
+      rerender(
+        <>
+          <Screen index={0} offset={-1} placements={activePlacements} ready />
+          <Screen index={1} offset={0} placements={neighborPlacements} ready />
+        </>,
+      );
+
+      const newlyActive = container.querySelector<HTMLElement>('#grid-canvas');
+      expect(newlyActive).toBe(neighborBefore);
+      expect(newlyActive?.querySelectorAll('[data-widget-id]')).toHaveLength(2);
+      expect(newlyActive?.dataset.paneHydrated).toBe('true');
+      expect(newlyActive?.dataset.screenHydrated).toBe('true');
+      expect(window.__einkReady).toBe(true);
+    });
+
+    it('starts the settle window only after ready becomes true and clears the timer on full unmount', async () => {
+      fakeIdleClock();
+      const { container, rerender, unmount } = render(
+        <Screen index={1} offset={1} placements={neighborPlacements} ready={false} />,
+      );
+
+      await act(async () => {
+        vi.advanceTimersByTime(BOOT_SETTLE_MS * 2);
+      });
+      expect(container.querySelectorAll('[data-widget-id]')).toHaveLength(0);
+
+      rerender(<Screen index={1} offset={1} placements={neighborPlacements} ready />);
+      await act(async () => {
+        vi.advanceTimersByTime(BOOT_SETTLE_MS - 1);
+      });
+      expect(container.querySelectorAll('[data-widget-id]')).toHaveLength(0);
+
+      // Unmount during the settle window and mount fresh: timer must reset cleanly.
+      unmount();
+      const second = render(<Screen index={1} offset={1} placements={neighborPlacements} ready />);
+      await act(async () => {
+        vi.advanceTimersByTime(BOOT_SETTLE_MS - 1);
+      });
+      expect(second.container.querySelectorAll('[data-widget-id]')).toHaveLength(0);
+
+      await act(async () => {
+        vi.advanceTimersByTime(1 + 16);
+      });
+      expect(second.container.querySelectorAll('[data-widget-id]')).toHaveLength(1);
+    });
+  });
+
   describe('scheduleIdleStep', () => {
     it('runs the step in a later task using 16ms fallback timer', () => {
       vi.useFakeTimers();
@@ -852,6 +975,18 @@ describe('Carousel', () => {
       // Initially, current pane has its 2 widgets, but neighbor and parked panes have 0 widgets hydrated
       expect(getNeighborWidgetsCount()).toBe(0);
       expect(getParkedWidgetsCount()).toBe(0);
+
+      // Nothing off-screen hydrates before the boot settle window expires
+      await act(async () => {
+        vi.advanceTimersByTime(BOOT_SETTLE_MS - 1);
+      });
+      expect(getNeighborWidgetsCount()).toBe(0);
+      expect(getParkedWidgetsCount()).toBe(0);
+
+      // Once the boot settle window elapses, idle steps begin
+      await act(async () => {
+        vi.advanceTimersByTime(1);
+      });
 
       // Step fake clock one idle tick (16ms) at a time:
       // The 4 neighbor widgets (2 in screen 1, 2 in screen 3) must hydrate one by one,
