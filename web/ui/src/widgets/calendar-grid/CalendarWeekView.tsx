@@ -70,16 +70,21 @@ function measureDayEventFit(evEl: HTMLElement): boolean {
 
 /**
  * Two-phase ResizeObserver helper for fitting day column events without layout thrashing.
- * Phase 1 reads all geometries into a plain array; Phase 2 toggles .cf-event-compact.
+ * Phase 1 clears .cf-event-compact across all columns; Phase 2 reads all geometries into a
+ * plain array; Phase 3 applies .cf-event-compact in one write pass.
  */
-export function batchFitDayColumnEvents(columnEl: HTMLElement): void {
-  const dayEvents = columnEl.querySelectorAll<HTMLElement>('.cf-day-event');
-  if (dayEvents.length === 0) return;
+function batchFitDayColumns(columns: Iterable<HTMLElement>): void {
+  const allEvents: HTMLElement[] = [];
+  for (const columnEl of columns) {
+    const dayEvents = columnEl.querySelectorAll<HTMLElement>('.cf-day-event');
+    for (const evEl of dayEvents) allEvents.push(evEl);
+  }
+  if (allEvents.length === 0) return;
 
-  for (const evEl of dayEvents) evEl.classList.remove('cf-event-compact');
+  for (const evEl of allEvents) evEl.classList.remove('cf-event-compact');
 
   const measurements: { el: HTMLElement; fits: boolean }[] = [];
-  for (const evEl of dayEvents) {
+  for (const evEl of allEvents) {
     if (!evEl.querySelector('.cf-event-time') || !evEl.querySelector('.cf-event-title')) continue;
     measurements.push({ el: evEl, fits: measureDayEventFit(evEl) });
   }
@@ -88,6 +93,10 @@ export function batchFitDayColumnEvents(columnEl: HTMLElement): void {
     if (fits) el.classList.remove('cf-event-compact');
     else el.classList.add('cf-event-compact');
   }
+}
+
+export function batchFitDayColumnEvents(columnEl: HTMLElement): void {
+  batchFitDayColumns([columnEl]);
 }
 
 function inferTimeFormat(weekVM?: FamilyViewModel): string | undefined {
@@ -159,21 +168,41 @@ export function CalendarWeekView({
   const registerDayCanvas = (date: string, el: HTMLElement | null) => {
     if (el) {
       canvasRefs.current.set(date, el);
-      batchFitDayColumnEvents(el);
     } else {
       canvasRefs.current.delete(date);
     }
   };
 
   useEffect(() => {
-    if (typeof ResizeObserver === 'undefined') return;
-    const observers: ResizeObserver[] = [];
+    let rafId: number | null = null;
+    const scheduleFit = () => {
+      if (rafId !== null) return;
+      if (typeof requestAnimationFrame === 'function') {
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          batchFitDayColumns(canvasRefs.current.values());
+        });
+      } else {
+        batchFitDayColumns(canvasRefs.current.values());
+      }
+    };
+
+    scheduleFit();
+
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        if (rafId !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+      };
+    }
+
+    const ro = new ResizeObserver(() => { scheduleFit(); });
     canvasRefs.current.forEach((canvasEl) => {
-      const ro = new ResizeObserver(() => { batchFitDayColumnEvents(canvasEl); });
       ro.observe(canvasEl);
-      observers.push(ro);
     });
-    return () => { observers.forEach((ro) => { ro.disconnect(); }); };
+    return () => {
+      ro.disconnect();
+      if (rafId !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+    };
   }, [weekVM, activeView, daysToRender]);
 
   const hasTimelineMarkers = Boolean(

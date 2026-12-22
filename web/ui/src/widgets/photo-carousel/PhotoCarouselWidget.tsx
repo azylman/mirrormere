@@ -172,7 +172,10 @@ function PhotoMetadataOverlay({ photo, secondaryPhoto, showAlbumName }: { photo?
 function PhotoPreloadPool({ photos, baseIndex, companionIndex, widgetId, containerSize }: {
   photos: readonly PhotoItem[]; baseIndex: number; companionIndex?: number | null; widgetId: string; containerSize: ContainerSize;
 }) {
-  const indices = selectPreloadPhotoIndices(photos, baseIndex, photoDeckStateById.get(widgetId)?.seenKeys);
+  if (containerSize.width === 0 && containerSize.height === 0 && typeof ResizeObserver === 'function') {
+    return null;
+  }
+  const indices = selectPreloadPhotoIndices(photos, baseIndex, photoDeckStateById.get(widgetId)?.seenKeys, 2);
   const allIndices = companionIndex !== undefined && companionIndex !== null && !indices.includes(companionIndex)
     ? [companionIndex, ...indices]
     : indices;
@@ -185,8 +188,8 @@ function PhotoPreloadPool({ photos, baseIndex, companionIndex, widgetId, contain
         const isGif = isGifPhoto(p);
         return (
           <span key={getPhotoItemKey(p, idx)}>
-            <img src={getBackdropPhotoURL(rawUrl, isGif)} decoding="async" loading="eager" alt="" />
-            <img src={getSizedPhotoURL(rawUrl, containerSize, isVideoPhoto(p), isGif)} decoding="async" loading="eager" alt="" />
+            <img src={getBackdropPhotoURL(rawUrl, isGif)} decoding="async" loading="eager" fetchPriority="low" alt="" />
+            <img src={getSizedPhotoURL(rawUrl, containerSize, isVideoPhoto(p), isGif)} decoding="async" loading="eager" fetchPriority="low" alt="" />
           </span>
         );
       })}

@@ -2,9 +2,14 @@ import { isValidTimezone } from './Clock';
 import type { RawCalendarEvent } from './nextUpHelpers';
 
 const tzOffsetFormatters = new Map<string, Intl.DateTimeFormat>();
+const tzOffsetValueCache = new Map<string, string>();
 
 export function getTimezoneOffsetString(date: Date, tz?: string): string {
   if (!tz || !isValidTimezone(tz)) return '';
+  const hourBucket = Math.floor(date.getTime() / 3_600_000);
+  const cacheKey = `${tz}|${hourBucket}`;
+  const cachedOffset = tzOffsetValueCache.get(cacheKey);
+  if (cachedOffset !== undefined) return cachedOffset;
   try {
     let formatter = tzOffsetFormatters.get(tz);
     if (!formatter) {
@@ -18,8 +23,12 @@ export function getTimezoneOffsetString(date: Date, tz?: string): string {
     for (const p of parts) {
       if (p.type === 'timeZoneName' && p.value) {
         const offset = (/GMT([+-]\d{2}:\d{2})/.exec(p.value))?.[1];
-        if (offset) return offset;
-        if (p.value === 'GMT' || p.value === 'UTC') return 'Z';
+        const resolved = offset || (p.value === 'GMT' || p.value === 'UTC' ? 'Z' : '');
+        if (resolved) {
+          if (tzOffsetValueCache.size >= 64) tzOffsetValueCache.clear();
+          tzOffsetValueCache.set(cacheKey, resolved);
+          return resolved;
+        }
       }
     }
   } catch {

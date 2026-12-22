@@ -126,7 +126,7 @@ export function Clock({ timezone: propTimezone, locale: propLocale }: ClockProps
     }
   }, [activeTz]);
 
-  // Second-aligned clock tick, paused when hidden
+  // Minute-aligned clock tick (header displays hours/minutes, not seconds), paused when hidden
   useEffect(() => {
     if (!visible) return;
 
@@ -151,7 +151,7 @@ export function Clock({ timezone: propTimezone, locale: propLocale }: ClockProps
       });
 
       const nowMs = Date.now();
-      const delay = 1000 - (nowMs % 1000);
+      const delay = 60_000 - (nowMs % 60_000);
       timerId = setTimeout(tick, delay);
     };
 
