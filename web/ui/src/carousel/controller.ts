@@ -40,6 +40,7 @@ export class CarouselController {
   private readonly gesture = new SwipeGesture();
   private readonly now: () => number;
   private gestureWidth = 0;
+  private dragBasePx = 0;
   private pointerId: number | null = null;
   /** Index handed to React and not yet rendered. Gestures wait for the render. */
   private awaitingRender: number | null = null;
@@ -194,10 +195,12 @@ export class CarouselController {
   reset(index: number): void {
     this.clearHoldTimer();
     this.pointerId = null;
+    this.dragBasePx = 0;
     this.gesture.cancel();
     // Cancels any settle without running its callback, and any pending frame.
     this.animator.dispose();
     this.animator.reset();
+    this.positionTwoScreenNeighbour('next');
     this.settleTarget = null;
     this.shown = index;
     this.queued = null;
@@ -235,8 +238,24 @@ export class CarouselController {
     return null;
   }
 
+  /**
+   * With two screens, only one inactive pane is mounted. Position it on the entering side
+   * (`-100%` for `prev` / rightward drag, `+100%` for `next` / leftward drag) without remounting.
+   */
+  private positionTwoScreenNeighbour(direction: Direction): void {
+    if (this.total() !== 2) return;
+    const targetTransform =
+      direction === 'prev' ? 'translate3d(-100%, 0px, 0px)' : 'translate3d(100%, 0px, 0px)';
+    const panes = this.options.track.querySelectorAll<HTMLElement>('.grid-pane');
+    for (const pane of panes) {
+      if (pane.id !== 'grid-canvas' && pane.style.transform !== targetTransform) {
+        pane.style.transform = targetTransform;
+      }
+    }
+  }
+
   /** Slides to an adjacent screen; jumps to a non-adjacent one. */
-  private go(index: number, select: boolean, explicitDirection?: Direction): void {
+  private go(index: number, select: boolean, explicitDirection?: Direction, velocity = 0): void {
     if (select) {
       this.queued = null;
     }
@@ -245,8 +264,9 @@ export class CarouselController {
       this.commit(index, select);
       return;
     }
+    this.positionTwoScreenNeighbour(direction);
     this.settleTarget = index;
-    this.animator.settle(direction, () => { this.commit(index, select); });
+    this.animator.settle(direction, () => { this.commit(index, select); }, { velocity });
   }
 
   private commit(index: number, select: boolean): void {
@@ -275,9 +295,17 @@ export class CarouselController {
     if (!event.isPrimary || this.pointerId !== null) return;
     if (isExcludedTarget(event.target)) {
       this.recordActivity();
+      return;
     }
-    const allowed = this.canSwipe() && !this.isBusy() && !isExcludedTarget(event.target);
-    if (!this.gesture.begin(this.sample(event), allowed)) return;
+    if (!this.canSwipe() || this.awaitingRender !== null) return;
+    let basePx = 0;
+    if (this.animator.settling) {
+      basePx = this.animator.interrupt();
+      this.settleTarget = null;
+    }
+    if (this.isBusy()) return;
+    if (!this.gesture.begin(this.sample(event), true)) return;
+    this.dragBasePx = basePx;
     this.pointerId = event.pointerId;
     this.gestureWidth = this.options.viewport.clientWidth;
     // The pointer can be released outside the viewport; the window hears that release.
@@ -293,6 +321,11 @@ export class CarouselController {
         // Vertical intent: the page scrolls and the gesture is over. Free the pointer for the next press.
         this.pointerId = null;
         this.releaseWindowListeners();
+        if (this.dragBasePx !== 0) {
+          this.dragBasePx = 0;
+          this.animator.settle('rest', () => { this.afterRest(); });
+          return;
+        }
         this.drainQueue();
       }
       return;
@@ -306,7 +339,13 @@ export class CarouselController {
         // Ignore NotFoundError when pointer is synthetic or no longer active.
       }
     }
-    this.animator.drag(dx);
+    const totalDx = this.dragBasePx + dx;
+    if (totalDx > 0) {
+      this.positionTwoScreenNeighbour('prev');
+    } else if (totalDx < 0) {
+      this.positionTwoScreenNeighbour('next');
+    }
+    this.animator.drag(totalDx);
   };
 
   private readonly onPointerUp = (event: PointerEvent): void => {
@@ -321,7 +360,9 @@ export class CarouselController {
     if (this.pointerId === null || event.pointerId !== this.pointerId) return;
     this.pointerId = null;
     this.releaseWindowListeners();
-    if (this.gesture.cancel()) {
+    const wasInterrupted = this.dragBasePx !== 0;
+    this.dragBasePx = 0;
+    if (this.gesture.cancel() || wasInterrupted) {
       this.animator.endGesture();
       this.animator.settle('rest', () => { this.afterRest(); });
     } else {
@@ -347,7 +388,13 @@ export class CarouselController {
   };
 
   private finishGesture(release: SwipeRelease | null): void {
+    const basePx = this.dragBasePx;
+    this.dragBasePx = 0;
     if (release === null) {
+      if (basePx !== 0) {
+        this.animator.settle('rest', () => { this.afterRest(); });
+        return;
+      }
       // Tap or vertical scroll: nothing moved, so nothing to settle.
       this.drainQueue();
       return;
@@ -358,17 +405,20 @@ export class CarouselController {
       this.animator.settle('rest', () => { this.afterRest(); });
       return;
     }
-    const direction = releaseDirection(release, this.gestureWidth);
+    const effectiveRelease: SwipeRelease =
+      basePx !== 0 ? { dx: basePx + release.dx, velocity: release.velocity } : release;
+    const direction = releaseDirection(effectiveRelease, this.gestureWidth);
     const target = direction === null ? null : neighbourOf(this.shown, this.total(), direction);
     if (target === null || direction === null) {
-      this.animator.settle('rest', () => { this.afterRest(); });
+      this.animator.settle('rest', () => { this.afterRest(); }, { velocity: release.velocity });
       return;
     }
-    this.go(target, true, direction);
+    this.go(target, true, direction, release.velocity);
   }
 
   private afterRest(): void {
     this.animator.reset();
+    this.positionTwoScreenNeighbour('next');
     this.drainQueue();
   }
 
