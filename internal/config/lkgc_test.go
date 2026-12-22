@@ -946,3 +946,479 @@ func TestLayoutOverride_ManagerLifecycle(t *testing.T) {
 		})
 	}
 }
+
+func createPortraitPackages() map[string]*domain.Package {
+	pkgs := createStandardPackages()
+	pkgs["calendar-grid"] = mkTestPkg("calendar-grid", "builtin", "calendar-feed", 6, 2, 300, nil, nil,
+		domain.Dimension{Cols: 4, Rows: 2}, domain.Dimension{Cols: 6, Rows: 2},
+		domain.Dimension{Cols: 3, Rows: 4}, domain.Dimension{Cols: 3, Rows: 6})
+	pkgs["weather-forecast"] = mkTestPkg("weather-forecast", "builtin", "weather-forecast", 2, 1, 600, nil, nil,
+		domain.Dimension{Cols: 2, Rows: 1}, domain.Dimension{Cols: 3, Rows: 1})
+	pkgs["fixed-small"] = mkTestPkg("fixed-small", "builtin", "weather-forecast", 2, 1, 600, nil, nil,
+		domain.Dimension{Cols: 2, Rows: 1})
+	pkgs["flip-only"] = mkTestPkg("flip-only", "builtin", "weather-forecast", 6, 1, 600, nil, nil,
+		domain.Dimension{Cols: 6, Rows: 1}, domain.Dimension{Cols: 1, Rows: 6})
+	pkgs["landscape-only"] = mkTestPkg("landscape-only", "builtin", "weather-forecast", 6, 2, 600, nil, nil,
+		domain.Dimension{Cols: 6, Rows: 2})
+	return pkgs
+}
+
+func TestValidatePipeline_PortraitAutoAdaptation(t *testing.T) {
+	t.Parallel()
+	var nilSnap *config.Snapshot
+	if nilSnap.ResolveNode("apolosign") != nil {
+		t.Fatal("expected nil ResolveNode on nil Snapshot")
+	}
+
+	loader := &testutil.Packages{ByType: createPortraitPackages()}
+	yamlData := `timezone: America/New_York
+display:
+  grid: {columns: 6, rows: 2}
+  header:
+    enabled: true
+    elements: [clock, date]
+  rotation:
+    interval_seconds: 30
+    pause_duration_seconds: 120
+  widgets:
+    - id: cal
+      type: calendar-grid
+      dimensions: [6, 2]
+      config: {calendars: [{name: A, url: "https://example.org/a.ics"}], members: [{name: A, calendars: [A]}]}
+    - id: wx
+      type: weather-forecast
+      dimensions: [2, 1]
+    - id: wx2
+      type: weather-forecast
+      dimensions: [2, 1]
+    - id: pad
+      type: spacer
+      dimensions: [4, 2]
+  nodes:
+    apolosign:
+      grid: {columns: 3, rows: 6}
+      hide_cursor: true
+      header:
+        enabled: false
+      rotation:
+        interval_seconds: 60
+`
+	snap, err := config.ValidatePipeline([]byte(yamlData), loader, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	def := snap.ResolveNode("undeclared")
+	if def.Grid.Columns != 6 || def.Grid.Rows != 2 || def.Layout != snap.Layout {
+		t.Fatalf("expected undeclared node fallback to default layout, got %+v", def)
+	}
+	apolo := snap.ResolveNode("apolosign")
+	if apolo.NodeID != "apolosign" || apolo.Grid.Columns != 3 || apolo.Grid.Rows != 6 {
+		t.Fatalf("unexpected apolosign grid: %+v", apolo)
+	}
+	if !apolo.HideCursor || apolo.Header.IsEnabled() || len(apolo.Header.Elements) != 2 {
+		t.Fatalf("unexpected apolosign header/cursor: hide=%v hdr=%+v", apolo.HideCursor, apolo.Header)
+	}
+	if apolo.Rotation.GetIntervalSeconds() != 60 || apolo.Rotation.GetPauseDurationSeconds() != 120 {
+		t.Fatalf("unexpected apolosign rotation: %+v", apolo.Rotation)
+	}
+	wantDims := map[string][2]int{"cal": {3, 6}, "wx": {3, 1}, "wx2": {3, 1}, "pad": {3, 4}}
+	for _, w := range apolo.Widgets {
+		want := wantDims[w.ID]
+		if w.Dimensions[0] != want[0] || w.Dimensions[1] != want[1] {
+			t.Errorf("widget %s dims = %v, want %v", w.ID, w.Dimensions, want)
+		}
+	}
+	if snap.Config.Display.Widgets[0].Dimensions[0] != 6 {
+		t.Fatalf("base widget mutated: %v", snap.Config.Display.Widgets[0].Dimensions)
+	}
+}
+
+func TestValidatePipeline_PortraitFixedAndFlipped(t *testing.T) {
+	t.Parallel()
+	loader := &testutil.Packages{ByType: createPortraitPackages()}
+	yamlData := `timezone: America/New_York
+display:
+  grid: {columns: 6, rows: 2}
+  widgets:
+    - id: flip1
+      type: flip-only
+      dimensions: [6, 1]
+    - id: flip2
+      type: flip-only
+      dimensions: [6, 1]
+    - id: flip3
+      type: flip-only
+      dimensions: [6, 1]
+    - id: flip4
+      type: flip-only
+      dimensions: [6, 1]
+    - id: flip5
+      type: flip-only
+      dimensions: [6, 1]
+    - id: flip6
+      type: flip-only
+      dimensions: [6, 1]
+  nodes:
+    apolosign:
+      grid: {columns: 3, rows: 6}
+`
+	snap, err := config.ValidatePipeline([]byte(yamlData), loader, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	for _, w := range snap.ResolveNode("apolosign").Widgets {
+		if w.Dimensions[0] != 1 || w.Dimensions[1] != 6 {
+			t.Errorf("widget %s dims = %v, want [1 6]", w.ID, w.Dimensions)
+		}
+	}
+}
+
+func TestValidatePipeline_ExplicitNodeWidgetSubset(t *testing.T) {
+	t.Parallel()
+	loader := &testutil.Packages{ByType: createPortraitPackages()}
+	yamlData := `timezone: America/New_York
+display:
+  grid: {columns: 6, rows: 2}
+  widgets:
+    - id: cal
+      type: calendar-grid
+      dimensions: [6, 2]
+      refresh_interval_seconds: 180
+      config: {calendars: [{name: A, url: "https://example.org/a.ics"}], members: [{name: A, calendars: [A]}]}
+    - id: wx
+      type: weather-forecast
+      dimensions: [2, 1]
+    - id: fixed
+      type: fixed-small
+      dimensions: [2, 1]
+    - id: tasks-1
+      type: tasks
+      dimensions: [2, 1]
+      config: {source: gtasks, gtasks: {tasklist_id: list-1}}
+    - id: pad
+      type: spacer
+      dimensions: [2, 2]
+    - id: pad2
+      type: spacer
+      dimensions: [2, 1]
+  nodes:
+    apolosign:
+      grid: {columns: 3, rows: 6}
+      header:
+        elements: [clock]
+        weather:
+          units: metric
+        video:
+          enabled: true
+          stream_id: cam
+      rotation:
+        pause_duration_seconds: 45
+      widgets:
+        - id: cal
+          dimensions: [3, 4]
+          pinned: true
+        - id: wx
+        - id: fixed
+        - id: pad
+          dimensions: [1, 1]
+`
+	snap, err := config.ValidatePipeline([]byte(yamlData), loader, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	apolo := snap.ResolveNode("apolosign")
+	if len(apolo.Widgets) != 4 {
+		t.Fatalf("got %d widgets, want 4", len(apolo.Widgets))
+	}
+	cal := apolo.Widgets[0]
+	if cal.ID != "cal" || cal.Type != "calendar-grid" || !cal.Pinned || cal.Dimensions[0] != 3 || cal.Dimensions[1] != 4 {
+		t.Fatalf("unexpected cal node widget: %+v", cal)
+	}
+	if cal.RefreshIntervalSeconds == nil || *cal.RefreshIntervalSeconds != 180 {
+		t.Fatalf("expected inherited refresh_interval_seconds=180, got %v", cal.RefreshIntervalSeconds)
+	}
+	wx := apolo.Widgets[1]
+	if wx.ID != "wx" || wx.Dimensions[0] != 3 || wx.Dimensions[1] != 1 {
+		t.Fatalf("unexpected wx node widget: %+v", wx)
+	}
+	fixed := apolo.Widgets[2]
+	if fixed.ID != "fixed" || fixed.Dimensions[0] != 2 || fixed.Dimensions[1] != 1 {
+		t.Fatalf("expected fixed widget to keep [2 1], got %v", fixed.Dimensions)
+	}
+	if len(apolo.Header.Elements) != 1 || apolo.Header.Weather == nil || apolo.Header.Video == nil {
+		t.Fatalf("unexpected header override: %+v", apolo.Header)
+	}
+	if apolo.Rotation.GetPauseDurationSeconds() != 45 {
+		t.Fatalf("unexpected pause duration: %d", apolo.Rotation.GetPauseDurationSeconds())
+	}
+}
+
+func TestValidatePipeline_NodeValidationFailures(t *testing.T) {
+	t.Parallel()
+	loader := &testutil.Packages{ByType: createPortraitPackages()}
+	errCases := []struct {
+		name, yaml, wantErr string
+	}{
+		{
+			name:    "inherited_landscape_only_fails_portrait_grid",
+			yaml:    "timezone: America/New_York\ndisplay:\n  widgets:\n    - id: l1\n      type: landscape-only\n      dimensions: [6, 2]\n  nodes:\n    apolo:\n      grid: {columns: 3, rows: 6}\n",
+			wantErr: "node 'apolo': widget 'l1': invalid dimensions [6, 2]",
+		},
+		{
+			name:    "inherited_unsupported_portrait_dim_error",
+			yaml:    "timezone: America/New_York\ndisplay:\n  widgets:\n    - id: c1\n      type: calendar-grid\n      dimensions: [4, 2]\n      config: {calendars: [{name: A, url: \"https://example.org/a.ics\"}], members: [{name: A, calendars: [A]}]}\n    - id: pad\n      type: spacer\n      dimensions: [2, 2]\n  nodes:\n    apolo:\n      grid: {columns: 3, rows: 6}\n      widgets:\n        - id: c1\n          dimensions: [2, 1]\n",
+			wantErr: "not supported by package 'calendar-grid'",
+		},
+		{
+			name:    "omitted_node_widgets_unsupported_dim",
+			yaml:    "timezone: America/New_York\ndisplay:\n  widgets:\n    - id: c1\n      type: calendar-grid\n      dimensions: [6, 2]\n      config: {calendars: [{name: A, url: \"https://example.org/a.ics\"}], members: [{name: A, calendars: [A]}]}\n  nodes:\n    apolo:\n      grid: {columns: 3, rows: 6}\n",
+			wantErr: "invalid dimensions [6, 2]",
+		},
+	}
+	for _, tc := range errCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			l := loader
+			if tc.name == "omitted_node_widgets_unsupported_dim" {
+				l = &testutil.Packages{ByType: createStandardPackages()}
+			}
+			_, err := config.ValidatePipeline([]byte(tc.yaml), l, nil)
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("err = %v, want substring %q", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestDiffConfigs_NodeChangesSetShellChanged(t *testing.T) {
+	t.Parallel()
+	base := &config.Config{
+		Timezone: "UTC",
+		Display: config.DisplayConfig{
+			Grid: config.GridConfig{Columns: 6, Rows: 2},
+			Nodes: map[string]config.NodeDisplayConfig{
+				"apolosign": {Grid: &config.GridConfig{Columns: 3, Rows: 6}},
+			},
+		},
+	}
+	same := &config.Config{
+		Timezone: "UTC",
+		Display: config.DisplayConfig{
+			Grid: config.GridConfig{Columns: 6, Rows: 2},
+			Nodes: map[string]config.NodeDisplayConfig{
+				"apolosign": {Grid: &config.GridConfig{Columns: 3, Rows: 6}},
+			},
+		},
+	}
+	changed := &config.Config{
+		Timezone: "UTC",
+		Display: config.DisplayConfig{
+			Grid: config.GridConfig{Columns: 6, Rows: 2},
+			Nodes: map[string]config.NodeDisplayConfig{
+				"apolosign": {Grid: &config.GridConfig{Columns: 3, Rows: 6}, HideCursor: new(true)},
+			},
+		},
+	}
+	if config.DiffConfigs(base, same).ShellChanged {
+		t.Fatal("expected ShellChanged=false for identical nodes")
+	}
+	if !config.DiffConfigs(base, changed).ShellChanged {
+		t.Fatal("expected ShellChanged=true when node config changes")
+	}
+}
+
+func assertOverrideFlags(t *testing.T, snap *config.Snapshot, wantDef, wantApolo, wantKitchen bool) {
+	t.Helper()
+	gotDef, gotApolo, gotKitchen := snap.HasOverride, snap.ResolveNode("apolosign").HasOverride, snap.ResolveNode("kitchen").HasOverride
+	if gotDef != wantDef || gotApolo != wantApolo || gotKitchen != wantKitchen {
+		t.Fatalf("override flags = (def=%v apolo=%v kitchen=%v), want (%v %v %v)", gotDef, gotApolo, gotKitchen, wantDef, wantApolo, wantKitchen)
+	}
+}
+
+func assertFileExists(t *testing.T, path string) {
+	t.Helper()
+	if _, statErr := os.Stat(path); statErr != nil {
+		t.Fatalf("expected file at %s: %v", path, statErr)
+	}
+}
+
+func TestLayoutOverride_PerNodeIsolation(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	basePath := filepath.Join(dir, "layout-override.yaml")
+	apoloPath := filepath.Join(dir, "layout-override-apolosign.yaml")
+	kitchenPath := filepath.Join(dir, "layout-override-kitchen.yaml")
+	loader := &testutil.Packages{ByType: createPortraitPackages()}
+
+	yamlData := []byte(`timezone: America/New_York
+display:
+  grid: {columns: 6, rows: 2}
+  widgets:
+    - id: cal
+      type: calendar-grid
+      dimensions: [6, 2]
+      config: {calendars: [{name: A, url: "https://example.org/a.ics"}], members: [{name: A, calendars: [A]}]}
+    - id: wx
+      type: weather-forecast
+      dimensions: [2, 1]
+    - id: pad
+      type: weather-forecast
+      dimensions: [2, 1]
+    - id: sp
+      type: spacer
+      dimensions: [4, 2]
+  nodes:
+    apolosign:
+      grid: {columns: 3, rows: 6}
+      widgets:
+        - id: cal
+          dimensions: [3, 4]
+        - id: wx
+          dimensions: [3, 1]
+        - id: pad
+          dimensions: [3, 1]
+`)
+
+	m, err := config.NewManager(yamlData, loader, nil, nil, config.WithOverridePath(basePath))
+	if err != nil {
+		t.Fatalf("NewManager failed: %v", err)
+	}
+
+	apoloOV := &config.LayoutOverrideFile{
+		Version: 1,
+		Widgets: []config.WidgetOverride{
+			{ID: "cal", Screen: 0, Origin: [2]int{0, 1}, Dimensions: []int{3, 4}},
+			{ID: "wx", Screen: 0, Origin: [2]int{0, 0}, Dimensions: []int{3, 1}},
+			{ID: "pad", Screen: 0, Origin: [2]int{0, 5}, Dimensions: []int{3, 1}},
+		},
+	}
+
+	if _, _, badErr := m.ApplyLayoutOverrideForNode("../evil", apoloOV); badErr == nil {
+		t.Fatal("expected error for invalid nodeID")
+	}
+	if _, _, badErr := m.ResetLayoutOverrideForNode("../evil"); badErr == nil {
+		t.Fatal("expected error for invalid nodeID on reset")
+	}
+
+	snap, _, err := m.ApplyLayoutOverrideForNode("apolosign", apoloOV)
+	if err != nil {
+		t.Fatalf("ApplyLayoutOverrideForNode(apolosign) failed: %v", err)
+	}
+	assertOverrideFlags(t, snap, false, true, false)
+	assertFileExists(t, apoloPath)
+
+	kitchenOV := &config.LayoutOverrideFile{
+		Version: 1,
+		Widgets: []config.WidgetOverride{
+			{ID: "cal", Screen: 0, Origin: [2]int{0, 0}, Dimensions: []int{6, 2}},
+			{ID: "wx", Screen: 1, Origin: [2]int{0, 0}, Dimensions: []int{2, 1}},
+			{ID: "pad", Screen: 1, Origin: [2]int{2, 0}, Dimensions: []int{2, 1}},
+		},
+	}
+	snap, _, err = m.ApplyLayoutOverrideForNode("kitchen", kitchenOV)
+	if err != nil {
+		t.Fatalf("ApplyLayoutOverrideForNode(kitchen) failed: %v", err)
+	}
+	assertOverrideFlags(t, snap, false, true, true)
+	assertFileExists(t, kitchenPath)
+
+	defOV := &config.LayoutOverrideFile{
+		Version: 1,
+		Widgets: []config.WidgetOverride{
+			{ID: "cal", Screen: 0, Origin: [2]int{0, 0}, Dimensions: []int{4, 2}},
+			{ID: "wx", Screen: 0, Origin: [2]int{4, 0}, Dimensions: []int{2, 1}},
+			{ID: "pad", Screen: 0, Origin: [2]int{4, 1}, Dimensions: []int{2, 1}},
+		},
+	}
+	snap, _, err = m.ApplyLayoutOverride(defOV)
+	if err != nil {
+		t.Fatalf("ApplyLayoutOverride default failed: %v", err)
+	}
+	assertOverrideFlags(t, snap, true, true, true)
+
+	restarted, err := config.NewManager(yamlData, loader, nil, nil, config.WithOverridePath(basePath))
+	if err != nil {
+		t.Fatalf("NewManager restart failed: %v", err)
+	}
+	assertOverrideFlags(t, restarted.CurrentSnapshot(), true, true, true)
+
+	snap, _, err = restarted.ResetLayoutOverride()
+	if err != nil {
+		t.Fatalf("ResetLayoutOverride default failed: %v", err)
+	}
+	assertOverrideFlags(t, snap, false, true, true)
+
+	snap, _, err = restarted.ResetLayoutOverrideForNode("kitchen")
+	if err != nil {
+		t.Fatalf("ResetLayoutOverrideForNode(kitchen) failed: %v", err)
+	}
+	if _, exists := snap.Nodes["kitchen"]; exists {
+		t.Fatal("expected undeclared node removed from Nodes on reset")
+	}
+
+	snap, _, err = restarted.ResetLayoutOverrideForNode("apolosign")
+	if err != nil {
+		t.Fatalf("ResetLayoutOverrideForNode(apolosign) failed: %v", err)
+	}
+	if ap := snap.ResolveNode("apolosign"); ap.HasOverride || ap.Grid.Columns != 3 {
+		t.Fatalf("expected declared node reverted to base 3x6 snapshot, got %+v", ap)
+	}
+}
+
+func TestLayoutOverride_PerNodePermissionsAndDiskErrors(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	explicitNodePath := filepath.Join(dir, "custom-apolo.yaml")
+	loader := &testutil.Packages{ByType: createPortraitPackages()}
+
+	yamlData := []byte(fmt.Sprintf(`timezone: America/New_York
+display:
+  allow_layout_edit: false
+  layout_override_path: %q
+  widgets:
+    - id: wx
+      type: weather-forecast
+      dimensions: [2, 1]
+    - id: pad
+      type: spacer
+      dimensions: [4, 2]
+    - id: pad2
+      type: spacer
+      dimensions: [2, 1]
+  nodes:
+    allowed:
+      grid: {columns: 3, rows: 6}
+      allow_layout_edit: true
+      layout_override_path: %q
+    locked:
+      grid: {columns: 3, rows: 6}
+`, filepath.Join(dir, "layout-override.yaml"), explicitNodePath))
+
+	// Corrupt node override on disk retains base node snapshot.
+	if err := os.WriteFile(explicitNodePath, []byte("bad: [yaml"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, err := config.NewManager(yamlData, loader, nil, nil, config.WithUseConfigOverridePath())
+	if err != nil {
+		t.Fatalf("NewManager failed: %v", err)
+	}
+	if m.CurrentSnapshot().ResolveNode("allowed").HasOverride {
+		t.Fatal("corrupt node override should retain base node snapshot")
+	}
+
+	ov := &config.LayoutOverrideFile{
+		Version: 1,
+		Widgets: []config.WidgetOverride{{ID: "wx", Screen: 0, Origin: [2]int{0, 0}, Dimensions: []int{3, 1}}},
+	}
+	if _, _, lockedErr := m.ApplyLayoutOverrideForNode("locked", ov); !errors.Is(lockedErr, config.ErrLayoutEditDisabled) {
+		t.Fatalf("expected ErrLayoutEditDisabled for locked node, got %v", lockedErr)
+	}
+	snap, _, err := m.ApplyLayoutOverrideForNode("allowed", ov)
+	if err != nil {
+		t.Fatalf("expected allowed node override to succeed despite global false: %v", err)
+	}
+	if !snap.ResolveNode("allowed").HasOverride {
+		t.Fatal("expected allowed node HasOverride=true")
+	}
+	assertFileExists(t, explicitNodePath)
+}

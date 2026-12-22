@@ -610,3 +610,131 @@ func TestThemeNightSchedule(t *testing.T) {
 		}
 	}
 }
+
+func TestIsValidNodeID(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		id   string
+		want bool
+	}{
+		{"a", true},
+		{"apolosign", true},
+		{"node-1_test", true},
+		{strings.Repeat("a", 64), true},
+		{"", false},
+		{"-bad", false},
+		{"_bad", false},
+		{"../evil", false},
+		{"a/b", false},
+		{"a.b", false},
+		{"a b", false},
+		{strings.Repeat("a", 65), false},
+	}
+	for _, tc := range tests {
+		assertEq(t, "IsValidNodeID("+tc.id+")", config.IsValidNodeID(tc.id), tc.want)
+	}
+}
+
+func TestDisplayConfig_GetLayoutOverridePathForNode(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name   string
+		dc     config.DisplayConfig
+		nodeID string
+		want   string
+	}{
+		{
+			name:   "empty node returns default",
+			dc:     config.DisplayConfig{},
+			nodeID: "",
+			want:   config.DefaultLayoutOverridePath,
+		},
+		{
+			name:   "derived from default path",
+			dc:     config.DisplayConfig{},
+			nodeID: "apolosign",
+			want:   "/data/layout-override-apolosign.yaml",
+		},
+		{
+			name:   "derived from custom path with ext",
+			dc:     config.DisplayConfig{LayoutOverridePath: "/tmp/custom.yaml"},
+			nodeID: "kiosk-1",
+			want:   "/tmp/custom-kiosk-1.yaml",
+		},
+		{
+			name:   "derived from custom path without ext",
+			dc:     config.DisplayConfig{LayoutOverridePath: "/tmp/custom"},
+			nodeID: "kiosk-1",
+			want:   "/tmp/custom-kiosk-1",
+		},
+		{
+			name: "explicit node override path wins",
+			dc: config.DisplayConfig{
+				LayoutOverridePath: "/tmp/base.yaml",
+				Nodes: map[string]config.NodeDisplayConfig{
+					"apolosign": {LayoutOverridePath: "/var/lib/mirror/apolo.yaml"},
+				},
+			},
+			nodeID: "apolosign",
+			want:   "/var/lib/mirror/apolo.yaml",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			assertEq(t, "path", tc.dc.GetLayoutOverridePathForNode(tc.nodeID), tc.want)
+		})
+	}
+}
+
+func TestParseConfig_NodeValidationErrors(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name, yaml, wantErr string
+	}{
+		{"unknown node key", withBaseYAML("  nodes:\n    apolosign:\n      bogus: 1\n"), "unknown key 'bogus' under display.nodes.apolosign"},
+		{"unknown node widget key", withBaseYAML("  nodes:\n    apolosign:\n      widgets:\n        - id: w1\n          extra: true\n"), "unknown key 'extra' under display.nodes.apolosign.widgets"},
+		{"removed header weather latitude in node", withBaseYAML("  nodes:\n    apolosign:\n      header:\n        weather:\n          latitude: 37.0\n"), "display.header.weather key 'latitude' was removed"},
+		{"invalid node id traversal", withBaseYAML("  nodes:\n    \"../evil\":\n      hide_cursor: true\n"), "invalid display node id '../evil'"},
+		{"invalid node grid", withBaseYAML("  nodes:\n    apolosign:\n      grid:\n        columns: 3\n        rows: 4\n"), "node 'apolosign': grid dimensions must be 6x2 or 3x6"},
+		{"negative node rotation interval", withBaseYAML("  nodes:\n    apolosign:\n      rotation:\n        interval_seconds: -1\n"), "node 'apolosign' rotation interval_seconds must be non-negative"},
+		{"negative node rotation pause", withBaseYAML("  nodes:\n    apolosign:\n      rotation:\n        pause_duration_seconds: -2\n"), "node 'apolosign' rotation pause_duration_seconds must be non-negative"},
+		{"invalid node header weather refresh", withBaseYAML("  nodes:\n    apolosign:\n      header:\n        weather:\n          refresh_interval_seconds: 0\n"), "node 'apolosign' header weather refresh_interval_seconds must be positive"},
+		{"invalid node header weather units", withBaseYAML("  nodes:\n    apolosign:\n      header:\n        weather:\n          units: kelvin\n"), "invalid node 'apolosign' header weather units 'kelvin'"},
+		{"node widget missing id", withBaseYAML("  nodes:\n    apolosign:\n      widgets:\n        - dimensions: [2, 1]\n"), "node 'apolosign': widget at index 0 is missing required field 'id'"},
+		{"node widget duplicate id", withBaseYAML("  nodes:\n    apolosign:\n      widgets:\n        - id: w1\n        - id: w1\n"), "node 'apolosign': duplicate widget id 'w1'"},
+		{"node widget unknown id", withBaseYAML("  nodes:\n    apolosign:\n      widgets:\n        - id: ghost\n"), "node 'apolosign': widget 'ghost' does not exist in display.widgets"},
+		{"node widget dims exceed node grid", withBaseYAML("  nodes:\n    apolosign:\n      grid:\n        columns: 3\n        rows: 6\n      widgets:\n        - id: w1\n          dimensions: [4, 2]\n"), "node 'apolosign': widget 'w1': invalid dimensions [4, 2]"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := parseConfig(tc.yaml, mockGetenv(nil))
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("parseConfig() err = %v, want substring %q", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestParseConfig_ValidNodeConfig(t *testing.T) {
+	t.Parallel()
+	yamlText := "timezone: America/Los_Angeles\nlocation:\n  name: Home\n  latitude: 37.8\n  longitude: -122.2\ndisplay:\n  widgets:\n    - id: w1\n      type: spacer\n      dimensions: [4, 2]\n  nodes:\n    apolosign:\n      grid:\n        columns: 3\n        rows: 6\n      hide_cursor: true\n      allow_layout_edit: false\n      layout_override_path: /data/apolo-override.yaml\n      rotation:\n        interval_seconds: 45\n      header:\n        enabled: true\n        weather:\n          units: metric\n      widgets:\n        - id: w1\n          dimensions: [3, 4]\n          pinned: true\n"
+	cfg, err := parseConfig(yamlText, mockGetenv(nil))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	node, ok := cfg.Display.Nodes["apolosign"]
+	if !ok {
+		t.Fatal("expected apolosign node")
+	}
+	assertEq(t, "node grid cols", node.Grid.Columns, 3)
+	assertEq(t, "node grid rows", node.Grid.Rows, 6)
+	assertEq(t, "node hide_cursor", *node.HideCursor, true)
+	assertEq(t, "node allow_layout_edit", *node.AllowLayoutEdit, false)
+	assertEq(t, "node weather lat", node.Header.Weather.Latitude, 37.8)
+	assertEq(t, "node weather lon", node.Header.Weather.Longitude, -122.2)
+	assertEq(t, "node weather loc", node.Header.Weather.Location, "Home")
+	assertEq(t, "node weather refresh default", node.Header.Weather.GetRefreshIntervalSeconds(), 900)
+	assertEq(t, "node widget pinned", *node.Widgets[0].Pinned, true)
+}

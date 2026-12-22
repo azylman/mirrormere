@@ -2,20 +2,34 @@ package config
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
 	"gopkg.in/yaml.v3"
 )
 
-// DefaultConfigPath is the canonical container filesystem path to the user configuration.
-const DefaultConfigPath = "/config/config.yaml"
+const (
+	// DefaultConfigPath is the canonical container filesystem path to the user configuration.
+	DefaultConfigPath = "/config/config.yaml"
+	keyHeader         = "header"
+)
 
-var interpolationRegex = regexp.MustCompile(`\$\{([^}]+)\}`)
+var (
+	interpolationRegex = regexp.MustCompile(`\$\{([^}]+)\}`)
+	nodeIDRegex        = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$`)
+)
+
+// IsValidNodeID reports whether id is a valid display node identifier safe for use in derived override filenames.
+func IsValidNodeID(id string) bool {
+	return nodeIDRegex.MatchString(id)
+}
 
 func isValidHTTPURL(raw string) bool {
 	if raw == "" || raw != strings.TrimSpace(raw) {
@@ -87,18 +101,37 @@ type Config struct {
 	location *time.Location
 }
 
+// NodeWidgetOverride customizes placement defaults for a universal widget on a specific display node.
+type NodeWidgetOverride struct {
+	ID         string `yaml:"id"`
+	Dimensions []int  `yaml:"dimensions,omitempty"`
+	Pinned     *bool  `yaml:"pinned,omitempty"`
+}
+
+// NodeDisplayConfig overrides display presentation, grid geometry, and widget selection for a named node.
+type NodeDisplayConfig struct {
+	Grid               *GridConfig          `yaml:"grid,omitempty"`
+	HideCursor         *bool                `yaml:"hide_cursor,omitempty"`
+	AllowLayoutEdit    *bool                `yaml:"allow_layout_edit,omitempty"`
+	LayoutOverridePath string               `yaml:"layout_override_path,omitempty"`
+	Header             *HeaderConfig        `yaml:"header,omitempty"`
+	Rotation           *RotationConfig      `yaml:"rotation,omitempty"`
+	Widgets            []NodeWidgetOverride `yaml:"widgets,omitempty"`
+}
+
 // DisplayConfig specifies visual presentation, rotation parameters, and active widget instances.
 type DisplayConfig struct {
-	HideCursor         bool                `yaml:"hide_cursor,omitempty"`
-	RemoteURL          string              `yaml:"remote_url,omitempty"`
-	AllowLayoutEdit    *bool               `yaml:"allow_layout_edit,omitempty"`
-	LayoutOverridePath string              `yaml:"layout_override_path,omitempty"`
-	Rotation           RotationConfig      `yaml:"rotation"`
-	Header             HeaderConfig        `yaml:"header"`
-	Grid               GridConfig          `yaml:"grid"`
-	Widgets            []WidgetConfig      `yaml:"widgets"`
-	Theme              *ThemeConfig        `yaml:"theme,omitempty"`
-	Voice              *DisplayVoiceConfig `yaml:"voice,omitempty"`
+	HideCursor         bool                         `yaml:"hide_cursor,omitempty"`
+	RemoteURL          string                       `yaml:"remote_url,omitempty"`
+	AllowLayoutEdit    *bool                        `yaml:"allow_layout_edit,omitempty"`
+	LayoutOverridePath string                       `yaml:"layout_override_path,omitempty"`
+	Rotation           RotationConfig               `yaml:"rotation"`
+	Header             HeaderConfig                 `yaml:"header"`
+	Grid               GridConfig                   `yaml:"grid"`
+	Widgets            []WidgetConfig               `yaml:"widgets"`
+	Nodes              map[string]NodeDisplayConfig `yaml:"nodes,omitempty"`
+	Theme              *ThemeConfig                 `yaml:"theme,omitempty"`
+	Voice              *DisplayVoiceConfig          `yaml:"voice,omitempty"`
 }
 
 // IsLayoutEditAllowed returns true if live canvas layout editing is permitted (default true).
@@ -106,9 +139,43 @@ func (dc DisplayConfig) IsLayoutEditAllowed() bool {
 	return derefOr(dc.AllowLayoutEdit, true)
 }
 
+func (dc DisplayConfig) isLayoutEditAllowedForNode(nodeID string) bool {
+	if nodeID != "" {
+		if node, ok := dc.Nodes[nodeID]; ok && node.AllowLayoutEdit != nil {
+			return *node.AllowLayoutEdit
+		}
+	}
+	return dc.IsLayoutEditAllowed()
+}
+
 // GetLayoutOverridePath returns the target layout override path (default /data/layout-override.yaml).
 func (dc DisplayConfig) GetLayoutOverridePath() string {
 	return trimmedOr(dc.LayoutOverridePath, DefaultLayoutOverridePath)
+}
+
+func deriveNodeOverridePath(basePath, nodeID string) string {
+	if nodeID == "" || basePath == "" {
+		return basePath
+	}
+	dir := filepath.Dir(basePath)
+	ext := filepath.Ext(basePath)
+	stem := strings.TrimSuffix(filepath.Base(basePath), ext)
+	return filepath.Join(dir, stem+"-"+nodeID+ext)
+}
+
+// GetLayoutOverridePathForNode returns the override path for nodeID: the base path when empty,
+// the node's explicit layout_override_path when set, or <dir>/<stem>-<nodeID><ext>.
+func (dc DisplayConfig) GetLayoutOverridePathForNode(nodeID string) string {
+	base := dc.GetLayoutOverridePath()
+	if nodeID == "" {
+		return base
+	}
+	if node, ok := dc.Nodes[nodeID]; ok {
+		if explicit := strings.TrimSpace(node.LayoutOverridePath); explicit != "" {
+			return explicit
+		}
+	}
+	return deriveNodeOverridePath(base, nodeID)
 }
 
 // DisplayVoiceConfig configures voice visuals on the display.
@@ -573,7 +640,7 @@ func validateStructuralKeys(root *yaml.Node) error {
 			return fmt.Errorf("line %d: configuration contains disallowed top-level key 'screens': screens are dynamically computed by the 6x2 layout solver", keyNode.Line)
 		case "providers":
 			return fmt.Errorf("line %d: configuration contains disallowed top-level key 'providers': widget instances configure their own data sources under display.widgets", keyNode.Line)
-		case "header":
+		case keyHeader:
 			return fmt.Errorf("line %d: configuration contains disallowed top-level key 'header': header must be configured under display.header", keyNode.Line)
 		case "timezone", "host", "port", "voice_hub", "chat_log", "location":
 		case "display":
@@ -636,6 +703,61 @@ func validateHeaderWeatherKeys(headerNode *yaml.Node) error {
 	return nil
 }
 
+func validateNodeWidgetsKeys(nodeID string, widgetsNode *yaml.Node) error {
+	if widgetsNode.Kind != yaml.SequenceNode {
+		return nil
+	}
+	for _, item := range widgetsNode.Content {
+		if item.Kind != yaml.MappingNode {
+			continue
+		}
+		for i := 0; i+1 < len(item.Content); i += 2 {
+			wk := item.Content[i]
+			switch wk.Value {
+			case "id", "dimensions", "pinned":
+			default:
+				return fmt.Errorf("line %d: unknown key '%s' under display.nodes.%s.widgets", wk.Line, wk.Value, nodeID)
+			}
+		}
+	}
+	return nil
+}
+
+func validateSingleNodeKeys(nodeID string, nodeCfg *yaml.Node) error {
+	if nodeCfg.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(nodeCfg.Content); i += 2 {
+		keyNode, valNode := nodeCfg.Content[i], nodeCfg.Content[i+1]
+		switch key := keyNode.Value; key {
+		case keyHeader:
+			if err := validateHeaderWeatherKeys(valNode); err != nil {
+				return err
+			}
+		case "widgets":
+			if err := validateNodeWidgetsKeys(nodeID, valNode); err != nil {
+				return err
+			}
+		case "grid", "hide_cursor", "allow_layout_edit", "layout_override_path", "rotation":
+		default:
+			return fmt.Errorf("line %d: unknown key '%s' under display.nodes.%s", keyNode.Line, key, nodeID)
+		}
+	}
+	return nil
+}
+
+func validateNodesKeys(nodesNode *yaml.Node) error {
+	if nodesNode.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(nodesNode.Content); i += 2 {
+		if err := validateSingleNodeKeys(nodesNode.Content[i].Value, nodesNode.Content[i+1]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func validateDisplayKeys(displayNode *yaml.Node) error {
 	for i := 0; i < len(displayNode.Content); i += 2 {
 		keyNode := displayNode.Content[i]
@@ -644,8 +766,12 @@ func validateDisplayKeys(displayNode *yaml.Node) error {
 			if err := validateVoiceKeys(displayNode.Content[i+1]); err != nil {
 				return err
 			}
-		case "header":
+		case keyHeader:
 			if err := validateHeaderWeatherKeys(displayNode.Content[i+1]); err != nil {
+				return err
+			}
+		case "nodes":
+			if err := validateNodesKeys(displayNode.Content[i+1]); err != nil {
 				return err
 			}
 		case "rotation", "grid", "widgets", "hide_cursor", "remote_url", "theme", "allow_layout_edit", "layout_override_path":
@@ -688,17 +814,32 @@ func (c *Config) applyConfiguredLocation(lat, lon float64, name string) {
 	if hw := c.Display.Header.Weather; hw != nil {
 		hw.Latitude, hw.Longitude, hw.Location = lat, lon, name
 	}
+	for _, node := range c.Display.Nodes {
+		if node.Header != nil && node.Header.Weather != nil {
+			node.Header.Weather.Latitude, node.Header.Weather.Longitude, node.Header.Weather.Location = lat, lon, name
+		}
+	}
 	c.applyWeatherForecastDefaults(lat, lon, name)
 }
 
+func applyWeatherDefaults(hw *HeaderWeatherConfig) {
+	if hw == nil {
+		return
+	}
+	if hw.Units == "" {
+		hw.Units = "imperial"
+	}
+	if hw.RefreshIntervalSeconds == nil {
+		defaultInterval := 900
+		hw.RefreshIntervalSeconds = &defaultInterval
+	}
+}
+
 func (c *Config) applyHeaderAndThemeDefaults() {
-	if hw := c.Display.Header.Weather; hw != nil {
-		if hw.Units == "" {
-			hw.Units = "imperial"
-		}
-		if hw.RefreshIntervalSeconds == nil {
-			defaultInterval := 900
-			hw.RefreshIntervalSeconds = &defaultInterval
+	applyWeatherDefaults(c.Display.Header.Weather)
+	for _, node := range c.Display.Nodes {
+		if node.Header != nil {
+			applyWeatherDefaults(node.Header.Weather)
 		}
 	}
 
@@ -769,20 +910,23 @@ func (c *Config) validateTheme() error {
 	return nil
 }
 
-func (c *Config) validateHeaderWeather() error {
-	hw := c.Display.Header.Weather
+func validateHeaderWeatherConfig(hw *HeaderWeatherConfig, labelPrefix string) error {
 	if hw == nil {
 		return nil
 	}
-	if err := checkPositiveInt(hw.RefreshIntervalSeconds, "header weather refresh_interval_seconds"); err != nil {
+	if err := checkPositiveInt(hw.RefreshIntervalSeconds, labelPrefix+"header weather refresh_interval_seconds"); err != nil {
 		return err
 	}
 	switch strings.ToLower(hw.Units) {
 	case "imperial", "metric":
 		return nil
 	default:
-		return fmt.Errorf("invalid header weather units '%s': must be 'imperial' or 'metric'", hw.Units)
+		return fmt.Errorf("invalid %sheader weather units '%s': must be 'imperial' or 'metric'", labelPrefix, hw.Units)
 	}
+}
+
+func (c *Config) validateHeaderWeather() error {
+	return validateHeaderWeatherConfig(c.Display.Header.Weather, "")
 }
 
 func (c *Config) validateDisplayVoice() error {
@@ -912,6 +1056,66 @@ func (c *Config) validateVoiceAndChatLog() error {
 	return validateSpeakerID(vh.SpeakerID)
 }
 
+func validateNodeConfig(nodeID string, node NodeDisplayConfig, baseGrid GridConfig, baseIDs map[string]bool) error {
+	if !IsValidNodeID(nodeID) {
+		return fmt.Errorf("invalid display node id '%s': must match ^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$", nodeID)
+	}
+	effGrid := baseGrid
+	if node.Grid != nil {
+		if err := validateGridAndWidgetDimensions(*node.Grid, "", nil); err != nil {
+			return fmt.Errorf("node '%s': %w", nodeID, err)
+		}
+		effGrid = *node.Grid
+	}
+	if node.Rotation != nil {
+		prefix := fmt.Sprintf("node '%s' rotation ", nodeID)
+		if err := checkNonNegativeInt(node.Rotation.IntervalSeconds, prefix+"interval_seconds"); err != nil {
+			return err
+		}
+		if err := checkNonNegativeInt(node.Rotation.PauseDurationSeconds, prefix+"pause_duration_seconds"); err != nil {
+			return err
+		}
+	}
+	if node.Header != nil {
+		if err := validateHeaderWeatherConfig(node.Header.Weather, fmt.Sprintf("node '%s' ", nodeID)); err != nil {
+			return err
+		}
+	}
+	seen := make(map[string]bool, len(node.Widgets))
+	for i, nw := range node.Widgets {
+		if strings.TrimSpace(nw.ID) == "" {
+			return fmt.Errorf("node '%s': widget at index %d is missing required field 'id'", nodeID, i)
+		}
+		if seen[nw.ID] {
+			return fmt.Errorf("node '%s': duplicate widget id '%s'", nodeID, nw.ID)
+		}
+		seen[nw.ID] = true
+		if !baseIDs[nw.ID] {
+			return fmt.Errorf("node '%s': widget '%s' does not exist in display.widgets", nodeID, nw.ID)
+		}
+		if err := validateGridAndWidgetDimensions(effGrid, nw.ID, nw.Dimensions); err != nil {
+			return fmt.Errorf("node '%s': %w", nodeID, err)
+		}
+	}
+	return nil
+}
+
+func (c *Config) validateNodes() error {
+	if len(c.Display.Nodes) == 0 {
+		return nil
+	}
+	baseIDs := make(map[string]bool, len(c.Display.Widgets))
+	for _, w := range c.Display.Widgets {
+		baseIDs[w.ID] = true
+	}
+	for _, nodeID := range slices.Sorted(maps.Keys(c.Display.Nodes)) {
+		if err := validateNodeConfig(nodeID, c.Display.Nodes[nodeID], c.Display.Grid, baseIDs); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Validate checks the semantic correctness of the parsed configuration.
 func (c *Config) Validate() error {
 	// 1. Timezone
@@ -934,7 +1138,12 @@ func (c *Config) Validate() error {
 		return err
 	}
 
-	// 4. Voice and ChatLog
+	// 4. Per-node display overrides
+	if err := c.validateNodes(); err != nil {
+		return err
+	}
+
+	// 5. Voice and ChatLog
 	return c.validateVoiceAndChatLog()
 }
 
