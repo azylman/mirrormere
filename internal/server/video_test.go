@@ -234,3 +234,41 @@ func TestDefaultVideoHandler_PostVideoState(t *testing.T) {
 		})
 	}
 }
+
+func TestDefaultVideoHandler_PosterURLRoundTrip(t *testing.T) {
+	t.Parallel()
+	h := newTestVideoHandler(false, nil, video.VideoState{})
+
+	rec := doVideoReq(h.PostVideoTrigger, http.MethodPost, "/api/video/trigger",
+		`{"id":"doorbell","stream_url":"http://cam/webrtc","poster_url":"http://cam/poster.jpg","type":"webrtc","priority":"temporary"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("code = %d, want %d", rec.Code, http.StatusOK)
+	}
+
+	var withPoster map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &withPoster); err != nil {
+		t.Fatalf("json.Unmarshal error: %v", err)
+	}
+	primary, ok := withPoster["primary"].(map[string]any)
+	if !ok || primary["poster_url"] != "http://cam/poster.jpg" {
+		t.Fatalf("expected poster_url in primary JSON, got: %+v", withPoster["primary"])
+	}
+
+	rec = doVideoReq(h.PostVideoTrigger, http.MethodPost, "/api/video/trigger",
+		`{"id":"cast","stream_url":"http://cast/webrtc"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("code = %d, want %d", rec.Code, http.StatusOK)
+	}
+
+	var withoutPoster map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &withoutPoster); err != nil {
+		t.Fatalf("json.Unmarshal error: %v", err)
+	}
+	primary, ok = withoutPoster["primary"].(map[string]any)
+	if !ok {
+		t.Fatalf("expected primary object in JSON, got: %+v", withoutPoster["primary"])
+	}
+	if _, exists := primary["poster_url"]; exists {
+		t.Fatalf("poster_url must be omitted when empty, got: %+v", primary)
+	}
+}

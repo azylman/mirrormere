@@ -75,6 +75,7 @@ var (
 type VideoStream struct {
 	ID                string  `json:"id"`
 	StreamURL         string  `json:"stream_url"`
+	PosterURL         string  `json:"poster_url,omitempty"`
 	Type              string  `json:"type"`
 	Priority          string  `json:"priority,omitempty"`
 	TimeoutSeconds    int     `json:"timeout_seconds,omitempty"`
