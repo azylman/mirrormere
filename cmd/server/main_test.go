@@ -4,7 +4,9 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -17,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/azylman/mirrormere/internal/api"
 	"github.com/azylman/mirrormere/internal/config"
 	"github.com/azylman/mirrormere/internal/events"
 	"github.com/azylman/mirrormere/internal/render"
@@ -709,5 +712,153 @@ func TestRun_SIGHUP(t *testing.T) {
 				assertDaemonDisplayLKGC(t, d.baseURL)
 			}
 		})
+	}
+}
+
+func doDaemonJSONRequest(t *testing.T, method, url, body string, out any) {
+	t.Helper()
+	var bodyReader io.Reader = http.NoBody
+	if body != "" {
+		bodyReader = strings.NewReader(body)
+	}
+	req, err := http.NewRequestWithContext(t.Context(), method, url, bodyReader)
+	if err != nil {
+		t.Fatalf("build %s %s: %v", method, url, err)
+	}
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := newTestClient().Do(req)
+	if err != nil {
+		t.Fatalf("%s %s failed: %v", method, url, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read %s %s body: %v", method, url, err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("%s %s status = %d, want 200: %s", method, url, resp.StatusCode, string(raw))
+	}
+	if out != nil {
+		if err := json.Unmarshal(raw, out); err != nil {
+			t.Fatalf("unmarshal %s %s: %v (%s)", method, url, err, string(raw))
+		}
+	}
+}
+
+func doDaemonGetBody(t *testing.T, url string) string {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, http.NoBody)
+	if err != nil {
+		t.Fatalf("build GET %s: %v", url, err)
+	}
+	resp, err := newTestClient().Do(req)
+	if err != nil {
+		t.Fatalf("GET %s failed: %v", url, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read GET %s body: %v", url, err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET %s status = %d, want 200: %s", url, resp.StatusCode, string(raw))
+	}
+	return string(raw)
+}
+
+func assertDisplayNodeShell(t *testing.T, url string, want, notWant []string) {
+	t.Helper()
+	body := doDaemonGetBody(t, url)
+	for _, s := range want {
+		if !strings.Contains(body, s) {
+			t.Fatalf("GET %s missing %s: %s", url, s, body)
+		}
+	}
+	for _, s := range notWant {
+		if strings.Contains(body, s) {
+			t.Fatalf("GET %s unexpectedly contained %s: %s", url, s, body)
+		}
+	}
+}
+
+func TestRun_MultiNodeEndToEnd(t *testing.T) {
+	t.Parallel()
+	overrideDir := t.TempDir()
+	baseOverride := filepath.Join(overrideDir, "layout-override.yaml")
+	apoloOverride := filepath.Join(overrideDir, "layout-override-apolosign.yaml")
+	yamlContent := fmt.Sprintf(`host: "127.0.0.1"
+port: 0
+timezone: UTC
+display:
+  grid:
+    columns: 6
+    rows: 2
+  allow_layout_edit: true
+  layout_override_path: %q
+  header:
+    video:
+      enabled: true
+      stream_id: "front-door"
+      stream_url: "http://camera.example.com/stream.m3u8"
+      control_url: "http://controller.example.com/wake"
+      type: "webrtc"
+  widgets:
+    - id: spacer-a
+      type: spacer
+      dimensions: [3, 2]
+    - id: spacer-b
+      type: spacer
+      dimensions: [3, 2]
+  nodes:
+    apolosign:
+      grid:
+        columns: 3
+        rows: 6
+      allow_layout_edit: true
+      header:
+        video:
+          enabled: false
+      widgets:
+        - id: spacer-a
+          dimensions: [3, 3]
+        - id: spacer-b
+          dimensions: [3, 3]
+`, baseOverride)
+
+	d := startDaemon(t, yamlContent, "", nil)
+
+	assertDisplayNodeShell(t, d.baseURL+"/display", []string{`data-grid="6x2"`, `data-header-video="true"`}, []string{`data-node=`})
+	assertDisplayNodeShell(t, d.baseURL+"/display?node=apolosign", []string{`data-grid="3x6"`, `data-node="apolosign"`}, []string{`data-header-video="true"`})
+	assertDisplayNodeShell(t, d.baseURL+"/display?node=unknown", []string{`data-grid="6x2"`, `data-header-video="true"`}, nil)
+
+	var defaultScreens, apoloScreens api.ScreensResponse
+	doDaemonJSONRequest(t, http.MethodGet, d.baseURL+"/api/screens", "", &defaultScreens)
+	doDaemonJSONRequest(t, http.MethodGet, d.baseURL+"/api/screens?node=apolosign", "", &apoloScreens)
+	if len(defaultScreens.Screens) == 0 || len(defaultScreens.Screens[0].Widgets) != 2 || !slices.Equal(defaultScreens.Screens[0].Widgets[0].Dimensions, []int{3, 2}) {
+		t.Fatalf("unexpected default screens: %+v", defaultScreens)
+	}
+	if len(apoloScreens.Screens) == 0 || len(apoloScreens.Screens[0].Widgets) != 2 || !slices.Equal(apoloScreens.Screens[0].Widgets[0].Dimensions, []int{3, 3}) {
+		t.Fatalf("unexpected apolosign screens: %+v", apoloScreens)
+	}
+
+	putBody := `{"widgets":[{"widget_id":"spacer-b","screen":0,"origin":[0,0],"dimensions":[3,3]},{"widget_id":"spacer-a","screen":0,"origin":[0,3],"dimensions":[3,3]}]}`
+	var apoloPutResp api.LayoutEditorResponse
+	doDaemonJSONRequest(t, http.MethodPut, d.baseURL+"/api/layout/editor?node=apolosign", putBody, &apoloPutResp)
+	if !apoloPutResp.HasOverride || !slices.Equal(apoloPutResp.Grid, []int{3, 6}) {
+		t.Fatalf("unexpected PUT /api/layout/editor?node=apolosign response: %+v", apoloPutResp)
+	}
+	if _, err := os.Stat(apoloOverride); err != nil {
+		t.Fatalf("expected apolosign override file at %s: %v", apoloOverride, err)
+	}
+	if _, err := os.Stat(baseOverride); !os.IsNotExist(err) {
+		t.Fatalf("expected default override file %s to remain absent, err=%v", baseOverride, err)
+	}
+
+	var defaultEditorResp api.LayoutEditorResponse
+	doDaemonJSONRequest(t, http.MethodGet, d.baseURL+"/api/layout/editor", "", &defaultEditorResp)
+	if defaultEditorResp.HasOverride || !slices.Equal(defaultEditorResp.Grid, []int{6, 2}) {
+		t.Fatalf("default layout editor affected by node override: %+v", defaultEditorResp)
 	}
 }
