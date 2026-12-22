@@ -189,7 +189,7 @@ export function CalendarAllDayBand({
                 gridColumn: activeView === 'day' ? '1 / span 1' : `${ev.start_col} / span ${ev.col_span}`,
                 fontSize: '0.68rem', fontWeight: 700, borderRadius: '6px', padding: '3px 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                 color: ev.text_color, backgroundColor: ev.color, cursor: 'pointer', touchAction: 'manipulation',
-                display: isMealie ? 'flex' : undefined, alignItems: isMealie ? 'center' : undefined, gap: isMealie ? '6px' : undefined, position: 'relative',
+                display: isMealie ? 'flex' : undefined, alignItems: isMealie ? 'center' : undefined, gap: isMealie ? '6px' : undefined, position: 'relative', ...(ev.color && !isMealie ? { '--cf-event-color': ev.color } : {}),
               }}
             >
               {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : stripMealiePrefix(ev.title)}
@@ -235,7 +235,7 @@ export function CalendarAllDayBand({
                     style={{
                       fontSize: '0.65rem', fontWeight: 700, borderRadius: '4px', padding: '2px 4px', color: ev.text_color, backgroundColor: ev.color,
                       cursor: 'pointer', touchAction: 'manipulation', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                      display: isMealie ? 'flex' : undefined, alignItems: isMealie ? 'center' : undefined, gap: isMealie ? '6px' : undefined, position: 'relative',
+                      display: isMealie ? 'flex' : undefined, alignItems: isMealie ? 'center' : undefined, gap: isMealie ? '6px' : undefined, position: 'relative', ...(ev.color && !isMealie ? { '--cf-event-color': ev.color } : {}),
                     }}
                   >
                     {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : stripMealiePrefix(ev.title)}
@@ -384,7 +384,7 @@ export function CalendarDayEventCard({ ev, dayDate, inferredTimeFormat, onOpenMo
         left: `calc(${ev.left_pct}% + 1px)`, width: `calc(${ev.width_pct}% - 2px)`,
         minHeight: '20px', padding: '2px 4px', borderRadius: '6px', backgroundColor: ev.color, color: ev.text_color,
         overflow: 'hidden', display: 'flex', flexDirection: 'column', boxSizing: 'border-box',
-        border: '1px solid rgba(0, 0, 0, 0.12)', boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12)', cursor: 'pointer', touchAction: 'manipulation',
+        border: '1px solid rgba(0, 0, 0, 0.12)', boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12)', cursor: 'pointer', touchAction: 'manipulation', ...(ev.color ? { '--cf-event-color': ev.color } : {}),
       }}
     >
       <div className="cf-event-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '2px', fontSize: '0.60rem', fontWeight: 800, lineHeight: 1.1, flexShrink: 0 }}>

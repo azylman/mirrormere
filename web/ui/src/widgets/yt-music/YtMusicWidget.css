@@ -7,12 +7,16 @@
 }
 
 .widget-yt-music {
-  --ytm-text-main: #f8fafc;
-  --ytm-text-sub: rgba(226, 232, 240, 0.72);
-  --ytm-card-bg: rgba(30, 41, 59, 0.55);
-  --ytm-pill-bg: rgba(255, 255, 255, 0.08);
-  --ytm-accent: #ef4444;
-  --ytm-spk-active: #10b981;
+  --ytm-text-main: var(--mm-text-title, #f8f8f2);
+  --ytm-text-sub: rgba(248, 248, 242, 0.66);
+  --ytm-card-bg: rgba(255, 255, 255, 0.06);
+  --ytm-pill-bg: rgba(255, 255, 255, 0.09);
+  --ytm-accent: var(--mm-lavender, #c5a3ff);
+  --ytm-accent-fg: #211c30;
+  --ytm-spk-active-bg: rgba(255, 133, 127, 0.18);
+  --ytm-spk-active-fg: #ff9c96;
+  --ytm-spk-active-border: rgba(255, 133, 127, 0.30);
+  --ytm-spk-active: var(--mm-coral, #ff857f);
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -31,10 +35,16 @@
 
 [data-theme="day"] .widget-yt-music,
 [data-theme="day"] .widget-card[data-widget-type="yt-music"] {
-  --ytm-text-main: #1e293b;
-  --ytm-text-sub: #64748b;
-  --ytm-card-bg: rgba(255, 255, 255, 0.75);
-  --ytm-pill-bg: rgba(15, 23, 42, 0.07);
+  --ytm-text-main: var(--mm-text-title, #2a2338);
+  --ytm-text-sub: rgba(42, 35, 56, 0.60);
+  --ytm-card-bg: rgba(255, 255, 255, 0.64);
+  --ytm-pill-bg: rgba(42, 35, 56, 0.055);
+  --ytm-accent: #2a2338;
+  --ytm-accent-fg: #ffffff;
+  --ytm-spk-active-bg: rgba(255, 111, 89, 0.13);
+  --ytm-spk-active-fg: #c94633;
+  --ytm-spk-active-border: rgba(255, 111, 89, 0.24);
+  --ytm-spk-active: #2a2338;
 }
 
 /* Header & Account Picker / Speaker Switcher */
@@ -107,13 +117,14 @@
 }
 
 .widget-yt-music .spk-pill.active {
-  background: var(--ytm-spk-active);
-  color: #0f172a;
-  font-weight: 800;
+  background: var(--ytm-spk-active-bg);
+  color: var(--ytm-spk-active-fg);
+  border: 0.5px solid var(--ytm-spk-active-border);
+  font-weight: 600;
 }
 
 .widget-yt-music .spk-pill.spk-local {
-  border: 1px dashed rgba(255, 255, 255, 0.2);
+  border: 0.5px solid rgba(42, 35, 56, 0.10);
 }
 
 .widget-yt-music .player-deck {
@@ -171,29 +182,35 @@
 
 .widget-yt-music .ctrl-btn {
   border: 0;
-  background: var(--ytm-pill-bg);
+  background: transparent;
   color: var(--ytm-text-main);
   width: clamp(38px, 7cqmin, 52px);
   height: clamp(38px, 7cqmin, 52px);
   border-radius: 50%;
   font-size: clamp(0.9rem, 2cqmin, 1.15rem);
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   touch-action: manipulation;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
+}
+
+.widget-yt-music .ctrl-btn:active {
+  transform: scale(0.94);
 }
 
 .widget-yt-music .ctrl-btn.active {
-  background: rgba(16, 185, 129, 0.22);
-  color: var(--ytm-spk-active);
-  box-shadow: inset 0 0 0 1.5px var(--ytm-spk-active);
+  background: var(--ytm-spk-active-bg);
+  color: var(--ytm-spk-active-fg);
+  box-shadow: inset 0 0 0 1px var(--ytm-spk-active-border);
 }
 
 .widget-yt-music .ctrl-btn.play-main {
   background: var(--ytm-accent);
-  color: #ffffff;
+  color: var(--ytm-accent-fg);
+  box-shadow: 0 4px 12px -2px rgba(42, 35, 56, 0.26);
   width: clamp(44px, 8.2cqmin, 60px);
   height: clamp(44px, 8.2cqmin, 60px);
   font-size: clamp(1rem, 2.2cqmin, 1.25rem);
@@ -237,7 +254,8 @@
 
 .widget-yt-music .mode-btn.active {
   background: var(--ytm-accent);
-  color: #fff;
+  color: var(--ytm-accent-fg);
+  box-shadow: 0 2px 6px rgba(42, 35, 56, 0.16);
 }
 
 .widget-yt-music .search-form {
@@ -248,9 +266,9 @@
 
 .widget-yt-music .search-input {
   flex: 1;
-  border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  background: rgba(15, 23, 42, 0.25);
+  border-radius: 12px;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
   color: var(--ytm-text-main);
   padding: clamp(6px, 1.2cqmin, 10px) clamp(12px, 2.2cqmin, 18px);
   font-family: inherit;
@@ -259,8 +277,8 @@
 }
 
 [data-theme="day"] .widget-yt-music .search-input {
-  background: rgba(255, 255, 255, 0.85);
-  color: #0f172a;
+  background: rgba(42, 35, 56, 0.05);
+  color: var(--mm-text-title, #2a2338);
 }
 
 .widget-yt-music .media-grid {
@@ -303,10 +321,27 @@
 .widget-yt-music .tile-img {
   width: clamp(46px, 8.8cqmin, 72px);
   height: clamp(46px, 8.8cqmin, 72px);
-  border-radius: 10px;
+  border-radius: 12px;
   object-fit: cover;
   flex-shrink: 0;
-  background: rgba(15, 23, 42, 0.4);
+  background: rgba(42, 35, 56, 0.08);
+}
+
+/* Harmonize default YouTube Music fallback badge with Pastel Bento / Fairyfloss palette */
+.widget-yt-music img[src*="ytube_music_player"] {
+  filter: hue-rotate(12deg) saturate(0.75) brightness(1.06);
+}
+.widget-yt-music .media-tile:nth-child(4n + 1) img[src*="ytube_music_player"] {
+  filter: hue-rotate(258deg) saturate(0.75) brightness(1.06);
+}
+.widget-yt-music .media-tile:nth-child(4n + 2) img[src*="ytube_music_player"] {
+  filter: hue-rotate(162deg) saturate(0.75) brightness(1.06);
+}
+.widget-yt-music .media-tile:nth-child(4n + 3) img[src*="ytube_music_player"] {
+  filter: hue-rotate(34deg) saturate(0.75) brightness(1.06);
+}
+.widget-yt-music .media-tile:nth-child(4n + 4) img[src*="ytube_music_player"] {
+  filter: hue-rotate(332deg) saturate(0.75) brightness(1.06);
 }
 
 .widget-yt-music .tile-meta {
