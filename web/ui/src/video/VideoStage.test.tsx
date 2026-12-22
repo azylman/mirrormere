@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VideoSource } from '../sse/types';
 import { useDisplayStore } from '../store';
 import { flushCompositorPaint, VideoStage } from './VideoStage';
+import { defaultSnapshotCache, resetDefaultSnapshotCache } from './snapshotCache';
 import { getNormalizedVideoCoordinates } from './coordinates';
 import { postTouchEvent } from './api';
 import { itemAt } from '../test-utils/lookup';
@@ -408,6 +409,213 @@ describe('VideoStage Declarative Suite', () => {
         fireEvent.playing(video);
       });
       expect(primarySlot.querySelector('.video-stream-spinner.fade-out')).not.toBeNull();
+    });
+
+    it('renders cached and raw snapshot posters in primary and PiP WebRTC slots until verified ready', async () => {
+      const originalPC = window.RTCPeerConnection;
+      const origCreate = URL.createObjectURL;
+      const origRevoke = URL.revokeObjectURL;
+      let blobSeq = 0;
+      URL.createObjectURL = vi.fn(() => `blob:poster-${++blobSeq}`);
+      URL.revokeObjectURL = vi.fn();
+      window.RTCPeerConnection = FakeRTCPeerConnection as unknown as typeof RTCPeerConnection;
+      window.fetch = vi.fn().mockImplementation(async (url: string) => {
+        if (url.includes('snapshot') || url.includes('cached-stream')) {
+          return new Response('jpeg-bytes', { status: 200 });
+        }
+        return {
+          ok: true,
+          status: 200,
+          text: async () => 'v=0\r\ns=ok',
+        };
+      });
+
+      let frameValid = false;
+      const greenRgba = new Uint8ClampedArray(16 * 16 * 4);
+      const validRgba = new Uint8ClampedArray(16 * 16 * 4);
+      for (let i = 0; i < 16 * 16; i++) {
+        greenRgba[i * 4 + 1] = 140;
+        greenRgba[i * 4 + 3] = 255;
+        validRgba[i * 4] = (i * 17) % 256;
+        validRgba[i * 4 + 1] = (i * 31 + 40) % 256;
+        validRgba[i * 4 + 2] = (i * 53 + 90) % 256;
+        validRgba[i * 4 + 3] = 255;
+      }
+      const getContextSpy = vi
+        .spyOn(HTMLCanvasElement.prototype, 'getContext')
+        .mockImplementation(() => ({
+          drawImage: vi.fn(),
+          getImageData: vi.fn(() => ({
+            data: frameValid ? validRgba : greenRgba,
+            width: 16,
+            height: 16,
+            colorSpace: 'srgb',
+          })),
+        }) as unknown as CanvasRenderingContext2D);
+
+      try {
+        const primaryPosterKey = 'http://cam/primary/snapshot.jpg';
+        const pipStreamKey = 'http://cam/pip/cached-stream';
+        await defaultSnapshotCache.refresh(primaryPosterKey);
+        await defaultSnapshotCache.refresh(pipStreamKey);
+
+        render(<VideoStage />);
+
+        act(() => {
+          useDisplayStore.setState({
+            video: {
+              mode: 'video',
+              primary: {
+                id: 'primary_webrtc',
+                stream_url: 'http://go2rtc/primary',
+                poster_url: primaryPosterKey,
+                type: 'webrtc',
+              },
+              pip: {
+                id: 'pip_webrtc',
+                stream_url: pipStreamKey,
+                type: 'webrtc',
+              },
+            },
+          });
+        });
+
+        const primarySlot = document.getElementById('video-primary-slot')!;
+        const pipSlot = document.getElementById('video-pip-slot')!;
+        const primaryPoster = primarySlot.querySelector('img.video-stream-poster') as HTMLImageElement;
+        const pipPoster = pipSlot.querySelector('img.video-stream-poster') as HTMLImageElement;
+        expect(primaryPoster).not.toBeNull();
+        expect(primaryPoster.getAttribute('src')).toBe('blob:poster-1');
+        expect(primaryPoster.getAttribute('alt')).toBe('');
+        expect(primaryPoster.getAttribute('aria-hidden')).toBe('true');
+        expect(primaryPoster.style.position).toBe('absolute');
+        expect(primaryPoster.style.inset).toBe('0px');
+        expect(primaryPoster.style.pointerEvents).toBe('none');
+        expect(pipPoster).not.toBeNull();
+        expect(pipPoster.getAttribute('src')).toBe('blob:poster-2');
+
+        const primaryVideo = primarySlot.querySelector('video') as HTMLVideoElement;
+        const pipVideo = pipSlot.querySelector('video') as HTMLVideoElement;
+        for (const v of [primaryVideo, pipVideo]) {
+          Object.defineProperty(v, 'readyState', { configurable: true, value: 2 });
+          Object.defineProperty(v, 'videoWidth', { configurable: true, value: 640 });
+          Object.defineProperty(v, 'videoHeight', { configurable: true, value: 480 });
+        }
+        expect(primaryVideo.style.opacity).toBe('0');
+        expect(pipVideo.style.opacity).toBe('0');
+
+        // Verify valid frame hides posters and reveals both videos cleanly
+        frameValid = true;
+        act(() => {
+          vi.advanceTimersByTime(80);
+        });
+        expect(primarySlot.querySelector('img.video-stream-poster')).toBeNull();
+        expect(pipSlot.querySelector('img.video-stream-poster')).toBeNull();
+        expect(primaryVideo.style.opacity).toBe('');
+        expect(pipVideo.style.opacity).toBe('');
+
+        // Raw poster_url fallback when cache misses
+        frameValid = false;
+        act(() => {
+          useDisplayStore.setState({
+            video: {
+              mode: 'video',
+              primary: {
+                id: 'raw_poster_cam',
+                stream_url: 'http://go2rtc/raw',
+                poster_url: 'http://cam/uncached-poster.jpg',
+                type: 'webrtc',
+              },
+              pip: null,
+            },
+          });
+        });
+        const rawPoster = primarySlot.querySelector('img.video-stream-poster') as HTMLImageElement;
+        expect(rawPoster).not.toBeNull();
+        expect(rawPoster.getAttribute('src')).toBe('http://cam/uncached-poster.jpg');
+      } finally {
+        resetDefaultSnapshotCache();
+        getContextSpy.mockRestore();
+        URL.createObjectURL = origCreate;
+        URL.revokeObjectURL = origRevoke;
+        window.RTCPeerConnection = originalPC;
+      }
+    });
+
+    it('hides only the poster on poster load error without failing the slot and resets on streamKey change', () => {
+      const originalPC = window.RTCPeerConnection;
+      window.RTCPeerConnection = FakeRTCPeerConnection as unknown as typeof RTCPeerConnection;
+      window.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () => 'v=0\r\ns=ok',
+      });
+
+      try {
+        render(<VideoStage />);
+        act(() => {
+          useDisplayStore.setState({
+            video: {
+              mode: 'video',
+              primary: {
+                id: 'poster_err_primary',
+                stream_url: 'http://go2rtc/err-primary',
+                poster_url: 'http://cam/broken-primary.jpg',
+                type: 'webrtc',
+              },
+              pip: {
+                id: 'poster_err_pip',
+                stream_url: 'http://go2rtc/err-pip',
+                poster_url: 'http://cam/broken-pip.jpg',
+                type: 'webrtc',
+              },
+            },
+          });
+        });
+
+        const primarySlot = document.getElementById('video-primary-slot')!;
+        const pipSlot = document.getElementById('video-pip-slot')!;
+        const primaryPoster = primarySlot.querySelector('img.video-stream-poster') as HTMLImageElement;
+        const pipPoster = pipSlot.querySelector('img.video-stream-poster') as HTMLImageElement;
+        expect(primaryPoster).not.toBeNull();
+        expect(pipPoster).not.toBeNull();
+
+        act(() => {
+          fireEvent.error(primaryPoster);
+          fireEvent.error(pipPoster);
+        });
+
+        // Both posters hidden, neither slot failed
+        expect(primarySlot.querySelector('img.video-stream-poster')).toBeNull();
+        expect(pipSlot.querySelector('img.video-stream-poster')).toBeNull();
+        expect(useDisplayStore.getState().video.mode).toBe('video');
+        expect(useDisplayStore.getState().video.primary?.id).toBe('poster_err_primary');
+        expect(useDisplayStore.getState().video.pip?.id).toBe('poster_err_pip');
+        expect(primarySlot.querySelector('video')).not.toBeNull();
+        expect(pipSlot.querySelector('video')).not.toBeNull();
+
+        // Changing streamKey resets poster error state
+        act(() => {
+          useDisplayStore.setState({
+            video: {
+              mode: 'video',
+              primary: {
+                id: 'poster_new_primary',
+                stream_url: 'http://go2rtc/new-primary',
+                poster_url: 'http://cam/fresh-primary.jpg',
+                type: 'webrtc',
+              },
+              pip: null,
+            },
+          });
+        });
+        const newPoster = primarySlot.querySelector('img.video-stream-poster') as HTMLImageElement;
+        expect(newPoster).not.toBeNull();
+        expect(newPoster.getAttribute('src')).toBe('http://cam/fresh-primary.jpg');
+      } finally {
+        resetDefaultSnapshotCache();
+        window.RTCPeerConnection = originalPC;
+      }
     });
   });
 
