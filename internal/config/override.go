@@ -1,6 +1,8 @@
 package config
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"maps"
@@ -67,27 +69,54 @@ func explicitNodeOverridePath(snap *Snapshot, nodeID string) string {
 	if snap == nil || snap.Config == nil {
 		return ""
 	}
-	node, ok := snap.Config.Display.Nodes[nodeID]
-	if !ok {
-		return ""
+	for id, node := range snap.Config.Display.Nodes {
+		if id == nodeID {
+			return strings.TrimSpace(node.LayoutOverridePath)
+		}
 	}
-	return strings.TrimSpace(node.LayoutOverridePath)
+	return ""
+}
+
+func cleanOverrideFilename(name string) (string, error) {
+	cleaned := filepath.Base(filepath.Clean(name))
+	if cleaned == "" || cleaned == "." || cleaned == ".." || cleaned != name ||
+		strings.Contains(cleaned, "..") || strings.ContainsAny(cleaned, `/\`) {
+		return "", fmt.Errorf("invalid layout override filename %q", name)
+	}
+	return cleaned, nil
+}
+
+func (m *Manager) resolveOverrideTargetForNode(snap *Snapshot, nodeID string) (dir, name string, err error) {
+	if nodeID == "" {
+		base := m.resolveOverridePath(snap)
+		if base == "" {
+			return "", "", nil
+		}
+		return filepath.Dir(base), filepath.Base(base), nil
+	}
+	if explicit := explicitNodeOverridePath(snap, nodeID); explicit != "" {
+		return filepath.Dir(explicit), filepath.Base(explicit), nil
+	}
+	base := m.resolveOverridePath(snap)
+	if base == "" {
+		return "", "", nil
+	}
+	dir = filepath.Dir(base)
+	ext := filepath.Ext(base)
+	stem := strings.TrimSuffix(filepath.Base(base), ext)
+	name, err = cleanOverrideFilename(stem + "-" + nodeID + ext)
+	if err != nil {
+		return "", "", err
+	}
+	return dir, name, nil
 }
 
 func (m *Manager) resolveOverridePathForNode(snap *Snapshot, nodeID string) string {
-	if nodeID == "" {
-		return m.resolveOverridePath(snap)
+	dir, name, err := m.resolveOverrideTargetForNode(snap, nodeID)
+	if err != nil || dir == "" || name == "" {
+		return ""
 	}
-	if m.overridePath != "" {
-		if explicit := explicitNodeOverridePath(snap, nodeID); explicit != "" {
-			return explicit
-		}
-		return deriveNodeOverridePath(m.overridePath, nodeID)
-	}
-	if m.useConfigOverridePath && snap != nil && snap.Config != nil {
-		return snap.Config.Display.GetLayoutOverridePathForNode(nodeID)
-	}
-	return ""
+	return filepath.Join(dir, name)
 }
 
 func cloneNodeMap(src map[string]*NodeSnapshot) map[string]*NodeSnapshot {
@@ -124,37 +153,59 @@ func closeFile(f *os.File) {
 	}
 }
 
-func removeTempFile(path string) {
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+func closeRoot(r *os.Root) {
+	if err := r.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
 		_ = err
 	}
 }
 
-// SaveLayoutOverrideAtomic writes ov to path atomically using an ephemeral sibling temporary file.
-func SaveLayoutOverrideAtomic(path string, ov *LayoutOverrideFile) error {
-	if path == "" {
-		return errors.New("layout override path cannot be empty")
+func removeRootTempFile(root *os.Root, name string) {
+	if err := root.Remove(name); err != nil && !errors.Is(err, os.ErrNotExist) {
+		_ = err
 	}
+}
+
+func newTempOverrideFilename() (string, error) {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", fmt.Errorf("failed to generate temp override filename: %w", err)
+	}
+	return ".layout-override-" + hex.EncodeToString(b[:]) + ".tmp", nil
+}
+
+func saveLayoutOverrideInDir(dir, name string, ov *LayoutOverrideFile) error {
 	if ov == nil {
 		return errors.New("layout override cannot be nil")
+	}
+	safeName, err := cleanOverrideFilename(name)
+	if err != nil {
+		return err
 	}
 	if ov.Version <= 0 {
 		ov.Version = 1
 	}
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err = os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("failed to create directory %s: %w", dir, err)
 	}
-	tmp, err := os.CreateTemp(dir, ".layout-override-*.tmp")
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return fmt.Errorf("failed to open layout override directory %s: %w", dir, err)
+	}
+	defer closeRoot(root)
+
+	tmpName, err := newTempOverrideFilename()
+	if err != nil {
+		return err
+	}
+	tmp, err := root.OpenFile(tmpName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		return fmt.Errorf("failed to create temp override file: %w", err)
 	}
-	tmpPath := tmp.Name()
 	success := false
 	defer func() {
 		closeFile(tmp)
 		if !success {
-			removeTempFile(tmpPath)
+			removeRootTempFile(root, tmpName)
 		}
 	}()
 
@@ -174,21 +225,30 @@ func SaveLayoutOverrideAtomic(path string, ov *LayoutOverrideFile) error {
 	if err := tmp.Close(); err != nil {
 		return fmt.Errorf("failed to close layout override temp file: %w", err)
 	}
-	if err := os.Rename(tmpPath, path); err != nil {
-		return fmt.Errorf("failed to replace layout override %s: %w", path, err)
+	if err := root.Rename(tmpName, safeName); err != nil {
+		return fmt.Errorf("failed to replace layout override %s: %w", filepath.Join(dir, safeName), err)
 	}
 	success = true
 	return nil
 }
 
-// RemoveLayoutOverride deletes the layout override file at path if present.
-func RemoveLayoutOverride(path string) error {
-	if path == "" {
-		return nil
+func removeLayoutOverrideInDir(dir, name string) error {
+	safeName, err := cleanOverrideFilename(name)
+	if err != nil {
+		return err
 	}
-	err := os.Remove(path)
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return fmt.Errorf("failed to open layout override directory %s: %w", dir, err)
+	}
+	defer closeRoot(root)
+
+	err = root.Remove(safeName)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("failed to remove layout override %s: %w", path, err)
+		return fmt.Errorf("failed to remove layout override %s: %w", filepath.Join(dir, safeName), err)
 	}
 	return nil
 }
@@ -457,8 +517,11 @@ func (m *Manager) ApplyLayoutOverrideForNode(nodeID string, ov *LayoutOverrideFi
 	if ov == nil {
 		return nil, nil, errors.New("layout override cannot be nil")
 	}
-	path := m.resolveOverridePathForNode(cur, nodeID)
-	if path == "" {
+	dir, name, err := m.resolveOverrideTargetForNode(cur, nodeID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if dir == "" || name == "" {
 		return nil, nil, errors.New("layout override path not configured")
 	}
 
@@ -490,7 +553,7 @@ func (m *Manager) ApplyLayoutOverrideForNode(nodeID string, ov *LayoutOverrideFi
 		newSnap = &snapCopy
 	}
 
-	if err := SaveLayoutOverrideAtomic(path, ov); err != nil {
+	if err := saveLayoutOverrideInDir(dir, name, ov); err != nil {
 		return nil, nil, fmt.Errorf("failed to save layout override: %w", err)
 	}
 
@@ -518,9 +581,12 @@ func (m *Manager) ResetLayoutOverrideForNode(nodeID string) (*Snapshot, *ConfigD
 	if cur == nil || !cur.Config.Display.isLayoutEditAllowedForNode(nodeID) {
 		return nil, nil, ErrLayoutEditDisabled
 	}
-	path := m.resolveOverridePathForNode(cur, nodeID)
-	if path != "" {
-		if err := RemoveLayoutOverride(path); err != nil {
+	dir, name, err := m.resolveOverrideTargetForNode(cur, nodeID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if dir != "" && name != "" {
+		if err = removeLayoutOverrideInDir(dir, name); err != nil {
 			return nil, nil, fmt.Errorf("failed to remove layout override file: %w", err)
 		}
 	}

@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -273,6 +274,38 @@ func TestBuildDisplayHandler_Getters(t *testing.T) {
 				t.Fatalf("grid=%q tz=%q remote=%q hide=%v stream=%q theme=%q", h.Grid(), h.Timezone(), h.RemoteURL(), h.HideCursor(), gotStream, h.Theme())
 			}
 		})
+	}
+}
+
+func TestBuildDisplayHandler_NodeAware(t *testing.T) {
+	t.Parallel()
+	enabled := true
+	cfg := &config.Config{
+		Timezone: "UTC",
+		Display:  config.DisplayConfig{Grid: config.GridConfig{Columns: 6, Rows: 2}},
+	}
+	snap := &config.Snapshot{
+		Config: cfg,
+		Nodes: map[string]*config.NodeSnapshot{
+			"apolosign": {
+				NodeID:     "apolosign",
+				Grid:       config.GridConfig{Columns: 3, Rows: 6},
+				HideCursor: true,
+				Header:     config.HeaderConfig{Video: &config.HeaderVideoConfig{Enabled: &enabled, StreamURL: "http://apolo.example/stream"}},
+			},
+		},
+	}
+	h := buildDisplayHandler(&fakeSnapProvider{snap: snap}, func() string { return "day" })
+	rec := httptest.NewRecorder()
+	h.GetDisplay(rec, httptest.NewRequest(http.MethodGet, "/display?node=apolosign", http.NoBody))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("code = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{`data-node="apolosign"`, `data-grid="3x6"`, `data-hide-cursor="true"`, `data-header-video="true"`, `data-stream-url="http://apolo.example/stream"`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("body missing %q: %s", want, body)
+		}
 	}
 }
 

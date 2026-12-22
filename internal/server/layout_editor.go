@@ -39,9 +39,31 @@ func NewDefaultLayoutEditorHandler(mgr *config.Manager, hub layoutEditorHub, loa
 	}
 }
 
+func parseLayoutEditorNodeID(w http.ResponseWriter, r *http.Request) (string, bool) {
+	nodeID := strings.TrimSpace(r.URL.Query().Get("node"))
+	if nodeID != "" && !config.IsValidNodeID(nodeID) {
+		api.WriteError(w, http.StatusBadRequest, fmt.Sprintf("invalid display node id %q", nodeID))
+		return "", false
+	}
+	return nodeID, true
+}
+
+func isLayoutEditAllowed(dc config.DisplayConfig, nodeID string) bool {
+	if nodeID != "" && dc.Nodes != nil {
+		if node, ok := dc.Nodes[nodeID]; ok && node.AllowLayoutEdit != nil {
+			return *node.AllowLayoutEdit
+		}
+	}
+	return dc.IsLayoutEditAllowed()
+}
+
 // GetLayoutEditor handles GET /api/layout/editor.
 func (h *DefaultLayoutEditorHandler) GetLayoutEditor(w http.ResponseWriter, r *http.Request) {
 	if !api.AllowMethods(w, r, http.MethodGet, http.MethodHead) {
+		return
+	}
+	nodeID, ok := parseLayoutEditorNodeID(w, r)
+	if !ok {
 		return
 	}
 	if h.mgr == nil {
@@ -58,12 +80,12 @@ func (h *DefaultLayoutEditorHandler) GetLayoutEditor(w http.ResponseWriter, r *h
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	api.WriteJSON(w, http.StatusOK, h.buildResponse(snap))
+	api.WriteJSON(w, http.StatusOK, h.buildResponse(snap, nodeID))
 }
 
 // requireEditableLayout writes the error response and returns false unless the
 // config manager is available and layout editing is allowed.
-func (h *DefaultLayoutEditorHandler) requireEditableLayout(w http.ResponseWriter) bool {
+func (h *DefaultLayoutEditorHandler) requireEditableLayout(w http.ResponseWriter, nodeID string) bool {
 	if h.mgr == nil {
 		api.WriteError(w, http.StatusInternalServerError, "config manager not configured")
 		return false
@@ -73,7 +95,7 @@ func (h *DefaultLayoutEditorHandler) requireEditableLayout(w http.ResponseWriter
 		api.WriteError(w, http.StatusInternalServerError, "current configuration not available")
 		return false
 	}
-	if !snap.Config.Display.IsLayoutEditAllowed() {
+	if !isLayoutEditAllowed(snap.Config.Display, nodeID) {
 		api.WriteError(w, http.StatusForbidden, "layout editing is disabled by configuration")
 		return false
 	}
@@ -85,7 +107,11 @@ func (h *DefaultLayoutEditorHandler) PutLayoutEditor(w http.ResponseWriter, r *h
 	if !api.AllowMethods(w, r, http.MethodPut) {
 		return
 	}
-	if !h.requireEditableLayout(w) {
+	nodeID, ok := parseLayoutEditorNodeID(w, r)
+	if !ok {
+		return
+	}
+	if !h.requireEditableLayout(w, nodeID) {
 		return
 	}
 	var req api.LayoutEditorUpdateRequest
@@ -98,7 +124,7 @@ func (h *DefaultLayoutEditorHandler) PutLayoutEditor(w http.ResponseWriter, r *h
 		api.WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	newSnap, diff, err := h.mgr.ApplyLayoutOverride(&config.LayoutOverrideFile{
+	newSnap, diff, err := h.mgr.ApplyLayoutOverrideForNode(nodeID, &config.LayoutOverrideFile{
 		Version: 1,
 		Widgets: overrides,
 	})
@@ -115,7 +141,7 @@ func (h *DefaultLayoutEditorHandler) PutLayoutEditor(w http.ResponseWriter, r *h
 			h.logger.Error("failed to dispatch config reload", "error", err)
 		}
 	}
-	api.WriteJSON(w, http.StatusOK, h.buildResponse(newSnap))
+	api.WriteJSON(w, http.StatusOK, h.buildResponse(newSnap, nodeID))
 }
 
 func parseWidgetPlacements(widgets []api.LayoutEditorWidgetPlacement) ([]config.WidgetOverride, error) {
@@ -146,10 +172,14 @@ func (h *DefaultLayoutEditorHandler) DeleteLayoutEditor(w http.ResponseWriter, r
 	if !api.AllowMethods(w, r, http.MethodDelete) {
 		return
 	}
-	if !h.requireEditableLayout(w) {
+	nodeID, ok := parseLayoutEditorNodeID(w, r)
+	if !ok {
 		return
 	}
-	newSnap, diff, err := h.mgr.ResetLayoutOverride()
+	if !h.requireEditableLayout(w, nodeID) {
+		return
+	}
+	newSnap, diff, err := h.mgr.ResetLayoutOverrideForNode(nodeID)
 	if err != nil {
 		if errors.Is(err, config.ErrLayoutEditDisabled) {
 			api.WriteError(w, http.StatusForbidden, err.Error())
@@ -163,30 +193,31 @@ func (h *DefaultLayoutEditorHandler) DeleteLayoutEditor(w http.ResponseWriter, r
 			h.logger.Error("failed to dispatch config reload", "error", err)
 		}
 	}
-	api.WriteJSON(w, http.StatusOK, h.buildResponse(newSnap))
+	api.WriteJSON(w, http.StatusOK, h.buildResponse(newSnap, nodeID))
 }
 
-func (h *DefaultLayoutEditorHandler) buildResponse(snap *config.Snapshot) api.LayoutEditorResponse {
-	gridCols, gridRows := snap.Config.Display.Grid.Columns, snap.Config.Display.Grid.Rows
+func (h *DefaultLayoutEditorHandler) buildResponse(snap *config.Snapshot, nodeID string) api.LayoutEditorResponse {
+	nodeSnap := snap.ResolveNode(nodeID)
+	gridCols, gridRows := nodeSnap.Grid.Columns, nodeSnap.Grid.Rows
 	if gridCols == 0 || gridRows == 0 {
 		gridCols, gridRows = 6, 2
 	}
 	totalScreens := 0
-	if snap.Layout != nil {
-		totalScreens = len(snap.Layout.Screens)
+	if nodeSnap.Layout != nil {
+		totalScreens = len(nodeSnap.Layout.Screens)
 	}
 	resp := api.LayoutEditorResponse{
-		AllowLayoutEdit: snap.Config.Display.IsLayoutEditAllowed(),
-		HasOverride:     snap.HasOverride,
+		AllowLayoutEdit: isLayoutEditAllowed(snap.Config.Display, nodeID),
+		HasOverride:     nodeSnap.HasOverride,
 		Grid:            []int{gridCols, gridRows},
 		TotalScreens:    totalScreens,
 		Widgets:         make([]api.LayoutEditorWidget, 0),
 	}
-	if snap.Layout == nil {
+	if nodeSnap.Layout == nil {
 		return resp
 	}
 	seen := make(map[string]bool)
-	for _, screen := range snap.Layout.Screens {
+	for _, screen := range nodeSnap.Layout.Screens {
 		h.collectScreenWidgets(screen, seen, snap.Packages, &resp.Widgets)
 	}
 	return resp

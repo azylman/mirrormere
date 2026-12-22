@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -489,10 +490,153 @@ func TestDefaultLayoutEditorHandler_BuildResponseNilLayout(t *testing.T) {
 						Grid: config.GridConfig{Columns: tc.cols, Rows: tc.rows},
 					},
 				},
-			})
+			}, "")
 			if resp.TotalScreens != 0 || len(resp.Grid) != 2 || resp.Grid[0] != tc.wantGrid[0] || resp.Grid[1] != tc.wantGrid[1] {
 				t.Fatalf("unexpected nil layout response: %+v", resp)
 			}
 		})
 	}
+}
+
+const testMultiNodeYAML = `
+timezone: "America/Los_Angeles"
+display:
+  allow_layout_edit: false
+  grid:
+    columns: 6
+    rows: 2
+  widgets:
+    - id: test-clock
+      type: clock
+      dimensions: [3, 2]
+    - id: test-weather
+      type: weather
+      dimensions: [3, 2]
+    - id: test-spacer
+      type: spacer
+      dimensions: [3, 2]
+    - id: test-weather-2
+      type: weather
+      dimensions: [3, 2]
+  nodes:
+    apolosign:
+      allow_layout_edit: true
+      grid:
+        columns: 3
+        rows: 6
+      widgets:
+        - id: test-clock
+          dimensions: [3, 2]
+        - id: test-weather
+          dimensions: [3, 2]
+        - id: test-spacer
+          dimensions: [3, 2]
+    locked:
+      allow_layout_edit: false
+      grid:
+        columns: 3
+        rows: 6
+      widgets:
+        - id: test-clock
+          dimensions: [3, 2]
+        - id: test-weather
+          dimensions: [3, 2]
+        - id: test-spacer
+          dimensions: [3, 2]
+`
+
+func TestDefaultLayoutEditorHandler_InvalidNodeID(t *testing.T) {
+	t.Parallel()
+	tmp := filepath.Join(t.TempDir(), "layout-override.yaml")
+	mgr, loader := newTestManager(t, testMultiNodeYAML, tmp)
+	h := server.NewDefaultLayoutEditorHandler(mgr, nil, loader, nil)
+
+	tests := []struct {
+		name    string
+		handler http.HandlerFunc
+		method  string
+		path    string
+		body    string
+	}{
+		{name: "get_traversal", handler: h.GetLayoutEditor, method: http.MethodGet, path: "/api/layout/editor?node=../evil"},
+		{name: "put_traversal", handler: h.PutLayoutEditor, method: http.MethodPut, path: "/api/layout/editor?node=../evil", body: `{"widgets":[]}`},
+		{name: "delete_traversal", handler: h.DeleteLayoutEditor, method: http.MethodDelete, path: "/api/layout/editor?node=bad/node"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			rec := doEditorReq(tc.handler, tc.method, tc.path, tc.body)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("code = %d, want 400: %s", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
+
+func doEditorJSON(t *testing.T, handler http.HandlerFunc, method, path, body string, wantCode int) api.LayoutEditorResponse {
+	t.Helper()
+	rec := doEditorReq(handler, method, path, body)
+	if rec.Code != wantCode {
+		t.Fatalf("%s %s: code = %d, want %d: %s", method, path, rec.Code, wantCode, rec.Body.String())
+	}
+	var resp api.LayoutEditorResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("%s %s: unmarshal response: %v", method, path, err)
+	}
+	return resp
+}
+
+func assertFileState(t *testing.T, path string, wantExists bool) {
+	t.Helper()
+	_, err := os.Stat(path)
+	if wantExists && err != nil {
+		t.Fatalf("expected file at %s: %v", path, err)
+	}
+	if !wantExists && !os.IsNotExist(err) {
+		t.Fatalf("expected file at %s to be absent, err=%v", path, err)
+	}
+}
+
+func TestDefaultLayoutEditorHandler_PerNodeIsolationAndPermissions(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	baseOverride := filepath.Join(dir, "layout-override.yaml")
+	apoloOverride := filepath.Join(dir, "layout-override-apolosign.yaml")
+	mgr, loader := newTestManager(t, testMultiNodeYAML, baseOverride)
+	hub := &mockEditorHub{}
+	h := server.NewDefaultLayoutEditorHandler(mgr, hub, loader, nil)
+
+	defResp := doEditorJSON(t, h.GetLayoutEditor, http.MethodGet, "/api/layout/editor", "", http.StatusOK)
+	if defResp.AllowLayoutEdit || defResp.HasOverride || len(defResp.Grid) != 2 || defResp.Grid[0] != 6 || defResp.Grid[1] != 2 {
+		t.Fatalf("unexpected default GET response: %+v", defResp)
+	}
+
+	apoloResp := doEditorJSON(t, h.GetLayoutEditor, http.MethodGet, "/api/layout/editor?node=apolosign", "", http.StatusOK)
+	if !apoloResp.AllowLayoutEdit || apoloResp.HasOverride || len(apoloResp.Grid) != 2 || apoloResp.Grid[0] != 3 || apoloResp.Grid[1] != 6 {
+		t.Fatalf("unexpected apolosign GET response: %+v", apoloResp)
+	}
+
+	if rec := doEditorReq(h.PutLayoutEditor, http.MethodPut, "/api/layout/editor?node=locked", `{"widgets":[]}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("locked PUT code = %d, want 403", rec.Code)
+	}
+
+	putBody := `{"widgets":[{"widget_id":"test-clock","screen":0,"origin":[0,2],"dimensions":[3,2]},{"widget_id":"test-weather","screen":0,"origin":[0,0],"dimensions":[3,2]},{"widget_id":"test-spacer","screen":0,"origin":[0,4],"dimensions":[3,2]}]}`
+	apoloResp = doEditorJSON(t, h.PutLayoutEditor, http.MethodPut, "/api/layout/editor?node=apolosign", putBody, http.StatusOK)
+	if !apoloResp.HasOverride || !hub.dispatched || apoloResp.Grid[0] != 3 || apoloResp.Grid[1] != 6 {
+		t.Fatalf("unexpected apolosign PUT response: %+v (dispatched=%v)", apoloResp, hub.dispatched)
+	}
+	assertFileState(t, apoloOverride, true)
+	assertFileState(t, baseOverride, false)
+
+	defResp = doEditorJSON(t, h.GetLayoutEditor, http.MethodGet, "/api/layout/editor", "", http.StatusOK)
+	if defResp.HasOverride {
+		t.Fatalf("default display should not be marked overridden")
+	}
+
+	hub.dispatched = false
+	apoloResp = doEditorJSON(t, h.DeleteLayoutEditor, http.MethodDelete, "/api/layout/editor?node=apolosign", "", http.StatusOK)
+	if apoloResp.HasOverride || !hub.dispatched {
+		t.Fatalf("unexpected apolosign DELETE response: %+v (dispatched=%v)", apoloResp, hub.dispatched)
+	}
+	assertFileState(t, apoloOverride, false)
 }

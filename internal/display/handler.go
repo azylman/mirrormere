@@ -21,6 +21,9 @@ const (
 	LocalFallbackTemplatePath = "web/templates/display_react.html"
 	// LocalFallbackStaticDir is the relative development path for static web assets.
 	LocalFallbackStaticDir = "web/static"
+
+	defaultGrid  = "6x2"
+	portraitGrid = "3x6"
 )
 
 // HandlerOption configures Handler instances.
@@ -34,12 +37,20 @@ func WithHideCursorProvider(provider func() bool) HandlerOption {
 	return func(h *Handler) { h.hideCursorProvider = provider }
 }
 
+func WithHideCursorForNodeProvider(provider func(nodeID string) bool) HandlerOption {
+	return func(h *Handler) { h.hideCursorForNodeProvider = provider }
+}
+
 func WithRemoteURLProvider(provider func() string) HandlerOption {
 	return func(h *Handler) { h.remoteURLProvider = provider }
 }
 
 func WithHeaderVideoProvider(p func() *HeaderVideoTemplateData) HandlerOption {
 	return func(h *Handler) { h.headerVideoProvider = p }
+}
+
+func WithHeaderVideoForNodeProvider(p func(nodeID string) *HeaderVideoTemplateData) HandlerOption {
+	return func(h *Handler) { h.headerVideoForNodeProvider = p }
 }
 
 func WithVoiceWaveformProvider(p func() *VoiceWaveformTemplateData) HandlerOption {
@@ -54,19 +65,26 @@ func WithGridProvider(provider func() string) HandlerOption {
 	return func(h *Handler) { h.gridProvider = provider }
 }
 
+func WithGridForNodeProvider(provider func(nodeID string) string) HandlerOption {
+	return func(h *Handler) { h.gridForNodeProvider = provider }
+}
+
 // Handler serves the web display HUD shell and static web runtime assets.
 type Handler struct {
-	templatePath          string
-	localTemplatePath     string
-	staticDir             string
-	localStaticDir        string
-	timezoneProvider      func() string
-	hideCursorProvider    func() bool
-	remoteURLProvider     func() string
-	headerVideoProvider   func() *HeaderVideoTemplateData
-	voiceWaveformProvider func() *VoiceWaveformTemplateData
-	themeProvider         func() string
-	gridProvider          func() string
+	templatePath               string
+	localTemplatePath          string
+	staticDir                  string
+	localStaticDir             string
+	timezoneProvider           func() string
+	hideCursorProvider         func() bool
+	hideCursorForNodeProvider  func(nodeID string) bool
+	remoteURLProvider          func() string
+	headerVideoProvider        func() *HeaderVideoTemplateData
+	headerVideoForNodeProvider func(nodeID string) *HeaderVideoTemplateData
+	voiceWaveformProvider      func() *VoiceWaveformTemplateData
+	themeProvider              func() string
+	gridProvider               func() string
+	gridForNodeProvider        func(nodeID string) string
 }
 
 func (h *Handler) Timezone() string {
@@ -78,11 +96,21 @@ func (h *Handler) Timezone() string {
 	return "UTC"
 }
 
-func (h *Handler) HideCursor() bool {
+func (h *Handler) hideCursorForNode(nodeID string) bool {
+	if nodeID != "" && h.hideCursorForNodeProvider != nil {
+		return h.hideCursorForNodeProvider(nodeID)
+	}
 	if h.hideCursorProvider != nil {
 		return h.hideCursorProvider()
 	}
+	if h.hideCursorForNodeProvider != nil {
+		return h.hideCursorForNodeProvider(nodeID)
+	}
 	return false
+}
+
+func (h *Handler) HideCursor() bool {
+	return h.hideCursorForNode("")
 }
 
 func (h *Handler) RemoteURL() string {
@@ -94,11 +122,21 @@ func (h *Handler) RemoteURL() string {
 	return ""
 }
 
-func (h *Handler) HeaderVideo() *HeaderVideoTemplateData {
+func (h *Handler) headerVideoForNode(nodeID string) *HeaderVideoTemplateData {
+	if nodeID != "" && h.headerVideoForNodeProvider != nil {
+		return h.headerVideoForNodeProvider(nodeID)
+	}
 	if h.headerVideoProvider != nil {
 		return h.headerVideoProvider()
 	}
+	if h.headerVideoForNodeProvider != nil {
+		return h.headerVideoForNodeProvider(nodeID)
+	}
 	return nil
+}
+
+func (h *Handler) HeaderVideo() *HeaderVideoTemplateData {
+	return h.headerVideoForNode("")
 }
 
 func (h *Handler) VoiceWaveform() *VoiceWaveformTemplateData {
@@ -117,13 +155,32 @@ func (h *Handler) Theme() string {
 	return "day"
 }
 
-func (h *Handler) Grid() string {
+func isValidGrid(g string) bool {
+	return g == portraitGrid || g == defaultGrid
+}
+
+func (h *Handler) gridForNode(nodeID string) string {
+	if nodeID != "" && h.gridForNodeProvider != nil {
+		if g := h.gridForNodeProvider(nodeID); isValidGrid(g) {
+			return g
+		}
+		return defaultGrid
+	}
 	if h.gridProvider != nil {
-		if g := h.gridProvider(); g == "3x6" || g == "6x2" {
+		if g := h.gridProvider(); isValidGrid(g) {
 			return g
 		}
 	}
-	return "6x2"
+	if h.gridForNodeProvider != nil {
+		if g := h.gridForNodeProvider(nodeID); isValidGrid(g) {
+			return g
+		}
+	}
+	return defaultGrid
+}
+
+func (h *Handler) Grid() string {
+	return h.gridForNode("")
 }
 
 // HeaderVideoTemplateData holds parameters for the fullscreen video TV button in the header.
@@ -151,6 +208,7 @@ type DisplayTemplateData struct {
 	VoiceWaveform *VoiceWaveformTemplateData
 	Theme         string
 	Grid          string
+	NodeID        string
 	// Perf loads the client-side performance instrumentation (static/js/perf.js) when the page is requested with ?perf=1.
 	Perf bool
 }
@@ -211,7 +269,8 @@ func (h *Handler) GetDisplay(w http.ResponseWriter, r *http.Request) {
 
 	out := raw
 	if tmpl, err := template.New("display.html").Parse(string(raw)); err == nil {
-		hideCursor := h.HideCursor()
+		nodeID := strings.TrimSpace(r.URL.Query().Get("node"))
+		hideCursor := h.hideCursorForNode(nodeID)
 		if q := r.URL.Query().Get("hide_cursor"); q == "true" {
 			hideCursor = true
 		} else if q == "false" {
@@ -222,10 +281,11 @@ func (h *Handler) GetDisplay(w http.ResponseWriter, r *http.Request) {
 			Timezone:      h.Timezone(),
 			HideCursor:    hideCursor,
 			RemoteURL:     h.RemoteURL(),
-			HeaderVideo:   h.HeaderVideo(),
+			HeaderVideo:   h.headerVideoForNode(nodeID),
 			VoiceWaveform: h.VoiceWaveform(),
 			Theme:         h.Theme(),
-			Grid:          h.Grid(),
+			Grid:          h.gridForNode(nodeID),
+			NodeID:        nodeID,
 			Perf:          r.URL.Query().Get("perf") == "1",
 		}); err == nil {
 			out = buf.Bytes()

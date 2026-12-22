@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -458,5 +460,110 @@ func TestEngine_BuiltinWidgetPackages(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestEngine_NodePlacementAndCalendarViewModel(t *testing.T) {
+	t.Parallel()
+	pkgs := loadRepoPackages(t, "calendar-grid")
+	snap := &config.Snapshot{
+		Config: &config.Config{
+			Display: config.DisplayConfig{
+				Grid: config.GridConfig{Columns: 6, Rows: 2},
+				Widgets: []config.WidgetConfig{
+					{ID: "cal-1", Type: "calendar-grid", Dimensions: []int{4, 2}},
+					{ID: "cal-dims-only", Type: "calendar-grid", Dimensions: []int{4, 2}},
+					{ID: "cal-top-fallback", Type: "calendar-grid", Dimensions: []int{4, 2}},
+				},
+			},
+		},
+		Layout: &layout.Layout{Screens: []layout.Screen{{Index: 0, Widgets: []layout.PlacedWidget{
+			{WidgetID: "cal-1", Type: "calendar-grid", Origin: [2]int{2, 0}, Dimensions: domain.Dimension{Cols: 4, Rows: 2}},
+			{WidgetID: "cal-top-fallback", Type: "calendar-grid", Origin: [2]int{1, 1}, Dimensions: domain.Dimension{Cols: 4, Rows: 1}},
+		}}}},
+		Nodes: map[string]*config.NodeSnapshot{
+			"apolosign": {
+				NodeID: "apolosign",
+				Grid:   config.GridConfig{Columns: 3, Rows: 6},
+				Layout: &layout.Layout{Screens: []layout.Screen{{Index: 0, Widgets: []layout.PlacedWidget{
+					{WidgetID: "cal-1", Type: "calendar-grid", Origin: [2]int{0, 2}, Dimensions: domain.Dimension{Cols: 3, Rows: 4}},
+				}}}},
+			},
+			"dims-node": {
+				NodeID: "dims-node",
+				Grid:   config.GridConfig{Columns: 3, Rows: 6},
+				Widgets: []config.WidgetConfig{
+					{ID: "cal-dims-only", Type: "calendar-grid", Dimensions: []int{3, 3}},
+				},
+			},
+			"fallback-node": {
+				NodeID: "fallback-node",
+				Grid:   config.GridConfig{Columns: 3, Rows: 6},
+				Layout: &layout.Layout{Screens: []layout.Screen{{Index: 0}}},
+			},
+		},
+		Packages: pkgs,
+	}
+	states := map[string]mockState{
+		"cal-1":            {data: sampleCalendarData(), state: "healthy", timestamp: "2026-09-26T12:00:00Z"},
+		"cal-dims-only":    {data: sampleCalendarData(), state: "healthy"},
+		"cal-top-fallback": {data: sampleCalendarData(), state: "healthy"},
+	}
+	fixedNow := time.Date(2026, 9, 26, 12, 0, 0, 0, time.UTC)
+	eng := render.NewEngine(&testutil.Packages{ByType: pkgs}, &mockSnapshotProvider{snapshot: snap, states: states}, render.WithNowFunc(func() time.Time { return fixedNow }))
+	handler := render.NewHandler(eng, &testutil.Packages{ByType: pkgs})
+
+	tests := []struct {
+		name       string
+		widgetID   string
+		nodeID     string
+		wantOrigin [2]int
+		wantDim    domain.Dimension
+	}{
+		{name: "default_landscape_layout", widgetID: "cal-1", nodeID: "", wantOrigin: [2]int{2, 0}, wantDim: domain.Dimension{Cols: 4, Rows: 2}},
+		{name: "portrait_node_layout", widgetID: "cal-1", nodeID: "apolosign", wantOrigin: [2]int{0, 2}, wantDim: domain.Dimension{Cols: 3, Rows: 4}},
+		{name: "trimmed_node_id", widgetID: "cal-1", nodeID: " apolosign ", wantOrigin: [2]int{0, 2}, wantDim: domain.Dimension{Cols: 3, Rows: 4}},
+		{name: "undeclared_node_falls_back_to_default", widgetID: "cal-1", nodeID: "kitchen", wantOrigin: [2]int{2, 0}, wantDim: domain.Dimension{Cols: 4, Rows: 2}},
+		{name: "node_widget_dims_without_layout", widgetID: "cal-dims-only", nodeID: "dims-node", wantOrigin: [2]int{0, 0}, wantDim: domain.Dimension{Cols: 3, Rows: 3}},
+		{name: "node_missing_widget_falls_back_to_top_layout", widgetID: "cal-top-fallback", nodeID: "fallback-node", wantOrigin: [2]int{1, 1}, wantDim: domain.Dimension{Cols: 4, Rows: 1}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			ctx, err := eng.WidgetContext(context.Background(), tc.widgetID, tc.nodeID, nil)
+			if err != nil {
+				t.Fatalf("WidgetContext failed: %v", err)
+			}
+			if ctx.Origin != tc.wantOrigin || ctx.Dimensions != tc.wantDim {
+				t.Fatalf("got origin=%v dim=%v, want origin=%v dim=%v", ctx.Origin, ctx.Dimensions, tc.wantOrigin, tc.wantDim)
+			}
+		})
+	}
+
+	recDefault := httptest.NewRecorder()
+	handler.GetWidgetJSON(recDefault, httptest.NewRequest(http.MethodGet, "/api/widgets/cal-1", http.NoBody), "cal-1")
+	if recDefault.Code != http.StatusOK {
+		t.Fatalf("default GET status = %d: %s", recDefault.Code, recDefault.Body.String())
+	}
+	defResp := decodeWidgetJSON(t, recDefault.Body.Bytes())
+
+	recApolo := httptest.NewRecorder()
+	handler.GetWidgetJSON(recApolo, httptest.NewRequest(http.MethodGet, "/api/widgets/cal-1?node=apolosign", http.NoBody), "cal-1")
+	if recApolo.Code != http.StatusOK {
+		t.Fatalf("apolosign GET status = %d: %s", recApolo.Code, recApolo.Body.String())
+	}
+	apoloResp := decodeWidgetJSON(t, recApolo.Body.Bytes())
+
+	if len(defResp.Dimensions) != 2 || defResp.Dimensions[0] != 4 || defResp.Dimensions[1] != 2 {
+		t.Fatalf("default dimensions = %v, want [4 2]", defResp.Dimensions)
+	}
+	if len(apoloResp.Dimensions) != 2 || apoloResp.Dimensions[0] != 3 || apoloResp.Dimensions[1] != 4 {
+		t.Fatalf("apolosign dimensions = %v, want [3 4]", apoloResp.Dimensions)
+	}
+	if len(apoloResp.Origin) != 2 || apoloResp.Origin[0] != 0 || apoloResp.Origin[1] != 2 {
+		t.Fatalf("apolosign origin = %v, want [0 2]", apoloResp.Origin)
+	}
+	if defResp.ViewModel == nil || apoloResp.ViewModel == nil {
+		t.Fatalf("expected view_model on both responses")
 	}
 }
