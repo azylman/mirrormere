@@ -398,6 +398,7 @@ func TestLKGC_DiffConfigs(t *testing.T) {
 		{"video enabled flipped", mkShellCfg("", false, "", mkVideoCfg(&trueVal, "", "")), mkShellCfg("", false, "", mkVideoCfg(&falseVal, "", "")), true},
 		{"video stream URL changed", mkShellCfg("", false, "", mkVideoCfg(&trueVal, "", "http://localhost:1984/old")), mkShellCfg("", false, "", mkVideoCfg(&trueVal, "", "http://localhost:1984/new")), true},
 		{"hide cursor changed", mkShellCfg("", false, "", nil), mkShellCfg("", true, "", nil), true},
+		{"perf changed", &config.Config{Display: config.DisplayConfig{Perf: false}}, &config.Config{Display: config.DisplayConfig{Perf: true}}, true},
 		{"grid orientation changed", &config.Config{Display: config.DisplayConfig{Grid: config.GridConfig{Columns: 6, Rows: 2}}}, &config.Config{Display: config.DisplayConfig{Grid: config.GridConfig{Columns: 3, Rows: 6}}}, true},
 		{"remote URL changed", mkShellCfg("", false, "", nil), mkShellCfg("", false, "http://192.168.1.50:8080", nil), true},
 		{"voice waveform added", mkShellCfg("", false, "", nil), withVoice(mkShellCfg("", false, "", nil), &config.DisplayVoiceConfig{Waveform: &config.VoiceWaveformConfig{Enabled: &trueVal}}), true},
@@ -1421,4 +1422,66 @@ display:
 		t.Fatal("expected allowed node HasOverride=true")
 	}
 	assertFileExists(t, explicitNodePath)
+}
+
+func TestValidatePipeline_PerfInheritanceAndOverride(t *testing.T) {
+	t.Parallel()
+	loader := &testutil.Packages{ByType: createPortraitPackages()}
+
+	yamlDefault := `timezone: America/New_York
+display:
+  grid: {columns: 6, rows: 2}
+  widgets:
+    - id: sp
+      type: spacer
+      dimensions: [6, 2]
+  nodes:
+    kiosk-on:
+      grid: {columns: 3, rows: 6}
+      perf: true
+    kiosk-default:
+      grid: {columns: 3, rows: 6}
+`
+	snap, err := config.ValidatePipeline([]byte(yamlDefault), loader, nil)
+	if err != nil {
+		t.Fatalf("unexpected error (default perf=false): %v", err)
+	}
+	if snap.ResolveNode("undeclared").Perf {
+		t.Fatal("expected undeclared node Perf=false by default")
+	}
+	if snap.ResolveNode("kiosk-default").Perf {
+		t.Fatal("expected kiosk-default Perf=false by default")
+	}
+	if !snap.ResolveNode("kiosk-on").Perf {
+		t.Fatal("expected kiosk-on Perf=true override")
+	}
+
+	yamlGlobalOn := `timezone: America/New_York
+display:
+  perf: true
+  grid: {columns: 6, rows: 2}
+  widgets:
+    - id: sp
+      type: spacer
+      dimensions: [6, 2]
+  nodes:
+    kiosk-off:
+      grid: {columns: 3, rows: 6}
+      perf: false
+    kiosk-inherit:
+      grid: {columns: 3, rows: 6}
+`
+	snap, err = config.ValidatePipeline([]byte(yamlGlobalOn), loader, nil)
+	if err != nil {
+		t.Fatalf("unexpected error (global perf=true): %v", err)
+	}
+	if !snap.ResolveNode("undeclared").Perf {
+		t.Fatal("expected undeclared node to inherit global Perf=true")
+	}
+	if !snap.ResolveNode("kiosk-inherit").Perf {
+		t.Fatal("expected kiosk-inherit to inherit global Perf=true")
+	}
+	if snap.ResolveNode("kiosk-off").Perf {
+		t.Fatal("expected kiosk-off Perf=false override")
+	}
 }

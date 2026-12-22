@@ -475,6 +475,7 @@ func buildOverriddenNodeSnapshot(baseSnap *Snapshot, nodeID string, ov *LayoutOv
 		NodeID:      nodeID,
 		Grid:        baseNode.Grid,
 		HideCursor:  baseNode.HideCursor,
+		Perf:        baseNode.Perf,
 		Header:      baseNode.Header,
 		Rotation:    baseNode.Rotation,
 		Widgets:     updatedWidgets,

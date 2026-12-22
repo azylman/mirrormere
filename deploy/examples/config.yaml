@@ -19,6 +19,8 @@ display:
   # Live canvas layout editing and atomic disk override file path (optional)
   allow_layout_edit: true
   layout_override_path: "/data/layout-override.yaml"
+  # Client-side perf.js swipe/frame telemetry reporting to /api/perf (optional; ?perf=1 / ?perf=0 override per request)
+  # perf: false
 
   # Visual theme mode: "auto" (switches at local sunrise/sunset, or between night_start and night_end when set), "day", or "night" (Sailor HG Fairyfloss)
   theme:
@@ -180,6 +182,15 @@ display:
       type: spacer
       dimensions: [3, 2]
       pinned: false
+
+  # Optional per-node overrides selected via /display?node=<node_id>
+  # nodes:
+  #   wall-kiosk:
+  #     grid:
+  #       columns: 3
+  #       rows: 6
+  #     hide_cursor: true
+  #     perf: false
 
 # In-memory chat-log store (all optional; nothing is written to disk and a
 # restart starts empty). Defaults shown.
