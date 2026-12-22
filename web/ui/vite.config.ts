@@ -3,9 +3,9 @@ import { defineConfig } from 'vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 
-// The build output is written to web/static/ui/ (fixed app.js/app.css names;
-// hashed font assets under fonts/) during local builds and the multi-stage
-// Docker build. See AGENTS.md ("web/ui/").
+// The build output is written to web/static/ui/ (fixed app.js/app.css entry names;
+// hashed split chunks under chunks/ and font assets under fonts/) during local builds
+// and the multi-stage Docker build. See AGENTS.md ("web/ui/").
 export default defineConfig({
   base: './',
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
@@ -19,14 +19,17 @@ export default defineConfig({
       input: 'src/main.tsx',
       output: {
         entryFileNames: 'app.js',
+        chunkFileNames: 'chunks/[name]-[hash].js',
         assetFileNames: (assetInfo) => {
           const name = assetInfo.names[0] ?? '';
           if (/\.(woff2?|ttf|otf)$/i.test(name)) {
             return 'fonts/[name]-[hash][extname]';
           }
-          return 'app[extname]';
+          if (name === 'main.css') {
+            return 'app[extname]';
+          }
+          return 'chunks/[name]-[hash][extname]';
         },
-        codeSplitting: false,
       },
     },
   },

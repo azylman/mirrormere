@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { seedWidget, widgetMeta } from '../../test-utils/widget';
 import { WidgetHost } from '../WidgetHost';
@@ -20,7 +20,7 @@ describe('SpacerWidget', () => {
     expect(container.firstElementChild?.getAttribute('data-widget-type')).toBe('spacer');
   });
 
-  it('integrates with WidgetHost across [1, 1] dimensions without duplicate data-widget-id', () => {
+  it('integrates with WidgetHost across [1, 1] dimensions without duplicate data-widget-id', async () => {
     seedWidget('spacer-1x1', widgetMeta('spacer', {}, [1, 1]), {}, 'healthy');
 
     const { container } = render(<WidgetHost id="spacer-1x1" origin={[0, 0]} dimensions={[1, 1]} />);
@@ -32,8 +32,10 @@ describe('SpacerWidget', () => {
     expect(card.style.gridRow).toBe('1 / span 1');
 
     // Inner spacer must NOT duplicate data-widget-id or wrap in .widget-card
+    await waitFor(() => {
+      expect(card.querySelector('.widget-spacer')).not.toBeNull();
+    });
     const inner = card.querySelector('.widget-spacer') as HTMLElement;
-    expect(inner).not.toBeNull();
     expect(inner.getAttribute('data-widget-id')).toBeNull();
 
     const ids = container.querySelectorAll('[data-widget-id]');

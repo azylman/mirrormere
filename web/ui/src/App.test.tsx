@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from './store';
@@ -96,10 +96,9 @@ describe('App', () => {
     act(() => {
       useDisplayStore.getState().setLayoutEditorOpen(true);
     });
-    await act(async () => {
-      await Promise.resolve();
-    });
 
-    expect(container.querySelector('#layout-editor-overlay')).not.toBeNull();
+    await waitFor(() => {
+      expect(container.querySelector('#layout-editor-overlay')).not.toBeNull();
+    });
   });
 });

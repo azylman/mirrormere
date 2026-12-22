@@ -1,10 +1,13 @@
-import { act, render } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
+import { lazy, type JSX } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Carousel } from '../carousel/Carousel';
+import { WIDGET_COMPONENTS } from './registry';
 import { WidgetHost } from './WidgetHost';
 import { useDisplayStore } from '../store';
 import type { ScreensResponse } from '../sse/types';
 import { fakeIdleClock, runIdleSteps, stubScreensApi } from '../test-utils/idleClock';
+import { seedWidget, widgetMeta } from '../test-utils/widget';
 
 const initial = useDisplayStore.getState();
 
@@ -265,6 +268,72 @@ describe('WidgetHost dimension change', () => {
     rerender(<WidgetHost id="a-0" origin={[0, 0]} dimensions={[2, 1]} />);
     await settle();
     expect(hydrations(fetchMock, 'a-0')).toBe(2);
+  });
+});
+
+describe('WidgetHost lazy Suspense fallback', () => {
+  beforeEach(() => {
+    useDisplayStore.setState(initial, true);
+  });
+
+  it('shows the widget-card-placeholder while a lazy widget chunk is loading and swaps in the widget on resolve', async () => {
+    let resolveChunk!: (mod: { default: () => JSX.Element }) => void;
+    const LazyStub = lazy(
+      () =>
+        new Promise<{ default: () => JSX.Element }>((resolve) => {
+          resolveChunk = resolve;
+        }),
+    );
+    (WIDGET_COMPONENTS as Record<string, unknown>)['lazy-test-widget'] = LazyStub;
+    try {
+      seedWidget('lazy-1', widgetMeta('lazy-test-widget', {}, [1, 1]), {}, 'healthy');
+      const { container } = render(<WidgetHost id="lazy-1" origin={[0, 0]} dimensions={[1, 1]} />);
+
+      const placeholder = container.querySelector('.widget-card-placeholder');
+      expect(placeholder).not.toBeNull();
+      expect(placeholder?.textContent).toBe('lazy-test-widget');
+
+      act(() => {
+        resolveChunk({ default: () => <div data-testid="lazy-loaded">ready</div> });
+      });
+
+      await waitFor(() => {
+        expect(container.querySelector('[data-testid="lazy-loaded"]')?.textContent).toBe('ready');
+      });
+      expect(container.querySelector('.widget-card-placeholder')).toBeNull();
+    } finally {
+      delete (WIDGET_COMPONENTS as Record<string, unknown>)['lazy-test-widget'];
+    }
+  });
+
+  it('degrades to widget-card-placeholder without crashing when a lazy widget chunk fails to load', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const LazyFail = lazy(() => Promise.reject(new Error('404 chunk missing')));
+    (WIDGET_COMPONENTS as Record<string, unknown>)['lazy-fail-widget'] = LazyFail;
+    try {
+      seedWidget('lazy-fail-1', widgetMeta('lazy-fail-widget', {}, [1, 1]), {}, 'healthy');
+      const { container } = render(
+        <div data-testid="app-root">
+          <WidgetHost id="lazy-fail-1" origin={[0, 0]} dimensions={[1, 1]} />
+        </div>,
+      );
+
+      await waitFor(() => {
+        expect(warnSpy).toHaveBeenCalledWith(
+          '[mirrormere] lazy chunk "widget:lazy-fail-widget" failed to load:',
+          expect.any(Error),
+        );
+      });
+
+      expect(container.querySelector('[data-testid="app-root"]')).not.toBeNull();
+      const placeholder = container.querySelector('.widget-card-placeholder');
+      expect(placeholder).not.toBeNull();
+      expect(placeholder?.textContent).toBe('lazy-fail-widget');
+      expect(consoleErrorSpy).toHaveBeenCalled();
+    } finally {
+      delete (WIDGET_COMPONENTS as Record<string, unknown>)['lazy-fail-widget'];
+    }
   });
 });
 
