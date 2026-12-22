@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { withNodeParam } from '../node';
 import { useDisplayStore } from '../store';
 import type { WidgetPlacement } from '../sse/types';
 import { CarouselController, neighbourOf, type CarouselHost } from './controller';
@@ -52,7 +53,7 @@ function selectScreen(index: number): void {
   const store = useDisplayStore.getState();
   const previous = store.screen.currentScreen;
   store.setCurrentScreen(index);
-  fetch('api/screen/select', {
+  fetch(withNodeParam('api/screen/select'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ screen_index: index }),

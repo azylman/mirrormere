@@ -19,6 +19,8 @@ describe('startRuntime', () => {
   afterEach(() => {
     runtime?.dispose();
     runtime = null;
+    window.history.replaceState({}, '', '/');
+    delete document.body.dataset.node;
   });
 
   it('opens exactly one EventSource, even when called twice', () => {
@@ -28,6 +30,12 @@ describe('startRuntime', () => {
     expect(again).toBe(runtime);
     expect(FakeEventSource.instances).toHaveLength(1);
     expect(itemAt(FakeEventSource.instances, 0).url).toBe('api/events');
+  });
+
+  it('appends the active display node query param to the default EventSource URL', () => {
+    window.history.replaceState({}, '', '/display?node=apolosign');
+    runtime = startRuntime({ createEventSource: (url) => new FakeEventSource(url) });
+    expect(itemAt(FakeEventSource.instances, 0).url).toBe('api/events?node=apolosign');
   });
 
   it('marks the connection as connected on open and fills the store from the hydration batch', () => {

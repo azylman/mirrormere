@@ -103,6 +103,8 @@ describe('Carousel', () => {
     useDisplayStore.setState(initial, true);
     document.body.innerHTML = '';
     document.body.removeAttribute('data-animating');
+    delete document.body.dataset.node;
+    window.history.replaceState({}, '', '/');
   });
 
   it('loads the layout on mount and mounts every widget of the three panes', async () => {
@@ -119,6 +121,52 @@ describe('Carousel', () => {
       .sort();
     expect(hydrated).toEqual(['api/widgets/a-0', 'api/widgets/b-1', 'api/widgets/b-2', 'api/widgets/c-2', 'api/widgets/shared']);
     expect(document.querySelectorAll('[data-widget-id]')).toHaveLength(5);
+  });
+
+  it('propagates ?node= to api/screens, api/widgets/{id}, and api/screen/select', async () => {
+    window.history.replaceState({}, '', '/display?node=apolosign');
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.startsWith('api/screens')) {
+        return new Response(JSON.stringify(screens), { status: 200 });
+      }
+      if (url.startsWith('api/screen/select')) {
+        return new Response(JSON.stringify({}), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({
+          widget_id: 'w',
+          type: 'clock',
+          config: {},
+          assets_base: '',
+          origin: [0, 0],
+          dimensions: [1, 1],
+          state: 'healthy',
+          data: {},
+          timestamp: '2026-10-31T12:00:00Z',
+        }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<Carousel />);
+    await act(async () => {});
+
+    expect(fetchMock).toHaveBeenCalledWith('api/screens?node=apolosign', expect.anything());
+    const dot = document.querySelector<HTMLButtonElement>('.screen-indicator-dot');
+    expect(dot).not.toBeNull();
+    act(() => {
+      dot?.click();
+      const track = document.querySelector<HTMLElement>('.carousel-track');
+      if (track) {
+        const event = new Event('transitionend');
+        Object.assign(event, { propertyName: 'transform' });
+        track.dispatchEvent(event);
+      }
+    });
+    await act(async () => {});
+    const urls = fetchMock.mock.calls.map(([u]) => u);
+    expect(urls.some((u) => u.startsWith('api/widgets/') && u.endsWith('?node=apolosign'))).toBe(true);
+    expect(urls).toContain('api/screen/select?node=apolosign');
   });
 
   it('puts #grid-canvas and the hydration attributes on the current pane only', async () => {

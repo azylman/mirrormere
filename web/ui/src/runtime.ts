@@ -4,6 +4,7 @@ import { applyStyleReload, createReloadController, MAINTENANCE_CHECK_INTERVAL_MS
 import { createEventBatcher, type BufferedEvent } from './sse/batch';
 import { EventStreamClient, SERVER_EVENT_NAMES, type EventStreamOptions } from './sse/client';
 import type { ServerEventName, StreamEventMap } from './sse/types';
+import { withNodeParam } from './node';
 import { useDisplayStore } from './store';
 
 /** Events whose payload is applied to the store (batched). */
@@ -40,7 +41,7 @@ let current: Runtime | null = null;
 export function startRuntime(options: RuntimeOptions = {}): Runtime {
   if (current) return current;
 
-  const { url = 'api/events', reload = () => { window.location.reload(); }, ...clientOptions } = options;
+  const { url = withNodeParam('api/events'), reload = () => { window.location.reload(); }, ...clientOptions } = options;
   const store = useDisplayStore;
   const client = new EventStreamClient(url, clientOptions);
 
