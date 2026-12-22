@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Mirrormere</title>
+  <link rel="icon" href="data:,">
   <base href="./">
   <link rel="stylesheet" id="hud-stylesheet" href="style.css">
   <link rel="stylesheet" href="static/ui/app.css">
@@ -15,7 +16,7 @@
 </head>
 <body data-timezone="{{ .Timezone }}" data-theme="{{ if .Theme }}{{ .Theme }}{{ else }}day{{ end }}" data-grid="{{ .Grid }}"{{ if .NodeID }} data-node="{{ .NodeID }}"{{ end }} data-hide-cursor="{{ if .HideCursor }}true{{ else }}false{{ end }}"{{ if .HideCursor }} class="mm-touch-display"{{ end }}{{ if .RemoteURL }} data-remote-url="{{ .RemoteURL }}"{{ end }}{{ if and .VoiceWaveform .VoiceWaveform.Enabled }} data-voice-waveform-url="{{ .VoiceWaveform.LevelsURL }}" data-voice-waveform-gain="{{ .VoiceWaveform.Gain }}"{{ end }}{{ if and .HeaderVideo .HeaderVideo.Enabled }} data-header-video="true"{{ if .HeaderVideo.StreamID }} data-stream-id="{{ .HeaderVideo.StreamID }}"{{ end }}{{ if .HeaderVideo.StreamURL }} data-stream-url="{{ .HeaderVideo.StreamURL }}"{{ end }}{{ if .HeaderVideo.ControlURL }} data-control-url="{{ .HeaderVideo.ControlURL }}"{{ end }}{{ if .HeaderVideo.Type }} data-type="{{ .HeaderVideo.Type }}"{{ end }}{{ end }}>
   <div id="root"></div>
-  {{ if .Perf }}<script src="static/js/perf.js"></script>{{ end }}
+  {{ if .Perf }}<script defer src="static/js/perf.js"></script>{{ end }}
   <script type="module" src="static/ui/app.js"></script>
 </body>
 </html>
