@@ -306,7 +306,7 @@ func TestBuildDisplayHandler_NodeAware(t *testing.T) {
 		t.Fatalf("code = %d, want 200", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`data-node="apolosign"`, `data-grid="3x6"`, `data-hide-cursor="true"`, `data-header-video="true"`, `data-stream-url="http://apolo.example/stream"`, `<script src="static/js/perf.js"></script>`} {
+	for _, want := range []string{`data-node="apolosign"`, `data-grid="3x6"`, `data-hide-cursor="true"`, `data-header-video="true"`, `data-stream-url="http://apolo.example/stream"`, `<script defer src="static/js/perf.js"></script>`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("body missing %q: %s", want, body)
 		}
