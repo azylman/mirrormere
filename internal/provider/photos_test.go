@@ -145,11 +145,13 @@ func TestPhotosProvider_FetchExtraction(t *testing.T) {
 // photosLoopbackTransport serves loopback requests over the network and answers
 // every other host with an empty 200, so redirect hops to Google login, consent
 // or captcha hosts are classified by final host without leaving the machine.
-type photosLoopbackTransport struct{}
+type photosLoopbackTransport struct {
+	local http.RoundTripper
+}
 
-func (photosLoopbackTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+func (t photosLoopbackTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if host := req.URL.Hostname(); host == "127.0.0.1" || host == "::1" || host == "localhost" {
-		return http.DefaultTransport.RoundTrip(req)
+		return t.local.RoundTrip(req)
 	}
 	return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody, Header: http.Header{}, Request: req}, nil
 }
@@ -185,7 +187,7 @@ func TestPhotosProvider_FetchErrors(t *testing.T) {
 				_, _ = io.WriteString(w, strings.Repeat("A", tc.bodyBytes))
 			}))
 			defer ts.Close()
-			p := provider.NewPhotosProvider(provider.WithPhotosTransport(photosLoopbackTransport{}))
+			p := provider.NewPhotosProvider(provider.WithPhotosTransport(photosLoopbackTransport{local: ts.Client().Transport}))
 			if err := p.Init(context.Background(), testAlbumConfig("share_url", ts.URL), provider.InitOptions{}); err != nil {
 				t.Fatalf("Init: %v", err)
 			}
