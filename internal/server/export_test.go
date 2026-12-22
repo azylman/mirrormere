@@ -27,6 +27,6 @@ func (h *DefaultLayoutEditorHandler) ResolveSupportedDimensionsForTest(wType str
 }
 
 // BuildResponseForTest exports buildResponse for testing.
-func (h *DefaultLayoutEditorHandler) BuildResponseForTest(snap *config.Snapshot) api.LayoutEditorResponse {
-	return h.buildResponse(snap)
+func (h *DefaultLayoutEditorHandler) BuildResponseForTest(snap *config.Snapshot, nodeID string) api.LayoutEditorResponse {
+	return h.buildResponse(snap, nodeID)
 }

@@ -7,11 +7,13 @@ import (
 	"html/template"
 	"maps"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/azylman/mirrormere/internal/config"
 	"github.com/azylman/mirrormere/internal/domain"
+	"github.com/azylman/mirrormere/internal/layout"
 )
 
 // PackageResolver defines operations needed to look up widget packages.
@@ -158,8 +160,10 @@ func (e *Engine) resolveWidget(widgetID, nodeID string, overrides map[string]any
 		return nil, Context{}, fmt.Errorf("widget package for type %q not found", targetWidget.Type)
 	}
 
+	nodeID = strings.TrimSpace(nodeID)
+
 	// 3. Build execution context
-	tmplCtx := e.buildContext(widgetID, targetWidget, pkg, snap)
+	tmplCtx := e.buildContext(widgetID, nodeID, targetWidget, pkg, snap)
 	if len(overrides) > 0 {
 		mergedConfig := make(map[string]any, len(tmplCtx.Config)+len(overrides))
 		maps.Copy(mergedConfig, tmplCtx.Config)
@@ -218,32 +222,40 @@ func fallbackWidgetDimension(w *config.WidgetConfig, pkg *domain.Package) domain
 	return domain.Dimension{Cols: 1, Rows: 1}
 }
 
-func resolveWidgetPlacement(widgetID string, w *config.WidgetConfig, pkg *domain.Package, snap *config.Snapshot) ([2]int, domain.Dimension) {
-	origin := [2]int{0, 0}
-	var dim domain.Dimension
-	placed := false
-
-	if snap.Layout != nil {
-		for _, screen := range snap.Layout.Screens {
-			for _, pw := range screen.Widgets {
-				if pw.WidgetID == widgetID {
-					origin = pw.Origin
-					dim = pw.Dimensions
-					placed = true
-					break
-				}
-			}
-			if placed {
-				break
+func findPlacedWidget(l *layout.Layout, widgetID string) ([2]int, domain.Dimension, bool) {
+	if l == nil {
+		return [2]int{0, 0}, domain.Dimension{}, false
+	}
+	for _, screen := range l.Screens {
+		for _, pw := range screen.Widgets {
+			if pw.WidgetID == widgetID {
+				return pw.Origin, pw.Dimensions, true
 			}
 		}
 	}
+	return [2]int{0, 0}, domain.Dimension{}, false
+}
 
-	if !placed {
-		dim = fallbackWidgetDimension(w, pkg)
+func resolveWidgetPlacement(widgetID, nodeID string, w *config.WidgetConfig, pkg *domain.Package, snap *config.Snapshot) ([2]int, domain.Dimension) {
+	nodeSnap := snap.ResolveNode(nodeID)
+	if nodeSnap != nil {
+		if origin, dim, ok := findPlacedWidget(nodeSnap.Layout, widgetID); ok {
+			return origin, dim
+		}
+		for i := range nodeSnap.Widgets {
+			if nodeSnap.Widgets[i].ID == widgetID && len(nodeSnap.Widgets[i].Dimensions) == 2 {
+				if d, err := domain.DimensionFromSlice(nodeSnap.Widgets[i].Dimensions); err == nil {
+					return [2]int{0, 0}, d
+				}
+			}
+		}
 	}
-
-	return origin, dim
+	if nodeSnap == nil || nodeSnap.Layout != snap.Layout {
+		if origin, dim, ok := findPlacedWidget(snap.Layout, widgetID); ok {
+			return origin, dim
+		}
+	}
+	return [2]int{0, 0}, fallbackWidgetDimension(w, pkg)
 }
 
 func (e *Engine) resolveWidgetRuntimeState(widgetID string) (any, string, string, bool) {
@@ -278,8 +290,8 @@ func (e *Engine) resolveWidgetRuntimeState(widgetID string) (any, string, string
 	return wData, wState, timestamp, online
 }
 
-func (e *Engine) buildContext(widgetID string, w *config.WidgetConfig, pkg *domain.Package, snap *config.Snapshot) Context {
-	origin, dim := resolveWidgetPlacement(widgetID, w, pkg, snap)
+func (e *Engine) buildContext(widgetID, nodeID string, w *config.WidgetConfig, pkg *domain.Package, snap *config.Snapshot) Context {
+	origin, dim := resolveWidgetPlacement(widgetID, nodeID, w, pkg, snap)
 	wData, wState, timestamp, online := e.resolveWidgetRuntimeState(widgetID)
 
 	return Context{

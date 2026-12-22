@@ -302,6 +302,21 @@ func TestGetDisplay_RepoTemplate(t *testing.T) {
 	providers := []display.HandlerOption{
 		display.WithHideCursorProvider(displayBool(true)), display.WithRemoteURLProvider(displayString("http://remote.example/display")),
 	}
+	nodeProviders := []display.HandlerOption{
+		display.WithGridForNodeProvider(func(nodeID string) string {
+			if nodeID == "apolosign" {
+				return "3x6"
+			}
+			return "6x2"
+		}),
+		display.WithHideCursorForNodeProvider(func(nodeID string) bool { return nodeID == "apolosign" }),
+		display.WithHeaderVideoForNodeProvider(func(nodeID string) *display.HeaderVideoTemplateData {
+			if nodeID == "apolosign" {
+				return &display.HeaderVideoTemplateData{Enabled: true, StreamID: "apolo-cam", StreamURL: "http://apolo.example/stream", Type: "hls"}
+			}
+			return nil
+		}),
+	}
 	tests := []struct {
 		name, path           string
 		opts                 []display.HandlerOption
@@ -309,7 +324,13 @@ func TestGetDisplay_RepoTemplate(t *testing.T) {
 	}{
 		{name: "shell_with_providers", path: "/display", opts: providers, wantSubs: []string{
 			`<base href="./">`, `data-hide-cursor="true"`, `class="mm-touch-display"`, `data-remote-url="http://remote.example/display"`, `<div id="root"></div>`, bundle,
+		}, wantNoSubs: []string{perfScript, `data-node=`}},
+		{name: "node_portrait_shell", path: "/display?node=%20apolosign%20", opts: nodeProviders, wantSubs: []string{
+			`data-grid="3x6"`, `data-node="apolosign"`, `data-hide-cursor="true"`, `class="mm-touch-display"`, `data-header-video="true"`, `data-stream-id="apolo-cam"`, bundle,
 		}, wantNoSubs: []string{perfScript}},
+		{name: "node_default_shell", path: "/display?node=cockpit", opts: nodeProviders, wantSubs: []string{
+			`data-grid="6x2"`, `data-node="cockpit"`, `data-hide-cursor="false"`, bundle,
+		}, wantNoSubs: []string{perfScript, `data-header-video="true"`, `class="mm-touch-display"`}},
 		{name: "perf_zero", path: "/display?perf=0", wantSubs: []string{bundle}, wantNoSubs: []string{perfScript}},
 		{name: "perf_one", path: "/display?perf=1", wantSubs: []string{perfScript, bundle}},
 		{name: "perf_one_with_other_params", path: "/display?hide_cursor=true&perf=1", wantSubs: []string{perfScript, bundle}},
@@ -335,6 +356,105 @@ func TestGetDisplay_RepoTemplate(t *testing.T) {
 				if strings.Contains(rec.Body.String(), unwanted) {
 					t.Fatalf("body contains %q", unwanted)
 				}
+			}
+		})
+	}
+}
+
+func TestGetDisplay_NodeAwareProvidersAndFallback(t *testing.T) {
+	t.Parallel()
+	tmpl := []byte(`<body data-node="{{ .NodeID }}" data-grid="{{ .Grid }}" data-hide="{{ .HideCursor }}">{{ if .HeaderVideo }}<video id="{{ .HeaderVideo.StreamID }}"></video>{{ end }}</body>`)
+	baseVideo := &display.HeaderVideoTemplateData{Enabled: true, StreamID: "base-cam"}
+	nodeVideo := &display.HeaderVideoTemplateData{Enabled: true, StreamID: "node-cam"}
+
+	tests := []struct {
+		name       string
+		path       string
+		opts       []display.HandlerOption
+		wantSub    string
+		wantNotSub string
+	}{
+		{
+			name: "fallback_to_zero_arg_providers",
+			path: "/display?node=apolosign",
+			opts: []display.HandlerOption{
+				display.WithGridProvider(displayString("3x6")),
+				display.WithHideCursorProvider(displayBool(true)),
+				display.WithHeaderVideoProvider(displayVideo(baseVideo)),
+			},
+			wantSub: `data-node="apolosign" data-grid="3x6" data-hide="true"><video id="base-cam"></video>`,
+		},
+		{
+			name: "node_providers_override_zero_arg",
+			path: "/display?node=apolosign",
+			opts: []display.HandlerOption{
+				display.WithGridProvider(displayString("6x2")),
+				display.WithHideCursorProvider(displayBool(false)),
+				display.WithHeaderVideoProvider(displayVideo(baseVideo)),
+				display.WithGridForNodeProvider(func(nodeID string) string {
+					if nodeID == "apolosign" {
+						return "3x6"
+					}
+					return "6x2"
+				}),
+				display.WithHideCursorForNodeProvider(func(nodeID string) bool { return nodeID == "apolosign" }),
+				display.WithHeaderVideoForNodeProvider(func(nodeID string) *display.HeaderVideoTemplateData {
+					if nodeID == "apolosign" {
+						return nodeVideo
+					}
+					return nil
+				}),
+			},
+			wantSub: `data-node="apolosign" data-grid="3x6" data-hide="true"><video id="node-cam"></video>`,
+		},
+		{
+			name: "node_grid_invalid_defaults_to_6x2",
+			path: "/display?node=bad",
+			opts: []display.HandlerOption{
+				display.WithGridProvider(displayString("3x6")),
+				display.WithGridForNodeProvider(func(string) string { return "4x4" }),
+			},
+			wantSub: `data-grid="6x2"`,
+		},
+		{
+			name: "query_hide_cursor_overrides_node_provider",
+			path: "/display?node=apolosign&hide_cursor=false",
+			opts: []display.HandlerOption{
+				display.WithHideCursorForNodeProvider(func(string) bool { return true }),
+			},
+			wantSub: `data-hide="false"`,
+		},
+		{
+			name: "empty_node_omits_node_id",
+			path: "/display?node=%20%20",
+			opts: []display.HandlerOption{
+				display.WithGridForNodeProvider(func(nodeID string) string {
+					if nodeID == "" {
+						return "6x2"
+					}
+					return "3x6"
+				}),
+			},
+			wantSub:    `data-node="" data-grid="6x2"`,
+			wantNotSub: `data-grid="3x6"`,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			h := display.NewHandler(append([]display.HandlerOption{writeTemplate(t, tmpl)}, tc.opts...)...)
+			rec := httptest.NewRecorder()
+			h.GetDisplay(rec, httptest.NewRequest(http.MethodGet, tc.path, http.NoBody))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("code: got %d, want 200", rec.Code)
+			}
+			body := rec.Body.String()
+			if tc.wantSub != "" && !strings.Contains(body, tc.wantSub) {
+				t.Fatalf("body missing %q: %s", tc.wantSub, body)
+			}
+			if tc.wantNotSub != "" && strings.Contains(body, tc.wantNotSub) {
+				t.Fatalf("body contains unwanted %q: %s", tc.wantNotSub, body)
 			}
 		})
 	}

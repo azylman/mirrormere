@@ -169,38 +169,55 @@ func buildDisplayHandler(stateProvider render.StateSnapshotProvider, currentThem
 		}
 		return nil
 	}
+	nodeSnap := func(nodeID string) *config.NodeSnapshot {
+		if snap := stateProvider.CurrentSnapshot(); snap != nil {
+			return snap.ResolveNode(nodeID)
+		}
+		return nil
+	}
+	gridForNode := func(nodeID string) string {
+		if ns := nodeSnap(nodeID); ns != nil && ns.Grid.Columns == 3 && ns.Grid.Rows == 6 {
+			return "3x6"
+		}
+		return "6x2"
+	}
+	hideCursorForNode := func(nodeID string) bool {
+		if ns := nodeSnap(nodeID); ns != nil {
+			return ns.HideCursor
+		}
+		return false
+	}
+	headerVideoForNode := func(nodeID string) *display.HeaderVideoTemplateData {
+		if ns := nodeSnap(nodeID); ns != nil {
+			if v := ns.Header.Video; v != nil && v.IsEnabled() {
+				return &display.HeaderVideoTemplateData{
+					Enabled: true, StreamID: v.GetStreamID(), StreamURL: v.StreamURL,
+					ControlURL: v.ControlURL, Type: v.GetType(),
+				}
+			}
+		}
+		return nil
+	}
 	return display.NewHandler(
 		display.WithThemeProvider(currentTheme),
-		display.WithGridProvider(func() string {
-			if c := cfg(); c != nil && c.Display.Grid.Columns == 3 && c.Display.Grid.Rows == 6 {
-				return "3x6"
-			}
-			return "6x2"
-		}),
+		display.WithGridProvider(func() string { return gridForNode("") }),
+		display.WithGridForNodeProvider(gridForNode),
 		display.WithTimezoneProvider(func() string {
 			if c := cfg(); c != nil && c.Timezone != "" {
 				return c.Timezone
 			}
 			return "UTC"
 		}),
-		display.WithHideCursorProvider(func() bool { return cfg() != nil && cfg().Display.HideCursor }),
+		display.WithHideCursorProvider(func() bool { return hideCursorForNode("") }),
+		display.WithHideCursorForNodeProvider(hideCursorForNode),
 		display.WithRemoteURLProvider(func() string {
 			if c := cfg(); c != nil {
 				return c.Display.RemoteURL
 			}
 			return ""
 		}),
-		display.WithHeaderVideoProvider(func() *display.HeaderVideoTemplateData {
-			if c := cfg(); c != nil {
-				if v := c.Display.Header.Video; v != nil && v.IsEnabled() {
-					return &display.HeaderVideoTemplateData{
-						Enabled: true, StreamID: v.GetStreamID(), StreamURL: v.StreamURL,
-						ControlURL: v.ControlURL, Type: v.GetType(),
-					}
-				}
-			}
-			return nil
-		}),
+		display.WithHeaderVideoProvider(func() *display.HeaderVideoTemplateData { return headerVideoForNode("") }),
+		display.WithHeaderVideoForNodeProvider(headerVideoForNode),
 		display.WithVoiceWaveformProvider(func() *display.VoiceWaveformTemplateData {
 			if c := cfg(); c != nil && c.Display.Voice != nil && c.Display.Voice.Waveform.IsEnabled() {
 				wv := c.Display.Voice.Waveform
