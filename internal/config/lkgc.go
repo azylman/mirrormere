@@ -55,6 +55,7 @@ type (
 		NodeID      string
 		Grid        GridConfig
 		HideCursor  bool
+		Perf        bool
 		Header      HeaderConfig
 		Rotation    RotationConfig
 		Widgets     []WidgetConfig
@@ -325,6 +326,7 @@ func (s *Snapshot) ResolveNode(nodeID string) *NodeSnapshot {
 		NodeID:      nodeID,
 		Grid:        s.Config.Display.Grid,
 		HideCursor:  s.Config.Display.HideCursor,
+		Perf:        s.Config.Display.Perf,
 		Header:      s.Config.Display.Header,
 		Rotation:    s.Config.Display.Rotation,
 		Widgets:     s.Config.Display.Widgets,
@@ -459,6 +461,7 @@ func solveNodeSnapshots(cfg *Config, pkgs map[string]*domain.Package) (map[strin
 			NodeID:     nodeID,
 			Grid:       effGrid,
 			HideCursor: derefOr(nodeCfg.HideCursor, cfg.Display.HideCursor),
+			Perf:       derefOr(nodeCfg.Perf, cfg.Display.Perf),
 			Header:     resolveNodeHeader(cfg.Display.Header, nodeCfg.Header),
 			Rotation:   resolveNodeRotation(cfg.Display.Rotation, nodeCfg.Rotation),
 			Widgets:    widgets,
@@ -770,6 +773,7 @@ func shellConfigChanged(oldCfg, newCfg *Config) bool {
 	return !reflect.DeepEqual(oldCfg.Display.Header, newCfg.Display.Header) ||
 		oldCfg.Display.Grid != newCfg.Display.Grid ||
 		oldCfg.Display.HideCursor != newCfg.Display.HideCursor ||
+		oldCfg.Display.Perf != newCfg.Display.Perf ||
 		oldCfg.Display.RemoteURL != newCfg.Display.RemoteURL ||
 		!reflect.DeepEqual(oldCfg.Display.Voice, newCfg.Display.Voice) ||
 		!reflect.DeepEqual(oldCfg.Display.Nodes, newCfg.Display.Nodes)
