@@ -63,6 +63,15 @@ func TestPerf_Post(t *testing.T) {
 			wantDeltas: map[string]float64{`mirrormere_display_screen_ready_ms_bucket{ui="react",le="16.7"}`: 1},
 		},
 		{
+			// Minor 60Hz rAF jitter above 16.7ms lands in the le="20" bucket without incrementing le="16.7".
+			name: "bucket_20ms_captures_vsync_jitter", method: http.MethodPost, wantStatus: http.StatusNoContent,
+			body: `{"samples":[{"metric":"frame","value_ms":18.5,"ui":"react"}]}`,
+			wantDeltas: map[string]float64{
+				`mirrormere_display_frame_ms_bucket{ui="react",le="16.7"}`: 0,
+				`mirrormere_display_frame_ms_bucket{ui="react",le="20"}`:   1,
+			},
+		},
+		{
 			name: "rejected_batch_observes_nothing", method: http.MethodPost, wantStatus: http.StatusBadRequest,
 			body:       `{"samples":[{"metric":"long_task","value_ms":80,"ui":"react"},{"metric":"bogus","value_ms":1,"ui":"react"}]}`,
 			wantDeltas: map[string]float64{`mirrormere_display_long_task_ms_count{ui="react"}`: 0},

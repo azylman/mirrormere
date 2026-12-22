@@ -54,6 +54,7 @@ export class CarouselController {
   private pinnedState = false;
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
   private activityRoot: HTMLElement | null = null;
+  private twoScreenSide: Direction | null = null;
 
   constructor(private readonly options: CarouselControllerOptions) {
     this.shown = options.initial;
@@ -178,6 +179,7 @@ export class CarouselController {
    * is still in range, else the first.
    */
   layoutChanged(total: number): void {
+    this.twoScreenSide = null;
     if (total < 1) return;
     // A queued rotate to a screen the layout no longer has is dropped.
     if (this.queued !== null && this.queued >= total) this.queued = null;
@@ -200,6 +202,7 @@ export class CarouselController {
     // Cancels any settle without running its callback, and any pending frame.
     this.animator.dispose();
     this.animator.reset();
+    this.twoScreenSide = null;
     this.positionTwoScreenNeighbour('next');
     this.settleTarget = null;
     this.shown = index;
@@ -213,6 +216,7 @@ export class CarouselController {
   /** Called by the host after React renders `index`. Resets the track, then runs any queued rotate. */
   rendered(index: number): void {
     this.lastRendered = index;
+    this.twoScreenSide = null;
     if (this.awaitingRender === index) this.awaitingRender = null;
     if (!this.isBusy()) this.animator.reset();
     this.drainQueue();
@@ -243,7 +247,7 @@ export class CarouselController {
    * (`-100%` for `prev` / rightward drag, `+100%` for `next` / leftward drag) without remounting.
    */
   private positionTwoScreenNeighbour(direction: Direction): void {
-    if (this.total() !== 2) return;
+    if (this.total() !== 2 || this.twoScreenSide === direction) return;
     const targetTransform =
       direction === 'prev' ? 'translate3d(-100%, 0px, 0px)' : 'translate3d(100%, 0px, 0px)';
     const panes = this.options.track.querySelectorAll<HTMLElement>('.grid-pane');
@@ -252,6 +256,7 @@ export class CarouselController {
         pane.style.transform = targetTransform;
       }
     }
+    this.twoScreenSide = direction;
   }
 
   /** Slides to an adjacent screen; jumps to a non-adjacent one. */
@@ -271,6 +276,7 @@ export class CarouselController {
 
   private commit(index: number, select: boolean): void {
     this.settleTarget = null;
+    this.twoScreenSide = null;
     this.shown = index;
     this.awaitingRender = index;
     this.options.host.commit(index);
