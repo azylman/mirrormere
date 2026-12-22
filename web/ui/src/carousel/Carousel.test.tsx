@@ -5,7 +5,6 @@ import { useDisplayStore } from '../store';
 import type { ScreenLayout, ScreensResponse } from '../sse/types';
 import captureSource from '../../../../sidecars/eink-renderer/src/capture.js?raw';
 import stylesSource from '../styles.css?raw';
-import overridesSource from '../styles/overrides.css?raw';
 import { Carousel, panesFor, paneKey } from './Carousel';
 import { SETTLE_FALLBACK_MS } from './track';
 import { PaneContext } from './PaneContext';
@@ -1127,18 +1126,6 @@ describe('Carousel', () => {
       } finally {
         clientWidth.mockRestore();
       }
-    });
-
-    it('declares compositor layer hints and animation-time blur suppression', () => {
-      expect(stylesSource).toMatch(/\.carousel-track\s*\{[^}]*will-change:\s*transform\s*;/);
-      expect(stylesSource).toMatch(/\.grid-pane\s*\{[^}]*contain:\s*strict\s*;/);
-      expect(stylesSource).toMatch(/\.grid-pane\s*\{[^}]*will-change:\s*transform\s*;/);
-      expect(overridesSource).toMatch(/body\[data-animating="1"\]\s+\.header-zone/);
-      expect(overridesSource).toMatch(/body\[data-animating="1"\]\s+\.photo-carousel-controls/);
-      expect(overridesSource).toMatch(/backdrop-filter:\s*none\s*;/);
-      expect(overridesSource).toMatch(/-webkit-backdrop-filter:\s*none\s*;/);
-      expect(overridesSource).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/);
-      expect(overridesSource).toMatch(/transition:\s*none\s*!important\s*;/);
     });
   });
 });

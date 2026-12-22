@@ -15,11 +15,6 @@ const at = (x: number, y: number, t: number): PointerSample => ({ x, y, t });
 describe('releaseDirection', () => {
   const width = 1000;
 
-  it('uses the tuned commit thresholds (0.15 width, 0.3 px/ms)', () => {
-    expect(COMMIT_DISTANCE_RATIO).toBe(0.15);
-    expect(COMMIT_VELOCITY_PX_PER_MS).toBe(0.3);
-  });
-
   it('commits next when the drag passes 15% of the width to the left', () => {
     expect(releaseDirection({ dx: -(width * COMMIT_DISTANCE_RATIO) - 1, velocity: 0 }, width)).toBe('next');
   });

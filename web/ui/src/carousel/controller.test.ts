@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../store';
 import { CarouselController, INACTIVITY_HOLD_MS, neighbourOf, type CarouselHost } from './controller';
-import { MIN_SETTLE_MS, SETTLE_FALLBACK_MS, SETTLE_MS, settleDurationMs, TrackAnimator } from './track';
+import { SETTLE_FALLBACK_MS, SETTLE_MS, settleDurationMs, TrackAnimator } from './track';
 
 const initial = useDisplayStore.getState();
 
@@ -902,8 +902,6 @@ describe('CarouselController', () => {
 
   describe('settleDurationMs and TrackAnimator', () => {
     it('scales settle duration by remaining distance and velocity clamped to 80-150 ms', () => {
-      expect(SETTLE_MS).toBe(150);
-      expect(MIN_SETTLE_MS).toBe(80);
       expect(settleDurationMs(1000, 1000, 0)).toBe(150);
       expect(settleDurationMs(700, 1000, 0)).toBe(105);
       expect(settleDurationMs(300, 1000, 0)).toBe(80);

@@ -1,7 +1,7 @@
 import { beginAnimation, endAnimation } from '../perf/animating';
 
 /** Minimum settle animation duration in ms. */
-export const MIN_SETTLE_MS = 80;
+const MIN_SETTLE_MS = 80;
 /** Upper bound / default settle animation duration in ms (used for non-drag goTo calls). */
 export const SETTLE_MS = 150;
 const SETTLE_EASING = 'cubic-bezier(.2,.8,.2,1)';
