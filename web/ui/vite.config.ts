@@ -3,8 +3,9 @@ import { defineConfig } from 'vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 
-// The build output is written to web/static/ui/ (fixed names, no hashes) during
-// local builds and the multi-stage Docker build. See AGENTS.md ("web/ui/").
+// The build output is written to web/static/ui/ (fixed app.js/app.css names;
+// hashed font assets under fonts/) during local builds and the multi-stage
+// Docker build. See AGENTS.md ("web/ui/").
 export default defineConfig({
   base: './',
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
@@ -18,7 +19,13 @@ export default defineConfig({
       input: 'src/main.tsx',
       output: {
         entryFileNames: 'app.js',
-        assetFileNames: 'app[extname]',
+        assetFileNames: (assetInfo) => {
+          const name = assetInfo.names[0] ?? '';
+          if (/\.(woff2?|ttf|otf)$/i.test(name)) {
+            return 'fonts/[name]-[hash][extname]';
+          }
+          return 'app[extname]';
+        },
         codeSplitting: false,
       },
     },
