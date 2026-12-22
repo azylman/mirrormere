@@ -1,10 +1,6 @@
 /*
  * React display overrides (#779). Imported by src/main.tsx only, so the legacy UI never
  * loads these rules. Loaded after hud.css, so these rules win on equal specificity.
- *
- * Paint audit: only the state limits that need no measurement are here. The
- * backdrop-filter and filter: blur rules in hud.css are unchanged. Kiosk paint
- * audit (blur rules): to be measured by a maintainer.
  */
 
 /* Hidden tab (html[data-visible] is set from the visibility slice): stop the compositor
@@ -22,15 +18,6 @@ html[data-visible="false"] .video-spinner-ring {
 .grid-pane:not(#grid-canvas) .video-spinner-ring,
 .grid-pane:not(#grid-canvas) .header-video-spinner {
   animation-play-state: paused;
-}
-
-/* Suppress offscreen backdrop blur readbacks while animating so low-end ARM/WebView
-   GPUs avoid per-frame blur recompositing mid-swipe. */
-body[data-animating="1"] .header-zone,
-body[data-animating="1"] .photo-carousel-controls,
-body[data-animating="1"] .photo-transport-controls {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

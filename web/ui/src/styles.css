@@ -118,7 +118,6 @@ body[data-theme="night"] .screen-indicator-pin.active,
   grid-template-rows: repeat(2, 1fr);
   gap: var(--mm-grid-gap);
   contain: strict;
-  will-change: transform;
 }
 
 body[data-grid="3x6"] .grid-pane {

@@ -66,9 +66,7 @@
   gap: 6px;
   padding: 3px 8px;
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.78);
   z-index: 2;
   pointer-events: none;
 }
@@ -95,9 +93,7 @@
   display: none;
   align-items: center;
   justify-content: center;
-  background: rgba(9, 5, 20, 0.7);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(9, 5, 20, 0.84);
   z-index: 10;
   pointer-events: none;
 }

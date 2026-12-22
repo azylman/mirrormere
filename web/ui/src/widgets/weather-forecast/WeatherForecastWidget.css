@@ -178,9 +178,8 @@
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.58);
+  background: rgba(15, 23, 42, 0.76);
   color: rgba(248, 250, 252, 0.9);
-  backdrop-filter: blur(6px);
   pointer-events: none;
   letter-spacing: 0.02em;
 }
