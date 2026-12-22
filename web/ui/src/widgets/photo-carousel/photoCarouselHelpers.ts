@@ -239,7 +239,7 @@ export function useContainerSize() {
     if (!element || typeof ResizeObserver !== 'function') return;
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        const { width, height } = entry.contentRect;
+        const width = Math.round(entry.contentRect.width), height = Math.round(entry.contentRect.height);
         if (width > 0 && height > 0) {
           const cur = containerSizeRef.current;
           if (cur.width !== width || cur.height !== height) {

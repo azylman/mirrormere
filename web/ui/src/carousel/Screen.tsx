@@ -208,8 +208,17 @@ export function Screen({ index, offset, placements, ready }: ScreenProps) {
         id={isCurrent ? 'grid-canvas' : undefined}
         style={
           offset === null
-            ? { transform: 'translate3d(200%, 0px, 0px)', visibility: 'hidden', pointerEvents: 'none' }
-            : { transform: `translate3d(${offset * 100}%, 0px, 0px)` }
+            ? {
+                transform: 'translate3d(200%, 0px, 0px)',
+                visibility: 'hidden',
+                pointerEvents: 'none',
+                contain: 'layout style paint',
+                contentVisibility: 'hidden',
+              }
+            : {
+                transform: `translate3d(${offset * 100}%, 0px, 0px)`,
+                contain: 'layout style paint',
+              }
         }
         aria-hidden={offset === null ? 'true' : undefined}
       >
