@@ -62,11 +62,12 @@ describe('Header component', () => {
     expect(container.querySelector('#header-next-event')).not.toBeNull();
     expect(container.querySelector('#next-event-pill')).not.toBeNull();
 
-    // Right cluster with weather, theme toggle, and status dot
+    // Right cluster with weather, settings menu, and status dot
     const rightCluster = container.querySelector('.header-right-cluster');
     expect(rightCluster).not.toBeNull();
     expect(container.querySelector('#header-weather')).not.toBeNull();
-    expect(container.querySelector('#header-theme-toggle')).not.toBeNull();
+    expect(container.querySelector('#header-settings')).not.toBeNull();
+    expect(container.querySelector('#header-settings-btn')).not.toBeNull();
     expect(container.querySelector('#header-status')).not.toBeNull();
 
     // Voice HUD region
@@ -251,7 +252,7 @@ describe('Header component', () => {
     delete (window as unknown as { audioManager?: unknown }).audioManager;
   });
 
-  it('renders header layout button when allow_layout_edit is true and toggles layoutEditorOpen', async () => {
+  it('renders Edit Layout inside settings menu when allow_layout_edit is true and toggles layoutEditorOpen', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -264,7 +265,13 @@ describe('Header component', () => {
       await Promise.resolve();
     });
 
-    const layoutBtn = container.querySelector('#header-layout-btn') as HTMLButtonElement;
+    const settingsBtn = container.querySelector('#header-settings-btn') as HTMLButtonElement;
+    expect(settingsBtn).not.toBeNull();
+    act(() => {
+      fireEvent.click(settingsBtn);
+    });
+
+    const layoutBtn = document.querySelector('#header-layout-btn') as HTMLButtonElement;
     expect(layoutBtn).not.toBeNull();
 
     expect(useDisplayStore.getState().layoutEditorOpen).toBe(false);
@@ -274,7 +281,7 @@ describe('Header component', () => {
     expect(useDisplayStore.getState().layoutEditorOpen).toBe(true);
   });
 
-  it('hides header layout button when allow_layout_edit is false', async () => {
+  it('hides Edit Layout inside settings menu when allow_layout_edit is false', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -287,10 +294,15 @@ describe('Header component', () => {
       await Promise.resolve();
     });
 
-    expect(container.querySelector('#header-layout-btn')).toBeNull();
+    const settingsBtn = container.querySelector('#header-settings-btn') as HTMLButtonElement;
+    act(() => {
+      fireEvent.click(settingsBtn);
+    });
+
+    expect(document.querySelector('#header-layout-btn')).toBeNull();
   });
 
-  it('hides header layout button when fetch layout editor rejects', async () => {
+  it('hides Edit Layout inside settings menu when fetch layout editor rejects', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network error')));
 
     const { container } = render(<Header />);
@@ -298,6 +310,11 @@ describe('Header component', () => {
       await Promise.resolve();
     });
 
-    expect(container.querySelector('#header-layout-btn')).toBeNull();
+    const settingsBtn = container.querySelector('#header-settings-btn') as HTMLButtonElement;
+    act(() => {
+      fireEvent.click(settingsBtn);
+    });
+
+    expect(document.querySelector('#header-layout-btn')).toBeNull();
   });
 });

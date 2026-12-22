@@ -9,9 +9,9 @@ const SWIPE_EXCLUDE_SELECTOR = '[data-prevent-screen-swipe]';
 /** Movement before a gesture is classed as horizontal or vertical. */
 export const INTENT_PX = 10;
 /** A release farther than this fraction of the width commits. */
-export const COMMIT_DISTANCE_RATIO = 0.25;
+export const COMMIT_DISTANCE_RATIO = 0.15;
 /** A release faster than this (px/ms, same sign as the drag) commits. */
-const COMMIT_VELOCITY_PX_PER_MS = 0.4;
+export const COMMIT_VELOCITY_PX_PER_MS = 0.3;
 /** Velocity is measured over the last this many milliseconds of samples. */
 const VELOCITY_WINDOW_MS = 100;
 

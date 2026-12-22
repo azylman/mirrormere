@@ -43,21 +43,26 @@ test.describe('Mirrormere Display E2E', () => {
     const statusDot = page.locator('#system-status-dot');
     await expect(statusDot).toHaveClass(/status-ok/, { timeout: 15000 });
 
-    // Verify theme toggle cycling (day/night/auto)
-    const themeBtn = page.locator('#theme-toggle-btn');
-    await expect(themeBtn).toBeVisible();
+    // Verify settings menu theme controls (day/night/auto)
+    const settingsBtn = page.locator('#header-settings-btn');
+    await expect(settingsBtn).toBeVisible();
+    await settingsBtn.click();
+    await expect(page.locator('#header-settings-menu')).toBeVisible();
 
     const initialTheme = await page.locator('html').getAttribute('data-theme');
-    await themeBtn.click();
+    const oppositeBtn = initialTheme === 'night'
+      ? page.locator('#settings-theme-day')
+      : page.locator('#settings-theme-night');
+    await oppositeBtn.click();
     const toggledTheme = await page.locator('html').getAttribute('data-theme');
     expect(toggledTheme).not.toBe(initialTheme);
-    await expect(themeBtn).toHaveAttribute('data-mode', 'manual');
+    await expect(settingsBtn).toHaveAttribute('data-theme-mode', 'manual');
 
-    // Cycle again
-    await themeBtn.click();
-    // Cycle third time back to auto
-    await themeBtn.click();
-    await expect(themeBtn).toHaveAttribute('data-mode', 'auto');
+    // Return to auto
+    await page.locator('#settings-theme-auto').click();
+    await expect(settingsBtn).toHaveAttribute('data-theme-mode', 'auto');
+    await settingsBtn.click();
+    await expect(page.locator('#header-settings-menu')).toBeHidden();
   });
 
   test('Pointer Swipe Physics & Blocker Isolation (1920x1080)', async ({ page }) => {
