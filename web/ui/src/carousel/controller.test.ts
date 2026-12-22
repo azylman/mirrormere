@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../store';
 import { CarouselController, INACTIVITY_HOLD_MS, neighbourOf, type CarouselHost } from './controller';
-import { SETTLE_FALLBACK_MS, SETTLE_MS } from './track';
+import { MIN_SETTLE_MS, SETTLE_FALLBACK_MS, SETTLE_MS, settleDurationMs, TrackAnimator } from './track';
 
 const initial = useDisplayStore.getState();
 
@@ -128,7 +128,7 @@ describe('CarouselController', () => {
     document.getElementById('mirrormere-app')?.remove();
   });
 
-  it('commits a left drag past 25% after the settle, and sends the select only then', () => {
+  it('commits a left drag past 15% after the settle, and sends the select only then', () => {
     vi.useFakeTimers();
     const h = build();
     swipe(h, 500, 200);
@@ -145,7 +145,7 @@ describe('CarouselController', () => {
     expect(document.body.dataset.animating).toBe('0');
   });
 
-  it('waits for transitionend rather than the nominal 250 ms, then settles on the fallback timer', () => {
+  it('waits for transitionend rather than the nominal settle duration, then settles on the fallback timer', () => {
     vi.useFakeTimers();
     const h = build();
     swipe(h, 500, 200);
@@ -157,7 +157,7 @@ describe('CarouselController', () => {
     expect(h.host.select).toHaveBeenCalledWith(2);
   });
 
-  it('springs back below 25% without committing or selecting', () => {
+  it('springs back below 15% without committing or selecting', () => {
     vi.useFakeTimers();
     const h = build();
     swipe(h, 500, 400);
@@ -171,7 +171,7 @@ describe('CarouselController', () => {
     expect(document.body.dataset.animating).toBe('0');
   });
 
-  it('commits a short flick above 0.4 px/ms', () => {
+  it('commits a short flick above 0.3 px/ms', () => {
     vi.useFakeTimers();
     const h = build();
     h.down(500, 100);
@@ -868,5 +868,177 @@ describe('CarouselController', () => {
         expect(h.host.select).toHaveBeenCalledWith(1);
       });
     }
+
+    it('repositions the single inactive pane on drag direction changes and restores on rest', () => {
+      vi.useFakeTimers();
+      const h = build(0);
+      const pane0 = document.createElement('div');
+      pane0.className = 'grid-pane';
+      pane0.id = 'grid-canvas';
+      pane0.style.transform = 'translate3d(0%, 0px, 0px)';
+      const pane1 = document.createElement('div');
+      pane1.className = 'grid-pane';
+      pane1.style.transform = 'translate3d(100%, 0px, 0px)';
+      h.track.append(pane0, pane1);
+
+      // Drag right (dx > 0) positions inactive pane at -100% before drag frame.
+      h.down(500, 100);
+      h.move(540, 100, 200);
+      expect(pane1.style.transform).toBe('translate3d(-100%, 0px, 0px)');
+
+      // Reversing to drag left (dx < 0) repositions inactive pane to +100%.
+      h.move(460, 100, 200);
+      expect(pane1.style.transform).toBe('translate3d(100%, 0px, 0px)');
+
+      // Drag right lightly and release to spring back: restores inactive pane to +100%.
+      h.move(530, 100, 200);
+      expect(pane1.style.transform).toBe('translate3d(-100%, 0px, 0px)');
+      h.up(530, 100, 200);
+      h.transitionEnd();
+      expect(h.host.commit).not.toHaveBeenCalled();
+      expect(pane1.style.transform).toBe('translate3d(100%, 0px, 0px)');
+    });
+  });
+
+  describe('settleDurationMs and TrackAnimator', () => {
+    it('scales settle duration by remaining distance and velocity clamped to 80-150 ms', () => {
+      expect(SETTLE_MS).toBe(150);
+      expect(MIN_SETTLE_MS).toBe(80);
+      expect(settleDurationMs(1000, 1000, 0)).toBe(150);
+      expect(settleDurationMs(700, 1000, 0)).toBe(105);
+      expect(settleDurationMs(300, 1000, 0)).toBe(80);
+      expect(settleDurationMs(0, 1000, 0)).toBe(80);
+      expect(settleDurationMs(1000, 0, 0)).toBe(150);
+      expect(settleDurationMs(900, 1000, 15)).toBe(80);
+      expect(settleDurationMs(900, 1000, 10)).toBe(90);
+      expect(settleDurationMs(900, 1000, 9)).toBe(100);
+    });
+
+    it('keeps will-change: transform warm on reset and avoids reading offsetWidth on settle', () => {
+      vi.useFakeTimers();
+      const track = document.createElement('div');
+      Object.defineProperty(track, 'clientWidth', { value: 1000, configurable: true });
+      const offsetWidthSpy = vi.spyOn(track, 'offsetWidth', 'get');
+      const animator = new TrackAnimator(track);
+      const done = vi.fn();
+
+      animator.settle('next', done);
+      expect(offsetWidthSpy).not.toHaveBeenCalled();
+      expect(track.style.willChange).toBe('transform');
+
+      animator.reset();
+      expect(track.style.transform).toBe('');
+      expect(track.style.willChange).toBe('transform');
+      animator.dispose();
+    });
+
+    it('uses Web Animations API when available and supports mid-settle interruption', () => {
+      vi.useFakeTimers();
+      const track = document.createElement('div');
+      Object.defineProperty(track, 'clientWidth', { value: 1000, configurable: true });
+      const mockAnim = {
+        onfinish: null as (() => void) | null,
+        oncancel: null as (() => void) | null,
+        cancel: vi.fn(),
+        effect: { getComputedTiming: () => ({ progress: 0.4 }) },
+      };
+      const animateSpy = vi.fn(() => mockAnim as unknown as Animation);
+      Object.assign(track, { animate: animateSpy });
+
+      const animator = new TrackAnimator(track);
+      const done = vi.fn();
+      animator.settle('next', done);
+
+      expect(animateSpy).toHaveBeenCalledWith(
+        [{ transform: 'translate3d(0px, 0px, 0px)' }, { transform: 'translate3d(-1000px, 0px, 0px)' }],
+        expect.objectContaining({ duration: SETTLE_MS, fill: 'forwards' }),
+      );
+      expect(document.body.dataset.animating).toBe('1');
+
+      const frozen = animator.interrupt();
+      expect(frozen).toBe(-400);
+      expect(mockAnim.cancel).toHaveBeenCalledTimes(1);
+      expect(done).not.toHaveBeenCalled();
+      expect(track.style.transform).toBe('translate3d(-400px, 0px, 0px)');
+      expect(document.body.dataset.animating).toBe('0');
+
+      // Finishing a subsequent WAAPI settle clears the fill animation and runs done once.
+      const done2 = vi.fn();
+      animator.settle('next', done2, { velocity: -5 });
+      mockAnim.onfinish?.();
+      expect(done2).toHaveBeenCalledTimes(1);
+      expect(track.style.transform).toBe('translate3d(-1000px, 0px, 0px)');
+      expect(document.body.dataset.animating).toBe('0');
+    });
+
+    it('cancels an in-flight settle on pointerdown and immediately tracks the new gesture', () => {
+      vi.useFakeTimers();
+      const h = build(1);
+      const mockAnim = {
+        onfinish: null as (() => void) | null,
+        oncancel: null as (() => void) | null,
+        cancel: vi.fn(),
+        effect: { getComputedTiming: () => ({ progress: 0.3 }) },
+      };
+      Object.assign(h.track, { animate: vi.fn(() => mockAnim as unknown as Animation) });
+
+      h.controller.goTo(2);
+      expect(document.body.dataset.animating).toBe('1');
+      expect(h.host.commit).not.toHaveBeenCalled();
+
+      // Interrupt mid-settle (at -300px) with a new pointerdown and drag back to +250px.
+      h.down(500, 100);
+      expect(mockAnim.cancel).toHaveBeenCalledTimes(1);
+      expect(document.body.dataset.animating).toBe('0');
+      expect(h.track.style.transform).toBe('translate3d(-300px, 0px, 0px)');
+
+      h.move(400, 100, 200);
+      h.flushFrames();
+      expect(h.track.style.transform).toBe('translate3d(-400px, 0px, 0px)');
+      h.up(400, 100, 200);
+      mockAnim.onfinish?.();
+      expect(h.host.commit).toHaveBeenCalledWith(2);
+      expect(h.host.commit).toHaveBeenCalledTimes(1);
+    });
+
+    it('settles back to rest if a mid-settle interrupt ends as a tap', () => {
+      vi.useFakeTimers();
+      const h = build(1);
+      const mockAnim = {
+        onfinish: null as (() => void) | null,
+        oncancel: null as (() => void) | null,
+        cancel: vi.fn(),
+        effect: { getComputedTiming: () => ({ progress: 0.25 }) },
+      };
+      Object.assign(h.track, { animate: vi.fn(() => mockAnim as unknown as Animation) });
+
+      h.controller.goTo(2);
+      h.down(500, 100);
+      h.up(502, 100, 50);
+      expect(h.host.commit).not.toHaveBeenCalled();
+      mockAnim.onfinish?.();
+      expect(h.track.style.transform).toBe('');
+      expect(document.body.dataset.animating).toBe('0');
+    });
+
+    it('settles back to rest if a mid-settle interrupt becomes a vertical scroll', () => {
+      vi.useFakeTimers();
+      const h = build(1);
+      const mockAnim = {
+        onfinish: null as (() => void) | null,
+        oncancel: null as (() => void) | null,
+        cancel: vi.fn(),
+        effect: { getComputedTiming: () => ({ progress: 0.25 }) },
+      };
+      Object.assign(h.track, { animate: vi.fn(() => mockAnim as unknown as Animation) });
+
+      h.controller.goTo(2);
+      h.down(500, 100);
+      h.move(502, 140, 50);
+      expect(h.host.commit).not.toHaveBeenCalled();
+      mockAnim.onfinish?.();
+      expect(h.track.style.transform).toBe('');
+      expect(document.body.dataset.animating).toBe('0');
+    });
   });
 });

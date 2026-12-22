@@ -5,6 +5,7 @@ import { useDisplayStore } from '../store';
 import type { ScreenLayout, ScreensResponse } from '../sse/types';
 import captureSource from '../../../../sidecars/eink-renderer/src/capture.js?raw';
 import stylesSource from '../styles.css?raw';
+import overridesSource from '../styles/overrides.css?raw';
 import { Carousel, panesFor, paneKey } from './Carousel';
 import { SETTLE_FALLBACK_MS } from './track';
 import { PaneContext } from './PaneContext';
@@ -66,14 +67,21 @@ describe('panesFor and paneKey', () => {
     expect(panesFor(0, 1)).toEqual([{ index: 0, offset: 0 }]);
   });
 
-  it('gives the previous pane its own key when the two neighbours are the same screen', () => {
+  it('mounts only 2 panes for 2 screens in stable 0..1 order without cloning', () => {
+    expect(panesFor(0, 2)).toEqual([
+      { index: 0, offset: 0 },
+      { index: 1, offset: 1 },
+    ]);
+    expect(panesFor(1, 2)).toEqual([
+      { index: 0, offset: 1 },
+      { index: 1, offset: 0 },
+    ]);
     const panes = panesFor(0, 2);
-    const keys = panes.map((pane) => paneKey(pane, 2));
-    expect(new Set(keys).size).toBe(keys.length);
+    expect(panes.map((pane) => paneKey(pane))).toEqual(['0', '1']);
   });
 
-  it('keys by screen index otherwise, so a neighbour keeps its DOM when it becomes current', () => {
-    expect(panesFor(1, 3).map((pane) => paneKey(pane, 3))).toEqual(['0', '1', '2']);
+  it('keys by screen index so every pane keeps its DOM when it becomes current', () => {
+    expect(panesFor(1, 3).map((pane) => paneKey(pane))).toEqual(['0', '1', '2']);
   });
 
   it('mounts all screens with non-neighbors parked (offset: null) in stable 0..total-1 order when total >= 4', () => {
@@ -279,7 +287,7 @@ describe('Carousel', () => {
     await act(async () => {});
 
     const track = document.querySelector<HTMLElement>('.carousel-track');
-    const oldNext = document.querySelector<HTMLElement>('.grid-pane[style*="left: 100%"]');
+    const oldNext = document.querySelector<HTMLElement>('.grid-pane[style*="translate3d(100%"]');
     expect(track).not.toBeNull();
 
     act(() => {
@@ -765,7 +773,8 @@ describe('Carousel', () => {
       expect(parked.getAttribute('aria-hidden')).toBe('true');
       expect(parked.style.visibility).toBe('hidden');
       expect(parked.style.pointerEvents).toBe('none');
-      expect(parked.style.left).toBe('200%');
+      expect(parked.style.transform).toBe('translate3d(200%, 0px, 0px)');
+      expect(parked.style.left).toBe('');
 
       // Active panes (current and neighbors) do not have aria-hidden="true" or hidden visibility
       const activePanes = panes.filter((pane) => pane !== parked);
@@ -883,12 +892,12 @@ describe('Carousel', () => {
       await act(async () => {});
       await runIdleSteps();
 
-      // At screen 0, screen 2 is parked (aria-hidden="true", left: 200%)
+      // At screen 0, screen 2 is parked (aria-hidden="true", translate3d(200%, 0, 0))
       const initialParkedPane = document.querySelector<HTMLElement>('.grid-pane[aria-hidden="true"]');
       expect(initialParkedPane).not.toBeNull();
-      expect(initialParkedPane?.style.left).toBe('200%');
+      expect(initialParkedPane?.style.transform).toBe('translate3d(200%, 0px, 0px)');
 
-      // Swipe to next screen (screen 1). Now screen 2 becomes the next neighbor (offset 1, left: 100%)
+      // Swipe to next screen (screen 1). Now screen 2 becomes the next neighbor (offset 1, translate3d(100%, 0, 0))
       act(() => {
         window.dispatchEvent(
           new MessageEvent('message', {
@@ -903,8 +912,8 @@ describe('Carousel', () => {
 
       expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
 
-      // Screen 2 is now a neighbor at left: 100%
-      const newNeighborPane = document.querySelector<HTMLElement>('.grid-pane[style*="left: 100%"]');
+      // Screen 2 is now a neighbor at translate3d(100%, 0, 0)
+      const newNeighborPane = document.querySelector<HTMLElement>('.grid-pane[style*="translate3d(100%"]');
       expect(newNeighborPane).not.toBeNull();
       expect(newNeighborPane?.getAttribute('aria-hidden')).toBeNull();
 
@@ -1055,6 +1064,81 @@ describe('Carousel', () => {
       } finally {
         clientWidth.mockRestore();
       }
+    });
+
+    it('mounts only 2 panes without cloning and preserves DOM nodes across bidirectional 2-screen swipes', async () => {
+      vi.useFakeTimers();
+      const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+      try {
+        const twoScreens: ScreensResponse = {
+          current_screen: 0,
+          interval_seconds: 30,
+          screens: [itemAt(layout, 0), itemAt(layout, 1)],
+        };
+        stubScreensApi(twoScreens);
+        useDisplayStore.setState({ screen: { ...initial.screen, currentScreen: 0, totalScreens: 2 } });
+        render(<Carousel />);
+        await act(async () => {});
+
+        const initialPanes = Array.from(document.querySelectorAll<HTMLElement>('.grid-pane'));
+        expect(initialPanes).toHaveLength(2);
+        const [pane0, pane1] = initialPanes;
+        expect(pane0?.style.transform).toBe('translate3d(0%, 0px, 0px)');
+        expect(pane1?.style.transform).toBe('translate3d(100%, 0px, 0px)');
+
+        // Swipe prev (rightward): inactive pane moves to -100% before settle, no third pane mounted.
+        act(() => {
+          window.dispatchEvent(
+            new MessageEvent('message', {
+              origin: window.location.origin,
+              data: { type: 'hearth-swipe', direction: 'prev' },
+            }),
+          );
+        });
+        expect(document.querySelectorAll('.grid-pane')).toHaveLength(2);
+        expect(pane1?.style.transform).toBe('translate3d(-100%, 0px, 0px)');
+
+        await act(async () => {
+          vi.advanceTimersByTime(SETTLE_FALLBACK_MS);
+        });
+        expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
+        const afterPrevPanes = Array.from(document.querySelectorAll<HTMLElement>('.grid-pane'));
+        expect(afterPrevPanes).toHaveLength(2);
+        expect(afterPrevPanes[0]).toBe(pane0);
+        expect(afterPrevPanes[1]).toBe(pane1);
+        expect(pane0?.style.transform).toBe('translate3d(100%, 0px, 0px)');
+        expect(pane1?.style.transform).toBe('translate3d(0%, 0px, 0px)');
+
+        // Swipe next back to screen 0: pane0 stays at +100%, no clone or remount.
+        act(() => {
+          window.dispatchEvent(
+            new MessageEvent('message', {
+              origin: window.location.origin,
+              data: { type: 'hearth-swipe', direction: 'next' },
+            }),
+          );
+        });
+        expect(pane0?.style.transform).toBe('translate3d(100%, 0px, 0px)');
+        await act(async () => {
+          vi.advanceTimersByTime(SETTLE_FALLBACK_MS);
+        });
+        expect(useDisplayStore.getState().screen.currentScreen).toBe(0);
+        expect(Array.from(document.querySelectorAll<HTMLElement>('.grid-pane'))).toEqual([pane0, pane1]);
+      } finally {
+        clientWidth.mockRestore();
+      }
+    });
+
+    it('declares compositor layer hints and animation-time blur suppression', () => {
+      expect(stylesSource).toMatch(/\.carousel-track\s*\{[^}]*will-change:\s*transform\s*;/);
+      expect(stylesSource).toMatch(/\.grid-pane\s*\{[^}]*contain:\s*strict\s*;/);
+      expect(stylesSource).toMatch(/\.grid-pane\s*\{[^}]*will-change:\s*transform\s*;/);
+      expect(overridesSource).toMatch(/body\[data-animating="1"\]\s+\.header-zone/);
+      expect(overridesSource).toMatch(/body\[data-animating="1"\]\s+\.photo-carousel-controls/);
+      expect(overridesSource).toMatch(/backdrop-filter:\s*none\s*;/);
+      expect(overridesSource).toMatch(/-webkit-backdrop-filter:\s*none\s*;/);
+      expect(overridesSource).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+      expect(overridesSource).toMatch(/transition:\s*none\s*!important\s*;/);
     });
   });
 });
