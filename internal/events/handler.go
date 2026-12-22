@@ -49,7 +49,8 @@ func Handler(hub *Hub) http.Handler {
 
 		// Subscribe before acknowledging the connection: clients can trigger
 		// reloads as soon as they receive headers, before initial hydration.
-		ch, unsubscribe := hub.Subscribe(r.Context())
+		nodeID := strings.TrimSpace(r.URL.Query().Get("node"))
+		ch, unsubscribe := hub.SubscribeForNode(r.Context(), nodeID)
 		defer unsubscribe()
 
 		w.WriteHeader(http.StatusOK)
@@ -57,7 +58,7 @@ func Handler(hub *Hub) http.Handler {
 
 		// 6. Initial Hydration vs Replay
 		lastEventID := resolveLastEventID(r)
-		initialBatch, seenReplayIDs := prepareInitialEvents(hub, lastEventID)
+		initialBatch, seenReplayIDs := prepareInitialEvents(hub, lastEventID, nodeID)
 
 		// 7. Flush initial batch (hydration or replay)
 		for _, evt := range initialBatch {
@@ -84,21 +85,26 @@ func resolveLastEventID(r *http.Request) string {
 	return strings.TrimSpace(r.URL.Query().Get("last_event_id"))
 }
 
-func prepareInitialEvents(hub *Hub, lastEventID string) ([]*Event, map[string]struct{}) {
+func prepareInitialEvents(hub *Hub, lastEventID, nodeID string) ([]*Event, map[string]struct{}) {
 	if lastEventID == "" {
-		return hub.BuildHydration(), nil
+		return hub.BuildHydrationForNode(nodeID), nil
 	}
 	replayed, found := hub.ReplaySince(lastEventID)
 	if !found {
 		// Replay missed/expired: execute full initial state hydration
-		return hub.BuildHydration(), nil
+		return hub.BuildHydrationForNode(nodeID), nil
 	}
+	snap := hub.currentSnapshot()
 	seenReplayIDs := make(map[string]struct{}, len(replayed)+1)
 	seenReplayIDs[lastEventID] = struct{}{}
+	filtered := make([]*Event, 0, len(replayed))
 	for _, evt := range replayed {
 		seenReplayIDs[evt.ID] = struct{}{}
+		if eventMatchesNode(evt, nodeID, snap) {
+			filtered = append(filtered, evt)
+		}
 	}
-	return replayed, seenReplayIDs
+	return filtered, seenReplayIDs
 }
 
 func drainSSEQueue(ctx context.Context, ch <-chan *Event, deliver func(*Event) bool) bool {

@@ -21,6 +21,7 @@ type mockController struct {
 	ctrlErr     error
 	totalScreen int
 	layout      ScreenLayoutSnapshot
+	lastNodeID  string
 }
 
 func doReq(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -33,22 +34,36 @@ func doReq(h http.Handler, method, path, body string) *httptest.ResponseRecorder
 	return rec
 }
 
-func (m *mockController) SelectScreen(index int) (events.ScreenRotateData, error) {
+func (m *mockController) SelectScreenForNode(nodeID string, index int) (events.ScreenRotateData, error) {
+	m.lastNodeID = nodeID
 	if m.ctrlErr != nil {
 		return events.ScreenRotateData{}, m.ctrlErr
 	}
 	return events.ScreenRotateData{CurrentScreen: index, TotalScreens: m.totalScreen}, nil
 }
 
-func (m *mockController) AdvanceScreen(dir string) (events.ScreenRotateData, error) {
+func (m *mockController) AdvanceScreenForNode(nodeID, _ string) (events.ScreenRotateData, error) {
+	m.lastNodeID = nodeID
 	if m.ctrlErr != nil {
 		return events.ScreenRotateData{}, m.ctrlErr
 	}
 	return events.ScreenRotateData{CurrentScreen: 1, TotalScreens: m.totalScreen}, nil
 }
-func (m *mockController) PauseRotation(d time.Duration) (int, error) { return 0, m.ctrlErr }
-func (m *mockController) ResumeRotation() (int, error)               { return 0, m.ctrlErr }
-func (m *mockController) ScreenLayout() ScreenLayoutSnapshot         { return m.layout }
+
+func (m *mockController) PauseRotationForNode(nodeID string, _ time.Duration) (int, error) {
+	m.lastNodeID = nodeID
+	return 0, m.ctrlErr
+}
+
+func (m *mockController) ResumeRotationForNode(nodeID string) (int, error) {
+	m.lastNodeID = nodeID
+	return 0, m.ctrlErr
+}
+
+func (m *mockController) ScreenLayoutForNode(nodeID string) ScreenLayoutSnapshot {
+	m.lastNodeID = nodeID
+	return m.layout
+}
 
 func runRotationEndpointCase(t *testing.T, handlerSelector func(*Handler) http.HandlerFunc, path string, tc rotationCase, totalScreens int) {
 	t.Helper()
@@ -186,6 +201,47 @@ func TestHandler_GetScreens(t *testing.T) {
 			}
 			if !reflect.DeepEqual(&got, tc.wantResp) {
 				t.Fatalf("response = %+v, want %+v", got, *tc.wantResp)
+			}
+		})
+	}
+}
+
+func TestHandler_NodeQueryRouting(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name   string
+		method string
+		path   string
+		body   string
+	}{
+		{"get_screens", http.MethodGet, "/api/screens?node=apolosign", "<nil>"},
+		{"select", http.MethodPost, "/api/screen/select?node=apolosign", `{"screen_index":1}`},
+		{"advance", http.MethodPost, "/api/screen/advance?node=apolosign", `{"direction":"next"}`},
+		{"pause", http.MethodPost, "/api/screen/pause?node=apolosign", `{"paused":true}`},
+		{"resume", http.MethodPost, "/api/screen/pause?node=apolosign", `{"paused":false}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			ctrl := &mockController{totalScreen: 3, layout: ScreenLayoutSnapshot{IntervalSeconds: 30}}
+			h := NewHandler(ctrl)
+			var target http.HandlerFunc
+			switch tc.name {
+			case "get_screens":
+				target = h.GetScreens
+			case "select":
+				target = h.PostScreenSelect
+			case "advance":
+				target = h.PostScreenAdvance
+			default:
+				target = h.PostScreenPause
+			}
+			rec := doReq(target, tc.method, tc.path, tc.body)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("got status %d, body %q", rec.Code, rec.Body.String())
+			}
+			if ctrl.lastNodeID != "apolosign" {
+				t.Fatalf("lastNodeID = %q, want %q", ctrl.lastNodeID, "apolosign")
 			}
 		})
 	}

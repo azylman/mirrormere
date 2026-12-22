@@ -9,6 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/azylman/mirrormere/internal/config"
+	"github.com/azylman/mirrormere/internal/domain"
+	"github.com/azylman/mirrormere/internal/layout"
 	"github.com/azylman/mirrormere/internal/testutil"
 )
 
@@ -318,5 +321,74 @@ func TestHandler_EventsAfterResponseHeaders(t *testing.T) {
 				t.Fatal("event published after response headers was lost")
 			}
 		})
+	}
+}
+
+func TestHandler_PerNodeIsolationAndReplay(t *testing.T) {
+	t.Parallel()
+	provider := NewInMemoryStateProvider(nil)
+	provider.SetSnapshot(&config.Snapshot{
+		Config: &config.Config{Display: config.DisplayConfig{Widgets: []config.WidgetConfig{{ID: "w-def", Type: "clock"}}}},
+		Layout: &layout.Layout{TotalScreens: 1, Screens: []layout.Screen{{Index: 0, Widgets: []layout.PlacedWidget{{WidgetID: "w-def", Dimensions: domain.Dimension{Cols: 6, Rows: 2}}}}}},
+		Nodes: map[string]*config.NodeSnapshot{
+			"landscape": {
+				NodeID:  "landscape",
+				Widgets: []config.WidgetConfig{{ID: "w-land", Type: "clock"}},
+				Layout:  &layout.Layout{TotalScreens: 2, Screens: []layout.Screen{{Index: 0, Widgets: []layout.PlacedWidget{{WidgetID: "w-land", Dimensions: domain.Dimension{Cols: 3, Rows: 2}}}}}},
+			},
+			"portrait": {
+				NodeID:  "portrait",
+				Widgets: []config.WidgetConfig{{ID: "w-port", Type: "calendar-grid"}},
+				Layout:  &layout.Layout{TotalScreens: 3, Screens: []layout.Screen{{Index: 0, Widgets: []layout.PlacedWidget{{WidgetID: "w-port", Dimensions: domain.Dimension{Cols: 3, Rows: 4}}}}}},
+			},
+		},
+	})
+	hub := NewHub(HubConfig{HeartbeatInterval: time.Second}, provider, nil)
+	defer hub.Close()
+
+	// Live concurrent subscribers for landscape and portrait nodes.
+	ctx, cancel := context.WithCancel(t.Context())
+	landRec, portRec := newFlushingRecorder(), newFlushingRecorder()
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		Handler(hub).ServeHTTP(landRec, httptest.NewRequest(http.MethodGet, "/api/events?node=landscape", http.NoBody).WithContext(ctx))
+	})
+	wg.Go(func() {
+		Handler(hub).ServeHTTP(portRec, httptest.NewRequest(http.MethodGet, "/api/events?node=portrait", http.NoBody).WithContext(ctx))
+	})
+	landRec.wait(2)
+	portRec.wait(2)
+
+	anchor := hub.PublishForNode("landscape", EventScreenRotate, []byte(`{"current_screen":0,"total_screens":2,"widgets":[{"widget_id":"anchor-land"}]}`))
+	hub.PublishForNode("portrait", EventScreenRotate, []byte(`{"current_screen":2,"total_screens":3,"widgets":[{"widget_id":"only-port"}]}`))
+	hub.PublishForNode("landscape", EventScreenRotate, []byte(`{"current_screen":1,"total_screens":2,"widgets":[{"widget_id":"only-land"}]}`))
+	hub.PublishForNode("", EventScreenRotate, []byte(`{"current_screen":0,"total_screens":1,"widgets":[{"widget_id":"only-def"}]}`))
+	hub.Publish(EventWidgetUpdate, []byte(`{"widget_id":"shared-widget"}`))
+	landRec.wait(3)
+	portRec.wait(2)
+	cancel()
+	wg.Wait()
+
+	landBody, portBody := landRec.BodyString(), portRec.BodyString()
+	if !strings.Contains(landBody, "only-land") || strings.Contains(landBody, "only-port") || strings.Contains(landBody, "only-def") {
+		t.Fatalf("landscape received wrong screen.rotate events: %s", landBody)
+	}
+	if !strings.Contains(portBody, "only-port") || strings.Contains(portBody, "only-land") || strings.Contains(portBody, "only-def") {
+		t.Fatalf("portrait received wrong screen.rotate events: %s", portBody)
+	}
+	if !strings.Contains(landBody, "shared-widget") || !strings.Contains(portBody, "shared-widget") {
+		t.Fatalf("both nodes must receive shared widget.update: land=%s port=%s", landBody, portBody)
+	}
+
+	// Replay filtering must keep only matching node events plus globals.
+	replayCtx, replayCancel := context.WithCancel(t.Context())
+	replayCancel()
+	replayRec := newFlushingRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/events?node=portrait", http.NoBody).WithContext(replayCtx)
+	req.Header.Set("Last-Event-ID", anchor.ID)
+	Handler(hub).ServeHTTP(replayRec, req)
+	replayBody := replayRec.BodyString()
+	if !strings.Contains(replayBody, "only-port") || !strings.Contains(replayBody, "shared-widget") || strings.Contains(replayBody, "only-land") || strings.Contains(replayBody, "only-def") {
+		t.Fatalf("portrait replay leaked wrong events: %s", replayBody)
 	}
 }

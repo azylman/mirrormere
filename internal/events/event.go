@@ -28,6 +28,7 @@ type Event struct {
 	Type      string    `json:"event"`
 	Data      []byte    `json:"data"`
 	Timestamp time.Time `json:"timestamp"`
+	NodeID    string    `json:"-"`
 }
 
 // Format serializes the event into standard SSE wire format:

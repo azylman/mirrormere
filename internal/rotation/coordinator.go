@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -30,20 +32,25 @@ type Config struct {
 	Logger      *slog.Logger
 }
 
-// Coordinator manages screen layout indexing, automated periodic rotation, and pause/resume lifecycle.
-type Coordinator struct {
-	mu            sync.RWMutex
-	broadcaster   Broadcaster
-	nowFunc       func() time.Time
-	logger        *slog.Logger
-	snapshot      *config.Snapshot
+type nodeRotationState struct {
+	nodeKey       string
 	currentScreen int
 	paused        bool
 	rotateTimer   *time.Timer
 	pauseTimer    *time.Timer
 	timerGen      uint64
 	pauseGen      uint64
-	stopped       bool
+}
+
+// Coordinator manages per-node screen layout indexing, automated periodic rotation, and pause/resume lifecycle.
+type Coordinator struct {
+	mu          sync.RWMutex
+	broadcaster Broadcaster
+	nowFunc     func() time.Time
+	logger      *slog.Logger
+	snapshot    *config.Snapshot
+	nodes       map[string]*nodeRotationState
+	stopped     bool
 }
 
 // NewCoordinator constructs and activates a Coordinator instance.
@@ -55,10 +62,19 @@ func NewCoordinator(cfg Config, initialSnapshot *config.Snapshot) *Coordinator {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	c := &Coordinator{broadcaster: cfg.Broadcaster, nowFunc: now, logger: logger, snapshot: initialSnapshot}
+	c := &Coordinator{
+		broadcaster: cfg.Broadcaster,
+		nowFunc:     now,
+		logger:      logger,
+		snapshot:    initialSnapshot,
+		nodes:       make(map[string]*nodeRotationState),
+	}
 	c.mu.Lock()
-	if initialSnapshot != nil && initialSnapshot.Layout != nil {
-		c.armRotationTimerLocked()
+	for _, key := range c.activeNodeKeysLocked() {
+		st := c.ensureNodeStateLocked(key)
+		if ns := c.nodeSnapshotLocked(key); ns != nil && ns.Layout != nil {
+			c.armRotationTimerLocked(st, ns)
+		}
 	}
 	c.mu.Unlock()
 	return c
@@ -71,214 +87,336 @@ type ScreenLayoutSnapshot struct {
 	Screens         []layout.Screen
 }
 
-// ScreenLayout returns the current screen index, the rotation interval and every solved screen of the active layout.
+func (c *Coordinator) effectiveNodeKeyLocked(nodeID string) string {
+	if nodeID == "" || c.snapshot == nil || c.snapshot.Nodes == nil {
+		return ""
+	}
+	if ns, ok := c.snapshot.Nodes[nodeID]; ok && ns != nil {
+		return nodeID
+	}
+	return ""
+}
+
+func (c *Coordinator) nodeSnapshotLocked(nodeKey string) *config.NodeSnapshot {
+	if c.snapshot == nil {
+		return nil
+	}
+	if nodeKey != "" && c.snapshot.Nodes != nil {
+		if ns, ok := c.snapshot.Nodes[nodeKey]; ok && ns != nil {
+			return ns
+		}
+	}
+	if c.snapshot.Config != nil {
+		return c.snapshot.ResolveNode("")
+	}
+	if c.snapshot.Layout == nil {
+		return nil
+	}
+	return &config.NodeSnapshot{Layout: c.snapshot.Layout}
+}
+
+func (c *Coordinator) activeNodeKeysLocked() []string {
+	keys := []string{""}
+	if c.snapshot == nil || len(c.snapshot.Nodes) == 0 {
+		return keys
+	}
+	for _, nodeID := range slices.Sorted(maps.Keys(c.snapshot.Nodes)) {
+		if c.snapshot.Nodes[nodeID] != nil {
+			keys = append(keys, nodeID)
+		}
+	}
+	return keys
+}
+
+func (c *Coordinator) ensureNodeStateLocked(nodeKey string) *nodeRotationState {
+	if c.nodes == nil {
+		c.nodes = make(map[string]*nodeRotationState)
+	}
+	st, ok := c.nodes[nodeKey]
+	if !ok {
+		st = &nodeRotationState{nodeKey: nodeKey}
+		c.nodes[nodeKey] = st
+	}
+	return st
+}
+
+// ScreenLayout returns the current screen index, the rotation interval and every solved screen of the default layout.
 func (c *Coordinator) ScreenLayout() ScreenLayoutSnapshot {
+	return c.ScreenLayoutForNode("")
+}
+
+// ScreenLayoutForNode returns the current screen index, rotation interval, and solved screens for nodeID.
+func (c *Coordinator) ScreenLayoutForNode(nodeID string) ScreenLayoutSnapshot {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	out := ScreenLayoutSnapshot{CurrentScreen: c.currentScreen, IntervalSeconds: 30}
-	if c.snapshot != nil {
-		if c.snapshot.Config != nil {
-			out.IntervalSeconds = c.snapshot.Config.Display.Rotation.GetIntervalSeconds()
-		}
-		if c.snapshot.Layout != nil {
-			out.Screens = c.snapshot.Layout.Screens
+	key := c.effectiveNodeKeyLocked(nodeID)
+	out := ScreenLayoutSnapshot{IntervalSeconds: 30}
+	if st, ok := c.nodes[key]; ok {
+		out.CurrentScreen = st.currentScreen
+	}
+	if ns := c.nodeSnapshotLocked(key); ns != nil {
+		out.IntervalSeconds = ns.Rotation.GetIntervalSeconds()
+		if ns.Layout != nil {
+			out.Screens = ns.Layout.Screens
 		}
 	}
 	return out
 }
 
-func (c *Coordinator) validateActiveScreensLocked() (int, error) {
+func (c *Coordinator) validateActiveScreensLocked(nodeKey string) (*config.NodeSnapshot, int, error) {
 	if c.stopped {
-		return 0, errors.New("coordinator stopped")
+		return nil, 0, errors.New("coordinator stopped")
 	}
-	if c.snapshot == nil || c.snapshot.Layout == nil || c.snapshot.Layout.TotalScreens <= 0 {
-		return 0, ErrNoScreens
+	ns := c.nodeSnapshotLocked(nodeKey)
+	if ns == nil || ns.Layout == nil || ns.Layout.TotalScreens <= 0 {
+		return nil, 0, ErrNoScreens
 	}
-	return c.snapshot.Layout.TotalScreens, nil
+	return ns, ns.Layout.TotalScreens, nil
 }
 
-func (c *Coordinator) commitScreenChangeLocked() events.ScreenRotateData {
-	c.armRotationTimerLocked()
-	data := c.buildRotateDataLocked()
-	c.publishRotateLocked(data)
+func (c *Coordinator) commitScreenChangeLocked(st *nodeRotationState, ns *config.NodeSnapshot) events.ScreenRotateData {
+	c.armRotationTimerLocked(st, ns)
+	data := buildRotateData(st.currentScreen, ns)
+	c.publishRotateLocked(st.nodeKey, data)
 	return data
 }
 
 func (c *Coordinator) SelectScreen(index int) (events.ScreenRotateData, error) {
+	return c.SelectScreenForNode("", index)
+}
+
+func (c *Coordinator) SelectScreenForNode(nodeID string, index int) (events.ScreenRotateData, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	total, err := c.validateActiveScreensLocked()
+	key := c.effectiveNodeKeyLocked(nodeID)
+	ns, total, err := c.validateActiveScreensLocked(key)
 	if err != nil {
 		return events.ScreenRotateData{}, err
 	}
 	if index < 0 || index >= total {
 		return events.ScreenRotateData{}, ErrInvalidScreenIndex
 	}
-	c.currentScreen = index
-	return c.commitScreenChangeLocked(), nil
+	st := c.ensureNodeStateLocked(key)
+	st.currentScreen = index
+	return c.commitScreenChangeLocked(st, ns), nil
 }
 
 func (c *Coordinator) AdvanceScreen(direction string) (events.ScreenRotateData, error) {
+	return c.AdvanceScreenForNode("", direction)
+}
+
+func (c *Coordinator) AdvanceScreenForNode(nodeID, direction string) (events.ScreenRotateData, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	total, err := c.validateActiveScreensLocked()
+	key := c.effectiveNodeKeyLocked(nodeID)
+	ns, total, err := c.validateActiveScreensLocked(key)
 	if err != nil {
 		return events.ScreenRotateData{}, err
 	}
+	st := c.ensureNodeStateLocked(key)
 	if total == 1 {
-		c.currentScreen = 0
-		return c.commitScreenChangeLocked(), nil
+		st.currentScreen = 0
+		return c.commitScreenChangeLocked(st, ns), nil
 	}
 	switch direction {
 	case "", "next":
-		c.currentScreen = (c.currentScreen + 1) % total
+		st.currentScreen = (st.currentScreen + 1) % total
 	case "prev":
-		c.currentScreen = (c.currentScreen - 1 + total) % total
+		st.currentScreen = (st.currentScreen - 1 + total) % total
 	default:
 		return events.ScreenRotateData{}, ErrInvalidDirection
 	}
-	return c.commitScreenChangeLocked(), nil
+	return c.commitScreenChangeLocked(st, ns), nil
 }
 
 func (c *Coordinator) PauseRotation(duration time.Duration) (int, error) {
+	return c.PauseRotationForNode("", duration)
+}
+
+func (c *Coordinator) PauseRotationForNode(nodeID string, duration time.Duration) (int, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.stopped {
 		return 0, errors.New("coordinator stopped")
 	}
-	c.paused = true
-	c.stopRotationTimerLocked()
-	c.stopPauseTimerLocked()
+	key := c.effectiveNodeKeyLocked(nodeID)
+	st := c.ensureNodeStateLocked(key)
+	st.paused = true
+	st.stopRotationTimer()
+	st.stopPauseTimer()
 	if duration < 0 {
 		defaultSec := 120
-		if c.snapshot != nil && c.snapshot.Config != nil {
-			defaultSec = c.snapshot.Config.Display.Rotation.GetPauseDurationSeconds()
+		if ns := c.nodeSnapshotLocked(key); ns != nil {
+			defaultSec = ns.Rotation.GetPauseDurationSeconds()
 		}
 		duration = time.Duration(defaultSec) * time.Second
 	}
 	if duration > 0 {
-		c.pauseGen++
-		gen := c.pauseGen
-		c.pauseTimer = time.AfterFunc(duration, func() { c.onPauseTimeout(gen) })
+		st.pauseGen++
+		gen := st.pauseGen
+		st.pauseTimer = time.AfterFunc(duration, func() { c.onPauseTimeout(key, gen) })
 	}
-	return c.currentScreen, nil
+	return st.currentScreen, nil
 }
 
 func (c *Coordinator) ResumeRotation() (int, error) {
+	return c.ResumeRotationForNode("")
+}
+
+func (c *Coordinator) ResumeRotationForNode(nodeID string) (int, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.stopped {
 		return 0, errors.New("coordinator stopped")
 	}
-	c.paused = false
-	c.stopPauseTimerLocked()
-	c.armRotationTimerLocked()
-	return c.currentScreen, nil
+	key := c.effectiveNodeKeyLocked(nodeID)
+	st := c.ensureNodeStateLocked(key)
+	st.paused = false
+	st.stopPauseTimer()
+	c.armRotationTimerLocked(st, c.nodeSnapshotLocked(key))
+	return st.currentScreen, nil
 }
 
 func (c *Coordinator) UpdateConfig(snap *config.Snapshot) events.ScreenRotateData {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.snapshot = snap
-	if snap == nil || snap.Layout == nil || snap.Layout.TotalScreens <= 0 {
-		c.currentScreen = 0
-		c.stopRotationTimerLocked()
-		return events.ScreenRotateData{}
+
+	activeKeys := c.activeNodeKeysLocked()
+	activeSet := make(map[string]struct{}, len(activeKeys))
+	for _, key := range activeKeys {
+		activeSet[key] = struct{}{}
 	}
-	if c.currentScreen >= snap.Layout.TotalScreens {
-		c.currentScreen = 0
+	for key, st := range c.nodes {
+		if _, ok := activeSet[key]; !ok {
+			st.stopRotationTimer()
+			st.stopPauseTimer()
+			delete(c.nodes, key)
+		}
 	}
-	return c.commitScreenChangeLocked()
+
+	var defaultData events.ScreenRotateData
+	for _, key := range activeKeys {
+		st := c.ensureNodeStateLocked(key)
+		ns := c.nodeSnapshotLocked(key)
+		if ns == nil || ns.Layout == nil || ns.Layout.TotalScreens <= 0 {
+			st.currentScreen = 0
+			st.stopRotationTimer()
+			continue
+		}
+		if st.currentScreen >= ns.Layout.TotalScreens {
+			st.currentScreen = 0
+		}
+		data := c.commitScreenChangeLocked(st, ns)
+		if key == "" {
+			defaultData = data
+		}
+	}
+	return defaultData
 }
 
 func (c *Coordinator) Stop() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.stopped = true
-	c.stopRotationTimerLocked()
-	c.stopPauseTimerLocked()
+	for _, st := range c.nodes {
+		st.stopRotationTimer()
+		st.stopPauseTimer()
+	}
 }
 
-func (c *Coordinator) armRotationTimerLocked() {
-	c.stopRotationTimerLocked()
-	if c.stopped || c.paused || c.snapshot == nil || c.snapshot.Layout == nil || c.snapshot.Layout.TotalScreens <= 1 {
+func (c *Coordinator) armRotationTimerLocked(st *nodeRotationState, ns *config.NodeSnapshot) {
+	st.stopRotationTimer()
+	if c.stopped || st.paused || ns == nil || ns.Layout == nil || ns.Layout.TotalScreens <= 1 {
 		return
 	}
-	intervalSec := 30
-	if c.snapshot.Config != nil {
-		intervalSec = c.snapshot.Config.Display.Rotation.GetIntervalSeconds()
-	}
+	intervalSec := ns.Rotation.GetIntervalSeconds()
 	if intervalSec <= 0 {
 		return
 	}
-	c.timerGen++
-	gen := c.timerGen
-	c.rotateTimer = time.AfterFunc(time.Duration(intervalSec)*time.Second, func() { c.onRotateTimeout(gen) })
+	st.timerGen++
+	gen := st.timerGen
+	nodeKey := st.nodeKey
+	st.rotateTimer = time.AfterFunc(time.Duration(intervalSec)*time.Second, func() { c.onRotateTimeout(nodeKey, gen) })
 }
 
-func (c *Coordinator) stopRotationTimerLocked() {
-	c.timerGen++
-	if c.rotateTimer != nil {
-		c.rotateTimer.Stop()
-		c.rotateTimer = nil
+func (st *nodeRotationState) stopRotationTimer() {
+	st.timerGen++
+	if st.rotateTimer != nil {
+		st.rotateTimer.Stop()
+		st.rotateTimer = nil
 	}
 }
 
-func (c *Coordinator) stopPauseTimerLocked() {
-	c.pauseGen++
-	if c.pauseTimer != nil {
-		c.pauseTimer.Stop()
-		c.pauseTimer = nil
+func (st *nodeRotationState) stopPauseTimer() {
+	st.pauseGen++
+	if st.pauseTimer != nil {
+		st.pauseTimer.Stop()
+		st.pauseTimer = nil
 	}
 }
 
-func (c *Coordinator) onRotateTimeout(gen uint64) {
+func (c *Coordinator) onRotateTimeout(nodeKey string, gen uint64) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if !c.stopped && !c.paused && c.timerGen == gen && c.snapshot != nil && c.snapshot.Layout != nil && c.snapshot.Layout.TotalScreens > 1 {
-		c.currentScreen = (c.currentScreen + 1) % c.snapshot.Layout.TotalScreens
-		c.commitScreenChangeLocked()
+	st, ok := c.nodes[nodeKey]
+	if !ok || c.stopped || st.paused || st.timerGen != gen {
+		return
+	}
+	ns := c.nodeSnapshotLocked(nodeKey)
+	if ns != nil && ns.Layout != nil && ns.Layout.TotalScreens > 1 {
+		st.currentScreen = (st.currentScreen + 1) % ns.Layout.TotalScreens
+		c.commitScreenChangeLocked(st, ns)
 	}
 }
 
-func (c *Coordinator) onPauseTimeout(gen uint64) {
+func (c *Coordinator) onPauseTimeout(nodeKey string, gen uint64) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if !c.stopped && c.paused && c.pauseGen == gen {
-		c.paused = false
-		c.armRotationTimerLocked()
+	st, ok := c.nodes[nodeKey]
+	if !ok || c.stopped || !st.paused || st.pauseGen != gen {
+		return
 	}
+	st.paused = false
+	c.armRotationTimerLocked(st, c.nodeSnapshotLocked(nodeKey))
 }
 
-func (c *Coordinator) buildRotateDataLocked() events.ScreenRotateData {
-	data := events.ScreenRotateData{CurrentScreen: c.currentScreen, TotalScreens: 1, IntervalSeconds: 30, Widgets: make([]events.ScreenRotateWidget, 0)}
-	if c.snapshot != nil {
-		if c.snapshot.Config != nil {
-			data.IntervalSeconds = c.snapshot.Config.Display.Rotation.GetIntervalSeconds()
-		}
-		if c.snapshot.Layout != nil {
-			data.TotalScreens = c.snapshot.Layout.TotalScreens
-			if c.currentScreen < len(c.snapshot.Layout.Screens) {
-				for _, pw := range c.snapshot.Layout.Screens[c.currentScreen].Widgets {
-					data.Widgets = append(data.Widgets, events.ScreenRotateWidget{
-						WidgetID:   pw.WidgetID,
-						Origin:     pw.Origin,
-						Dimensions: pw.Dimensions,
-					})
-				}
-			}
+func buildRotateData(currentScreen int, ns *config.NodeSnapshot) events.ScreenRotateData {
+	data := events.ScreenRotateData{CurrentScreen: currentScreen, TotalScreens: 1, IntervalSeconds: 30, Widgets: make([]events.ScreenRotateWidget, 0)}
+	if ns == nil {
+		return data
+	}
+	data.IntervalSeconds = ns.Rotation.GetIntervalSeconds()
+	if ns.Layout == nil {
+		return data
+	}
+	data.TotalScreens = ns.Layout.TotalScreens
+	if currentScreen < len(ns.Layout.Screens) {
+		for _, pw := range ns.Layout.Screens[currentScreen].Widgets {
+			data.Widgets = append(data.Widgets, events.ScreenRotateWidget{
+				WidgetID:   pw.WidgetID,
+				Origin:     pw.Origin,
+				Dimensions: pw.Dimensions,
+			})
 		}
 	}
 	return data
 }
 
-func (c *Coordinator) publishRotateLocked(data events.ScreenRotateData) {
+func (c *Coordinator) publishRotateLocked(nodeKey string, data events.ScreenRotateData) {
 	if c.broadcaster == nil {
 		return
 	}
-	if bytes, err := json.Marshal(data); err == nil {
-		c.broadcaster.Publish(events.EventScreenRotate, bytes)
-	} else {
-		c.logger.Error("failed to marshal screen.rotate event", "error", err)
+	payload, err := json.Marshal(data)
+	if err != nil {
+		c.logger.Error("failed to marshal screen.rotate event", "node", nodeKey, "error", err)
+		return
 	}
+	if nb, ok := c.broadcaster.(interface {
+		PublishForNode(nodeID, eventType string, data []byte) *events.Event
+	}); ok {
+		nb.PublishForNode(nodeKey, events.EventScreenRotate, payload)
+		return
+	}
+	c.broadcaster.Publish(events.EventScreenRotate, payload)
 }

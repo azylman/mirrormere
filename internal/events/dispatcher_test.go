@@ -204,3 +204,31 @@ func TestHub_DispatchStatus(t *testing.T) {
 	}
 	expectOne(t, ch, EventSystemStatus, "syntax error")
 }
+
+func TestHub_DispatchConfigReload_PerNodeFallback(t *testing.T) {
+	t.Parallel()
+	snap := &config.Snapshot{
+		Config: &config.Config{Display: config.DisplayConfig{Widgets: []config.WidgetConfig{{ID: "w-def", Type: "clock"}}}},
+		Layout: &layout.Layout{TotalScreens: 1, Screens: []layout.Screen{{Index: 0, Widgets: []layout.PlacedWidget{{WidgetID: "w-def", Dimensions: domain.Dimension{Cols: 6, Rows: 2}}}}}},
+		Nodes: map[string]*config.NodeSnapshot{
+			"portrait": {
+				NodeID: "portrait",
+				Layout: &layout.Layout{TotalScreens: 2, Screens: []layout.Screen{{Index: 0, Widgets: []layout.PlacedWidget{{WidgetID: "w-port", Dimensions: domain.Dimension{Cols: 3, Rows: 4}}}}}},
+			},
+		},
+	}
+	hub := NewHub(HubConfig{}, NewInMemoryStateProvider(nil), nil)
+	defer hub.Close()
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	defCh, unsubDef := hub.SubscribeForNode(ctx, "")
+	defer unsubDef()
+	portCh, unsubPort := hub.SubscribeForNode(ctx, "portrait")
+	defer unsubPort()
+
+	if err := hub.DispatchConfigReload(snap, nil); err != nil {
+		t.Fatalf("DispatchConfigReload: %v", err)
+	}
+	expectOne(t, defCh, EventScreenRotate, `"widget_id":"w-def"`)
+	expectOne(t, portCh, EventScreenRotate, `"widget_id":"w-port"`)
+}

@@ -200,3 +200,66 @@ func TestBuildHydrationBatch(t *testing.T) {
 		})
 	}
 }
+
+func extractHydrationRotateAndWidgets(batch []*Event) (rotate, widgets string) {
+	var wb strings.Builder
+	for _, evt := range batch {
+		if evt.Type == EventScreenRotate {
+			rotate = string(evt.Data)
+		}
+		if evt.Type == EventWidgetUpdate {
+			wb.Write(evt.Data)
+		}
+	}
+	return rotate, wb.String()
+}
+
+func TestBuildHydrationBatchForNode(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 9, 25, 20, 0, 0, 0, time.UTC)
+	idGen := NewIDGenerator()
+	intervalLand, intervalPort := 20, 45
+
+	p := NewInMemoryStateProvider(nil)
+	p.SetSnapshot(&config.Snapshot{
+		Config: &config.Config{
+			Timezone: "America/Los_Angeles",
+			Display: config.DisplayConfig{
+				Rotation: config.RotationConfig{IntervalSeconds: &intervalLand},
+				Widgets:  []config.WidgetConfig{{ID: "w-land", Type: "clock"}, {ID: "w-shared", Type: "weather"}},
+			},
+		},
+		Layout: &layout.Layout{TotalScreens: 2, Screens: []layout.Screen{{Index: 0, Widgets: []layout.PlacedWidget{{WidgetID: "w-land", Origin: [2]int{0, 0}, Dimensions: domain.Dimension{Cols: 3, Rows: 2}}}}}},
+		Nodes: map[string]*config.NodeSnapshot{
+			"portrait": {
+				NodeID:   "portrait",
+				Rotation: config.RotationConfig{IntervalSeconds: &intervalPort},
+				Widgets:  []config.WidgetConfig{{ID: "w-port", Type: "calendar-grid"}, {ID: "w-shared", Type: "weather"}},
+				Layout:   &layout.Layout{TotalScreens: 3, Screens: []layout.Screen{{Index: 0, Widgets: []layout.PlacedWidget{{WidgetID: "w-port", Origin: [2]int{0, 0}, Dimensions: domain.Dimension{Cols: 3, Rows: 4}}}}}},
+			},
+		},
+	})
+	p.SetScreenRotateData(&ScreenRotateData{CurrentScreen: 1, TotalScreens: 2, IntervalSeconds: 20})
+	p.SetScreenRotateDataForNode("portrait", &ScreenRotateData{CurrentScreen: 2, TotalScreens: 3, IntervalSeconds: 45})
+	p.SetScreenRotateDataForNode("temp", &ScreenRotateData{CurrentScreen: 1, TotalScreens: 1, IntervalSeconds: 10})
+	p.SetScreenRotateDataForNode("temp", nil)
+	if p.GetScreenRotateDataForNode("temp") != nil {
+		t.Fatal("expected nil after clearing node rotate data")
+	}
+
+	portRotate, portWidgets := extractHydrationRotateAndWidgets(BuildHydrationBatchForNode(p, idGen, now, "portrait"))
+	if !strings.Contains(portRotate, `"current_screen":2`) || !strings.Contains(portRotate, `"total_screens":3`) || !strings.Contains(portRotate, `"interval_seconds":45`) {
+		t.Fatalf("unexpected portrait screen.rotate hydration: %s", portRotate)
+	}
+	if !strings.Contains(portWidgets, "w-port") || !strings.Contains(portWidgets, "w-shared") || strings.Contains(portWidgets, "w-land") {
+		t.Fatalf("unexpected portrait widget hydration: %s", portWidgets)
+	}
+
+	unknownRotate, unknownWidgets := extractHydrationRotateAndWidgets(BuildHydrationBatchForNode(p, idGen, now, "unknown"))
+	if !strings.Contains(unknownRotate, `"current_screen":1`) || !strings.Contains(unknownRotate, `"total_screens":2`) {
+		t.Fatalf("expected undeclared node to fall back to default rotate data, got %s", unknownRotate)
+	}
+	if !strings.Contains(unknownWidgets, "w-land") || strings.Contains(unknownWidgets, "w-port") {
+		t.Fatalf("expected undeclared node to fall back to default widgets, got %s", unknownWidgets)
+	}
+}
