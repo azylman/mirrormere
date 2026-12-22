@@ -1,5 +1,6 @@
 import './WidgetHost.css';
 import { createElement, Suspense, useEffect, useRef, type CSSProperties } from 'react';
+import { ChunkErrorBoundary } from '../shell/ChunkErrorBoundary';
 import { hydratedReloadCount, needsHydrate, useDisplayStore } from '../store';
 import { useWidget } from '../store/hooks';
 import { LEGACY_WIDGET_FALLBACK, widgetComponentFor } from './registry';
@@ -78,7 +79,9 @@ export function WidgetHost({ id, origin, dimensions }: WidgetHostProps) {
   return (
     <div className="widget-card" data-widget-id={id} data-widget-type={type} style={cellStyle(origin, dimensions)}>
       {componentFn ? (
-        <Suspense fallback={placeholder}>{createElement(componentFn, { id, type: type ?? '' })}</Suspense>
+        <ChunkErrorBoundary label={`widget:${type ?? id}`} fallback={placeholder} resetKey={type}>
+          <Suspense fallback={placeholder}>{createElement(componentFn, { id, type: type ?? '' })}</Suspense>
+        </ChunkErrorBoundary>
       ) : (
         placeholder
       )}

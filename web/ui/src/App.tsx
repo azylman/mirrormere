@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Carousel } from './carousel/Carousel';
+import { ChunkErrorBoundary } from './shell/ChunkErrorBoundary';
 import { Header } from './shell/Header';
 import { useLayoutEditorOpen } from './store/hooks';
 import { VideoStage } from './video/VideoStage';
@@ -18,9 +19,11 @@ export function App() {
       <VideoStage />
       <VoiceHud />
       {layoutEditorOpen ? (
-        <Suspense fallback={null}>
-          <LazyLayoutEditor />
-        </Suspense>
+        <ChunkErrorBoundary label="layout-editor" fallback={null}>
+          <Suspense fallback={null}>
+            <LazyLayoutEditor />
+          </Suspense>
+        </ChunkErrorBoundary>
       ) : null}
     </div>
   );

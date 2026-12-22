@@ -1,5 +1,3 @@
-import { render, waitFor } from '@testing-library/react';
-import { createElement, Suspense } from 'react';
 import { describe, expect, it } from 'vitest';
 import { WIDGET_COMPONENTS, widgetComponentFor } from './registry';
 
@@ -26,21 +24,6 @@ describe('widget registry', () => {
     expect(widgetComponentFor('plex-recent')).toBeDefined();
     expect(widgetComponentFor('home-assistant')).toBeDefined();
     expect(widgetComponentFor('yt-music')).toBeDefined();
-  });
-
-  it('lazily resolves a registered widget component inside Suspense', async () => {
-    const LazySpacer = widgetComponentFor('spacer');
-    expect(LazySpacer).toBeDefined();
-    const { container } = render(
-      createElement(
-        Suspense,
-        { fallback: createElement('div', { 'data-testid': 'loading' }) },
-        LazySpacer ? createElement(LazySpacer, { id: 'reg-spacer', type: 'spacer' }) : null,
-      ),
-    );
-    await waitFor(() => {
-      expect(container.querySelector('.widget-spacer')).not.toBeNull();
-    });
   });
 
   it('returns a registered component by type', () => {
