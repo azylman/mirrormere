@@ -251,18 +251,18 @@ func TestEvaluateThemeTransition(t *testing.T) {
 func TestBuildDisplayHandler_Getters(t *testing.T) {
 	enabled := true
 	configured := &config.Config{Timezone: "Asia/Tokyo", Display: config.DisplayConfig{
-		HideCursor: true, RemoteURL: "http://remote.example.com", Grid: config.GridConfig{Columns: 3, Rows: 6},
+		HideCursor: true, Perf: true, RemoteURL: "http://remote.example.com", Grid: config.GridConfig{Columns: 3, Rows: 6},
 		Header: config.HeaderConfig{Video: &config.HeaderVideoConfig{Enabled: &enabled, StreamURL: "http://camera.example.com/stream"}},
 	}}
 	tests := []struct {
 		name, wantGrid, wantTZ, wantRemote, wantVideoStream string
 		sp                                                  *fakeSnapProvider
-		wantHideCursor                                      bool
+		wantHideCursor, wantPerf                            bool
 	}{
 		{name: "no_snapshot_defaults", sp: &fakeSnapProvider{}, wantGrid: "6x2", wantTZ: "UTC"},
 		{
 			name: "configured_portrait", sp: &fakeSnapProvider{snap: &config.Snapshot{Config: configured}}, wantGrid: "3x6", wantTZ: "Asia/Tokyo",
-			wantRemote: "http://remote.example.com", wantVideoStream: "http://camera.example.com/stream", wantHideCursor: true,
+			wantRemote: "http://remote.example.com", wantVideoStream: "http://camera.example.com/stream", wantHideCursor: true, wantPerf: true,
 		},
 	}
 	for _, tc := range tests {
@@ -273,8 +273,8 @@ func TestBuildDisplayHandler_Getters(t *testing.T) {
 				gotStream = v.StreamURL
 			}
 			if h.Grid() != tc.wantGrid || h.Timezone() != tc.wantTZ || h.RemoteURL() != tc.wantRemote || h.HideCursor() != tc.wantHideCursor ||
-				gotStream != tc.wantVideoStream || h.Theme() != "night" {
-				t.Fatalf("grid=%q tz=%q remote=%q hide=%v stream=%q theme=%q", h.Grid(), h.Timezone(), h.RemoteURL(), h.HideCursor(), gotStream, h.Theme())
+				h.Perf() != tc.wantPerf || gotStream != tc.wantVideoStream || h.Theme() != "night" {
+				t.Fatalf("grid=%q tz=%q remote=%q hide=%v perf=%v stream=%q theme=%q", h.Grid(), h.Timezone(), h.RemoteURL(), h.HideCursor(), h.Perf(), gotStream, h.Theme())
 			}
 		})
 	}
@@ -294,6 +294,7 @@ func TestBuildDisplayHandler_NodeAware(t *testing.T) {
 				NodeID:     "apolosign",
 				Grid:       config.GridConfig{Columns: 3, Rows: 6},
 				HideCursor: true,
+				Perf:       true,
 				Header:     config.HeaderConfig{Video: &config.HeaderVideoConfig{Enabled: &enabled, StreamURL: "http://apolo.example/stream"}},
 			},
 		},
@@ -305,7 +306,7 @@ func TestBuildDisplayHandler_NodeAware(t *testing.T) {
 		t.Fatalf("code = %d, want 200", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`data-node="apolosign"`, `data-grid="3x6"`, `data-hide-cursor="true"`, `data-header-video="true"`, `data-stream-url="http://apolo.example/stream"`} {
+	for _, want := range []string{`data-node="apolosign"`, `data-grid="3x6"`, `data-hide-cursor="true"`, `data-header-video="true"`, `data-stream-url="http://apolo.example/stream"`, `<script src="static/js/perf.js"></script>`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("body missing %q: %s", want, body)
 		}

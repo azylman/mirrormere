@@ -41,6 +41,14 @@ func WithHideCursorForNodeProvider(provider func(nodeID string) bool) HandlerOpt
 	return func(h *Handler) { h.hideCursorForNodeProvider = provider }
 }
 
+func WithPerfProvider(provider func() bool) HandlerOption {
+	return func(h *Handler) { h.perfProvider = provider }
+}
+
+func WithPerfForNodeProvider(provider func(nodeID string) bool) HandlerOption {
+	return func(h *Handler) { h.perfForNodeProvider = provider }
+}
+
 func WithRemoteURLProvider(provider func() string) HandlerOption {
 	return func(h *Handler) { h.remoteURLProvider = provider }
 }
@@ -78,6 +86,8 @@ type Handler struct {
 	timezoneProvider           func() string
 	hideCursorProvider         func() bool
 	hideCursorForNodeProvider  func(nodeID string) bool
+	perfProvider               func() bool
+	perfForNodeProvider        func(nodeID string) bool
 	remoteURLProvider          func() string
 	headerVideoProvider        func() *HeaderVideoTemplateData
 	headerVideoForNodeProvider func(nodeID string) *HeaderVideoTemplateData
@@ -111,6 +121,23 @@ func (h *Handler) hideCursorForNode(nodeID string) bool {
 
 func (h *Handler) HideCursor() bool {
 	return h.hideCursorForNode("")
+}
+
+func (h *Handler) perfForNode(nodeID string) bool {
+	if nodeID != "" && h.perfForNodeProvider != nil {
+		return h.perfForNodeProvider(nodeID)
+	}
+	if h.perfProvider != nil {
+		return h.perfProvider()
+	}
+	if h.perfForNodeProvider != nil {
+		return h.perfForNodeProvider(nodeID)
+	}
+	return false
+}
+
+func (h *Handler) Perf() bool {
+	return h.perfForNode("")
 }
 
 func (h *Handler) RemoteURL() string {
@@ -209,7 +236,7 @@ type DisplayTemplateData struct {
 	Theme         string
 	Grid          string
 	NodeID        string
-	// Perf loads the client-side performance instrumentation (static/js/perf.js) when the page is requested with ?perf=1.
+	// Perf loads the client-side performance instrumentation (static/js/perf.js) when enabled by config or ?perf=1 (?perf=0 disables it).
 	Perf bool
 }
 
@@ -246,6 +273,32 @@ func (h *Handler) resolveTemplateBytes() ([]byte, bool) {
 	return nil, false
 }
 
+func queryBoolOverride(raw, trueVal, falseVal string, fallback bool) bool {
+	if raw == trueVal {
+		return true
+	}
+	if raw == falseVal {
+		return false
+	}
+	return fallback
+}
+
+func (h *Handler) buildTemplateData(r *http.Request) DisplayTemplateData {
+	q := r.URL.Query()
+	nodeID := strings.TrimSpace(q.Get("node"))
+	return DisplayTemplateData{
+		Timezone:      h.Timezone(),
+		HideCursor:    queryBoolOverride(q.Get("hide_cursor"), "true", "false", h.hideCursorForNode(nodeID)),
+		RemoteURL:     h.RemoteURL(),
+		HeaderVideo:   h.headerVideoForNode(nodeID),
+		VoiceWaveform: h.VoiceWaveform(),
+		Theme:         h.Theme(),
+		Grid:          h.gridForNode(nodeID),
+		NodeID:        nodeID,
+		Perf:          queryBoolOverride(q.Get("perf"), "1", "0", h.perfForNode(nodeID)),
+	}
+}
+
 // GetDisplay handles GET /display requests, serving the React shell (display_react.html) with
 // household context. Query parameters other than hide_cursor and perf (including the old ?ui=)
 // are ignored.
@@ -269,25 +322,8 @@ func (h *Handler) GetDisplay(w http.ResponseWriter, r *http.Request) {
 
 	out := raw
 	if tmpl, err := template.New("display.html").Parse(string(raw)); err == nil {
-		nodeID := strings.TrimSpace(r.URL.Query().Get("node"))
-		hideCursor := h.hideCursorForNode(nodeID)
-		if q := r.URL.Query().Get("hide_cursor"); q == "true" {
-			hideCursor = true
-		} else if q == "false" {
-			hideCursor = false
-		}
 		var buf bytes.Buffer
-		if err := tmpl.Execute(&buf, DisplayTemplateData{
-			Timezone:      h.Timezone(),
-			HideCursor:    hideCursor,
-			RemoteURL:     h.RemoteURL(),
-			HeaderVideo:   h.headerVideoForNode(nodeID),
-			VoiceWaveform: h.VoiceWaveform(),
-			Theme:         h.Theme(),
-			Grid:          h.gridForNode(nodeID),
-			NodeID:        nodeID,
-			Perf:          r.URL.Query().Get("perf") == "1",
-		}); err == nil {
+		if err := tmpl.Execute(&buf, h.buildTemplateData(r)); err == nil {
 			out = buf.Bytes()
 		}
 	}
