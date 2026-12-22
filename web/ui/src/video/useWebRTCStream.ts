@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { VideoSource } from '../sse/types';
+import { defaultPrewarmPool, type WebRTCPrewarmPool } from './webrtcPrewarm';
 
 export function tryUnref(timer: unknown): void {
   if (!timer) return;
@@ -41,6 +42,7 @@ export interface UseWebRTCStreamOptions {
   enabled?: boolean;
   fetchFn?: typeof fetch | undefined;
   RTCPeerConnectionClass?: typeof RTCPeerConnection | undefined;
+  prewarmPool?: WebRTCPrewarmPool | undefined;
   negotiationTimeout?: number;
   disconnectTimeout?: number;
   maxReconnectAttempts?: number;
@@ -60,6 +62,7 @@ export function useWebRTCStream({
   enabled = true,
   fetchFn,
   RTCPeerConnectionClass,
+  prewarmPool = defaultPrewarmPool,
   negotiationTimeout = 5000,
   disconnectTimeout = 2000,
   maxReconnectAttempts = 3,
@@ -76,13 +79,15 @@ export function useWebRTCStream({
   const onConnectedRef = useRef(onConnected);
   const fetchRef = useRef(fetchFn);
   const pcClassRef = useRef(RTCPeerConnectionClass);
+  const prewarmPoolRef = useRef(prewarmPool);
 
   useEffect(() => {
     onFallbackRef.current = onFallback;
     onConnectedRef.current = onConnected;
     fetchRef.current = fetchFn;
     pcClassRef.current = RTCPeerConnectionClass;
-  }, [onFallback, onConnected, fetchFn, RTCPeerConnectionClass]);
+    prewarmPoolRef.current = prewarmPool;
+  }, [onFallback, onConnected, fetchFn, RTCPeerConnectionClass, prewarmPool]);
 
   useEffect(() => {
     if (!enabled || !streamUrl) {
@@ -340,7 +345,33 @@ export function useWebRTCStream({
     };
 
     const connect = async (): Promise<void> => {
-      if (isCancelled() || !PeerConnection) return;
+      if (isCancelled()) return;
+
+      const claimed = prewarmPoolRef.current.claim(streamUrl);
+      if (claimed) {
+        const claimedPC = claimed.pc;
+        pc = claimedPC;
+        if (typeof claimedPC.getReceivers === 'function') {
+          for (const receiver of claimedPC.getReceivers()) {
+            if (receiver.track.kind === 'video') {
+              applyZeroLatencyPlayoutDelay(receiver);
+            }
+          }
+        }
+        const videoEl = videoRef.current;
+        if (videoEl) {
+          mountedVideoEl = videoEl;
+          videoEl.srcObject = claimed.stream;
+        }
+        const onConnChange = (): void => { handleConnectionChange(claimedPC); };
+        claimedPC.oniceconnectionstatechange = onConnChange;
+        claimedPC.onconnectionstatechange = onConnChange;
+        safePlay(videoRef.current);
+        onConnectedRef.current?.();
+        return;
+      }
+
+      if (!PeerConnection) return;
 
       try {
         const newPC = new PeerConnection();

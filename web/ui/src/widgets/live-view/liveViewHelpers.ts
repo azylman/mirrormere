@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type React from 'react';
+import { defaultSnapshotCache } from '../../video/snapshotCache';
 
 export interface LiveViewConfig {
   stream_url: string;
@@ -88,8 +89,145 @@ export function computeStaggerDelayMs(id: string, staggerIndex?: number, stepMs 
   return (Math.abs(hash) % 9) * stepMs;
 }
 
-export function buildSnapshotUrl(baseUrl: string, timestamp: number): string {
-  return `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}t=${timestamp}`;
+export function nowMs(): number {
+  return Date.now();
+}
+
+export function buildTriggerPayload(config: LiveViewConfig): Record<string, unknown> {
+  return {
+    id: config.stream_id,
+    stream_url: config.expand_stream_url,
+    type: config.expand_stream_type,
+    priority: config.priority,
+    controllable: config.controllable,
+    control_url: config.control_url,
+    ...(config.timeout_seconds !== undefined && config.timeout_seconds > 0
+      ? { timeout_seconds: config.timeout_seconds }
+      : {}),
+  };
+}
+
+export function deriveLiveViewFlags(params: {
+  streamType: LiveViewConfig['stream_type'];
+  streamUrl: string;
+  expandStreamUrl: string;
+  isContinuousMjpegStream: boolean;
+  isCurrentPane: boolean;
+  isDocumentVisible: boolean;
+  isIntersecting: boolean;
+  videoMode: string;
+  isIdle: boolean;
+  autoLiveOnMotionSeconds: number | undefined;
+}): {
+  isFiniteSnapshot: boolean;
+  clearMjpeg: boolean;
+  snapshotKey: string | null;
+  shouldPlay: boolean;
+  shouldBackgroundRefresh: boolean;
+  windowSec: number;
+  canPollMotion: boolean;
+} {
+  const {
+    streamType,
+    streamUrl,
+    expandStreamUrl,
+    isContinuousMjpegStream,
+    isCurrentPane,
+    isDocumentVisible,
+    isIntersecting,
+    videoMode,
+    isIdle,
+    autoLiveOnMotionSeconds,
+  } = params;
+  const isFiniteSnapshot = streamType === 'mjpeg' && !isContinuousMjpegStream && Boolean(streamUrl);
+  const clearMjpeg = streamType !== 'mjpeg' || isContinuousMjpegStream;
+  const notFullscreen = videoMode !== 'video';
+  const shouldPlay =
+    isCurrentPane && isDocumentVisible && isIntersecting && notFullscreen && !isIdle && Boolean(streamUrl);
+  const shouldBackgroundRefresh = !isCurrentPane && isDocumentVisible && notFullscreen && isFiniteSnapshot;
+  const windowSec = autoLiveOnMotionSeconds ?? 0;
+  const canPollMotion = shouldPlay && streamType === 'mjpeg' && Boolean(expandStreamUrl) && windowSec > 0;
+  return {
+    isFiniteSnapshot,
+    clearMjpeg,
+    snapshotKey: isFiniteSnapshot ? streamUrl : null,
+    shouldPlay,
+    shouldBackgroundRefresh,
+    windowSec,
+    canPollMotion,
+  };
+}
+
+export function seedSnapshotElement(
+  el: HTMLImageElement | null,
+  streamUrl: string,
+  preserveExisting: boolean,
+): void {
+  if (!el) return;
+  const cached = defaultSnapshotCache.get(streamUrl);
+  if (cached) {
+    el.src = cached.objectUrl;
+  } else if (!preserveExisting || !el.getAttribute('src')) {
+    el.src = streamUrl;
+  }
+}
+
+export function useCachedSnapshotUrl(snapshotKey: string | null): [string | null, (url: string | null) => void] {
+  const [prevKey, setPrevKey] = useState<string | null>(snapshotKey);
+  const [url, setUrl] = useState<string | null>(() =>
+    snapshotKey ? (defaultSnapshotCache.get(snapshotKey)?.objectUrl ?? null) : null,
+  );
+  if (snapshotKey !== prevKey) {
+    setPrevKey(snapshotKey);
+    setUrl(snapshotKey ? (defaultSnapshotCache.get(snapshotKey)?.objectUrl ?? null) : null);
+  }
+  return [url, setUrl];
+}
+
+export function computeMediaPresentation(
+  streamType: LiveViewConfig['stream_type'],
+  isFiniteSnapshot: boolean,
+  activeAutoLive: boolean,
+  isWebRTCActive: boolean,
+  isWebRTCFrameReady: boolean,
+  cachedSnapshotUrl: string | null,
+): { showImg: boolean; videoStyle: React.CSSProperties | undefined } {
+  const showVideo = streamType !== 'mjpeg' || activeAutoLive;
+  const keepSnapshot =
+    isFiniteSnapshot && activeAutoLive && !isWebRTCFrameReady && Boolean(cachedSnapshotUrl);
+  const showImg = (streamType === 'mjpeg' && !activeAutoLive) || keepSnapshot;
+  const videoStyle: React.CSSProperties | undefined = !showVideo
+    ? { display: 'none' }
+    : isWebRTCActive && !isWebRTCFrameReady
+      ? { opacity: 0 }
+      : undefined;
+  return { showImg, videoStyle };
+}
+
+export function scheduleSnapshotRefresh(
+  streamUrl: string,
+  signal: AbortSignal,
+  staggerMs: number,
+  intervalMs: number,
+  immediate: boolean,
+  isStale: () => boolean,
+  onSnapshot: (objectUrl: string) => void,
+): () => void {
+  let intervalId: ReturnType<typeof setInterval> | null = null;
+  const runRefresh = () => {
+    void defaultSnapshotCache.refresh(streamUrl, signal).then((snapshot) => {
+      if (isStale() || !snapshot) return;
+      onSnapshot(snapshot.objectUrl);
+    });
+  };
+  const timeoutId = setTimeout(() => {
+    if (immediate) runRefresh();
+    intervalId = setInterval(runRefresh, intervalMs);
+  }, staggerMs);
+  return () => {
+    clearTimeout(timeoutId);
+    if (intervalId) clearInterval(intervalId);
+  };
 }
 
 function unwrapConfigObject(raw: unknown): Record<string, unknown> {

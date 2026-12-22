@@ -5,6 +5,8 @@ import { LiveViewWidget, parseLiveViewConfig, computeStaggerDelayMs, activeAutoL
 import { resolveCamerasStatusUrl } from './liveViewHelpers';
 import { useDisplayStore } from '../../store';
 import { PaneContext } from '../../carousel/PaneContext';
+import { resetDefaultSnapshotCache, defaultSnapshotCache } from '../../video/snapshotCache';
+import { defaultPrewarmPool, resetDefaultPrewarmPool } from '../../video/webrtcPrewarm';
 import { itemAt } from '../../test-utils/lookup';
 import { FakeRTCPeerConnection, MockMediaStream, createFakeTrack, installPointerEventPolyfill } from '../../test-utils/mediaFakes';
 import { renderWidget, seedWidget, widgetMeta } from '../../test-utils/widget';
@@ -207,6 +209,9 @@ describe('LiveViewWidget component', () => {
 
   afterEach(() => {
     vi.clearAllTimers();
+    resetDefaultSnapshotCache();
+    resetDefaultPrewarmPool();
+    vi.restoreAllMocks();
     window.RTCPeerConnection = originalPeerConnection;
     globalThis.fetch = originalFetch;
     HTMLMediaElement.prototype.play = originalPlay;
@@ -1178,76 +1183,87 @@ describe('LiveViewWidget component', () => {
     );
   });
 
-  it('staggers on-screen mjpeg snapshot refresh and preserves img.src when swiping off-pane into 5-minute background refresh', () => {
-    seedLiveView({
-      stream_url: '/hearth-api/cameras/doorbell/stream',
-      stream_type: 'mjpeg',
-      title: 'Doorbell',
-      refresh_interval_seconds: 15,
-      background_refresh_interval_seconds: 300,
-      stagger_index: 2,
-    });
+  it('staggers on-screen mjpeg snapshot refresh and preserves img.src when swiping off-pane into 5-minute background refresh', async () => {
+    let snapSeq = 0;
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => `blob:snap-${++snapSeq}`);
+    URL.revokeObjectURL = vi.fn();
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(`jpeg-${snapSeq + 1}`, { status: 200 }));
+    globalThis.fetch = fetchMock;
 
-    const { container, rerender } = renderWidget(LiveViewWidget, widgetId, 'live-view');
+    try {
+      seedLiveView({
+        stream_url: '/hearth-api/cameras/doorbell/stream',
+        stream_type: 'mjpeg',
+        title: 'Doorbell',
+        refresh_interval_seconds: 15,
+        background_refresh_interval_seconds: 300,
+        stagger_index: 2,
+      });
 
-    const img = container.querySelector('img.live-view-mjpeg') as HTMLImageElement;
-    expect(img.getAttribute('src')).toBe('/hearth-api/cameras/doorbell/stream');
+      const { container, rerender } = renderWidget(LiveViewWidget, widgetId, 'live-view');
+      const img = container.querySelector('img.live-view-mjpeg') as HTMLImageElement;
+      expect(img.getAttribute('src')).toBe('/hearth-api/cameras/doorbell/stream');
 
-    // Stagger index 2 * 1600ms = 3200ms offset before first staggered refresh
-    act(() => {
-      vi.advanceTimersByTime(3100);
-    });
-    expect(img.getAttribute('src')).toBe('/hearth-api/cameras/doorbell/stream');
+      // Stagger index 2 * 1600ms = 3200ms offset before first staggered refresh
+      await act(async () => { vi.advanceTimersByTime(3100); });
+      expect(fetchMock).not.toHaveBeenCalled();
 
-    act(() => {
-      vi.advanceTimersByTime(150);
-    });
-    const firstRefreshedSrc = img.getAttribute('src') ?? '';
-    expect(firstRefreshedSrc).toMatch(/^\/hearth-api\/cameras\/doorbell\/stream\?t=\d+$/);
+      await act(async () => { vi.advanceTimersByTime(150); });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0]?.[0]).toMatch(/^\/hearth-api\/cameras\/doorbell\/stream\?t=\d+$/);
+      expect(img.getAttribute('src')).toBe('blob:snap-1');
 
-    // Next refresh after 15000ms
-    act(() => {
-      vi.advanceTimersByTime(15000);
-    });
-    const secondRefreshedSrc = img.getAttribute('src') ?? '';
-    expect(secondRefreshedSrc).toMatch(/^\/hearth-api\/cameras\/doorbell\/stream\?t=\d+$/);
-    expect(secondRefreshedSrc).not.toBe(firstRefreshedSrc);
+      // Next refresh after 15000ms
+      await act(async () => { vi.advanceTimersByTime(15000); });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(img.getAttribute('src')).toBe('blob:snap-2');
 
-    // Swipe off-pane: img.src MUST be preserved (not cleared to '')
-    rerender(liveViewPane(false));
-    expect(img.getAttribute('src')).toBe(secondRefreshedSrc);
+      // Swipe off-pane: img.src MUST be preserved (not cleared to '')
+      rerender(liveViewPane(false));
+      expect(img.getAttribute('src')).toBe('blob:snap-2');
 
-    // Off-pane background refresh: stagger 2 * 5000ms = 10000ms + 300000ms (5 minutes)
-    act(() => {
-      vi.advanceTimersByTime(10000 + 299000);
-    });
-    expect(img.getAttribute('src')).toBe(secondRefreshedSrc);
+      // Off-pane background refresh: stagger 2 * 5000ms = 10000ms + 300000ms (5 minutes)
+      await act(async () => { vi.advanceTimersByTime(10000 + 299000); });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
 
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    const bgRefreshedSrc = img.getAttribute('src') ?? '';
-    expect(bgRefreshedSrc).toMatch(/^\/hearth-api\/cameras\/doorbell\/stream\?t=\d+$/);
-    expect(bgRefreshedSrc).not.toBe(secondRefreshedSrc);
+      await act(async () => { vi.advanceTimersByTime(1500); });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(img.getAttribute('src')).toBe('blob:snap-3');
+    } finally {
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
+    }
   });
 
-  it('hydrates initial mjpeg streamUrl when mounted directly off-pane and appends &t= when query params exist', () => {
-    seedLiveView({
-      stream_url: '/hearth-api/cameras/nursery_cam/stream?quality=high',
-      stream_type: 'mjpeg',
-      title: 'Nursery Cam',
-      stagger_index: 0,
-    });
+  it('hydrates initial mjpeg streamUrl when mounted directly off-pane and appends &t= when query params exist', async () => {
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:nursery-1');
+    URL.revokeObjectURL = vi.fn();
+    const fetchMock = vi.fn().mockImplementation(async () => new Response('jpeg', { status: 200 }));
+    globalThis.fetch = fetchMock;
 
-    const { container } = renderWidget(LiveViewWidget, widgetId, 'live-view', { pane: { isCurrentPane: false, paneIndex: 1 } });
+    try {
+      seedLiveView({
+        stream_url: '/hearth-api/cameras/nursery_cam/stream?quality=high',
+        stream_type: 'mjpeg',
+        title: 'Nursery Cam',
+        stagger_index: 0,
+      });
 
-    const img = container.querySelector('img.live-view-mjpeg') as HTMLImageElement;
-    expect(img.getAttribute('src')).toBe('/hearth-api/cameras/nursery_cam/stream?quality=high');
+      const { container } = renderWidget(LiveViewWidget, widgetId, 'live-view', { pane: { isCurrentPane: false, paneIndex: 1 } });
+      const img = container.querySelector('img.live-view-mjpeg') as HTMLImageElement;
+      expect(img.getAttribute('src')).toBe('/hearth-api/cameras/nursery_cam/stream?quality=high');
 
-    act(() => {
-      vi.advanceTimersByTime(300000);
-    });
-    expect(img.getAttribute('src')).toMatch(/^\/hearth-api\/cameras\/nursery_cam\/stream\?quality=high&t=\d+$/);
+      await act(async () => { vi.advanceTimersByTime(300000); });
+      expect(fetchMock.mock.calls[0]?.[0]).toMatch(/^\/hearth-api\/cameras\/nursery_cam\/stream\?quality=high&t=\d+$/);
+      expect(img.getAttribute('src')).toBe('blob:nursery-1');
+    } finally {
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
+    }
   });
 
   it('disables periodic on-screen and background refresh timers when refresh_interval_seconds and background_refresh_interval_seconds are 0', () => {
@@ -1280,47 +1296,56 @@ describe('LiveViewWidget component', () => {
     expect(img.getAttribute('src')).toBe('/hearth-api/cameras/doorbell/stream');
   });
 
-  it('pauses on-screen mjpeg refresh after 5-minute idle timeout without changing screen unless idle_timeout_seconds is set, and resets timer on pointerdown', () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, status: 200 } as Response);
-    useDisplayStore.setState((s) => ({ ...s, screen: { ...s.screen, currentScreen: 1 } }));
-    seedLiveView({
-      stream_url: '/hearth-api/cameras/nursery_cam/stream',
-      stream_type: 'mjpeg',
-      title: 'Nursery Cam',
-      refresh_interval_seconds: 30,
-      background_refresh_interval_seconds: 0,
-      stagger_index: 0,
-    });
+  it('pauses on-screen mjpeg refresh after 5-minute idle timeout without changing screen unless idle_timeout_seconds is set, and resets timer on pointerdown', async () => {
+    let snapSeq = 0;
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => `blob:idle-${++snapSeq}`);
+    URL.revokeObjectURL = vi.fn();
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(`jpeg-${snapSeq + 1}`, { status: 200 }));
+    try {
+      useDisplayStore.setState((s) => ({ ...s, screen: { ...s.screen, currentScreen: 1 } }));
+      seedLiveView({
+        stream_url: '/hearth-api/cameras/nursery_cam/stream',
+        stream_type: 'mjpeg',
+        title: 'Nursery Cam',
+        refresh_interval_seconds: 30,
+        background_refresh_interval_seconds: 0,
+        stagger_index: 0,
+      });
 
-    const { container, unmount } = renderWidget(LiveViewWidget, widgetId, 'live-view', { pane: { isCurrentPane: true, paneIndex: 1 } });
-    const img = container.querySelector('img.live-view-mjpeg') as HTMLImageElement;
+      const { container, unmount } = renderWidget(LiveViewWidget, widgetId, 'live-view', { pane: { isCurrentPane: true, paneIndex: 1 } });
+      const img = container.querySelector('img.live-view-mjpeg') as HTMLImageElement;
 
-    act(() => { vi.advanceTimersByTime(240_000); });
-    expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
-    act(() => { fireEvent.pointerDown(window); });
-    act(() => { vi.advanceTimersByTime(240_000); });
-    expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
+      await act(async () => { vi.advanceTimersByTime(240_000); });
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
+      act(() => { fireEvent.pointerDown(window); });
+      await act(async () => { vi.advanceTimersByTime(240_000); });
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
 
-    const srcBeforeIdle = img.getAttribute('src') ?? '';
-    expect(srcBeforeIdle).toMatch(/^\/hearth-api\/cameras\/nursery_cam\/stream\?t=\d+$/);
+      const srcBeforeIdle = img.getAttribute('src') ?? '';
+      expect(srcBeforeIdle).toMatch(/^blob:idle-\d+$/);
 
-    act(() => { vi.advanceTimersByTime(60_000); });
-    expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
-    expect(fetchMock).not.toHaveBeenCalledWith('api/screen/select', expect.anything());
+      await act(async () => { vi.advanceTimersByTime(60_000); });
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
+      expect(fetchMock).not.toHaveBeenCalledWith('api/screen/select', expect.anything());
 
-    const srcAtIdle = img.getAttribute('src') ?? '';
-    act(() => { vi.advanceTimersByTime(120_000); });
-    expect(img.getAttribute('src')).toBe(srcAtIdle);
+      const srcAtIdle = img.getAttribute('src') ?? '';
+      await act(async () => { vi.advanceTimersByTime(120_000); });
+      expect(img.getAttribute('src')).toBe(srcAtIdle);
 
-    // Opt-in screen-0 navigation fires only when idle_timeout_seconds is explicitly configured
-    unmount();
-    seedLiveView({ stream_url: '/hearth-api/cameras/nursery_cam/stream', stream_type: 'mjpeg', idle_timeout_seconds: 120, stagger_index: 0 });
-    renderWidget(LiveViewWidget, widgetId, 'live-view', { pane: { isCurrentPane: true, paneIndex: 1 } });
-    act(() => { vi.advanceTimersByTime(119_000); });
-    expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
-    act(() => { vi.advanceTimersByTime(1_000); });
-    expect(useDisplayStore.getState().screen.currentScreen).toBe(0);
-    expect(fetchMock).toHaveBeenCalledWith('api/screen/select', expect.objectContaining({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ screen_index: 0 }) }));
+      unmount();
+      seedLiveView({ stream_url: '/hearth-api/cameras/nursery_cam/stream', stream_type: 'mjpeg', idle_timeout_seconds: 120, stagger_index: 0 });
+      renderWidget(LiveViewWidget, widgetId, 'live-view', { pane: { isCurrentPane: true, paneIndex: 1 } });
+      await act(async () => { vi.advanceTimersByTime(119_000); });
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
+      await act(async () => { vi.advanceTimersByTime(1_000); });
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(0);
+      expect(fetchMock).toHaveBeenCalledWith('api/screen/select', expect.objectContaining({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ screen_index: 0 }) }));
+    } finally {
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
+    }
   });
 
   it('promotes mjpeg stream to inline WebRTC when /hearth-api/cameras reports auto_live and falls back to static img after 60s of calm', async () => {
@@ -1434,22 +1459,37 @@ describe('LiveViewWidget component', () => {
     }
   });
 
-  it('does not rewrite continuous MJPEG stream URLs with ?t= refresh timers while preserving snapshot refresh', () => {
-    for (const url of ['/api/camera_proxy_stream/camera.front', 'https://cam.example.com/mjpeg']) {
-      seedLiveView({ stream_url: url, stream_type: 'mjpeg', title: 'Continuous MJPEG', stagger_index: 0 });
+  it('does not rewrite continuous MJPEG stream URLs with ?t= refresh timers while preserving snapshot refresh', async () => {
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:porch-1');
+    URL.revokeObjectURL = vi.fn();
+    const fetchMock = vi.fn().mockImplementation(async () => new Response('jpeg', { status: 200 }));
+    globalThis.fetch = fetchMock;
+
+    try {
+      for (const url of ['/api/camera_proxy_stream/camera.front', 'https://cam.example.com/mjpeg']) {
+        seedLiveView({ stream_url: url, stream_type: 'mjpeg', title: 'Continuous MJPEG', stagger_index: 0 });
+        const { container, unmount } = renderWidget(LiveViewWidget, widgetId, 'live-view');
+        const img = container.querySelector('img.live-view-mjpeg') as HTMLImageElement;
+        expect(img.getAttribute('src')).toBe(url);
+        await act(async () => { vi.advanceTimersByTime(30_000); });
+        expect(img.getAttribute('src')).toBe(url);
+        unmount();
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      seedLiveView({ stream_url: '/hearth-api/cameras/porch/stream', stream_type: 'mjpeg', title: 'Snapshot MJPEG', stagger_index: 0 });
       const { container, unmount } = renderWidget(LiveViewWidget, widgetId, 'live-view');
       const img = container.querySelector('img.live-view-mjpeg') as HTMLImageElement;
-      expect(img.getAttribute('src')).toBe(url);
-      act(() => { vi.advanceTimersByTime(30_000); });
-      expect(img.getAttribute('src')).toBe(url);
+      await act(async () => { vi.advanceTimersByTime(16_000); });
+      expect(fetchMock.mock.calls[0]?.[0]).toMatch(/^\/hearth-api\/cameras\/porch\/stream\?t=\d+$/);
+      expect(img.getAttribute('src')).toBe('blob:porch-1');
       unmount();
+    } finally {
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
     }
-    seedLiveView({ stream_url: '/hearth-api/cameras/porch/stream', stream_type: 'mjpeg', title: 'Snapshot MJPEG', stagger_index: 0 });
-    const { container, unmount } = renderWidget(LiveViewWidget, widgetId, 'live-view');
-    const img = container.querySelector('img.live-view-mjpeg') as HTMLImageElement;
-    act(() => { vi.advanceTimersByTime(16_000); });
-    expect(img.getAttribute('src')).toMatch(/^\/hearth-api\/cameras\/porch\/stream\?t=\d+$/);
-    unmount();
   });
 
   it('enforces max_auto_live_streams concurrency cap of 2 when 3 widgets receive motion and demotes on off-pane', async () => {
@@ -1539,6 +1579,147 @@ describe('LiveViewWidget component', () => {
       const { unmount } = renderWidget(LiveViewWidget, widgetId, 'live-view');
       await vi.waitFor(() => { expect(fetchMock).toHaveBeenCalledWith(expected, expect.objectContaining({ signal: expect.any(AbortSignal) })); });
       unmount();
+    }
+  });
+
+  it('seeds snapshot img from defaultSnapshotCache immediately and preserves last-good frame on refresh failures', async () => {
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:seeded-1');
+    URL.revokeObjectURL = vi.fn();
+    try {
+      const url = '/hearth-api/cameras/patio/stream';
+      globalThis.fetch = vi
+        .fn()
+        .mockResolvedValueOnce(new Response('ok-bytes', { status: 200 }))
+        .mockResolvedValueOnce(new Response('fail', { status: 500 }))
+        .mockRejectedValueOnce(new Error('offline'));
+      await defaultSnapshotCache.refresh(url);
+
+      seedLiveView({ stream_url: url, stream_type: 'mjpeg', refresh_interval_seconds: 10, stagger_index: 0 });
+      const { container } = renderWidget(LiveViewWidget, widgetId, 'live-view');
+      const img = container.querySelector('img.live-view-mjpeg') as HTMLImageElement;
+      expect(img.getAttribute('src')).toBe('blob:seeded-1');
+
+      await act(async () => { vi.advanceTimersByTime(10_000); });
+      expect(img.getAttribute('src')).toBe('blob:seeded-1');
+    } finally {
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
+    }
+  });
+
+  it('prewarms WebRTC only on confirmed tap inside triggerExpand (never pointerdown/drag) and clears pool when hidden', () => {
+    const prewarmSpy = vi.spyOn(defaultPrewarmPool, 'prewarm').mockImplementation(() => {});
+    const clearSpy = vi.spyOn(defaultPrewarmPool, 'clear');
+
+    seedLiveView({
+      stream_url: '/hearth-api/cameras/entry/stream',
+      stream_type: 'mjpeg',
+      expand_stream_url: 'http://localhost:1984/api/webrtc?src=entry',
+      expand_stream_type: 'webrtc',
+    });
+    const { container } = renderWidget(LiveViewWidget, widgetId, 'live-view');
+    const root = container.querySelector('.widget-live-view')!;
+
+    act(() => { fireEvent.pointerDown(root, { clientX: 10, clientY: 10 }); });
+    expect(prewarmSpy).not.toHaveBeenCalled();
+
+    // Drag gesture must never prewarm
+    act(() => {
+      fireEvent.pointerUp(root, { clientX: 60, clientY: 60 });
+      fireEvent.click(root);
+    });
+    expect(prewarmSpy).not.toHaveBeenCalled();
+
+    // Confirmed tap prewarms in parallel with POST api/video/trigger
+    act(() => {
+      fireEvent.pointerDown(root, { clientX: 10, clientY: 10 });
+      fireEvent.pointerUp(root, { clientX: 12, clientY: 11 });
+    });
+    expect(prewarmSpy).toHaveBeenCalledOnce();
+    expect(prewarmSpy).toHaveBeenCalledWith('http://localhost:1984/api/webrtc?src=entry');
+
+    act(() => { useDisplayStore.getState().setDocumentVisible(false); });
+    expect(clearSpy).toHaveBeenCalled();
+  });
+
+  it('claims prewarmed WebRTC connection on auto_live and keeps cached snapshot visible until frame is verified', async () => {
+    activeAutoLiveStreams.clear();
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:front-cached');
+    URL.revokeObjectURL = vi.fn();
+    let greenPhase = true;
+    const green = new Uint8ClampedArray(16 * 16 * 4);
+    const valid = new Uint8ClampedArray(16 * 16 * 4);
+    for (let i = 0; i < 16 * 16; i++) {
+      green[i * 4 + 1] = 140;
+      green[i * 4 + 3] = 255;
+      valid[i * 4] = (i * 19) % 256;
+      valid[i * 4 + 1] = (i * 29 + 30) % 256;
+      valid[i * 4 + 2] = (i * 47 + 70) % 256;
+      valid[i * 4 + 3] = 255;
+    }
+    const ctxSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ({
+      drawImage: vi.fn(),
+      getImageData: vi.fn(() => ({ data: greenPhase ? green : valid, width: 16, height: 16, colorSpace: 'srgb' })),
+    }) as unknown as CanvasRenderingContext2D);
+
+    const warmPc = new FakeRTCPeerConnection();
+    const warmStream = {} as MediaStream;
+    const claimSpy = vi.spyOn(defaultPrewarmPool, 'claim').mockReturnValue({
+      url: 'http://localhost:1984/api/webrtc?src=warmcam',
+      pc: warmPc as unknown as RTCPeerConnection,
+      stream: warmStream,
+      createdAt: Date.now(),
+    });
+
+    try {
+      const snapUrl = '/hearth-api/cameras/warmcam/stream';
+      globalThis.fetch = vi.fn().mockImplementation(async (url: string) =>
+        url.startsWith(snapUrl)
+          ? new Response('jpg', { status: 200 })
+          : new Response(JSON.stringify({ cameras: [{ id: 'warmcam', stream_url: snapUrl, auto_live: true, last_event_epoch: Math.ceil(Date.now() / 1000) }] }), { status: 200 }),
+      );
+      await defaultSnapshotCache.refresh(snapUrl);
+
+      seedLiveView({
+        stream_id: 'warmcam',
+        stream_url: snapUrl,
+        stream_type: 'mjpeg',
+        expand_stream_url: 'http://localhost:1984/api/webrtc?src=warmcam',
+        expand_stream_type: 'webrtc',
+        auto_live_on_motion_seconds: 60,
+        refresh_interval_seconds: 0,
+        background_refresh_interval_seconds: 0,
+      });
+
+      const { container } = renderWidget(LiveViewWidget, widgetId, 'live-view');
+      const img = container.querySelector('img.live-view-mjpeg') as HTMLImageElement;
+      const video = container.querySelector('video.live-view-media') as HTMLVideoElement;
+      Object.defineProperty(video, 'readyState', { configurable: true, value: 2 });
+      Object.defineProperty(video, 'videoWidth', { configurable: true, value: 640 });
+      Object.defineProperty(video, 'videoHeight', { configurable: true, value: 480 });
+
+      await vi.waitFor(() => {
+        expect(claimSpy).toHaveBeenCalledWith('http://localhost:1984/api/webrtc?src=warmcam');
+        expect(video.srcObject).toBe(warmStream);
+      });
+      // Cached snapshot remains visible underneath hidden video while frame is green
+      expect(img.style.display).toBe('');
+      expect(img.getAttribute('src')).toBe('blob:front-cached');
+      expect(video.style.opacity).toBe('0');
+      expect(lastPeerConnection).toBeNull();
+
+      greenPhase = false;
+      await act(async () => { vi.advanceTimersByTime(80); });
+      expect(video.style.opacity).toBe('');
+      expect(img.style.display).toBe('none');
+    } finally {
+      ctxSpy.mockRestore();
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
     }
   });
 });

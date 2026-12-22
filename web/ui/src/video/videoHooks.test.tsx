@@ -12,6 +12,7 @@ import {
   tryUnref,
   useWebRTCStream,
 } from './useWebRTCStream';
+import { WebRTCPrewarmPool } from './webrtcPrewarm';
 import { FakeRTCPeerConnection } from '../test-utils/fakeRTCPeerConnection';
 
 /** Drains enough microtask turns for an un-guarded negotiation to reach its next SDP step. */
@@ -881,6 +882,98 @@ describe('useWebRTCStream', () => {
     );
     unmountThrowing();
     warnSpy.mockRestore();
+  });
+
+  it('claims a prewarmed connection before creating a fresh RTCPeerConnection and wires reconnects', async () => {
+    const video = document.createElement('video');
+    const playSpy = vi.spyOn(video, 'play').mockResolvedValue(undefined);
+    const videoRef = { current: video };
+    const onConnected = vi.fn();
+    const prewarmedPC = new FakeRTCPeerConnection();
+    const transceiver = prewarmedPC.addTransceiver('video', { direction: 'recvonly' });
+    transceiver.receiver.playoutDelayHint = 5;
+    const prewarmedStream = new FakeMediaStream() as unknown as MediaStream;
+
+    const claimSpy = vi.fn(() => ({
+      url: 'http://test/prewarmed',
+      pc: prewarmedPC as unknown as RTCPeerConnection,
+      stream: prewarmedStream,
+      createdAt: Date.now(),
+    }));
+    const prewarmPool = { claim: claimSpy } as unknown as WebRTCPrewarmPool;
+
+    const freshPCFactory = vi.fn(function () {
+      return new FakeRTCPeerConnection();
+    }) as unknown as typeof RTCPeerConnection;
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () => 'v=0\r\no=reconnect-answer\r\n',
+    });
+
+    const { unmount } = renderHook(() => {
+      useWebRTCStream({
+        videoRef,
+        stream: { id: 'cam-warm', stream_url: 'http://test/prewarmed', type: 'webrtc' },
+        fetchFn: fetchMock,
+        RTCPeerConnectionClass: freshPCFactory,
+        prewarmPool,
+        reconnectBaseDelay: 50,
+        onConnected,
+      });
+    });
+
+    expect(claimSpy).toHaveBeenCalledWith('http://test/prewarmed');
+    expect(freshPCFactory).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(video.srcObject).toBe(prewarmedStream);
+    expect(transceiver.receiver.playoutDelayHint).toBe(0);
+    expect(playSpy).toHaveBeenCalledOnce();
+    expect(onConnected).toHaveBeenCalledOnce();
+
+    // Failing the claimed connection falls back to fresh WHEP negotiation.
+    claimSpy.mockReturnValueOnce(null as never);
+    act(() => {
+      prewarmedPC.setConnectionState('failed');
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(50);
+      await flushMicrotasks();
+    });
+    expect(freshPCFactory).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    unmount();
+    expect(prewarmedPC.closed).toBe(true);
+    expect(video.srcObject).toBeNull();
+  });
+
+  it('falls back to fresh WHEP negotiation when prewarmPool.claim returns null', async () => {
+    const video = document.createElement('video');
+    const videoRef = { current: video };
+    const pool = new WebRTCPrewarmPool();
+    const claimSpy = vi.spyOn(pool, 'claim');
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () => 'v=0\r\no=cold-answer\r\n',
+    });
+
+    renderHook(() => {
+      useWebRTCStream({
+        videoRef,
+        stream: { id: 'cam-cold', stream_url: 'http://test/cold', type: 'webrtc' },
+        fetchFn: fetchMock,
+        RTCPeerConnectionClass: MockPCFactory,
+        prewarmPool: pool,
+      });
+    });
+
+    await act(async () => {
+      await flushMicrotasks();
+    });
+
+    expect(claimSpy).toHaveBeenCalledWith('http://test/cold');
+    expect(activePC).not.toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith('http://test/cold', expect.objectContaining({ method: 'POST' }));
   });
 });
 
