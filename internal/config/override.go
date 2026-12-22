@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -60,6 +61,39 @@ func (m *Manager) resolveOverridePath(snap *Snapshot) string {
 		return snap.Config.Display.GetLayoutOverridePath()
 	}
 	return ""
+}
+
+func explicitNodeOverridePath(snap *Snapshot, nodeID string) string {
+	if snap == nil || snap.Config == nil {
+		return ""
+	}
+	node, ok := snap.Config.Display.Nodes[nodeID]
+	if !ok {
+		return ""
+	}
+	return strings.TrimSpace(node.LayoutOverridePath)
+}
+
+func (m *Manager) resolveOverridePathForNode(snap *Snapshot, nodeID string) string {
+	if nodeID == "" {
+		return m.resolveOverridePath(snap)
+	}
+	if m.overridePath != "" {
+		if explicit := explicitNodeOverridePath(snap, nodeID); explicit != "" {
+			return explicit
+		}
+		return deriveNodeOverridePath(m.overridePath, nodeID)
+	}
+	if m.useConfigOverridePath && snap != nil && snap.Config != nil {
+		return snap.Config.Display.GetLayoutOverridePathForNode(nodeID)
+	}
+	return ""
+}
+
+func cloneNodeMap(src map[string]*NodeSnapshot) map[string]*NodeSnapshot {
+	dst := make(map[string]*NodeSnapshot, len(src))
+	maps.Copy(dst, src)
+	return dst
 }
 
 // LoadLayoutOverride reads and parses the layout override YAML file at path.
@@ -333,24 +367,31 @@ func ensureSpacerPackage(pkgs map[string]*domain.Package, loader PackageLoader) 
 	return pkgsCopy
 }
 
-func applyOverrideToSnapshot(baseSnap *Snapshot, ov *LayoutOverrideFile, loader PackageLoader) (*Snapshot, error) {
-	gridCols, gridRows := layout.NormalizeGrid(baseSnap.Config.Display.Grid.Columns, baseSnap.Config.Display.Grid.Rows)
+func solveOverrideLayout(widgets []WidgetConfig, grid GridConfig, ov *LayoutOverrideFile, pkgs map[string]*domain.Package, loader PackageLoader) (*layout.Layout, []WidgetConfig, map[string]*domain.Package, error) {
+	gridCols, gridRows := layout.NormalizeGrid(grid.Columns, grid.Rows)
 	ovMap := make(map[string]WidgetOverride, len(ov.Widgets))
 	for _, w := range ov.Widgets {
 		ovMap[w.ID] = w
 	}
-	placements, updatedWidgets, err := buildPlacementsFromOverrides(baseSnap.Config.Display.Widgets, ovMap, baseSnap.Packages, loader, gridCols, gridRows)
+	placements, updatedWidgets, err := buildPlacementsFromOverrides(widgets, ovMap, pkgs, loader, gridCols, gridRows)
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
 	solvedLayout, autoSpacers, err := layout.SolveExplicit(placements, gridCols, gridRows)
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
 	updatedWidgets = appendAutoSpacers(updatedWidgets, autoSpacers)
-	pkgs := baseSnap.Packages
 	if len(autoSpacers) > 0 {
 		pkgs = ensureSpacerPackage(pkgs, loader)
+	}
+	return solvedLayout, updatedWidgets, pkgs, nil
+}
+
+func applyOverrideToSnapshot(baseSnap *Snapshot, ov *LayoutOverrideFile, loader PackageLoader) (*Snapshot, error) {
+	solvedLayout, updatedWidgets, pkgs, err := solveOverrideLayout(baseSnap.Config.Display.Widgets, baseSnap.Config.Display.Grid, ov, baseSnap.Packages, loader)
+	if err != nil {
+		return nil, err
 	}
 	cfgCopy := *baseSnap.Config
 	cfgCopy.Display.Widgets = updatedWidgets
@@ -358,24 +399,65 @@ func applyOverrideToSnapshot(baseSnap *Snapshot, ov *LayoutOverrideFile, loader 
 		Config:      &cfgCopy,
 		Layout:      solvedLayout,
 		Packages:    pkgs,
+		Nodes:       cloneNodeMap(baseSnap.Nodes),
 		LoadedAt:    time.Now(),
 		HasOverride: true,
 	}, nil
 }
 
-// ApplyLayoutOverride validates and persists an atomic layout override file and applies it to the active configuration.
+func buildOverriddenNodeSnapshot(baseSnap *Snapshot, nodeID string, ov *LayoutOverrideFile, pkgs map[string]*domain.Package, loader PackageLoader) (*NodeSnapshot, map[string]*domain.Package, error) {
+	baseNode := baseSnap.ResolveNode(nodeID)
+	solvedLayout, updatedWidgets, nextPkgs, err := solveOverrideLayout(baseNode.Widgets, baseNode.Grid, ov, pkgs, loader)
+	if err != nil {
+		return nil, nil, err
+	}
+	return &NodeSnapshot{
+		NodeID:      nodeID,
+		Grid:        baseNode.Grid,
+		HideCursor:  baseNode.HideCursor,
+		Header:      baseNode.Header,
+		Rotation:    baseNode.Rotation,
+		Widgets:     updatedWidgets,
+		Layout:      solvedLayout,
+		HasOverride: true,
+	}, nextPkgs, nil
+}
+
+func mergePackages(dst, src map[string]*domain.Package) map[string]*domain.Package {
+	if len(src) == 0 {
+		return dst
+	}
+	merged := make(map[string]*domain.Package, len(dst)+len(src))
+	maps.Copy(merged, dst)
+	for k, v := range src {
+		if _, exists := merged[k]; !exists {
+			merged[k] = v
+		}
+	}
+	return merged
+}
+
+// ApplyLayoutOverride validates and persists an atomic layout override file and applies it to the default display configuration.
 func (m *Manager) ApplyLayoutOverride(ov *LayoutOverrideFile) (*Snapshot, *ConfigDiff, error) {
+	return m.ApplyLayoutOverrideForNode("", ov)
+}
+
+// ApplyLayoutOverrideForNode validates and persists an atomic layout override file for nodeID (or the default display when empty).
+func (m *Manager) ApplyLayoutOverrideForNode(nodeID string, ov *LayoutOverrideFile) (*Snapshot, *ConfigDiff, error) {
 	m.reloadMu.Lock()
 	defer m.reloadMu.Unlock()
 
+	if nodeID != "" && !IsValidNodeID(nodeID) {
+		return nil, nil, fmt.Errorf("invalid display node id '%s': must match ^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$", nodeID)
+	}
 	cur := m.current.Load()
-	if cur == nil || !cur.Config.Display.IsLayoutEditAllowed() {
+	if cur == nil || !cur.Config.Display.isLayoutEditAllowedForNode(nodeID) {
 		return nil, nil, ErrLayoutEditDisabled
 	}
 	if ov == nil {
 		return nil, nil, errors.New("layout override cannot be nil")
 	}
-	path := m.resolveOverridePath(cur)
+	path := m.resolveOverridePathForNode(cur, nodeID)
 	if path == "" {
 		return nil, nil, errors.New("layout override path not configured")
 	}
@@ -384,9 +466,28 @@ func (m *Manager) ApplyLayoutOverride(ov *LayoutOverrideFile) (*Snapshot, *Confi
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to validate base configuration: %w", err)
 	}
-	newSnap, err := applyOverrideToSnapshot(baseSnap, ov, m.loader)
-	if err != nil {
-		return nil, nil, err
+
+	var newSnap *Snapshot
+	if nodeID == "" {
+		newSnap, err = applyOverrideToSnapshot(baseSnap, ov, m.loader)
+		if err != nil {
+			return nil, nil, err
+		}
+		if len(cur.Nodes) > 0 {
+			newSnap.Nodes = cloneNodeMap(cur.Nodes)
+			newSnap.Packages = mergePackages(newSnap.Packages, cur.Packages)
+		}
+	} else {
+		nodeSnap, nextPkgs, nodeErr := buildOverriddenNodeSnapshot(baseSnap, nodeID, ov, cur.Packages, m.loader)
+		if nodeErr != nil {
+			return nil, nil, nodeErr
+		}
+		snapCopy := *cur
+		snapCopy.Nodes = cloneNodeMap(cur.Nodes)
+		snapCopy.Nodes[nodeID] = nodeSnap
+		snapCopy.Packages = nextPkgs
+		snapCopy.LoadedAt = time.Now()
+		newSnap = &snapCopy
 	}
 
 	if err := SaveLayoutOverrideAtomic(path, ov); err != nil {
@@ -399,16 +500,25 @@ func (m *Manager) ApplyLayoutOverride(ov *LayoutOverrideFile) (*Snapshot, *Confi
 	return newSnap, diff, nil
 }
 
-// ResetLayoutOverride removes the persistent layout override file and reverts the active configuration to the base snapshot.
+// ResetLayoutOverride removes the default layout override file and reverts the default display to the base snapshot.
 func (m *Manager) ResetLayoutOverride() (*Snapshot, *ConfigDiff, error) {
+	return m.ResetLayoutOverrideForNode("")
+}
+
+// ResetLayoutOverrideForNode removes the layout override file for nodeID (or the default display when empty)
+// and reverts that target to its base snapshot without disturbing other nodes.
+func (m *Manager) ResetLayoutOverrideForNode(nodeID string) (*Snapshot, *ConfigDiff, error) {
 	m.reloadMu.Lock()
 	defer m.reloadMu.Unlock()
 
+	if nodeID != "" && !IsValidNodeID(nodeID) {
+		return nil, nil, fmt.Errorf("invalid display node id '%s': must match ^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$", nodeID)
+	}
 	cur := m.current.Load()
-	if cur == nil || !cur.Config.Display.IsLayoutEditAllowed() {
+	if cur == nil || !cur.Config.Display.isLayoutEditAllowedForNode(nodeID) {
 		return nil, nil, ErrLayoutEditDisabled
 	}
-	path := m.resolveOverridePath(cur)
+	path := m.resolveOverridePathForNode(cur, nodeID)
 	if path != "" {
 		if err := RemoveLayoutOverride(path); err != nil {
 			return nil, nil, fmt.Errorf("failed to remove layout override file: %w", err)
@@ -420,8 +530,27 @@ func (m *Manager) ResetLayoutOverride() (*Snapshot, *ConfigDiff, error) {
 		return nil, nil, fmt.Errorf("failed to validate base configuration: %w", err)
 	}
 
-	diff := DiffConfigs(cur.Config, baseSnap.Config)
-	m.current.Store(baseSnap)
+	var newSnap *Snapshot
+	if nodeID == "" {
+		newSnap = baseSnap
+		if len(cur.Nodes) > 0 {
+			newSnap.Nodes = cloneNodeMap(cur.Nodes)
+			newSnap.Packages = mergePackages(newSnap.Packages, cur.Packages)
+		}
+	} else {
+		snapCopy := *cur
+		snapCopy.Nodes = cloneNodeMap(cur.Nodes)
+		if baseNode, ok := baseSnap.Nodes[nodeID]; ok {
+			snapCopy.Nodes[nodeID] = baseNode
+		} else {
+			delete(snapCopy.Nodes, nodeID)
+		}
+		snapCopy.LoadedAt = time.Now()
+		newSnap = &snapCopy
+	}
+
+	diff := DiffConfigs(cur.Config, newSnap.Config)
+	m.current.Store(newSnap)
 	m.updateStatusLocked()
-	return baseSnap, diff, nil
+	return newSnap, diff, nil
 }

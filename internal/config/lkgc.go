@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"maps"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -49,11 +50,23 @@ type (
 		LastChecked  time.Time    `json:"last_checked"`
 		LastSuccess  time.Time    `json:"last_success,omitempty"`
 	}
+	// NodeSnapshot holds the resolved display configuration and solved layout for a single display node.
+	NodeSnapshot struct {
+		NodeID      string
+		Grid        GridConfig
+		HideCursor  bool
+		Header      HeaderConfig
+		Rotation    RotationConfig
+		Widgets     []WidgetConfig
+		Layout      *layout.Layout
+		HasOverride bool
+	}
 	// Snapshot encapsulates an immutable, synchronized state of runtime configuration, layout, and packages.
 	Snapshot struct {
 		Config      *Config
 		Layout      *layout.Layout
 		Packages    map[string]*domain.Package
+		Nodes       map[string]*NodeSnapshot
 		LoadedAt    time.Time
 		HasOverride bool
 	}
@@ -117,24 +130,100 @@ func NewManager(initialYAML []byte, loader PackageLoader, getenv func(string) st
 	return m, nil
 }
 
-func (m *Manager) applyDiskOverrideIfPresent(snapshot *Snapshot) *Snapshot {
-	overridePath := m.resolveOverridePath(snapshot)
-	if overridePath == "" {
-		return snapshot
+func collectDiskOverrideNodeIDs(basePath string, seen map[string]bool) {
+	if basePath == "" {
+		return
 	}
-	ov, err := LoadLayoutOverride(overridePath)
+	dir := filepath.Dir(basePath)
+	ext := filepath.Ext(basePath)
+	prefix := strings.TrimSuffix(filepath.Base(basePath), ext) + "-"
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		if !strings.HasPrefix(name, prefix) || !strings.HasSuffix(name, ext) {
+			continue
+		}
+		nodeID := strings.TrimSuffix(strings.TrimPrefix(name, prefix), ext)
+		if IsValidNodeID(nodeID) {
+			seen[nodeID] = true
+		}
+	}
+}
+
+func discoverNodeOverrideIDs(basePath string, snapshot *Snapshot) []string {
+	seen := make(map[string]bool)
+	if snapshot != nil && snapshot.Config != nil {
+		for nodeID := range snapshot.Config.Display.Nodes {
+			seen[nodeID] = true
+		}
+	}
+	collectDiskOverrideNodeIDs(basePath, seen)
+	return slices.Sorted(maps.Keys(seen))
+}
+
+func (m *Manager) loadAndApplyBaseOverride(baseSnap *Snapshot, basePath string) *Snapshot {
+	if basePath == "" {
+		return baseSnap
+	}
+	ov, err := LoadLayoutOverride(basePath)
 	if err != nil {
 		if !errors.Is(err, ErrOverrideNotFound) {
-			m.logger.Warn("failed to load layout override file", "path", overridePath, "error", err)
+			m.logger.Warn("failed to load layout override file", "path", basePath, "error", err)
 		}
-		return snapshot
+		return baseSnap
 	}
-	overriddenSnap, err := applyOverrideToSnapshot(snapshot, ov, m.loader)
+	overriddenSnap, err := applyOverrideToSnapshot(baseSnap, ov, m.loader)
 	if err != nil {
-		m.logger.Warn("failed to apply layout override; retaining base configuration", "path", overridePath, "error", err)
-		return snapshot
+		m.logger.Warn("failed to apply layout override; retaining base configuration", "path", basePath, "error", err)
+		return baseSnap
 	}
 	return overriddenSnap
+}
+
+func (m *Manager) applyDiskOverrideIfPresent(baseSnap *Snapshot) *Snapshot {
+	basePath := m.resolveOverridePath(baseSnap)
+	snap := m.loadAndApplyBaseOverride(baseSnap, basePath)
+	if basePath == "" && !m.useConfigOverridePath {
+		return snap
+	}
+	var nodes map[string]*NodeSnapshot
+	pkgs := snap.Packages
+	for _, nodeID := range discoverNodeOverrideIDs(basePath, baseSnap) {
+		nodePath := m.resolveOverridePathForNode(baseSnap, nodeID)
+		if nodePath == "" {
+			continue
+		}
+		ov, err := LoadLayoutOverride(nodePath)
+		if err != nil {
+			if !errors.Is(err, ErrOverrideNotFound) {
+				m.logger.Warn("failed to load node layout override file", "node", nodeID, "path", nodePath, "error", err)
+			}
+			continue
+		}
+		nodeSnap, nextPkgs, err := buildOverriddenNodeSnapshot(baseSnap, nodeID, ov, pkgs, m.loader)
+		if err != nil {
+			m.logger.Warn("failed to apply node layout override; retaining base node configuration", "node", nodeID, "path", nodePath, "error", err)
+			continue
+		}
+		if nodes == nil {
+			nodes = cloneNodeMap(snap.Nodes)
+		}
+		nodes[nodeID] = nodeSnap
+		pkgs = nextPkgs
+	}
+	if nodes != nil {
+		snapCopy := *snap
+		snapCopy.Nodes = nodes
+		snapCopy.Packages = pkgs
+		snap = &snapCopy
+	}
+	return snap
 }
 
 // CurrentSnapshot returns the complete running snapshot including packages and layout (lock-free).
@@ -221,6 +310,164 @@ func (m *Manager) Reload(data []byte) (*Snapshot, *ConfigDiff, error) {
 	return candidate, diff, nil
 }
 
+// ResolveNode returns the resolved snapshot for nodeID, falling back to a default snapshot
+// synthesized from the top-level Display configuration and Layout.
+func (s *Snapshot) ResolveNode(nodeID string) *NodeSnapshot {
+	if s == nil || s.Config == nil {
+		return nil
+	}
+	if nodeID != "" && s.Nodes != nil {
+		if ns, ok := s.Nodes[nodeID]; ok && ns != nil {
+			return ns
+		}
+	}
+	return &NodeSnapshot{
+		NodeID:      nodeID,
+		Grid:        s.Config.Display.Grid,
+		HideCursor:  s.Config.Display.HideCursor,
+		Header:      s.Config.Display.Header,
+		Rotation:    s.Config.Display.Rotation,
+		Widgets:     s.Config.Display.Widgets,
+		Layout:      s.Layout,
+		HasOverride: s.HasOverride,
+	}
+}
+
+func resolveNodeHeader(base HeaderConfig, ov *HeaderConfig) HeaderConfig {
+	if ov == nil {
+		return base
+	}
+	out := base
+	if ov.Enabled != nil {
+		out.Enabled = ov.Enabled
+	}
+	if ov.Elements != nil {
+		out.Elements = ov.Elements
+	}
+	if ov.Weather != nil {
+		out.Weather = ov.Weather
+	}
+	if ov.Video != nil {
+		out.Video = ov.Video
+	}
+	return out
+}
+
+func resolveNodeRotation(base RotationConfig, ov *RotationConfig) RotationConfig {
+	if ov == nil {
+		return base
+	}
+	out := base
+	if ov.IntervalSeconds != nil {
+		out.IntervalSeconds = ov.IntervalSeconds
+	}
+	if ov.PauseDurationSeconds != nil {
+		out.PauseDurationSeconds = ov.PauseDurationSeconds
+	}
+	return out
+}
+
+func cloneWidgetWithDims(base WidgetConfig, dims []int) WidgetConfig {
+	w := base
+	w.Dimensions = slices.Clone(dims)
+	return w
+}
+
+func adaptDimsSliceForGrid(dims []int, pkg *domain.Package, grid GridConfig) []int {
+	dim, err := domain.DimensionFromSlice(dims)
+	if err != nil {
+		return slices.Clone(dims)
+	}
+	adapted := adaptDimensionForGrid(dim, pkg, grid)
+	return []int{adapted.Cols, adapted.Rows}
+}
+
+func resolveNodeWidgets(nodeID string, node NodeDisplayConfig, baseWidgets []WidgetConfig, pkgs map[string]*domain.Package, effGrid GridConfig) ([]WidgetConfig, error) {
+	if len(node.Widgets) == 0 {
+		resolved := make([]WidgetConfig, len(baseWidgets))
+		for i, bw := range baseWidgets {
+			dims := adaptDimsSliceForGrid(bw.Dimensions, pkgs[bw.Type], effGrid)
+			w := cloneWidgetWithDims(bw, dims)
+			if err := validateGridAndWidgetDimensions(effGrid, w.ID, w.Dimensions); err != nil {
+				return nil, fmt.Errorf("node '%s': %w", nodeID, err)
+			}
+			if err := validateWidgetSupportedDimensions(&w, pkgs[w.Type]); err != nil {
+				return nil, fmt.Errorf("node '%s': %w", nodeID, err)
+			}
+			resolved[i] = w
+		}
+		return resolved, nil
+	}
+
+	baseByID := make(map[string]WidgetConfig, len(baseWidgets))
+	for _, bw := range baseWidgets {
+		baseByID[bw.ID] = bw
+	}
+	resolved := make([]WidgetConfig, len(node.Widgets))
+	for i, nw := range node.Widgets {
+		bw := baseByID[nw.ID]
+		var dims []int
+		if len(nw.Dimensions) > 0 {
+			dims = slices.Clone(nw.Dimensions)
+		} else {
+			dims = adaptDimsSliceForGrid(bw.Dimensions, pkgs[bw.Type], effGrid)
+		}
+		w := cloneWidgetWithDims(bw, dims)
+		if nw.Pinned != nil {
+			w.Pinned = *nw.Pinned
+		}
+		if err := validateGridAndWidgetDimensions(effGrid, w.ID, w.Dimensions); err != nil {
+			return nil, fmt.Errorf("node '%s': %w", nodeID, err)
+		}
+		if err := validateWidgetSupportedDimensions(&w, pkgs[w.Type]); err != nil {
+			return nil, fmt.Errorf("node '%s': %w", nodeID, err)
+		}
+		resolved[i] = w
+	}
+	return resolved, nil
+}
+
+func solveWidgetInputs(widgets []WidgetConfig, grid GridConfig) (*layout.Layout, error) {
+	inputs := make([]layout.WidgetInput, len(widgets))
+	for i, w := range widgets {
+		dim, dimErr := domain.DimensionFromSlice(w.Dimensions)
+		if dimErr != nil {
+			return nil, dimErr
+		}
+		inputs[i] = layout.WidgetInput{ID: w.ID, Type: w.Type, Dimensions: dim, Pinned: w.Pinned}
+	}
+	return solveForConfigGrid(inputs, grid)
+}
+
+func solveNodeSnapshots(cfg *Config, pkgs map[string]*domain.Package) (map[string]*NodeSnapshot, error) {
+	nodes := make(map[string]*NodeSnapshot, len(cfg.Display.Nodes))
+	for _, nodeID := range slices.Sorted(maps.Keys(cfg.Display.Nodes)) {
+		nodeCfg := cfg.Display.Nodes[nodeID]
+		effGrid := cfg.Display.Grid
+		if nodeCfg.Grid != nil {
+			effGrid = *nodeCfg.Grid
+		}
+		widgets, err := resolveNodeWidgets(nodeID, nodeCfg, cfg.Display.Widgets, pkgs, effGrid)
+		if err != nil {
+			return nil, err
+		}
+		l, err := solveWidgetInputs(widgets, effGrid)
+		if err != nil {
+			return nil, fmt.Errorf("node '%s': layout solver error: %w", nodeID, err)
+		}
+		nodes[nodeID] = &NodeSnapshot{
+			NodeID:     nodeID,
+			Grid:       effGrid,
+			HideCursor: derefOr(nodeCfg.HideCursor, cfg.Display.HideCursor),
+			Header:     resolveNodeHeader(cfg.Display.Header, nodeCfg.Header),
+			Rotation:   resolveNodeRotation(cfg.Display.Rotation, nodeCfg.Rotation),
+			Widgets:    widgets,
+			Layout:     l,
+		}
+	}
+	return nodes, nil
+}
+
 // ValidatePipeline executes the 6-stage LKGC validation pipeline.
 func ValidatePipeline(data []byte, loader PackageLoader, getenv func(string) string) (*Snapshot, error) {
 	if loader == nil {
@@ -243,19 +490,18 @@ func ValidatePipeline(data []byte, loader PackageLoader, getenv func(string) str
 	} else if err = validateDomainRulesStage(cfg, pkgs); err != nil {
 		return nil, fmt.Errorf("stage 5 (domain rules): %w", err)
 	}
-	inputs := make([]layout.WidgetInput, len(cfg.Display.Widgets))
-	for i, w := range cfg.Display.Widgets {
-		dim, dimErr := domain.DimensionFromSlice(w.Dimensions)
-		if dimErr != nil {
-			return nil, fmt.Errorf("stage 6 (layout solver): %w", dimErr)
-		}
-		inputs[i] = layout.WidgetInput{ID: w.ID, Type: w.Type, Dimensions: dim, Pinned: w.Pinned}
-	}
-	l, err := solveForConfigGrid(inputs, cfg.Display.Grid)
+	l, err := solveWidgetInputs(cfg.Display.Widgets, cfg.Display.Grid)
 	if err != nil {
 		return nil, fmt.Errorf("stage 6 (layout solver): layout solver error: %w", err)
 	}
-	return &Snapshot{Config: cfg, Layout: l, Packages: pkgs, LoadedAt: time.Now()}, nil
+	var nodes map[string]*NodeSnapshot
+	if len(cfg.Display.Nodes) > 0 {
+		nodes, err = solveNodeSnapshots(cfg, pkgs)
+		if err != nil {
+			return nil, fmt.Errorf("stage 6 (layout solver): %w", err)
+		}
+	}
+	return &Snapshot{Config: cfg, Layout: l, Packages: pkgs, Nodes: nodes, LoadedAt: time.Now()}, nil
 }
 
 func solveForConfigGrid(inputs []layout.WidgetInput, grid GridConfig) (*layout.Layout, error) {
@@ -300,6 +546,25 @@ var portraitDefaultDimMap = map[domain.Dimension]domain.Dimension{
 	{Cols: 2, Rows: 1}: {Cols: 3, Rows: 1},
 }
 
+func isDimSupported(dim domain.Dimension, pkg *domain.Package) bool {
+	return pkg == nil || len(pkg.Manifest.SupportedDimensions) == 0 || slices.Contains(pkg.Manifest.SupportedDimensions, dim)
+}
+
+func adaptDimensionForGrid(dim domain.Dimension, pkg *domain.Package, grid GridConfig) domain.Dimension {
+	if grid.Columns == 3 && grid.Rows == 6 {
+		if mapped, ok := portraitDefaultDimMap[dim]; ok && isDimSupported(mapped, pkg) {
+			return mapped
+		}
+	}
+	if !dim.IsValidForGrid(grid.Columns, grid.Rows) {
+		flipped := domain.Dimension{Cols: dim.Rows, Rows: dim.Cols}
+		if flipped.IsValidForGrid(grid.Columns, grid.Rows) && isDimSupported(flipped, pkg) {
+			return flipped
+		}
+	}
+	return dim
+}
+
 func resolveWidgetDefaultDimensions(w *WidgetConfig, pkg *domain.Package, grid GridConfig) error {
 	if len(w.Dimensions) > 0 {
 		return nil
@@ -308,18 +573,7 @@ func resolveWidgetDefaultDimensions(w *WidgetConfig, pkg *domain.Package, grid G
 	if !defDim.IsValid() {
 		return fmt.Errorf("[Mirrormere Config Error] widget '%s' omits 'dimensions' and package manifest '%s' has no valid default_dimensions", w.ID, w.Type)
 	}
-	if grid.Columns == 3 && grid.Rows == 6 {
-		if mapped, ok := portraitDefaultDimMap[defDim]; ok && (len(pkg.Manifest.SupportedDimensions) == 0 || slices.Contains(pkg.Manifest.SupportedDimensions, mapped)) {
-			defDim = mapped
-		}
-	}
-	if !defDim.IsValidForGrid(grid.Columns, grid.Rows) {
-		flipped := domain.Dimension{Cols: defDim.Rows, Rows: defDim.Cols}
-		if flipped.IsValidForGrid(grid.Columns, grid.Rows) &&
-			(len(pkg.Manifest.SupportedDimensions) == 0 || slices.Contains(pkg.Manifest.SupportedDimensions, flipped)) {
-			defDim = flipped
-		}
-	}
+	defDim = adaptDimensionForGrid(defDim, pkg, grid)
 	w.Dimensions = []int{defDim.Cols, defDim.Rows}
 	return nil
 }
@@ -512,6 +766,15 @@ func validateFamilyCalendarConfig(widgetID string, rawConfig map[string]any) err
 	return nil
 }
 
+func shellConfigChanged(oldCfg, newCfg *Config) bool {
+	return !reflect.DeepEqual(oldCfg.Display.Header, newCfg.Display.Header) ||
+		oldCfg.Display.Grid != newCfg.Display.Grid ||
+		oldCfg.Display.HideCursor != newCfg.Display.HideCursor ||
+		oldCfg.Display.RemoteURL != newCfg.Display.RemoteURL ||
+		!reflect.DeepEqual(oldCfg.Display.Voice, newCfg.Display.Voice) ||
+		!reflect.DeepEqual(oldCfg.Display.Nodes, newCfg.Display.Nodes)
+}
+
 // DiffConfigs computes instance-level differences between old and new configurations.
 func DiffConfigs(oldCfg, newCfg *Config) *ConfigDiff {
 	diff := &ConfigDiff{}
@@ -519,11 +782,7 @@ func DiffConfigs(oldCfg, newCfg *Config) *ConfigDiff {
 	newMap, newWidgets := widgetMap(newCfg)
 	if oldCfg != nil && newCfg != nil {
 		diff.TimezoneChanged = oldCfg.Timezone != newCfg.Timezone
-		diff.ShellChanged = !reflect.DeepEqual(oldCfg.Display.Header, newCfg.Display.Header) ||
-			oldCfg.Display.Grid != newCfg.Display.Grid ||
-			oldCfg.Display.HideCursor != newCfg.Display.HideCursor ||
-			oldCfg.Display.RemoteURL != newCfg.Display.RemoteURL ||
-			!reflect.DeepEqual(oldCfg.Display.Voice, newCfg.Display.Voice)
+		diff.ShellChanged = shellConfigChanged(oldCfg, newCfg)
 	}
 	for _, w := range newWidgets {
 		oldW, exists := oldMap[w.ID]
