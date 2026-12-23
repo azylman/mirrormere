@@ -223,7 +223,7 @@ func (h *Hub) PublishEvent(evt *Event) {
 			default:
 			}
 		}
-		if sub.trySend(evt) == sendBufferFull {
+		if sub.trySend(filterVideoStateEventForNode(evt, sub.nodeID, snap)) == sendBufferFull {
 			h.logger.Warn("slow subscriber evicted", "subscriber_id", sub.id, "buffer_size", h.cfg.SubscriberBuffer)
 			h.Unsubscribe(sub.id)
 		}

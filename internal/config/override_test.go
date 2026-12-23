@@ -104,3 +104,38 @@ func TestLoadLayoutOverride_DirectoryAndDefaultVersion(t *testing.T) {
 		t.Fatalf("got ov=%+v err=%v, want version=1", ov, err)
 	}
 }
+
+func TestNodeSnapshot_CarriesVideoPolicyAcrossOverrides(t *testing.T) {
+	t.Parallel()
+	yamlData := withLKGCWidgets(mkWYAML("w1", "spacer", "[6, 2]", "")) +
+		"  video:\n    temporary_streams: false\n" +
+		"  nodes:\n" +
+		"    apolosign:\n" +
+		"      video:\n" +
+		"        temporary_streams: true\n" +
+		"    kiosk:\n" +
+		"      hide_cursor: true\n"
+	loader := &testutil.Packages{ByType: createStandardPackages()}
+	m, err := config.NewManager([]byte(yamlData), loader, nil, nil, config.WithOverridePath(filepath.Join(t.TempDir(), "layout.yaml")))
+	if err != nil {
+		t.Fatalf("NewManager failed: %v", err)
+	}
+	snap := m.CurrentSnapshot()
+	if got := snap.ResolveNode("unknown").Video; got == nil || got.AllowsTemporaryStreams() || !got.AllowsPersistentStreams() {
+		t.Fatalf("unexpected unknown node video policy: %+v", got)
+	}
+	if got := snap.ResolveNode("kiosk").Video; got == nil || got.AllowsTemporaryStreams() || !got.AllowsPersistentStreams() {
+		t.Fatalf("unexpected kiosk node video policy: %+v", got)
+	}
+	if got := snap.ResolveNode("apolosign").Video; got == nil || !got.AllowsTemporaryStreams() || !got.AllowsPersistentStreams() {
+		t.Fatalf("unexpected apolosign node video policy: %+v", got)
+	}
+	ov := &config.LayoutOverrideFile{Version: 1, Widgets: []config.WidgetOverride{{ID: "w1", Screen: 0, Origin: [2]int{0, 0}, Dimensions: []int{6, 2}}}}
+	overSnap, _, err := m.ApplyLayoutOverrideForNode("apolosign", ov)
+	if err != nil {
+		t.Fatalf("ApplyLayoutOverrideForNode failed: %v", err)
+	}
+	if got := overSnap.ResolveNode("apolosign").Video; got == nil || !got.AllowsTemporaryStreams() || !got.AllowsPersistentStreams() {
+		t.Fatalf("expected layout override to preserve apolosign video policy, got %+v", got)
+	}
+}

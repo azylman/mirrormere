@@ -59,6 +59,7 @@ type (
 		Header      HeaderConfig
 		Rotation    RotationConfig
 		Power       *DisplayPowerConfig
+		Video       *DisplayVideoConfig
 		Widgets     []WidgetConfig
 		Layout      *layout.Layout
 		HasOverride bool
@@ -331,6 +332,7 @@ func (s *Snapshot) ResolveNode(nodeID string) *NodeSnapshot {
 		Header:      s.Config.Display.Header,
 		Rotation:    s.Config.Display.Rotation,
 		Power:       s.Config.Display.Power,
+		Video:       s.Config.Display.ResolveVideoForNode(nodeID),
 		Widgets:     s.Config.Display.Widgets,
 		Layout:      s.Layout,
 		HasOverride: s.HasOverride,
@@ -467,6 +469,7 @@ func solveNodeSnapshots(cfg *Config, pkgs map[string]*domain.Package) (map[strin
 			Header:     resolveNodeHeader(cfg.Display.Header, nodeCfg.Header),
 			Rotation:   resolveNodeRotation(cfg.Display.Rotation, nodeCfg.Rotation),
 			Power:      cfg.Display.ResolvePowerForNode(nodeID),
+			Video:      cfg.Display.ResolveVideoForNode(nodeID),
 			Widgets:    widgets,
 			Layout:     l,
 		}
@@ -780,6 +783,7 @@ func shellConfigChanged(oldCfg, newCfg *Config) bool {
 		oldCfg.Display.RemoteURL != newCfg.Display.RemoteURL ||
 		!reflect.DeepEqual(oldCfg.Display.Voice, newCfg.Display.Voice) ||
 		!reflect.DeepEqual(oldCfg.Display.Power, newCfg.Display.Power) ||
+		!reflect.DeepEqual(oldCfg.Display.Video, newCfg.Display.Video) ||
 		!reflect.DeepEqual(oldCfg.Display.EmberOTA, newCfg.Display.EmberOTA) ||
 		!reflect.DeepEqual(oldCfg.Display.Nodes, newCfg.Display.Nodes)
 }

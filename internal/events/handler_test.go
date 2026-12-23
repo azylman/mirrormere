@@ -392,3 +392,55 @@ func TestHandler_PerNodeIsolationAndReplay(t *testing.T) {
 		t.Fatalf("portrait replay leaked wrong events: %s", replayBody)
 	}
 }
+
+func TestHandler_VideoStateReplayAndHydrationFiltering(t *testing.T) {
+	t.Parallel()
+	falseVal, trueVal := false, true
+	provider := NewInMemoryStateProvider(nil)
+	provider.SetSnapshot(&config.Snapshot{
+		Config: &config.Config{
+			Display: config.DisplayConfig{
+				Video: &config.DisplayVideoConfig{TemporaryStreams: &falseVal},
+				Nodes: map[string]config.NodeDisplayConfig{
+					"apolosign": {Video: &config.DisplayVideoConfig{TemporaryStreams: &trueVal}},
+				},
+			},
+		},
+	})
+	hub := NewHub(HubConfig{HeartbeatInterval: time.Second}, provider, nil)
+	defer hub.Close()
+
+	anchor := hub.Publish(EventWidgetUpdate, []byte(`{"widget_id":"anchor"}`))
+	hub.Publish(EventVideoState, []byte(`{"mode":"video","primary":{"id":"front_door","stream_url":"http://cam","type":"webrtc","priority":"temporary"},"pip":null}`))
+	hub.Publish(EventVideoState, []byte(`{"mode":"video","primary":{"id":"chromecast","stream_url":"http://cast","type":"webrtc","priority":"persistent"},"pip":{"id":"front_door","stream_url":"http://cam","type":"webrtc","priority":"temporary"}}`))
+
+	runSSE := func(path, lastEventID string) string {
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		rec := newFlushingRecorder()
+		req := httptest.NewRequest(http.MethodGet, path, http.NoBody).WithContext(ctx)
+		if lastEventID != "" {
+			req.Header.Set("Last-Event-ID", lastEventID)
+		}
+		Handler(hub).ServeHTTP(rec, req)
+		return rec.BodyString()
+	}
+
+	cockpitReplay := runSSE("/api/events?node=touch-kiosk-kitchen", anchor.ID)
+	if !strings.Contains(cockpitReplay, `{"mode":"widgets","primary":null,"pip":null}`) || strings.Contains(cockpitReplay, "front_door") || !strings.Contains(cockpitReplay, "chromecast") {
+		t.Fatalf("unexpected cockpit replay: %s", cockpitReplay)
+	}
+	apoloReplay := runSSE("/api/events?node=apolosign", anchor.ID)
+	if strings.Count(apoloReplay, "front_door") != 2 || !strings.Contains(apoloReplay, "chromecast") {
+		t.Fatalf("unexpected apolosign replay: %s", apoloReplay)
+	}
+
+	cockpitHydrate := runSSE("/api/events?node=touch-kiosk-kitchen", "")
+	if !strings.Contains(cockpitHydrate, "chromecast") || strings.Contains(cockpitHydrate, "front_door") {
+		t.Fatalf("unexpected cockpit hydration: %s", cockpitHydrate)
+	}
+	apoloHydrate := runSSE("/api/events?node=apolosign", "")
+	if !strings.Contains(apoloHydrate, "chromecast") || !strings.Contains(apoloHydrate, "front_door") {
+		t.Fatalf("unexpected apolosign hydration: %s", apoloHydrate)
+	}
+}

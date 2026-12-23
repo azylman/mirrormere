@@ -369,3 +369,152 @@ func TestVideoStateData_JSONSchema(t *testing.T) {
 		})
 	}
 }
+
+func makeVideoPolicySnapshot() *config.Snapshot {
+	falseVal, trueVal := false, true
+	return &config.Snapshot{
+		Config: &config.Config{
+			Timezone: "America/Los_Angeles",
+			Display: config.DisplayConfig{
+				Video: &config.DisplayVideoConfig{TemporaryStreams: &falseVal},
+				Nodes: map[string]config.NodeDisplayConfig{
+					"apolosign":  {Video: &config.DisplayVideoConfig{TemporaryStreams: &trueVal}},
+					"temp-only":  {Video: &config.DisplayVideoConfig{TemporaryStreams: &trueVal, PersistentStreams: &falseVal}},
+					"no-video":   {Video: &config.DisplayVideoConfig{TemporaryStreams: &falseVal, PersistentStreams: &falseVal}},
+					"allow-both": {Video: &config.DisplayVideoConfig{TemporaryStreams: &trueVal, PersistentStreams: &trueVal}},
+				},
+			},
+		},
+	}
+}
+
+func extractVideoStateEvent(t *testing.T, batch []*Event) string {
+	t.Helper()
+	for _, evt := range batch {
+		if evt.Type == EventVideoState {
+			return string(evt.Data)
+		}
+	}
+	t.Fatal("missing video.state event in hydration batch")
+	return ""
+}
+
+func TestBuildHydrationBatchForNode_VideoFiltering(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 9, 25, 20, 0, 0, 0, time.UTC)
+	idGen := NewIDGenerator()
+	snap := makeVideoPolicySnapshot()
+
+	type streamFixture struct {
+		ID        string `json:"id"`
+		StreamURL string `json:"stream_url"`
+		Type      string `json:"type"`
+		Priority  string `json:"priority,omitempty"`
+	}
+	cam := &streamFixture{ID: "cam1", StreamURL: "http://cam1", Type: "webrtc", Priority: "temporary"}
+	cast := &streamFixture{ID: "chromecast", StreamURL: "http://cast", Type: "webrtc", Priority: "persistent"}
+	implicitPersist := &streamFixture{ID: "legacy", StreamURL: "http://legacy", Type: "webrtc"}
+
+	tests := []struct {
+		name      string
+		nodeID    string
+		state     *VideoStateData
+		wantSub   []string
+		wantNoSub []string
+	}{
+		{
+			name:      "temp_only_camera_filtered_on_default_node",
+			nodeID:    "cockpit",
+			state:     &VideoStateData{Mode: "video", Primary: cam, Streams: []*streamFixture{cam}},
+			wantSub:   []string{`"mode":"widgets"`, `"primary":null`, `"pip":null`},
+			wantNoSub: []string{`"cam1"`, `"streams"`},
+		},
+		{
+			name:    "temp_only_camera_kept_on_apolosign",
+			nodeID:  "apolosign",
+			state:   &VideoStateData{Mode: "video", Primary: cam, Streams: []*streamFixture{cam}},
+			wantSub: []string{`"mode":"video"`, `"id":"cam1"`, `"streams"`},
+		},
+		{
+			name:      "persistent_with_temp_pip_drops_pip_on_default",
+			nodeID:    "cockpit",
+			state:     &VideoStateData{Mode: "video", Primary: cast, Pip: cam},
+			wantSub:   []string{`"mode":"video"`, `"id":"chromecast"`, `"pip":null`},
+			wantNoSub: []string{`"cam1"`},
+		},
+		{
+			name:      "temp_primary_with_persistent_pip_promotes_pip",
+			nodeID:    "cockpit",
+			state:     &VideoStateData{Mode: "video", Primary: cam, Pip: cast},
+			wantSub:   []string{`"mode":"video"`, `"primary":{"id":"chromecast"`, `"pip":null`},
+			wantNoSub: []string{`"cam1"`},
+		},
+		{
+			name:      "temp_primary_with_mixed_streams_promotes_first_allowed",
+			nodeID:    "cockpit",
+			state:     &VideoStateData{Mode: "video", Primary: cam, Streams: []*streamFixture{cam, cast}},
+			wantSub:   []string{`"mode":"video"`, `"primary":{"id":"chromecast"`, `"streams":[{"id":"chromecast"`},
+			wantNoSub: []string{`"cam1"`},
+		},
+		{
+			name:    "missing_priority_treated_as_persistent_kept_when_persist_allowed",
+			nodeID:  "cockpit",
+			state:   &VideoStateData{Mode: "video", Primary: implicitPersist},
+			wantSub: []string{`"mode":"video"`, `"id":"legacy"`},
+		},
+		{
+			name:      "missing_priority_treated_as_persistent_dropped_on_temp_only",
+			nodeID:    "temp-only",
+			state:     &VideoStateData{Mode: "video", Primary: implicitPersist},
+			wantSub:   []string{`"mode":"widgets"`, `"primary":null`},
+			wantNoSub: []string{`"legacy"`},
+		},
+		{
+			name:      "all_disabled_drops_both",
+			nodeID:    "no-video",
+			state:     &VideoStateData{Mode: "video", Primary: cast, Pip: cam, Streams: []*streamFixture{cam}},
+			wantSub:   []string{`"mode":"widgets"`, `"primary":null`, `"pip":null`},
+			wantNoSub: []string{`"chromecast"`, `"cam1"`, `"streams"`},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			p := NewInMemoryStateProvider(nil)
+			p.SetSnapshot(snap)
+			p.SetVideoState(tc.state)
+			got := extractVideoStateEvent(t, BuildHydrationBatchForNode(p, idGen, now, tc.nodeID))
+			for _, sub := range tc.wantSub {
+				if !strings.Contains(got, sub) {
+					t.Fatalf("got %s, want substring %q", got, sub)
+				}
+			}
+			for _, noSub := range tc.wantNoSub {
+				if strings.Contains(got, noSub) {
+					t.Fatalf("got %s, did not want substring %q", got, noSub)
+				}
+			}
+		})
+	}
+}
+
+func TestFilterVideoHelpers_PreservesInvalidOrUnfilteredInputs(t *testing.T) {
+	t.Parallel()
+	snap := makeVideoPolicySnapshot()
+	nonVideo := &Event{Type: EventAudioState, Data: []byte(`{}`)}
+	if filterVideoStateEventForNode(nonVideo, "cockpit", snap) != nonVideo {
+		t.Fatal("expected non-video event returned untouched")
+	}
+	badJSON := &Event{Type: EventVideoState, Data: []byte(`{bad`)}
+	if filterVideoStateEventForNode(badJSON, "cockpit", snap) != badJSON {
+		t.Fatal("expected invalid JSON event returned untouched")
+	}
+	validEvt := &Event{Type: EventVideoState, Data: []byte(`{"mode":"video","primary":{"id":"cam","priority":"temporary"}}`)}
+	if filterVideoStateEventForNode(validEvt, "allow-both", snap) != validEvt {
+		t.Fatal("expected fast-path allow-both to return original event pointer")
+	}
+	if filterVideoStateEventForNode(validEvt, "cockpit", nil) != validEvt {
+		t.Fatal("expected nil snapshot fast-path to return original event pointer")
+	}
+}

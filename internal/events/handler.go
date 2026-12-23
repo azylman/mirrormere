@@ -101,7 +101,7 @@ func prepareInitialEvents(hub *Hub, lastEventID, nodeID string) ([]*Event, map[s
 	for _, evt := range replayed {
 		seenReplayIDs[evt.ID] = struct{}{}
 		if eventMatchesNode(evt, nodeID, snap) {
-			filtered = append(filtered, evt)
+			filtered = append(filtered, filterVideoStateEventForNode(evt, nodeID, snap))
 		}
 	}
 	return filtered, seenReplayIDs
