@@ -1,5 +1,6 @@
 package ventures.brock.ember
 
+import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.view.MotionEvent
 import org.junit.Assert.assertEquals
@@ -7,6 +8,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.charset.StandardCharsets
+import java.util.Base64
 
 /**
  * Direct JUnit 4 unit tests for MainActivity and MotionLumaMonitor pure companion logic.
@@ -628,5 +631,125 @@ class MainActivityTest {
         )
         assertFalse(MainActivity.shouldEnableWebContentsDebugging(0))
         assertFalse(MainActivity.shouldEnableWebContentsDebugging(ApplicationInfo.FLAG_HAS_CODE))
+    }
+
+    @Test
+    fun testVoiceEngineLifecycleGuards() {
+        assertTrue(MainActivity.shouldStartVoiceEngine(voiceEnabled = true, hasRecordAudioPermission = true))
+        assertFalse(MainActivity.shouldStartVoiceEngine(voiceEnabled = false, hasRecordAudioPermission = true))
+        assertFalse(MainActivity.shouldStartVoiceEngine(voiceEnabled = true, hasRecordAudioPermission = false))
+        assertFalse(MainActivity.shouldStartVoiceEngine(voiceEnabled = false, hasRecordAudioPermission = false))
+
+        val base = VoiceConfig(
+            enabled = true,
+            nodeId = "kitchen",
+            hubBaseUrl = "https://hearth.local",
+            keywordsText = "▁HE LL O ▁WORLD @hello_world"
+        )
+        assertFalse(MainActivity.shouldRestartVoiceEngine(base, base.copy()))
+        assertTrue(MainActivity.shouldRestartVoiceEngine(base, base.copy(enabled = false)))
+        assertTrue(MainActivity.shouldRestartVoiceEngine(base, base.copy(nodeId = "den")))
+        assertTrue(MainActivity.shouldRestartVoiceEngine(base, base.copy(hubBaseUrl = "https://other.local")))
+        assertTrue(MainActivity.shouldRestartVoiceEngine(base, base.copy(keywordsText = null)))
+    }
+
+    @Test
+    fun testVoiceIntentExtraConstantsAndPrefsPersistence() {
+        assertEquals("voice_enabled", VoiceConfig.EXTRA_VOICE_ENABLED)
+        assertEquals("voice_node_id", VoiceConfig.EXTRA_VOICE_NODE_ID)
+        assertEquals("voice_hub_url", VoiceConfig.EXTRA_VOICE_HUB_URL)
+        assertEquals("voice_keywords_b64", VoiceConfig.EXTRA_VOICE_KEYWORDS_B64)
+
+        val keywords = "▁HE LL O ▁WORLD @hello_world\n▁O K ▁FRAME @ok_frame"
+        val keywordsB64 = Base64.getEncoder().encodeToString(keywords.toByteArray(StandardCharsets.UTF_8))
+
+        val fakePrefs = InMemorySharedPreferences()
+        fakePrefs.edit()
+            .putBoolean(VoiceConfig.KEY_VOICE_ENABLED, false)
+            .putString(VoiceConfig.KEY_VOICE_NODE_ID, "saved-node")
+            .putString(VoiceConfig.KEY_VOICE_HUB_URL, "https://voice.example.org:8443/")
+            .putString(VoiceConfig.KEY_VOICE_KEYWORDS_B64, keywordsB64)
+            .apply()
+
+        val resolvedFromPrefs = VoiceConfig.resolveAndPersist(
+            intent = null,
+            prefs = fakePrefs,
+            startUrl = "https://hearth.local/display?node=url-node"
+        )
+        assertFalse(resolvedFromPrefs.enabled)
+        assertEquals("saved-node", resolvedFromPrefs.nodeId)
+        assertEquals("https://voice.example.org:8443", resolvedFromPrefs.hubBaseUrl)
+        assertEquals(keywords, resolvedFromPrefs.keywordsText)
+
+        // With empty prefs, defaults derive cleanly from start_url
+        val emptyResolved = VoiceConfig.resolveAndPersist(
+            intent = null,
+            prefs = InMemorySharedPreferences(),
+            startUrl = "https://frame.example.com:8080/display?node=hallway"
+        )
+        assertTrue(emptyResolved.enabled)
+        assertEquals("hallway", emptyResolved.nodeId)
+        assertEquals("https://frame.example.com:8080", emptyResolved.hubBaseUrl)
+        assertNull(emptyResolved.keywordsText)
+    }
+
+    private class InMemorySharedPreferences : SharedPreferences {
+        private val data = LinkedHashMap<String, Any?>()
+
+        override fun getAll(): MutableMap<String, *> = LinkedHashMap(data)
+        override fun getString(key: String?, defValue: String?): String? =
+            (data[key] as? String) ?: defValue
+        override fun getStringSet(key: String?, defValues: MutableSet<String>?): MutableSet<String>? =
+            defValues
+        override fun getInt(key: String?, defValue: Int): Int = (data[key] as? Int) ?: defValue
+        override fun getLong(key: String?, defValue: Long): Long = (data[key] as? Long) ?: defValue
+        override fun getFloat(key: String?, defValue: Float): Float = (data[key] as? Float) ?: defValue
+        override fun getBoolean(key: String?, defValue: Boolean): Boolean =
+            (data[key] as? Boolean) ?: defValue
+        override fun contains(key: String?): Boolean = data.containsKey(key)
+        override fun registerOnSharedPreferenceChangeListener(
+            listener: SharedPreferences.OnSharedPreferenceChangeListener?
+        ) {}
+        override fun unregisterOnSharedPreferenceChangeListener(
+            listener: SharedPreferences.OnSharedPreferenceChangeListener?
+        ) {}
+
+        override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
+            private val pending = LinkedHashMap<String, Any?>()
+            private val removals = HashSet<String>()
+            private var clearAll = false
+
+            override fun putString(key: String?, value: String?) = apply {
+                if (key != null) pending[key] = value
+            }
+            override fun putStringSet(key: String?, values: MutableSet<String>?) = this
+            override fun putInt(key: String?, value: Int) = apply {
+                if (key != null) pending[key] = value
+            }
+            override fun putLong(key: String?, value: Long) = apply {
+                if (key != null) pending[key] = value
+            }
+            override fun putFloat(key: String?, value: Float) = apply {
+                if (key != null) pending[key] = value
+            }
+            override fun putBoolean(key: String?, value: Boolean) = apply {
+                if (key != null) pending[key] = value
+            }
+            override fun remove(key: String?) = apply {
+                if (key != null) removals.add(key)
+            }
+            override fun clear() = apply { clearAll = true }
+            override fun commit(): Boolean {
+                apply()
+                return true
+            }
+            override fun apply() {
+                if (clearAll) data.clear()
+                removals.forEach { data.remove(it) }
+                pending.forEach { (k, v) ->
+                    if (v == null) data.remove(k) else data[k] = v
+                }
+            }
+        }
     }
 }

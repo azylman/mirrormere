@@ -1,0 +1,905 @@
+package ventures.brock.ember
+
+import android.content.Context
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.os.SystemClock
+import android.util.Log
+import com.k2fsa.sherpa.onnx.FeatureConfig
+import com.k2fsa.sherpa.onnx.KeywordSpotter
+import com.k2fsa.sherpa.onnx.KeywordSpotterConfig
+import com.k2fsa.sherpa.onnx.OnlineModelConfig
+import com.k2fsa.sherpa.onnx.OnlineStream
+import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
+import com.k2fsa.sherpa.onnx.SileroVadModelConfig
+import com.k2fsa.sherpa.onnx.Vad
+import com.k2fsa.sherpa.onnx.VadModelConfig
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+
+enum class VoiceTurnState {
+    IDLE,
+    LISTENING,
+    PROCESSING,
+    COOLDOWN
+}
+
+data class CapturedUtterance(
+    val samples: ShortArray,
+    val speechDurationMs: Long,
+    val silenceDurationMs: Long,
+    val timedOut: Boolean
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is CapturedUtterance) return false
+        return samples.contentEquals(other.samples) &&
+            speechDurationMs == other.speechDurationMs &&
+            silenceDurationMs == other.silenceDurationMs &&
+            timedOut == other.timedOut
+    }
+
+    override fun hashCode(): Int {
+        var result = samples.contentHashCode()
+        result = 31 * result + speechDurationMs.hashCode()
+        result = 31 * result + silenceDurationMs.hashCode()
+        result = 31 * result + timedOut.hashCode()
+        return result
+    }
+}
+
+sealed class VoiceFrameAction {
+    object None : VoiceFrameAction()
+    data class WakeDetected(val keyword: String) : VoiceFrameAction()
+    data class UtteranceComplete(val utterance: CapturedUtterance) : VoiceFrameAction()
+    object WakeAborted : VoiceFrameAction()
+    object CooldownEnded : VoiceFrameAction()
+}
+
+/**
+ * Pure-Kotlin utterance framing and wake/cooldown state machine.
+ *
+ * Manages:
+ * - Bounded pre-roll ring buffer so leading phonemes are preserved on wake.
+ * - Silero VAD trailing-silence cutoff (default 400 ms).
+ * - False-wake abort when no speech occurs within 3000 ms.
+ * - Maximum recording cap (default 10000 ms).
+ * - Post-playback refractory cooldown (default 2500 ms).
+ */
+class VoiceTurnStateMachine(
+    val sampleRate: Int = DEFAULT_SAMPLE_RATE,
+    val preRollFrames: Int = DEFAULT_PRE_ROLL_FRAMES,
+    val silenceCutoffMs: Long = DEFAULT_SILENCE_CUTOFF_MS,
+    val maxRecordMs: Long = DEFAULT_MAX_RECORD_MS,
+    val falseWakeAbortMs: Long = DEFAULT_FALSE_WAKE_ABORT_MS,
+    val cooldownMs: Long = DEFAULT_COOLDOWN_MS,
+    val falseWakeCooldownMs: Long = DEFAULT_FALSE_WAKE_COOLDOWN_MS
+) {
+    companion object {
+        const val DEFAULT_SAMPLE_RATE = 16_000
+        const val DEFAULT_FRAME_SAMPLES = 1_280 // 80 ms @ 16 kHz
+        const val DEFAULT_PRE_ROLL_FRAMES = 12 // ~960 ms @ 80 ms/frame
+        const val DEFAULT_SILENCE_CUTOFF_MS = 400L
+        const val DEFAULT_MAX_RECORD_MS = 10_000L
+        const val DEFAULT_FALSE_WAKE_ABORT_MS = 3_000L
+        const val DEFAULT_COOLDOWN_MS = 2_500L
+        const val DEFAULT_FALSE_WAKE_COOLDOWN_MS = 1_000L
+
+        fun pcm16ToFloat32(samples: ShortArray): FloatArray {
+            val out = FloatArray(samples.size)
+            for (i in samples.indices) {
+                out[i] = samples[i].toFloat() / 32_768.0f
+            }
+            return out
+        }
+
+        internal fun concatFrames(frames: List<ShortArray>): ShortArray {
+            var total = 0
+            for (frame in frames) {
+                total += frame.size
+            }
+            val result = ShortArray(total)
+            var offset = 0
+            for (frame in frames) {
+                frame.copyInto(result, destinationOffset = offset)
+                offset += frame.size
+            }
+            return result
+        }
+    }
+
+    var state: VoiceTurnState = VoiceTurnState.IDLE
+        private set
+
+    private val preRoll: ArrayDeque<ShortArray> = ArrayDeque()
+    private val utteranceFrames: ArrayList<ShortArray> = ArrayList()
+    private var preRollSampleCount: Int = 0
+    private var recordStartMs: Long = 0L
+    private var silenceStartMs: Long? = null
+    private var hasSpoken: Boolean = false
+    private var cooldownUntilMs: Long = 0L
+
+    fun shouldEvaluateWakeWord(): Boolean = state == VoiceTurnState.IDLE
+
+    fun shouldEvaluateVad(): Boolean = state == VoiceTurnState.LISTENING
+
+    fun onAudioFrame(
+        frame: ShortArray,
+        isSpeech: Boolean,
+        detectedKeyword: String?,
+        nowMs: Long
+    ): VoiceFrameAction {
+        return when (state) {
+            VoiceTurnState.COOLDOWN -> {
+                if (nowMs >= cooldownUntilMs) {
+                    preRoll.clear()
+                    state = VoiceTurnState.IDLE
+                    VoiceFrameAction.CooldownEnded
+                } else {
+                    VoiceFrameAction.None
+                }
+            }
+
+            VoiceTurnState.PROCESSING -> VoiceFrameAction.None
+
+            VoiceTurnState.IDLE -> {
+                appendPreRoll(frame)
+                val keyword = detectedKeyword?.trim()
+                if (!keyword.isNullOrEmpty()) {
+                    utteranceFrames.clear()
+                    var preSamples = 0
+                    for (buffered in preRoll) {
+                        utteranceFrames.add(buffered)
+                        preSamples += buffered.size
+                    }
+                    preRollSampleCount = preSamples
+                    preRoll.clear()
+                    recordStartMs = nowMs
+                    silenceStartMs = null
+                    hasSpoken = false
+                    state = VoiceTurnState.LISTENING
+                    VoiceFrameAction.WakeDetected(keyword)
+                } else {
+                    VoiceFrameAction.None
+                }
+            }
+
+            VoiceTurnState.LISTENING -> {
+                if (frame.isNotEmpty()) {
+                    utteranceFrames.add(frame.copyOf())
+                }
+                val elapsedMs = (nowMs - recordStartMs).coerceAtLeast(0L)
+                if (isSpeech) {
+                    hasSpoken = true
+                    silenceStartMs = null
+                } else if (silenceStartMs == null) {
+                    silenceStartMs = nowMs
+                }
+
+                val silenceMs = silenceStartMs?.let { (nowMs - it).coerceAtLeast(0L) } ?: 0L
+
+                if (!hasSpoken && elapsedMs >= falseWakeAbortMs) {
+                    utteranceFrames.clear()
+                    preRoll.clear()
+                    preRollSampleCount = 0
+                    silenceStartMs = null
+                    hasSpoken = false
+                    state = VoiceTurnState.COOLDOWN
+                    cooldownUntilMs = nowMs + falseWakeCooldownMs
+                    return VoiceFrameAction.WakeAborted
+                }
+
+                val trailingSilenceReached = hasSpoken && silenceMs >= silenceCutoffMs
+                val maxDurationReached = elapsedMs >= maxRecordMs
+                if (trailingSilenceReached || maxDurationReached) {
+                    val combined = concatFrames(utteranceFrames)
+                    val preRollDurationMs = if (sampleRate > 0) {
+                        (preRollSampleCount.toLong() * 1000L) / sampleRate.toLong()
+                    } else {
+                        0L
+                    }
+                    val totalDurationMs = elapsedMs + preRollDurationMs
+                    val speechDurationMs = (totalDurationMs - silenceMs).coerceAtLeast(0L)
+                    val timedOut = maxDurationReached && !trailingSilenceReached
+
+                    utteranceFrames.clear()
+                    preRoll.clear()
+                    preRollSampleCount = 0
+                    silenceStartMs = null
+                    hasSpoken = false
+                    state = VoiceTurnState.PROCESSING
+
+                    VoiceFrameAction.UtteranceComplete(
+                        CapturedUtterance(
+                            samples = combined,
+                            speechDurationMs = speechDurationMs,
+                            silenceDurationMs = silenceMs,
+                            timedOut = timedOut
+                        )
+                    )
+                } else {
+                    VoiceFrameAction.None
+                }
+            }
+        }
+    }
+
+    fun finishProcessing(nowMs: Long) {
+        utteranceFrames.clear()
+        preRoll.clear()
+        preRollSampleCount = 0
+        silenceStartMs = null
+        hasSpoken = false
+        state = VoiceTurnState.COOLDOWN
+        cooldownUntilMs = nowMs + cooldownMs
+    }
+
+    fun reset() {
+        utteranceFrames.clear()
+        preRoll.clear()
+        preRollSampleCount = 0
+        recordStartMs = 0L
+        silenceStartMs = null
+        hasSpoken = false
+        cooldownUntilMs = 0L
+        state = VoiceTurnState.IDLE
+    }
+
+    internal fun preRollCount(): Int = preRoll.size
+
+    private fun appendPreRoll(frame: ShortArray) {
+        if (preRollFrames <= 0 || frame.isEmpty()) return
+        preRoll.addLast(frame.copyOf())
+        while (preRoll.size > preRollFrames) {
+            preRoll.removeFirst()
+        }
+    }
+}
+
+/**
+ * On-device Sherpa-ONNX KWS + Silero VAD ear runtime for EMBER.
+ *
+ * Captures 16 kHz mono PCM16 audio on a dedicated background thread using
+ * VOICE_COMMUNICATION (falling back to VOICE_RECOGNITION) with optional
+ * AcousticEchoCanceler, spots wake words with single-thread INT8 Zipformer KWS,
+ * frames utterances with single-thread Silero VAD, relays audio/state to
+ * mirrormere-core via VoiceHubClient, and plays streamed TTS replies through
+ * VoiceAudioPlayer.
+ */
+class VoiceEarEngine(
+    private val context: Context,
+    private val voiceConfig: VoiceConfig,
+    private val onWakeWordDetected: (String) -> Unit
+) {
+    companion object {
+        private const val TAG = "VoiceEarEngine"
+        private const val SHERPA_ASSET_DIR = "sherpa"
+        private const val MODEL_ENCODER = "encoder.int8.onnx"
+        private const val MODEL_DECODER = "decoder.int8.onnx"
+        private const val MODEL_JOINER = "joiner.int8.onnx"
+        private const val MODEL_TOKENS = "tokens.txt"
+        private const val MODEL_SILERO_VAD = "silero_vad.onnx"
+        private const val MODEL_KEYWORDS = "keywords.txt"
+
+        private val REQUIRED_MODEL_ASSETS = listOf(
+            MODEL_ENCODER,
+            MODEL_DECODER,
+            MODEL_JOINER,
+            MODEL_TOKENS,
+            MODEL_SILERO_VAD
+        )
+
+        const val SAMPLE_RATE = VoiceTurnStateMachine.DEFAULT_SAMPLE_RATE
+        const val FRAME_SAMPLES = VoiceTurnStateMachine.DEFAULT_FRAME_SAMPLES
+        const val DEFAULT_VAD_THRESHOLD = 0.5f
+        const val DEFAULT_KEYWORDS_SCORE = 1.0f
+        const val DEFAULT_KEYWORDS_THRESHOLD = 0.25f
+        private const val MAX_KWS_DECODE_STEPS = 10
+        private const val MAX_READ_ERRORS = 10
+    }
+
+    private val running = AtomicBoolean(false)
+    private val pendingSherpaReset = AtomicBoolean(false)
+    private val interactionInFlight = AtomicBoolean(false)
+    private val stateLock = Any()
+    private val stateMachine = VoiceTurnStateMachine()
+    private val hubClient = VoiceHubClient(voiceConfig.hubBaseUrl)
+    private val audioPlayer = VoiceAudioPlayer()
+
+    @Volatile
+    private var ioExecutor: ExecutorService? = null
+
+    @Volatile
+    private var captureThread: Thread? = null
+
+    @Volatile
+    private var activeAudioRecord: AudioRecord? = null
+
+    @Volatile
+    private var lastWakeEvalMs: Long = 0L
+
+    val isRunning: Boolean
+        get() = running.get()
+
+    fun start() {
+        if (!running.compareAndSet(false, true)) {
+            return
+        }
+        synchronized(stateLock) {
+            stateMachine.reset()
+        }
+        pendingSherpaReset.set(false)
+        interactionInFlight.set(false)
+        ioExecutor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "ember-voice-io").apply { isDaemon = true }
+        }
+
+        val thread = Thread({ runCaptureLoop() }, "ember-voice-ear").apply {
+            isDaemon = true
+        }
+        captureThread = thread
+        thread.start()
+        Log.i(
+            TAG,
+            "Started VoiceEarEngine (nodeId=${voiceConfig.nodeId}, hub=${voiceConfig.hubBaseUrl})"
+        )
+    }
+
+    fun stop() {
+        if (!running.compareAndSet(true, false)) {
+            return
+        }
+        Log.i(TAG, "Stopping VoiceEarEngine")
+        audioPlayer.stop()
+        try {
+            activeAudioRecord?.stop()
+        } catch (_: Exception) {
+        }
+        captureThread?.interrupt()
+        try {
+            captureThread?.join(1_500L)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+        captureThread = null
+        val executor = ioExecutor
+        ioExecutor = null
+        executor?.shutdownNow()
+        try {
+            executor?.awaitTermination(500L, TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+    }
+
+    private fun runCaptureLoop() {
+        var kws: KeywordSpotter? = null
+        var kwsStream: OnlineStream? = null
+        var vad: Vad? = null
+        var audioRecord: AudioRecord? = null
+        var echoCanceler: AcousticEchoCanceler? = null
+
+        try {
+            val modelDir = prepareSherpaAssets() ?: run {
+                Log.e(TAG, "Sherpa-ONNX model assets unavailable; stopping voice ear")
+                running.set(false)
+                return
+            }
+
+            kws = initKeywordSpotter(modelDir)
+            kwsStream = kws.createStream()
+            vad = initSileroVad(modelDir)
+
+            audioRecord = createAudioRecord() ?: run {
+                Log.e(TAG, "Unable to initialize AudioRecord; stopping voice ear")
+                running.set(false)
+                return
+            }
+            activeAudioRecord = audioRecord
+            echoCanceler = attachEchoCanceler(audioRecord.audioSessionId)
+            audioRecord.startRecording()
+
+            val readBuffer = ShortArray(FRAME_SAMPLES)
+            val frameBuffer = ShortArray(FRAME_SAMPLES)
+            var framePos = 0
+            var readErrors = 0
+
+            while (running.get() && !Thread.currentThread().isInterrupted) {
+                val readCount = audioRecord.read(readBuffer, 0, readBuffer.size)
+                if (readCount < 0) {
+                    readErrors += 1
+                    Log.w(TAG, "AudioRecord.read returned error $readCount ($readErrors/$MAX_READ_ERRORS)")
+                    if (readErrors >= MAX_READ_ERRORS) {
+                        break
+                    }
+                    try {
+                        Thread.sleep(50L)
+                    } catch (_: InterruptedException) {
+                        break
+                    }
+                    continue
+                }
+                if (readCount == 0) {
+                    continue
+                }
+                readErrors = 0
+
+                var readOffset = 0
+                while (readOffset < readCount && running.get()) {
+                    val toCopy = minOf(FRAME_SAMPLES - framePos, readCount - readOffset)
+                    readBuffer.copyInto(
+                        destination = frameBuffer,
+                        destinationOffset = framePos,
+                        startIndex = readOffset,
+                        endIndex = readOffset + toCopy
+                    )
+                    framePos += toCopy
+                    readOffset += toCopy
+
+                    if (framePos == FRAME_SAMPLES) {
+                        framePos = 0
+                        processFrame(frameBuffer, kws, kwsStream, vad)
+                    }
+                }
+            }
+        } catch (e: UnsatisfiedLinkError) {
+            Log.e(TAG, "Sherpa-ONNX native library failed to load", e)
+        } catch (e: Exception) {
+            Log.e(TAG, "VoiceEarEngine capture loop terminated with error", e)
+        } finally {
+            running.set(false)
+            activeAudioRecord = null
+            try {
+                echoCanceler?.release()
+            } catch (_: Exception) {
+            }
+            try {
+                if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                    audioRecord.stop()
+                }
+            } catch (_: Exception) {
+            }
+            try {
+                audioRecord?.release()
+            } catch (_: Exception) {
+            }
+            try {
+                kwsStream?.release()
+            } catch (_: Exception) {
+            }
+            try {
+                kws?.release()
+            } catch (_: Exception) {
+            }
+            try {
+                vad?.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun processFrame(
+        frame: ShortArray,
+        kws: KeywordSpotter,
+        kwsStream: OnlineStream,
+        vad: Vad
+    ) {
+        if (pendingSherpaReset.compareAndSet(true, false)) {
+            flushSherpaBuffers(kws, kwsStream, vad)
+        }
+
+        val currentState = synchronized(stateLock) { stateMachine.state }
+        val floatSamples = if (currentState == VoiceTurnState.IDLE || currentState == VoiceTurnState.LISTENING) {
+            VoiceTurnStateMachine.pcm16ToFloat32(frame)
+        } else {
+            null
+        }
+
+        var detectedKeyword: String? = null
+        var wakeEvalMs = 0L
+        if (currentState == VoiceTurnState.IDLE && floatSamples != null) {
+            val evalStart = SystemClock.elapsedRealtime()
+            kwsStream.acceptWaveform(floatSamples, SAMPLE_RATE)
+            var decodeSteps = 0
+            while (kws.isReady(kwsStream) && decodeSteps < MAX_KWS_DECODE_STEPS) {
+                kws.decode(kwsStream)
+                decodeSteps += 1
+            }
+            val kw = kws.getResult(kwsStream).keyword.trim()
+            wakeEvalMs = (SystemClock.elapsedRealtime() - evalStart).coerceAtLeast(0L)
+            if (kw.isNotEmpty()) {
+                detectedKeyword = kw
+            }
+        }
+
+        var isSpeech = false
+        if (currentState == VoiceTurnState.LISTENING && floatSamples != null) {
+            vad.acceptWaveform(floatSamples)
+            isSpeech = vad.isSpeechDetected()
+            while (!vad.empty()) {
+                vad.pop()
+            }
+        }
+
+        val nowMs = SystemClock.elapsedRealtime()
+        val action = synchronized(stateLock) {
+            stateMachine.onAudioFrame(
+                frame = frame,
+                isSpeech = isSpeech,
+                detectedKeyword = detectedKeyword,
+                nowMs = nowMs
+            )
+        }
+
+        when (action) {
+            is VoiceFrameAction.WakeDetected -> {
+                lastWakeEvalMs = wakeEvalMs
+                flushSherpaBuffers(kws, kwsStream, vad)
+                Log.i(TAG, "Wake word detected: ${action.keyword} (eval=${wakeEvalMs}ms)")
+                try {
+                    onWakeWordDetected(action.keyword)
+                } catch (e: Exception) {
+                    Log.w(TAG, "onWakeWordDetected callback threw", e)
+                }
+                dispatchStateAsync("listening")
+            }
+
+            is VoiceFrameAction.WakeAborted -> {
+                flushSherpaBuffers(kws, kwsStream, vad)
+                Log.i(TAG, "False wake aborted after no speech; returning to idle")
+                dispatchStateAsync("idle")
+            }
+
+            is VoiceFrameAction.CooldownEnded -> {
+                flushSherpaBuffers(kws, kwsStream, vad)
+            }
+
+            is VoiceFrameAction.UtteranceComplete -> {
+                flushSherpaBuffers(kws, kwsStream, vad)
+                dispatchUtterance(action.utterance, lastWakeEvalMs)
+            }
+
+            is VoiceFrameAction.None -> {}
+        }
+    }
+
+    private fun dispatchStateAsync(state: String) {
+        val executor = ioExecutor ?: return
+        if (!running.get() || executor.isShutdown) return
+        try {
+            executor.execute {
+                hubClient.postState(state)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun dispatchUtterance(utterance: CapturedUtterance, wakeEvalMs: Long) {
+        if (!interactionInFlight.compareAndSet(false, true)) {
+            synchronized(stateLock) {
+                stateMachine.finishProcessing(SystemClock.elapsedRealtime())
+            }
+            pendingSherpaReset.set(true)
+            return
+        }
+        val executor = ioExecutor
+        if (!running.get() || executor == null || executor.isShutdown) {
+            interactionInFlight.set(false)
+            return
+        }
+        try {
+            executor.execute {
+                var lastTranscript: String? = null
+                var lastReply: String? = null
+                var lastTtsEngine: String? = null
+
+                try {
+                    val wavBytes = WavEncoder.encodePcm16Mono(utterance.samples, SAMPLE_RATE)
+                    val timings = VoiceEdgeTimings(
+                        wakeEvalMs = wakeEvalMs,
+                        speechDurationMs = utterance.speechDurationMs,
+                        silenceDurationMs = utterance.silenceDurationMs
+                    )
+                    Log.i(
+                        TAG,
+                        "Sending utterance (${wavBytes.size} bytes, speech=${utterance.speechDurationMs}ms, " +
+                            "silence=${utterance.silenceDurationMs}ms, timedOut=${utterance.timedOut})"
+                    )
+                    audioPlayer.resetForNewTurn()
+
+                    hubClient.interact(
+                        wavBytes = wavBytes,
+                        nodeId = voiceConfig.nodeId,
+                        timings = timings,
+                        listener = object : VoiceInteractListener {
+                            override fun onTranscript(transcript: String, speaker: String?) {
+                                lastTranscript = transcript
+                            }
+
+                            override fun onReply(reply: String, ttsEngine: String?) {
+                                lastReply = reply
+                                lastTtsEngine = ttsEngine
+                            }
+
+                            override fun onAudioChunk(chunk: VoiceAudioChunk) {
+                                if (running.get()) {
+                                    audioPlayer.writeChunk(chunk)
+                                }
+                            }
+
+                            override fun onError(errorType: String, message: String) {
+                                Log.w(TAG, "Voice hub error [$errorType]: $message")
+                            }
+
+                            override fun onDone(durationMs: Long) {
+                                if (running.get()) {
+                                    audioPlayer.finish()
+                                }
+                            }
+                        }
+                    )
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed handling voice utterance turn", e)
+                } finally {
+                    if (running.get()) {
+                        audioPlayer.finish()
+                    } else {
+                        audioPlayer.stop()
+                    }
+                    pendingSherpaReset.set(true)
+                    synchronized(stateLock) {
+                        stateMachine.finishProcessing(SystemClock.elapsedRealtime())
+                    }
+                    interactionInFlight.set(false)
+                    if (running.get()) {
+                        hubClient.postState(
+                            state = "idle",
+                            transcript = lastTranscript,
+                            reply = lastReply,
+                            ttsEngine = lastTtsEngine
+                        )
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to dispatch voice utterance", e)
+            interactionInFlight.set(false)
+            pendingSherpaReset.set(true)
+            synchronized(stateLock) {
+                stateMachine.finishProcessing(SystemClock.elapsedRealtime())
+            }
+        }
+    }
+
+    private fun flushSherpaBuffers(
+        kws: KeywordSpotter,
+        kwsStream: OnlineStream,
+        vad: Vad
+    ) {
+        try {
+            kws.reset(kwsStream)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed resetting KWS stream", e)
+        }
+        try {
+            vad.clear()
+            vad.reset()
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed resetting Silero VAD", e)
+        }
+    }
+
+    private fun prepareSherpaAssets(): File? {
+        val targetDir = File(context.filesDir, SHERPA_ASSET_DIR)
+        if (!targetDir.exists() && !targetDir.mkdirs()) {
+            Log.e(TAG, "Failed to create directory: ${targetDir.absolutePath}")
+            return null
+        }
+
+        val assetNames = try {
+            context.assets.list(SHERPA_ASSET_DIR)?.toSet().orEmpty()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed listing assets/$SHERPA_ASSET_DIR", e)
+            return null
+        }
+
+        for (fileName in REQUIRED_MODEL_ASSETS) {
+            if (fileName !in assetNames) {
+                Log.e(TAG, "Missing bundled Sherpa asset: $SHERPA_ASSET_DIR/$fileName")
+                return null
+            }
+            val dest = File(targetDir, fileName)
+            if (!copyAssetIfNeeded("$SHERPA_ASSET_DIR/$fileName", dest)) {
+                return null
+            }
+        }
+
+        val keywordsDest = File(targetDir, MODEL_KEYWORDS)
+        val customKeywords = voiceConfig.keywordsText?.trim()
+        if (!customKeywords.isNullOrEmpty()) {
+            val content = if (customKeywords.endsWith("\n")) customKeywords else "$customKeywords\n"
+            if (!writeFileAtomically(keywordsDest, content.toByteArray(StandardCharsets.UTF_8))) {
+                return null
+            }
+            Log.i(TAG, "Wrote custom keywords.txt to ${keywordsDest.absolutePath}")
+        } else {
+            if (MODEL_KEYWORDS !in assetNames) {
+                Log.e(TAG, "Missing bundled default $SHERPA_ASSET_DIR/$MODEL_KEYWORDS")
+                return null
+            }
+            if (!copyAssetIfNeeded("$SHERPA_ASSET_DIR/$MODEL_KEYWORDS", keywordsDest)) {
+                return null
+            }
+        }
+
+        return targetDir
+    }
+
+    private fun copyAssetIfNeeded(assetPath: String, dest: File): Boolean {
+        val expectedSize = try {
+            context.assets.openFd(assetPath).use { it.length }
+        } catch (_: Exception) {
+            -1L
+        }
+        if (dest.exists() && dest.length() > 0L) {
+            if (expectedSize < 0L || dest.length() == expectedSize) {
+                return true
+            }
+        }
+
+        val tmpFile = File(dest.parentFile, "${dest.name}.tmp")
+        return try {
+            context.assets.open(assetPath).use { input ->
+                FileOutputStream(tmpFile).use { output ->
+                    input.copyTo(output)
+                }
+            }
+            moveAtomically(tmpFile, dest)
+            true
+        } catch (e: Exception) {
+            tmpFile.delete()
+            Log.e(TAG, "Failed copying asset $assetPath to ${dest.absolutePath}", e)
+            false
+        }
+    }
+
+    private fun writeFileAtomically(dest: File, bytes: ByteArray): Boolean {
+        val tmpFile = File(dest.parentFile, "${dest.name}.tmp")
+        return try {
+            FileOutputStream(tmpFile).use { output ->
+                output.write(bytes)
+            }
+            moveAtomically(tmpFile, dest)
+            true
+        } catch (e: Exception) {
+            tmpFile.delete()
+            Log.e(TAG, "Failed writing file ${dest.absolutePath}", e)
+            false
+        }
+    }
+
+    private fun moveAtomically(source: File, destination: File) {
+        try {
+            Files.move(
+                source.toPath(),
+                destination.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE
+            )
+        } catch (_: Exception) {
+            Files.move(
+                source.toPath(),
+                destination.toPath(),
+                StandardCopyOption.REPLACE_EXISTING
+            )
+        }
+    }
+
+    private fun initKeywordSpotter(modelDir: File): KeywordSpotter {
+        val config = KeywordSpotterConfig(
+            featConfig = FeatureConfig(
+                sampleRate = SAMPLE_RATE,
+                featureDim = 80,
+                dither = 0.0f
+            ),
+            modelConfig = OnlineModelConfig(
+                transducer = OnlineTransducerModelConfig(
+                    encoder = File(modelDir, MODEL_ENCODER).absolutePath,
+                    decoder = File(modelDir, MODEL_DECODER).absolutePath,
+                    joiner = File(modelDir, MODEL_JOINER).absolutePath
+                ),
+                tokens = File(modelDir, MODEL_TOKENS).absolutePath,
+                numThreads = 1,
+                debug = false,
+                provider = "cpu",
+                modelType = "zipformer2"
+            ),
+            maxActivePaths = 4,
+            keywordsFile = File(modelDir, MODEL_KEYWORDS).absolutePath,
+            keywordsScore = DEFAULT_KEYWORDS_SCORE,
+            keywordsThreshold = DEFAULT_KEYWORDS_THRESHOLD,
+            numTrailingBlanks = 2
+        )
+        return KeywordSpotter(assetManager = null, config = config)
+    }
+
+    private fun initSileroVad(modelDir: File): Vad {
+        val config = VadModelConfig(
+            sileroVadModelConfig = SileroVadModelConfig(
+                model = File(modelDir, MODEL_SILERO_VAD).absolutePath,
+                threshold = DEFAULT_VAD_THRESHOLD,
+                minSilenceDuration = 0.05f,
+                minSpeechDuration = 0.1f,
+                windowSize = 512,
+                maxSpeechDuration = (VoiceTurnStateMachine.DEFAULT_MAX_RECORD_MS / 1000L).toFloat()
+            ),
+            sampleRate = SAMPLE_RATE,
+            numThreads = 1,
+            provider = "cpu",
+            debug = false
+        )
+        return Vad(assetManager = null, config = config)
+    }
+
+    private fun createAudioRecord(): AudioRecord? {
+        val minBuffer = AudioRecord.getMinBufferSize(
+            SAMPLE_RATE,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        )
+        if (minBuffer <= 0) {
+            Log.e(TAG, "AudioRecord.getMinBufferSize returned invalid size: $minBuffer")
+            return null
+        }
+        val bufferSizeBytes = maxOf(minBuffer * 2, FRAME_SAMPLES * 2 * 4)
+        val sources = intArrayOf(
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            MediaRecorder.AudioSource.VOICE_RECOGNITION
+        )
+        for (source in sources) {
+            try {
+                val record = AudioRecord(
+                    source,
+                    SAMPLE_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    bufferSizeBytes
+                )
+                if (record.state == AudioRecord.STATE_INITIALIZED) {
+                    Log.i(TAG, "AudioRecord initialized (source=$source, bufferBytes=$bufferSizeBytes)")
+                    return record
+                }
+                record.release()
+                Log.w(TAG, "AudioRecord failed to initialize for source=$source")
+            } catch (e: Exception) {
+                Log.w(TAG, "AudioRecord initialization threw for source=$source", e)
+            }
+        }
+        return null
+    }
+
+    private fun attachEchoCanceler(audioSessionId: Int): AcousticEchoCanceler? {
+        return try {
+            if (!AcousticEchoCanceler.isAvailable()) {
+                Log.i(TAG, "AcousticEchoCanceler is unavailable on this device")
+                return null
+            }
+            AcousticEchoCanceler.create(audioSessionId)?.apply {
+                enabled = true
+                Log.i(TAG, "AcousticEchoCanceler attached (sessionId=$audioSessionId)")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to attach AcousticEchoCanceler", e)
+            null
+        }
+    }
+}
