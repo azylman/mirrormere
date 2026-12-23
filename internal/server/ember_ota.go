@@ -55,39 +55,6 @@ type cachedEmberManifest struct {
 	fetchedAt   time.Time
 }
 
-// EmberOTAOption configures DefaultEmberOTAHandler instances.
-type EmberOTAOption func(*DefaultEmberOTAHandler)
-
-// WithEmberOTAClients overrides the HTTP clients used to fetch the manifest and stream the APK.
-func WithEmberOTAClients(manifestClient, apkClient *http.Client) EmberOTAOption {
-	return func(h *DefaultEmberOTAHandler) {
-		if manifestClient != nil {
-			h.manifestClient = manifestClient
-		}
-		if apkClient != nil {
-			h.apkClient = apkClient
-		}
-	}
-}
-
-// WithEmberOTAClock overrides the clock used for manifest cache TTL checks and write deadlines.
-func WithEmberOTAClock(now func() time.Time) EmberOTAOption {
-	return func(h *DefaultEmberOTAHandler) {
-		if now != nil {
-			h.now = now
-		}
-	}
-}
-
-// WithEmberOTAMaxAPKBytes overrides the maximum APK stream size in bytes.
-func WithEmberOTAMaxAPKBytes(maxBytes int64) EmberOTAOption {
-	return func(h *DefaultEmberOTAHandler) {
-		if maxBytes > 0 {
-			h.maxAPKBytes = maxBytes
-		}
-	}
-}
-
 // DefaultEmberOTAHandler serves GET /ember/latest.json and GET /ember/ember.apk from the same origin.
 type DefaultEmberOTAHandler struct {
 	cfgProvider    func() *config.EmberOTAConfig
@@ -104,8 +71,8 @@ type DefaultEmberOTAHandler struct {
 var _ EmberOTAHandler = (*DefaultEmberOTAHandler)(nil)
 
 // NewDefaultEmberOTAHandler constructs a DefaultEmberOTAHandler reading config dynamically via cfgProvider.
-func NewDefaultEmberOTAHandler(cfgProvider func() *config.EmberOTAConfig, opts ...EmberOTAOption) *DefaultEmberOTAHandler {
-	h := &DefaultEmberOTAHandler{
+func NewDefaultEmberOTAHandler(cfgProvider func() *config.EmberOTAConfig) *DefaultEmberOTAHandler {
+	return &DefaultEmberOTAHandler{
 		cfgProvider: cfgProvider,
 		manifestClient: &http.Client{
 			Transport: &http.Transport{},
@@ -119,10 +86,6 @@ func NewDefaultEmberOTAHandler(cfgProvider func() *config.EmberOTAConfig, opts .
 		apkTimeout:  defaultEmberAPKTimeout,
 		maxAPKBytes: defaultEmberAPKMaxBytes,
 	}
-	for _, opt := range opts {
-		opt(h)
-	}
-	return h
 }
 
 func validateEmberAPKURL(raw string) error {
@@ -177,22 +140,32 @@ func (h *DefaultEmberOTAHandler) getManifest(ctx context.Context, cfg *config.Em
 	manifestURL := strings.TrimSpace(cfg.ManifestURL)
 	ttl := time.Duration(cfg.GetCheckIntervalSeconds()) * time.Second
 
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	now := h.now()
-	if ttl > 0 && h.cached != nil && h.cached.manifestURL == manifestURL && now.Sub(h.cached.fetchedAt) < ttl {
-		return h.cached.manifest, nil
+	if ttl > 0 {
+		h.mu.Lock()
+		now := h.now()
+		if h.cached != nil && h.cached.manifestURL == manifestURL && now.Sub(h.cached.fetchedAt) < ttl {
+			manifest := h.cached.manifest
+			h.mu.Unlock()
+			return manifest, nil
+		}
+		h.mu.Unlock()
 	}
 
 	manifest, err := h.fetchManifest(ctx, manifestURL)
 	if err != nil {
 		return emberUpstreamManifest{}, err
 	}
-	h.cached = &cachedEmberManifest{
-		manifest:    manifest,
-		manifestURL: manifestURL,
-		fetchedAt:   now,
+	if ttl > 0 {
+		fetchedAt := h.now()
+		h.mu.Lock()
+		if h.cached == nil || h.cached.manifestURL != manifestURL || !fetchedAt.Before(h.cached.fetchedAt) {
+			h.cached = &cachedEmberManifest{
+				manifest:    manifest,
+				manifestURL: manifestURL,
+				fetchedAt:   fetchedAt,
+			}
+		}
+		h.mu.Unlock()
 	}
 	return manifest, nil
 }
@@ -313,8 +286,11 @@ func (h *DefaultEmberOTAHandler) GetEmberAPK(w http.ResponseWriter, r *http.Requ
 		var probe [1]byte
 		n, readErr := resp.Body.Read(probe[:])
 		if n > 0 {
-			slog.Warn("EMBER OTA apk stream truncated at size limit", "max_bytes", h.maxAPKBytes)
-		} else if readErr != nil && !errors.Is(readErr, io.EOF) {
+			slog.Warn("EMBER OTA apk stream exceeded size limit; aborting response", "max_bytes", h.maxAPKBytes)
+			// Abort without sending a terminating chunk so the client treats the download as failed.
+			panic(http.ErrAbortHandler)
+		}
+		if readErr != nil && !errors.Is(readErr, io.EOF) {
 			slog.Warn("error probing EMBER OTA apk stream end", "error", readErr)
 		}
 	}

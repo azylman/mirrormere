@@ -3,9 +3,11 @@ package server_test
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -81,9 +83,9 @@ func TestEmberOTA_LatestJSONAndCaching(t *testing.T) {
 				CheckIntervalSeconds: new(60),
 			}
 		},
-		server.WithEmberOTAClients(upstream.Client(), nil),
-		server.WithEmberOTAClock(func() time.Time { return now }),
 	)
+	h.SetEmberOTAClientsForTest(upstream.Client(), nil)
+	h.SetEmberOTAClockForTest(func() time.Time { return now })
 	srv := newOTAServer(h)
 
 	rec := doServerReq(srv, http.MethodGet, "/ember/latest.json")
@@ -131,6 +133,54 @@ func TestEmberOTA_LatestJSONAndCaching(t *testing.T) {
 	}
 }
 
+func TestEmberOTA_ConcurrentManifestFetchesDoNotSerialize(t *testing.T) {
+	t.Parallel()
+	entered := make(chan struct{}, 2)
+	release := make(chan struct{})
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		entered <- struct{}{}
+		<-release
+		w.Header().Set("Content-Type", "application/json")
+		writeOTATestBody(t, w, `{"version_code":7,"version_name":"1.0.7","sha256":"fff","apk_url":"https://releases.example.com/ember.apk"}`)
+	}))
+	t.Cleanup(upstream.Close)
+
+	h := server.NewDefaultEmberOTAHandler(
+		func() *config.EmberOTAConfig {
+			return &config.EmberOTAConfig{
+				Enabled:              new(true),
+				ManifestURL:          upstream.URL + "/latest.json",
+				CheckIntervalSeconds: new(0),
+			}
+		},
+	)
+	h.SetEmberOTAClientsForTest(upstream.Client(), nil)
+	srv := newOTAServer(h)
+
+	var wg sync.WaitGroup
+	codes := make([]int, 2)
+	for i := range 2 {
+		wg.Go(func() {
+			codes[i] = doServerReq(srv, http.MethodGet, "/ember/latest.json").Code
+		})
+	}
+
+	// Both requests must enter upstream concurrently; holding h.mu across fetch would deadlock here.
+	for range 2 {
+		select {
+		case <-entered:
+		case <-time.After(3 * time.Second):
+			close(release)
+			t.Fatal("timed out waiting for concurrent upstream manifest fetches")
+		}
+	}
+	close(release)
+	wg.Wait()
+	if codes[0] != http.StatusOK || codes[1] != http.StatusOK {
+		t.Fatalf("expected both concurrent fetches to return 200, got %v", codes)
+	}
+}
+
 func TestEmberOTA_ManifestErrors(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -159,8 +209,8 @@ func TestEmberOTA_ManifestErrors(t *testing.T) {
 				func() *config.EmberOTAConfig {
 					return &config.EmberOTAConfig{Enabled: new(true), ManifestURL: upstream.URL}
 				},
-				server.WithEmberOTAClients(upstream.Client(), nil),
 			)
+			h.SetEmberOTAClientsForTest(upstream.Client(), nil)
 			srv := newOTAServer(h)
 			if rec := doServerReq(srv, http.MethodGet, "/ember/latest.json"); rec.Code != http.StatusBadGateway {
 				t.Fatalf("latest status = %d, want 502 (%s)", rec.Code, rec.Body.String())
@@ -214,15 +264,14 @@ func newTestOTAServerForAPK(t *testing.T, apkServer *httptest.Server, apkPath st
 		writeOTATestBody(t, w, fmt.Sprintf(`{"version_code":5,"version_name":"1.2.0","sha256":"deadbeef","apk_url":%q}`, apkServer.URL+apkPath))
 	}))
 	t.Cleanup(manifestSrv.Close)
-	opts := []server.EmberOTAOption{
-		server.WithEmberOTAClients(manifestSrv.Client(), apkServer.Client()),
-	}
-	if maxBytes > 0 {
-		opts = append(opts, server.WithEmberOTAMaxAPKBytes(maxBytes))
-	}
-	return newOTAServer(server.NewDefaultEmberOTAHandler(func() *config.EmberOTAConfig {
+	h := server.NewDefaultEmberOTAHandler(func() *config.EmberOTAConfig {
 		return &config.EmberOTAConfig{Enabled: new(true), ManifestURL: manifestSrv.URL}
-	}, opts...))
+	})
+	h.SetEmberOTAClientsForTest(manifestSrv.Client(), apkServer.Client())
+	if maxBytes > 0 {
+		h.SetEmberOTAMaxAPKBytesForTest(maxBytes)
+	}
+	return newOTAServer(h)
 }
 
 func TestEmberOTA_StreamAPK(t *testing.T) {
@@ -289,7 +338,7 @@ func TestEmberOTA_APKRedirectsAndLimits(t *testing.T) {
 		})
 	}
 
-	t.Run("truncates_unknown_length_oversized_stream", func(t *testing.T) {
+	t.Run("aborts_unknown_length_oversized_stream", func(t *testing.T) {
 		t.Parallel()
 		chunkedSrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusOK)
@@ -300,10 +349,26 @@ func TestEmberOTA_APKRedirectsAndLimits(t *testing.T) {
 			}
 		}))
 		t.Cleanup(chunkedSrv.Close)
-		srv := newTestOTAServerForAPK(t, chunkedSrv, "/chunked.apk", 5)
-		rec := doServerReq(srv, http.MethodGet, "/ember/ember.apk")
-		if rec.Code != http.StatusOK || len(rec.Body.Bytes()) != 5 {
-			t.Fatalf("expected bounded 5-byte stream, got code=%d len=%d", rec.Code, len(rec.Body.Bytes()))
+		proxySrv := httptest.NewServer(newTestOTAServerForAPK(t, chunkedSrv, "/chunked.apk", 5).Routes())
+		t.Cleanup(proxySrv.Close)
+
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, proxySrv.URL+"/ember/ember.apk", http.NoBody)
+		if err != nil {
+			t.Fatalf("build request: %v", err)
+		}
+		resp, doErr := proxySrv.Client().Do(req)
+		if doErr != nil {
+			// Expected: http.ErrAbortHandler closed the connection before headers flushed.
+			return
+		}
+		defer func() {
+			if closeErr := resp.Body.Close(); closeErr != nil {
+				t.Errorf("close body: %v", closeErr)
+			}
+		}()
+		_, readErr := io.ReadAll(resp.Body)
+		if readErr == nil {
+			t.Fatal("expected aborted stream error for oversized unknown-length apk, got nil")
 		}
 	})
 }
