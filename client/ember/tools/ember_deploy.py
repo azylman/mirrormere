@@ -8,6 +8,7 @@ and installs / configures / launches the application on target Android hardware
 from __future__ import annotations
 
 import argparse
+import base64
 import os
 import shutil
 import subprocess
@@ -133,6 +134,21 @@ def grant_permissions(
         subprocess.run(cmd, capture_output=True, text=True, check=True)
 
 
+def _format_bool_extra(value: bool | str) -> str:
+    """Format a boolean or string flag as an Android am --ez value."""
+    parsed = value if isinstance(value, bool) else (str(value).lower() in ("true", "1", "yes"))
+    return "true" if parsed else "false"
+
+
+def encode_keywords_file(keywords_file: Path | str) -> str:
+    """Read a UTF-8 tokenized keywords.txt file and Base64-encode it without newlines."""
+    path = Path(keywords_file).expanduser().resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"Keywords file does not exist: {path}")
+    content = path.read_text(encoding="utf-8")
+    return base64.b64encode(content.encode("utf-8")).decode("ascii")
+
+
 def launch_kiosk(
     adb_bin: str,
     device: str,
@@ -141,6 +157,10 @@ def launch_kiosk(
     bridge_origins: str | None = None,
     ota_enabled: bool | None = None,
     allow_mixed_content: bool | None = None,
+    voice_enabled: bool | None = None,
+    voice_node_id: str | None = None,
+    voice_hub_url: str | None = None,
+    voice_keywords_b64: str | None = None,
 ) -> None:
     """Launch the EMBER MainActivity with the start_url intent extra and optional flags."""
     cmd = [
@@ -159,19 +179,17 @@ def launch_kiosk(
     if bridge_origins is not None:
         cmd.extend(["-e", "bridge_origins", bridge_origins])
     if ota_enabled is not None:
-        val = (
-            ota_enabled
-            if isinstance(ota_enabled, bool)
-            else (str(ota_enabled).lower() in ("true", "1", "yes"))
-        )
-        cmd.extend(["--ez", "ota_enabled", "true" if val else "false"])
+        cmd.extend(["--ez", "ota_enabled", _format_bool_extra(ota_enabled)])
     if allow_mixed_content is not None:
-        val = (
-            allow_mixed_content
-            if isinstance(allow_mixed_content, bool)
-            else (str(allow_mixed_content).lower() in ("true", "1", "yes"))
-        )
-        cmd.extend(["--ez", "allow_mixed_content", "true" if val else "false"])
+        cmd.extend(["--ez", "allow_mixed_content", _format_bool_extra(allow_mixed_content)])
+    if voice_enabled is not None:
+        cmd.extend(["--ez", "voice_enabled", _format_bool_extra(voice_enabled)])
+    if voice_node_id is not None:
+        cmd.extend(["-e", "voice_node_id", voice_node_id])
+    if voice_hub_url is not None:
+        cmd.extend(["-e", "voice_hub_url", voice_hub_url])
+    if voice_keywords_b64 is not None:
+        cmd.extend(["-e", "voice_keywords_b64", voice_keywords_b64])
     subprocess.run(cmd, capture_output=True, text=True, check=True)
 
 
@@ -184,9 +202,17 @@ def deploy(
     bridge_origins: str | None = None,
     ota_enabled: bool | None = None,
     allow_mixed_content: bool | None = None,
+    voice_enabled: bool | None = None,
+    voice_node_id: str | None = None,
+    voice_hub_url: str | None = None,
+    voice_keywords_file: Path | str | None = None,
 ) -> Path:
     """Coordinate the full deployment lifecycle for EMBER Android kiosk."""
     resolved_adb = resolve_adb_binary(adb_bin)
+
+    voice_keywords_b64: str | None = None
+    if voice_keywords_file is not None:
+        voice_keywords_b64 = encode_keywords_file(voice_keywords_file)
 
     if apk_path is None:
         print(f"Downloading latest {DEFAULT_ARTIFACT_NAME} artifact from {repo}...")
@@ -215,6 +241,10 @@ def deploy(
             bridge_origins=bridge_origins,
             ota_enabled=ota_enabled,
             allow_mixed_content=allow_mixed_content,
+            voice_enabled=voice_enabled,
+            voice_node_id=voice_node_id,
+            voice_hub_url=voice_hub_url,
+            voice_keywords_b64=voice_keywords_b64,
         )
     finally:
         print(f"Disconnecting ADB session from {device}...")
@@ -298,6 +328,35 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_false",
         help="Disable HTTP mixed content in WebView",
     )
+    parser.add_argument(
+        "--voice-enabled",
+        nargs="?",
+        const=True,
+        default=None,
+        type=parse_bool_flag,
+        help="Enable or disable on-device Sherpa-ONNX voice runtime (default: true on device)",
+    )
+    parser.add_argument(
+        "--no-voice-enabled",
+        dest="voice_enabled",
+        action="store_false",
+        help="Disable on-device Sherpa-ONNX voice runtime",
+    )
+    parser.add_argument(
+        "--voice-node-id",
+        default=None,
+        help="Voice node ID sent to the mirrormere voice hub (default: ?node= param or ember)",
+    )
+    parser.add_argument(
+        "--voice-hub-url",
+        default=None,
+        help="Base URL of the mirrormere voice hub (default: start_url origin)",
+    )
+    parser.add_argument(
+        "--voice-keywords-file",
+        default=None,
+        help="Path to UTF-8 tokenized keywords.txt file (Base64-encoded into voice_keywords_b64)",
+    )
     return parser
 
 
@@ -320,6 +379,14 @@ def main(argv: list[str] | None = None) -> int:
             kwargs["ota_enabled"] = args.ota_enabled
         if getattr(args, "allow_mixed_content", None) is not None:
             kwargs["allow_mixed_content"] = args.allow_mixed_content
+        if getattr(args, "voice_enabled", None) is not None:
+            kwargs["voice_enabled"] = args.voice_enabled
+        if getattr(args, "voice_node_id", None) is not None:
+            kwargs["voice_node_id"] = args.voice_node_id
+        if getattr(args, "voice_hub_url", None) is not None:
+            kwargs["voice_hub_url"] = args.voice_hub_url
+        if getattr(args, "voice_keywords_file", None) is not None:
+            kwargs["voice_keywords_file"] = args.voice_keywords_file
 
         deploy(**kwargs)
         return 0
