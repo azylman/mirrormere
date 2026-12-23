@@ -1,0 +1,149 @@
+name: Publish EMBER APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'client/ember/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ember-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  publish:
+    name: Build & Publish EMBER APK
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Decode Optional Signing Keystore
+        id: signing
+        env:
+          EMBER_KEYSTORE_B64: ${{ secrets.EMBER_KEYSTORE_B64 }}
+          EMBER_KEYSTORE_PASSWORD: ${{ secrets.EMBER_KEYSTORE_PASSWORD }}
+          EMBER_KEY_ALIAS: ${{ secrets.EMBER_KEY_ALIAS }}
+          EMBER_KEY_PASSWORD: ${{ secrets.EMBER_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${EMBER_KEYSTORE_B64:-}" ]; then
+            if [ -z "${EMBER_KEYSTORE_PASSWORD:-}" ] || [ -z "${EMBER_KEY_ALIAS:-}" ] || [ -z "${EMBER_KEY_PASSWORD:-}" ]; then
+              echo "::error::EMBER_KEYSTORE_B64 is set, but one or more of EMBER_KEYSTORE_PASSWORD, EMBER_KEY_ALIAS, or EMBER_KEY_PASSWORD is missing."
+              exit 1
+            fi
+            KEYSTORE_FILE="${RUNNER_TEMP}/ember-signing.jks"
+            printf '%s' "$EMBER_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_FILE"
+            chmod 600 "$KEYSTORE_FILE"
+            echo "keystore_path=${KEYSTORE_FILE}" >> "$GITHUB_OUTPUT"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Decoded EMBER signing keystore for signed release APK build."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "No EMBER_KEYSTORE_B64 secret configured; building with default debug signing."
+          fi
+
+      - name: Build EMBER APK
+        working-directory: client/ember
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          EMBER_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          EMBER_KEYSTORE_PASSWORD: ${{ secrets.EMBER_KEYSTORE_PASSWORD }}
+          EMBER_KEY_ALIAS: ${{ secrets.EMBER_KEY_ALIAS }}
+          EMBER_KEY_PASSWORD: ${{ secrets.EMBER_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          VERSION_CODE="$RUN_NUMBER"
+          VERSION_NAME="1.0.${RUN_NUMBER}"
+          if [ -n "${EMBER_KEYSTORE_PATH:-}" ]; then
+            echo "Building signed release APK v${VERSION_NAME} (versionCode ${VERSION_CODE})..."
+            ./gradlew assembleRelease \
+              -PemberVersionCode="$VERSION_CODE" \
+              -PemberVersionName="$VERSION_NAME"
+            APK_SRC="app/build/outputs/apk/release/app-release.apk"
+          else
+            unset EMBER_KEYSTORE_PATH EMBER_KEYSTORE_PASSWORD EMBER_KEY_ALIAS EMBER_KEY_PASSWORD
+            echo "Building debug-signed APK v${VERSION_NAME} (versionCode ${VERSION_CODE})..."
+            ./gradlew assembleDebug \
+              -PemberVersionCode="$VERSION_CODE" \
+              -PemberVersionName="$VERSION_NAME"
+            APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
+          fi
+          if [ ! -f "$APK_SRC" ]; then
+            echo "::error::Expected APK not found at client/ember/${APK_SRC}"
+            exit 1
+          fi
+          mkdir -p "${RUNNER_TEMP}/ember-release"
+          cp "$APK_SRC" "${RUNNER_TEMP}/ember-release/ember.apk"
+
+      - name: Remove Temporary Signing Keystore
+        if: always()
+        env:
+          KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+        run: |
+          if [ -n "${KEYSTORE_PATH:-}" ] && [ -f "$KEYSTORE_PATH" ]; then
+            rm -f "$KEYSTORE_PATH"
+          fi
+
+      - name: Generate Release Manifest (ember-latest.json)
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          RELEASE_DIR="${RUNNER_TEMP}/ember-release"
+          APK_FILE="${RELEASE_DIR}/ember.apk"
+          SHA256=$(sha256sum "$APK_FILE" | awk '{print $1}')
+          VERSION_CODE="$RUN_NUMBER"
+          VERSION_NAME="1.0.${RUN_NUMBER}"
+          APK_URL="https://github.com/${REPO}/releases/download/ember-latest/ember.apk"
+          jq -n \
+            --argjson version_code "$VERSION_CODE" \
+            --arg version_name "$VERSION_NAME" \
+            --arg sha256 "$SHA256" \
+            --arg apk_url "$APK_URL" \
+            '{version_code: $version_code, version_name: $version_name, sha256: $sha256, apk_url: $apk_url}' \
+            > "${RELEASE_DIR}/ember-latest.json"
+          cat "${RELEASE_DIR}/ember-latest.json"
+
+      - name: Publish Rolling ember-latest Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.run_number }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          RELEASE_DIR="${RUNNER_TEMP}/ember-release"
+          APK_FILE="${RELEASE_DIR}/ember.apk"
+          MANIFEST_FILE="${RELEASE_DIR}/ember-latest.json"
+          TAG="ember-latest"
+          VERSION_CODE="$RUN_NUMBER"
+          VERSION_NAME="1.0.${RUN_NUMBER}"
+          NOTES="Automated EMBER Android APK build v${VERSION_NAME} (versionCode ${VERSION_CODE}, commit ${COMMIT_SHA})."
+
+          # Upload APK before manifest so consumers reading the new manifest fetch the matching APK.
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_FILE" --repo "$REPO" --clobber
+            gh release upload "$TAG" "$MANIFEST_FILE" --repo "$REPO" --clobber
+            gh release edit "$TAG" \
+              --repo "$REPO" \
+              --title "EMBER Latest (v${VERSION_NAME})" \
+              --notes "$NOTES" \
+              --latest=false
+          else
+            gh release create "$TAG" "$APK_FILE" "$MANIFEST_FILE" \
+              --repo "$REPO" \
+              --target "$COMMIT_SHA" \
+              --title "EMBER Latest (v${VERSION_NAME})" \
+              --notes "$NOTES" \
+              --latest=false
+          fi

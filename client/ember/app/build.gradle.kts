@@ -169,6 +169,38 @@ tasks.matching { it.name == "preBuild" }.configureEach {
     dependsOn(downloadSherpaAar, downloadSherpaModels)
 }
 
+val emberVersionCodeProp = providers.gradleProperty("emberVersionCode").orNull?.trim()
+val resolvedVersionCode = when {
+    emberVersionCodeProp.isNullOrEmpty() -> 1
+    else -> emberVersionCodeProp.toIntOrNull()?.takeIf { it >= 1 }
+        ?: throw GradleException(
+            "Invalid emberVersionCode property '$emberVersionCodeProp' (must be an integer >= 1)"
+        )
+}
+val resolvedVersionName = providers.gradleProperty("emberVersionName").orNull
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: "1.0.0"
+
+val emberKeystorePath = System.getenv("EMBER_KEYSTORE_PATH")?.trim().orEmpty()
+val emberKeystorePassword = System.getenv("EMBER_KEYSTORE_PASSWORD").orEmpty()
+val emberKeyAlias = System.getenv("EMBER_KEY_ALIAS")?.trim().orEmpty()
+val emberKeyPassword = System.getenv("EMBER_KEY_PASSWORD").orEmpty()
+val hasAnyEmberSigningVar = emberKeystorePath.isNotEmpty() ||
+    emberKeystorePassword.isNotEmpty() ||
+    emberKeyAlias.isNotEmpty() ||
+    emberKeyPassword.isNotEmpty()
+val hasEmberSigningConfig = emberKeystorePath.isNotEmpty() &&
+    emberKeystorePassword.isNotEmpty() &&
+    emberKeyAlias.isNotEmpty() &&
+    emberKeyPassword.isNotEmpty()
+if (hasAnyEmberSigningVar && !hasEmberSigningConfig) {
+    throw GradleException(
+        "Incomplete EMBER signing configuration: set all of EMBER_KEYSTORE_PATH, " +
+            "EMBER_KEYSTORE_PASSWORD, EMBER_KEY_ALIAS, and EMBER_KEY_PASSWORD, or leave all unset."
+    )
+}
+
 android {
     namespace = "ventures.brock.ember"
     compileSdk = 34
@@ -177,16 +209,39 @@ android {
         applicationId = "ventures.brock.ember"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = resolvedVersionCode
+        versionName = resolvedVersionName
+    }
+
+    signingConfigs {
+        if (hasEmberSigningConfig) {
+            val keystoreFile = file(emberKeystorePath)
+            if (!keystoreFile.isFile) {
+                throw GradleException("EMBER_KEYSTORE_PATH does not exist: $emberKeystorePath")
+            }
+            create("ember") {
+                storeFile = keystoreFile
+                storePassword = emberKeystorePassword
+                keyAlias = emberKeyAlias
+                keyPassword = emberKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = if (hasEmberSigningConfig) {
+                signingConfigs.getByName("ember")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         debug {
             isMinifyEnabled = false
+            if (hasEmberSigningConfig) {
+                signingConfig = signingConfigs.getByName("ember")
+            }
         }
     }
 
