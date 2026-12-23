@@ -108,7 +108,6 @@ class VoiceTurnStateMachine(
         }
 
         fun computeRmsDbfs(samples: ShortArray): Double {
-            if (samples.isEmpty()) return -100.0
             var sumSq = 0.0
             for (sample in samples) {
                 val value = sample.toDouble()
@@ -380,6 +379,9 @@ class VoiceEarEngine(
     private var ioExecutor: ExecutorService? = null
 
     @Volatile
+    private var heartbeatExecutor: ExecutorService? = null
+
+    @Volatile
     private var captureThread: Thread? = null
 
     @Volatile
@@ -411,11 +413,15 @@ class VoiceEarEngine(
         val executor = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "ember-voice-io").apply { isDaemon = true }
         }
+        val hbExecutor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "ember-voice-heartbeat").apply { isDaemon = true }
+        }
         val thread = Thread({ runCaptureLoop() }, "ember-voice-ear").apply {
             isDaemon = true
         }
         synchronized(lifecycleLock) {
             ioExecutor = executor
+            heartbeatExecutor = hbExecutor
             captureThread = thread
         }
         thread.start()
@@ -433,17 +439,20 @@ class VoiceEarEngine(
         val wasRunning = running.compareAndSet(true, false)
         val threadToJoin: Thread?
         val executorToStop: ExecutorService?
+        val hbExecutorToStop: ExecutorService?
         val previousTeardown: Thread?
 
         synchronized(lifecycleLock) {
             threadToJoin = captureThread
             executorToStop = ioExecutor
+            hbExecutorToStop = heartbeatExecutor
             previousTeardown = teardownThread
             captureThread = null
             ioExecutor = null
+            heartbeatExecutor = null
         }
 
-        if (!wasRunning && threadToJoin == null && executorToStop == null && previousTeardown == null) {
+        if (!wasRunning && threadToJoin == null && executorToStop == null && hbExecutorToStop == null && previousTeardown == null) {
             onStopped?.invoke()
             return
         }
@@ -473,8 +482,14 @@ class VoiceEarEngine(
                     Thread.currentThread().interrupt()
                 }
                 executorToStop?.shutdownNow()
+                hbExecutorToStop?.shutdownNow()
                 try {
                     executorToStop?.awaitTermination(500L, TimeUnit.MILLISECONDS)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                }
+                try {
+                    hbExecutorToStop?.awaitTermination(500L, TimeUnit.MILLISECONDS)
                 } catch (_: InterruptedException) {
                     Thread.currentThread().interrupt()
                 }
@@ -734,7 +749,7 @@ class VoiceEarEngine(
     }
 
     private fun dispatchHeartbeatAsync(rmsDbfs: Double, falseWakes: Int, lastPlaybackSec: Double) {
-        val executor = ioExecutor ?: return
+        val executor = heartbeatExecutor ?: return
         if (!running.get() || executor.isShutdown) return
         try {
             executor.execute {

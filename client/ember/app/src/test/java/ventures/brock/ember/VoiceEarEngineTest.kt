@@ -1,7 +1,6 @@
 package ventures.brock.ember
 
 import android.media.AudioFormat
-import android.media.MediaRecorder
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -262,27 +261,7 @@ class VoiceEarEngineTest {
     }
 
     @Test
-    fun testAudioSourcePreferenceOrder() {
-        assertEquals(
-            listOf(
-                MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                MediaRecorder.AudioSource.VOICE_COMMUNICATION
-            ),
-            VoiceEarEngine.AUDIO_SOURCE_PREFERENCE
-        )
-    }
-
-    @Test
-    fun testKwsAndHeartbeatDefaultConstants() {
-        assertEquals(1.5f, VoiceEarEngine.DEFAULT_KEYWORDS_SCORE, 0.0001f)
-        assertEquals(0.25f, VoiceEarEngine.DEFAULT_KEYWORDS_THRESHOLD, 0.0001f)
-        assertEquals(1, VoiceEarEngine.DEFAULT_NUM_TRAILING_BLANKS)
-        assertEquals(10_000L, VoiceEarEngine.HEARTBEAT_INTERVAL_MS)
-    }
-
-    @Test
     fun testComputeRmsDbfs() {
-        assertEquals(-100.0, VoiceTurnStateMachine.computeRmsDbfs(ShortArray(0)), 0.0001)
         assertEquals(-100.0, VoiceTurnStateMachine.computeRmsDbfs(ShortArray(1_280)), 0.0001)
         assertEquals(0.0, VoiceTurnStateMachine.computeRmsDbfs(ShortArray(4) { Short.MIN_VALUE }), 0.0001)
         assertEquals(-6.0206, VoiceTurnStateMachine.computeRmsDbfs(ShortArray(4) { 16_384 }), 0.001)

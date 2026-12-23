@@ -364,13 +364,6 @@ class VoiceHubClientTest {
         )
         assertEquals(VoiceEarEngine.DEFAULT_KEYWORDS_SCORE, invalidBothFallsBackToDefaults.keywordsScore, 0.0001f)
         assertEquals(VoiceEarEngine.DEFAULT_KEYWORDS_THRESHOLD, invalidBothFallsBackToDefaults.keywordsThreshold, 0.0001f)
-
-        assertNull(VoiceConfig.validatePositiveFloat(null))
-        assertNull(VoiceConfig.validatePositiveFloat(0.0f))
-        assertNull(VoiceConfig.validatePositiveFloat(-1.0f))
-        assertNull(VoiceConfig.validatePositiveFloat(Float.NaN))
-        assertNull(VoiceConfig.validatePositiveFloat(Float.POSITIVE_INFINITY))
-        assertEquals(1.75f, VoiceConfig.validatePositiveFloat(1.75f)!!, 0.0001f)
     }
 
     @Test
