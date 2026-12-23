@@ -274,12 +274,14 @@ func (m *Manager) SetPackageError(widgetType string, err error) {
 
 // ClearPackageError clears an incomplete package error for widgetType.
 func (m *Manager) ClearPackageError(widgetType string) bool {
-	var ok bool
-	m.updateLocked(func() {
-		_, ok = m.packageErrors[widgetType]
-		delete(m.packageErrors, widgetType)
-	})
-	return ok
+	m.reloadMu.Lock()
+	defer m.reloadMu.Unlock()
+	if _, ok := m.packageErrors[widgetType]; !ok {
+		return false
+	}
+	delete(m.packageErrors, widgetType)
+	m.updateStatusLocked()
+	return true
 }
 
 // SetErrorStatus explicitly records an error status (e.g. for configuration read errors).
