@@ -75,13 +75,22 @@ class MainActivityTest {
 
     @Test
     fun testIsNightQuietHours() {
-        // Default schedule: 00:00 to 06:30
-        assertTrue(MainActivity.isNightQuietHours(0, 0))
-        assertTrue(MainActivity.isNightQuietHours(3, 15))
-        assertTrue(MainActivity.isNightQuietHours(6, 29))
-        assertFalse(MainActivity.isNightQuietHours(6, 30))
+        // Default schedule is disabled (no hard-coded quiet hours)
+        assertFalse(MainActivity.isNightQuietHours(0, 0))
+        assertFalse(MainActivity.isNightQuietHours(3, 15))
+        assertFalse(MainActivity.isNightQuietHours(6, 29))
         assertFalse(MainActivity.isNightQuietHours(12, 0))
         assertFalse(MainActivity.isNightQuietHours(23, 59))
+        assertFalse(MainActivity.isWithinNightQuietHours(0, 0))
+        assertFalse(MainActivity.isWithinNightQuietHours(12, 0))
+
+        // Explicit 00:00 to 06:30 schedule
+        assertTrue(MainActivity.isNightQuietHours(0, 0, 0, 6 * 60 + 30))
+        assertTrue(MainActivity.isNightQuietHours(3, 15, 0, 6 * 60 + 30))
+        assertTrue(MainActivity.isNightQuietHours(6, 29, 0, 6 * 60 + 30))
+        assertFalse(MainActivity.isNightQuietHours(6, 30, 0, 6 * 60 + 30))
+        assertFalse(MainActivity.isNightQuietHours(12, 0, 0, 6 * 60 + 30))
+        assertFalse(MainActivity.isNightQuietHours(23, 59, 0, 6 * 60 + 30))
 
         // Custom overnight schedule: 22:30 to 06:30
         val startMin = 22 * 60 + 30
@@ -107,22 +116,40 @@ class MainActivityTest {
         assertFalse(MainActivity.isNightQuietHours(10, 0, 10 * 60, 10 * 60))
 
         // isWithinNightQuietHours alias parity
-        assertTrue(MainActivity.isWithinNightQuietHours(0, 0))
-        assertFalse(MainActivity.isWithinNightQuietHours(12, 0))
+        assertTrue(MainActivity.isWithinNightQuietHours(0, 0, 0, 6 * 60 + 30))
+        assertFalse(MainActivity.isWithinNightQuietHours(12, 0, 0, 6 * 60 + 30))
     }
 
     @Test
     fun testDecideNightSchedule() {
         val t0 = 1_000_000L
+        val nightStart = 0
+        val nightEnd = 6 * 60 + 30
+        val fifteenMin = 15 * 60 * 1000L
+
+        // Default disabled schedule never sleeps
+        val dDisabled = MainActivity.decideNightSchedule(
+            hour = 2,
+            minute = 0,
+            wasInNightWindow = false,
+            isAsleep = false,
+            nowMs = t0 + fifteenMin,
+            lastTouchOrWakeTimeMs = t0
+        )
+        assertEquals(NightScheduleAction.NONE, dDisabled.action)
+        assertFalse(dDisabled.inNightWindow)
 
         // Daytime, not in night window -> NONE
         val d1 = MainActivity.decideNightSchedule(
             hour = 12,
             minute = 0,
+            startMinutes = nightStart,
+            endMinutes = nightEnd,
             wasInNightWindow = false,
             isAsleep = false,
             nowMs = t0,
-            lastTouchOrWakeTimeMs = t0
+            lastTouchOrWakeTimeMs = t0,
+            idleTimeoutMs = fifteenMin
         )
         assertEquals(NightScheduleAction.NONE, d1.action)
         assertFalse(d1.inNightWindow)
@@ -131,10 +158,13 @@ class MainActivityTest {
         val d2 = MainActivity.decideNightSchedule(
             hour = 0,
             minute = 0,
+            startMinutes = nightStart,
+            endMinutes = nightEnd,
             wasInNightWindow = false,
             isAsleep = false,
             nowMs = t0 + 10 * 60 * 1000L,
-            lastTouchOrWakeTimeMs = t0
+            lastTouchOrWakeTimeMs = t0,
+            idleTimeoutMs = fifteenMin
         )
         assertEquals(NightScheduleAction.NONE, d2.action)
         assertTrue(d2.inNightWindow)
@@ -143,10 +173,13 @@ class MainActivityTest {
         val d3 = MainActivity.decideNightSchedule(
             hour = 0,
             minute = 5,
+            startMinutes = nightStart,
+            endMinutes = nightEnd,
             wasInNightWindow = true,
             isAsleep = false,
-            nowMs = t0 + 15 * 60 * 1000L,
-            lastTouchOrWakeTimeMs = t0
+            nowMs = t0 + fifteenMin,
+            lastTouchOrWakeTimeMs = t0,
+            idleTimeoutMs = fifteenMin
         )
         assertEquals(NightScheduleAction.SLEEP, d3.action)
         assertTrue(d3.inNightWindow)
@@ -155,10 +188,13 @@ class MainActivityTest {
         val d4 = MainActivity.decideNightSchedule(
             hour = 1,
             minute = 0,
+            startMinutes = nightStart,
+            endMinutes = nightEnd,
             wasInNightWindow = true,
             isAsleep = true,
             nowMs = t0 + 60 * 60 * 1000L,
-            lastTouchOrWakeTimeMs = t0
+            lastTouchOrWakeTimeMs = t0,
+            idleTimeoutMs = fifteenMin
         )
         assertEquals(NightScheduleAction.NONE, d4.action)
         assertTrue(d4.inNightWindow)
@@ -167,34 +203,45 @@ class MainActivityTest {
         val d5 = MainActivity.decideNightSchedule(
             hour = 6,
             minute = 30,
+            startMinutes = nightStart,
+            endMinutes = nightEnd,
             wasInNightWindow = true,
             isAsleep = true,
             nowMs = t0 + 390 * 60 * 1000L,
-            lastTouchOrWakeTimeMs = t0
+            lastTouchOrWakeTimeMs = t0,
+            idleTimeoutMs = fifteenMin
         )
         assertEquals(NightScheduleAction.WAKE, d5.action)
         assertFalse(d5.inNightWindow)
 
-        // Verify default idleTimeoutMs parameter matches IDLE_TIMEOUT_MS (900_000 ms)
-        val dDefaultSleep = MainActivity.decideNightSchedule(
+        // Explicit 0ms idle timeout enters night window immediately
+        val dImmediate = MainActivity.decideNightSchedule(
             hour = 2,
             minute = 0,
+            startMinutes = nightStart,
+            endMinutes = nightEnd,
             wasInNightWindow = true,
             isAsleep = false,
-            nowMs = MainActivity.IDLE_TIMEOUT_MS,
-            lastTouchOrWakeTimeMs = 0L
+            nowMs = t0,
+            lastTouchOrWakeTimeMs = t0,
+            idleTimeoutMs = 0L
         )
-        assertEquals(NightScheduleAction.SLEEP, dDefaultSleep.action)
+        assertEquals(NightScheduleAction.SLEEP, dImmediate.action)
+        assertTrue(dImmediate.inNightWindow)
 
-        val dDefaultNoSleep = MainActivity.decideNightSchedule(
+        // Just before explicit timeout expires -> NONE
+        val dNotYet = MainActivity.decideNightSchedule(
             hour = 2,
             minute = 0,
+            startMinutes = nightStart,
+            endMinutes = nightEnd,
             wasInNightWindow = true,
             isAsleep = false,
-            nowMs = MainActivity.IDLE_TIMEOUT_MS - 1L,
-            lastTouchOrWakeTimeMs = 0L
+            nowMs = fifteenMin - 1L,
+            lastTouchOrWakeTimeMs = 0L,
+            idleTimeoutMs = fifteenMin
         )
-        assertEquals(NightScheduleAction.NONE, dDefaultNoSleep.action)
+        assertEquals(NightScheduleAction.NONE, dNotYet.action)
     }
 
     @Test
@@ -272,13 +319,30 @@ class MainActivityTest {
 
     @Test
     fun testShouldSleepOnIdleTimeout() {
+        val fifteenMin = 15 * 60 * 1000L
+        val nightStart = 0
+        val nightEnd = 6 * 60 + 30
+
+        // Default idle timeout is disabled (0ms) -> never sleeps
+        assertEquals(0L, MainActivity.IDLE_TIMEOUT_MS)
+        assertFalse(
+            MainActivity.shouldSleepOnIdleTimeout(
+                isAsleep = false,
+                motionMonitorRunning = true,
+                hour = 12,
+                minute = 0
+            )
+        )
+
         // Already asleep -> false
         assertFalse(
             MainActivity.shouldSleepOnIdleTimeout(
                 isAsleep = true,
                 motionMonitorRunning = true,
                 hour = 12,
-                minute = 0
+                minute = 0,
+                nowMs = fifteenMin,
+                idleTimeoutMs = fifteenMin
             )
         )
 
@@ -289,9 +353,9 @@ class MainActivityTest {
                 motionMonitorRunning = true,
                 hour = 12,
                 minute = 0,
-                nowMs = MainActivity.IDLE_TIMEOUT_MS,
+                nowMs = fifteenMin,
                 lastTouchOrWakeTimeMs = 0L,
-                idleTimeoutMs = MainActivity.IDLE_TIMEOUT_MS
+                idleTimeoutMs = fifteenMin
             )
         )
 
@@ -302,9 +366,9 @@ class MainActivityTest {
                 motionMonitorRunning = true,
                 hour = 12,
                 minute = 0,
-                nowMs = MainActivity.IDLE_TIMEOUT_MS - 1L,
+                nowMs = fifteenMin - 1L,
                 lastTouchOrWakeTimeMs = 0L,
-                idleTimeoutMs = MainActivity.IDLE_TIMEOUT_MS
+                idleTimeoutMs = fifteenMin
             )
         )
 
@@ -315,32 +379,26 @@ class MainActivityTest {
                 motionMonitorRunning = false,
                 hour = 12,
                 minute = 0,
-                nowMs = MainActivity.IDLE_TIMEOUT_MS,
+                startMinutes = nightStart,
+                endMinutes = nightEnd,
+                nowMs = fifteenMin,
                 lastTouchOrWakeTimeMs = 0L,
-                idleTimeoutMs = MainActivity.IDLE_TIMEOUT_MS
+                idleTimeoutMs = fifteenMin
             )
         )
 
-        // Motion monitor stopped during night quiet hours, idle timeout elapsed -> true
+        // Motion monitor stopped during explicit night quiet hours, idle timeout elapsed -> true
         assertTrue(
             MainActivity.shouldSleepOnIdleTimeout(
                 isAsleep = false,
                 motionMonitorRunning = false,
                 hour = 2,
                 minute = 0,
-                nowMs = MainActivity.IDLE_TIMEOUT_MS,
+                startMinutes = nightStart,
+                endMinutes = nightEnd,
+                nowMs = fifteenMin,
                 lastTouchOrWakeTimeMs = 0L,
-                idleTimeoutMs = MainActivity.IDLE_TIMEOUT_MS
-            )
-        )
-
-        // Verify default parameters bind to IDLE_TIMEOUT_MS and elapsed >= idleTimeoutMs
-        assertTrue(
-            MainActivity.shouldSleepOnIdleTimeout(
-                isAsleep = false,
-                motionMonitorRunning = true,
-                hour = 12,
-                minute = 0
+                idleTimeoutMs = fifteenMin
             )
         )
     }
@@ -666,6 +724,283 @@ class MainActivityTest {
         assertEquals("hallway", emptyResolved.nodeId)
         assertEquals("https://frame.example.com:8080", emptyResolved.hubBaseUrl)
         assertNull(emptyResolved.keywordsText)
+    }
+
+    @Test
+    fun testDefaultNoSleepPolicyAndConstants() {
+        assertEquals("none", MainActivity.DEFAULT_DISPLAY_MODE)
+        assertEquals("", MainActivity.DEFAULT_NIGHT_START)
+        assertEquals("", MainActivity.DEFAULT_NIGHT_END)
+        assertEquals(0, MainActivity.DEFAULT_IDLE_TIMEOUT_SECONDS)
+        assertEquals(0L, MainActivity.IDLE_TIMEOUT_MS)
+
+        val emptyPrefs = InMemorySharedPreferences()
+        val resolved = MainActivity.resolveDisplayPolicyFromPrefs(emptyPrefs)
+        assertEquals(DisplayMode.NONE, resolved.mode)
+        assertFalse(resolved.isActivePolicy)
+        assertEquals(0, resolved.idleTimeoutSeconds)
+        assertFalse(resolved.nightSchedule.isEnabled)
+        assertFalse(resolved.ambientLight.enabled)
+        assertFalse(MainActivity.shouldRunMotionMonitor(resolved, hasLightSensor = false))
+        assertFalse(MainActivity.shouldRunMotionMonitor(resolved, hasLightSensor = true))
+    }
+
+    @Test
+    fun testAmbientLightMonitorHysteresisAndDebounceAgainstFlicker() {
+        val darkLux = 15.0
+        val brightLux = 50.0
+        val debounceMs = 5_000L
+
+        // Initial 10 lux starts dim candidate without transitioning
+        val s1 = AmbientLightMonitor.evaluateAmbientTransition(
+            lux = 10.0,
+            isDimmed = false,
+            darkLux = darkLux,
+            brightLux = brightLux,
+            nowMs = 0L,
+            candidateSinceMs = null,
+            debounceMs = debounceMs
+        )
+        assertFalse(s1.nextIsDimmed)
+        assertEquals(0L, s1.nextCandidateSinceMs)
+        assertFalse(s1.transitioned)
+
+        // Rockchip stepped flicker to 160 lux within 200ms cancels pending dim candidate
+        val s2 = AmbientLightMonitor.evaluateAmbientTransition(
+            lux = 160.0,
+            isDimmed = s1.nextIsDimmed,
+            darkLux = darkLux,
+            brightLux = brightLux,
+            nowMs = 200L,
+            candidateSinceMs = s1.nextCandidateSinceMs,
+            debounceMs = debounceMs
+        )
+        assertFalse(s2.nextIsDimmed)
+        assertNull(s2.nextCandidateSinceMs)
+        assertFalse(s2.transitioned)
+
+        // Back down to 10 lux starts a fresh dwell window at 400ms
+        val s3 = AmbientLightMonitor.evaluateAmbientTransition(
+            lux = 10.0,
+            isDimmed = s2.nextIsDimmed,
+            darkLux = darkLux,
+            brightLux = brightLux,
+            nowMs = 400L,
+            candidateSinceMs = s2.nextCandidateSinceMs,
+            debounceMs = debounceMs
+        )
+        assertFalse(s3.nextIsDimmed)
+        assertEquals(400L, s3.nextCandidateSinceMs)
+        assertFalse(s3.transitioned)
+
+        // Still dark 1ms before debounce window ends -> no transition
+        val s4 = AmbientLightMonitor.evaluateAmbientTransition(
+            lux = 10.0,
+            isDimmed = s3.nextIsDimmed,
+            darkLux = darkLux,
+            brightLux = brightLux,
+            nowMs = 5_399L,
+            candidateSinceMs = s3.nextCandidateSinceMs,
+            debounceMs = debounceMs
+        )
+        assertFalse(s4.nextIsDimmed)
+        assertEquals(400L, s4.nextCandidateSinceMs)
+        assertFalse(s4.transitioned)
+
+        // Continuous darkness for full debounceMs -> transitions to dim
+        val s5 = AmbientLightMonitor.evaluateAmbientTransition(
+            lux = 10.0,
+            isDimmed = s4.nextIsDimmed,
+            darkLux = darkLux,
+            brightLux = brightLux,
+            nowMs = 5_400L,
+            candidateSinceMs = s4.nextCandidateSinceMs,
+            debounceMs = debounceMs
+        )
+        assertTrue(s5.nextIsDimmed)
+        assertNull(s5.nextCandidateSinceMs)
+        assertTrue(s5.transitioned)
+
+        // Hysteresis deadband (30 lux between 15 and 50) keeps dimmed without starting bright timer
+        val s6 = AmbientLightMonitor.evaluateAmbientTransition(
+            lux = 30.0,
+            isDimmed = true,
+            darkLux = darkLux,
+            brightLux = brightLux,
+            nowMs = 6_000L,
+            candidateSinceMs = null,
+            debounceMs = debounceMs
+        )
+        assertTrue(s6.nextIsDimmed)
+        assertNull(s6.nextCandidateSinceMs)
+        assertFalse(s6.transitioned)
+
+        // Bright spike to 160 lux followed by drop to 10 lux within 200ms cancels bright wake
+        val s7 = AmbientLightMonitor.evaluateAmbientTransition(
+            lux = 160.0,
+            isDimmed = true,
+            darkLux = darkLux,
+            brightLux = brightLux,
+            nowMs = 7_000L,
+            candidateSinceMs = null,
+            debounceMs = debounceMs
+        )
+        assertTrue(s7.nextIsDimmed)
+        assertEquals(7_000L, s7.nextCandidateSinceMs)
+        assertFalse(s7.transitioned)
+
+        val s8 = AmbientLightMonitor.evaluateAmbientTransition(
+            lux = 10.0,
+            isDimmed = s7.nextIsDimmed,
+            darkLux = darkLux,
+            brightLux = brightLux,
+            nowMs = 7_200L,
+            candidateSinceMs = s7.nextCandidateSinceMs,
+            debounceMs = debounceMs
+        )
+        assertTrue(s8.nextIsDimmed)
+        assertNull(s8.nextCandidateSinceMs)
+        assertFalse(s8.transitioned)
+
+        // Sustained bright reading completes transition back to bright
+        val s9 = AmbientLightMonitor.evaluateAmbientTransition(
+            lux = 160.0,
+            isDimmed = true,
+            darkLux = darkLux,
+            brightLux = brightLux,
+            nowMs = 8_000L,
+            candidateSinceMs = null,
+            debounceMs = debounceMs
+        )
+        val s10 = AmbientLightMonitor.evaluateAmbientTransition(
+            lux = 160.0,
+            isDimmed = s9.nextIsDimmed,
+            darkLux = darkLux,
+            brightLux = brightLux,
+            nowMs = 13_000L,
+            candidateSinceMs = s9.nextCandidateSinceMs,
+            debounceMs = debounceMs
+        )
+        assertFalse(s10.nextIsDimmed)
+        assertNull(s10.nextCandidateSinceMs)
+        assertTrue(s10.transitioned)
+
+        // Invalid hysteresis (darkLux >= brightLux) and negative/NaN lux never transition
+        assertFalse(
+            AmbientLightMonitor.evaluateAmbientTransition(
+                lux = 5.0,
+                isDimmed = false,
+                darkLux = 50.0,
+                brightLux = 50.0,
+                nowMs = 10_000L,
+                candidateSinceMs = 0L,
+                debounceMs = 1_000L
+            ).transitioned
+        )
+        assertFalse(
+            AmbientLightMonitor.evaluateAmbientTransition(
+                lux = Double.NaN,
+                isDimmed = false,
+                darkLux = darkLux,
+                brightLux = brightLux,
+                nowMs = 10_000L,
+                candidateSinceMs = 0L,
+                debounceMs = 1_000L
+            ).transitioned
+        )
+        assertFalse(
+            AmbientLightMonitor.evaluateAmbientTransition(
+                lux = -1.0,
+                isDimmed = false,
+                darkLux = darkLux,
+                brightLux = brightLux,
+                nowMs = 10_000L,
+                candidateSinceMs = 0L,
+                debounceMs = 1_000L
+            ).transitioned
+        )
+    }
+
+    @Test
+    fun testDisplayPowerConfigJsonParsingPersistenceAndDimBehavior() {
+        val dimJson = """
+            {
+              "mode": "dim",
+              "dim_brightness": 0.12,
+              "overlay_opacity": 0.25,
+              "idle_timeout_seconds": 0,
+              "night_schedule": { "start": "23:00", "end": "07:00" },
+              "ambient_light": {
+                "enabled": true,
+                "dark_lux": 15.0,
+                "bright_lux": 80.0,
+                "debounce_seconds": 8
+              }
+            }
+        """.trimIndent()
+
+        val parsed = DisplayPowerConfig.fromJson(dimJson)!!
+        assertEquals(DisplayMode.DIM, parsed.mode)
+        assertEquals(0.12f, parsed.dimBrightness, 0.0001f)
+        assertEquals(0.25f, parsed.overlayOpacity, 0.0001f)
+        assertEquals(0, parsed.idleTimeoutSeconds)
+        assertEquals("23:00", parsed.nightSchedule.start)
+        assertEquals("07:00", parsed.nightSchedule.end)
+        assertTrue(parsed.nightSchedule.isEnabled)
+        assertTrue(parsed.ambientLight.enabled)
+        assertEquals(15.0, parsed.ambientLight.darkLux, 0.0001)
+        assertEquals(80.0, parsed.ambientLight.brightLux, 0.0001)
+        assertEquals(8, parsed.ambientLight.debounceSeconds)
+        assertEquals(8_000L, parsed.ambientLight.debounceMs)
+
+        // Persistence round-trip via KEY_DISPLAY_POLICY
+        val prefs = InMemorySharedPreferences()
+        MainActivity.persistDisplayPolicy(prefs, parsed)
+        assertTrue(prefs.contains(MainActivity.KEY_DISPLAY_POLICY))
+        val reloaded = MainActivity.resolveDisplayPolicyFromPrefs(prefs)
+        assertEquals(parsed, reloaded)
+
+        // Dim mode defaults overlay_opacity to 0.0 (no opaque overlay) and dim_brightness to 0.15
+        val minimalDim = DisplayPowerConfig.fromJson("""{"mode":"dim"}""")!!
+        assertEquals(DisplayMode.DIM, minimalDim.mode)
+        assertEquals(0.15f, minimalDim.dimBrightness, 0.0001f)
+        assertEquals(0.0f, minimalDim.overlayOpacity, 0.0001f)
+        assertFalse(MainActivity.shouldWakeOnTouch(DisplayState.DIM, minimalDim))
+        assertTrue(MainActivity.shouldWakeOnTouch(DisplayState.SLEEP, minimalDim))
+        assertFalse(MainActivity.shouldRunMotionMonitor(minimalDim, hasLightSensor = true))
+
+        // Sleep mode defaults overlay_opacity to 1.0
+        val minimalSleep = DisplayPowerConfig.fromJson("""{"mode":"sleep"}""")!!
+        assertEquals(DisplayMode.SLEEP, minimalSleep.mode)
+        assertEquals(1.0f, minimalSleep.overlayOpacity, 0.0001f)
+
+        // Clamping out-of-range brightness/opacity/negative timeout
+        val clamped = DisplayPowerConfig.fromJson(
+            """{"mode":"dim","dim_brightness":0.0,"overlay_opacity":1.5,"idle_timeout_seconds":-10}"""
+        )!!
+        assertEquals(0.01f, clamped.dimBrightness, 0.0001f)
+        assertEquals(1.0f, clamped.overlayOpacity, 0.0001f)
+        assertEquals(0, clamped.idleTimeoutSeconds)
+
+        // Legacy night_start / night_end prefs still work when KEY_DISPLAY_POLICY is absent
+        val legacyPrefs = InMemorySharedPreferences()
+        legacyPrefs.edit()
+            .putString(MainActivity.KEY_NIGHT_START, "22:30")
+            .putString(MainActivity.KEY_NIGHT_END, "06:30")
+            .apply()
+        val legacyResolved = MainActivity.resolveDisplayPolicyFromPrefs(legacyPrefs)
+        assertEquals(DisplayMode.SLEEP, legacyResolved.mode)
+        assertEquals(1.0f, legacyResolved.overlayOpacity, 0.0001f)
+        assertTrue(legacyResolved.nightSchedule.isEnabled)
+
+        // Malformed JSON rejected cleanly
+        assertNull(DisplayPowerConfig.fromJson(""))
+        assertNull(DisplayPowerConfig.fromJson("not-json"))
+        assertNull(DisplayPowerConfig.fromJson("[1, 2, 3]"))
+
+        // Dim mode with idle timeout wakes on touch so it can re-dim after timeout
+        val dimWithTimeout = minimalDim.copy(idleTimeoutSeconds = 300)
+        assertTrue(MainActivity.shouldWakeOnTouch(DisplayState.DIM, dimWithTimeout))
     }
 
     private class InMemorySharedPreferences : SharedPreferences {

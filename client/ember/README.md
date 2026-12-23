@@ -7,14 +7,12 @@ Unlike heavy legacy MDM kiosk browsers that hook low-level Wi-Fi roaming APIs an
 ## Core Features
 
 - **Edge-to-Edge Immersive WebView:** Loads the live **HEARTH** display (`/display?hide_cursor=true`) with hardware acceleration, persistent DOM storage, automatic network-drop recovery, and system bar suppression (`WindowInsetsCompat.Type.systemBars()`).
-- **On-Device Front-Camera Motion Wake & Night Dimming:** Samples low-resolution luma frames (`160x120` Y-plane via `Camera2` `ImageReader`) every 2 seconds exclusively in memory:
-  - **Ambient Darkness & Idle Sleep:** When average room luminance drops below the night threshold or zero frame-to-frame motion is detected for the idle timeout, EMBER fades in a pure-black hardware overlay and drops window screen brightness to `0.01f` (`layoutParams.screenBrightness = 0.01f`) while keeping Wi-Fi and SSE streams alive.
-  - **Instant Motion Wake:** When frame-to-frame pixel delta exceeds the motion threshold, EMBER restores normal display brightness immediately.
-- **Built-in Night Quiet-Hours Schedule:** Periodic 60-second schedule evaluation in `MainActivity` (`NIGHT_CHECK_INTERVAL_MS = 60_000L`) evaluating local time. Defaults to quiet hours from **00:00 to 06:30** (configurable via `night_start` and `night_end` intent extras in `HH:MM` format and persisted across reboots in `SharedPreferences`). Tailored for camera-less displays (such as the 21.5" ApoloSign) where camera-based darkness detection is unavailable:
-  - **Automatic Overnight Dimming:** Dims screen brightness to 1% (`0.01f`) with a black hardware overlay during quiet hours while maintaining `FLAG_KEEP_SCREEN_ON` so Android never kills Wi-Fi or WebView SSE connections.
-  - **Touch Wake with Auto-Sleep:** Any touch interaction during quiet hours wakes the display for 15 minutes before automatically re-dimming back to sleep.
-  - **Automatic Morning Wake:** Transitions out of night quiet hours at 06:30 AM, automatically waking the display back to full daytime brightness.
-- **Guarded JavaScript Hardware Bridge & OTA Installer:** Exposes `window.EmberBridge` for display sleep (`sleep()`), wake (`wake()`), brightness adjustments (`setBrightness(level)`), night schedule updates (`setNightSchedule(start, end)`), and silent over-the-air APK upgrades (`installOta(apkUrl)`). All methods are origin-guarded:
+- **Declarative Display Power & Ambient Dimming (`Sensor.TYPE_LIGHT`):** Ships with **no hard-coded sleep schedule or idle timeout** (`mode = "none"`, empty `night_start`/`night_end`, `idle_timeout_seconds = 0`, `ambient_light.enabled = false`) and always keeps `FLAG_KEEP_SCREEN_ON` active so Android never suspends Wi-Fi or WebView SSE. Policy is pushed live via `window.EmberBridge.setDisplayPolicy(policyJson)` and persisted in `ember_prefs` (`display_policy`):
+  - **Dim Mode (`mode: "dim"`):** Lowers `window.attributes.screenBrightness` to `dim_brightness` (`0.01..1.0`, default `0.15`), keeps the WebView running (no `webView.onPause()`), and renders `sleepOverlay` as a non-blocking touch-passthrough tint at `overlay_opacity` (`0.0..1.0`, default `0.0` / hidden `View.GONE`).
+  - **Sleep Mode (`mode: "sleep"`):** Lowers brightness to `0.01f`, displays the opaque touch-to-wake `sleepOverlay` (`overlay_opacity` default `1.0`), and pauses the WebView until woken.
+  - **Ambient Light Sensor (`AmbientLightMonitor`):** Uses Android `Sensor.TYPE_LIGHT` (on-change, zero extra permissions) with hysteresis (`dark_lux < bright_lux`) and continuous dwell debouncing (`debounce_seconds`) to prevent strobing on coarse stepped light sensors (e.g., 10 vs 160 lux flicker within 200 ms). Falls back to `Camera2` luma (`MotionLumaMonitor`, `160x120` Y-plane) only when `ambient_light.enabled` is true and no hardware `TYPE_LIGHT` sensor is present.
+  - **Night Schedule & Legacy Extras:** Optional `night_schedule` (`{ "start": "HH:MM", "end": "HH:MM" }`, disabled when empty or `start == end`) is evaluated every 60 seconds (`NIGHT_CHECK_INTERVAL_MS = 60_000L`). Legacy `night_start` / `night_end` intent extras and `setNightSchedule(start, end)` remain supported for backward compatibility.
+- **Guarded JavaScript Hardware Bridge & OTA Installer:** Exposes `window.EmberBridge` for display policy (`setDisplayPolicy(policyJson)`), sleep (`sleep()`), wake (`wake()`), brightness adjustments (`setBrightness(level)`), night schedule updates (`setNightSchedule(start, end)`), and silent over-the-air APK upgrades (`installOta(apkUrl)`). All methods are origin-guarded:
   - **Configurable Origin Allowlist:** Auto-trusts the origin of the configured `start_url` (e.g., `https://hearth.local` or `http://kiosk.local:8080`). External users can configure additional trusted origins via `bridge_origins` intent extras or `--bridge-origins` CLI flags without modifying code.
   - **OTA Enablement Guard:** Over-the-air APK installation is toggled via `ota_enabled` intent extra / CLI flag (default `true`). Untrusted domains or non-APK payloads are rejected.
   - **Mixed Content Security:** Web mixed content mode is controlled via `allow_mixed_content` intent extra / CLI flag (defaults to strict `MIXED_CONTENT_NEVER_ALLOW` unless explicitly enabled).
@@ -51,8 +49,26 @@ adb shell am start -n ventures.brock.ember/.MainActivity \
   --es bridge_origins "https://updates.example.com" \
   --ez ota_enabled true \
   --ez allow_mixed_content false \
-  --es night_start "00:00" \
-  --es night_end "06:30"
+  --es night_start "23:00" \
+  --es night_end "07:00"
+```
+
+### `setDisplayPolicy(policyJson)` Contract
+
+```json
+{
+  "mode": "dim",
+  "dim_brightness": 0.15,
+  "overlay_opacity": 0.0,
+  "idle_timeout_seconds": 0,
+  "night_schedule": { "start": "23:00", "end": "07:00" },
+  "ambient_light": {
+    "enabled": true,
+    "dark_lux": 15.0,
+    "bright_lux": 50.0,
+    "debounce_seconds": 5
+  }
+}
 ```
 
 ### Hands-Off ADB Disconnect & Operational Safety

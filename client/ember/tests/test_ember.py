@@ -286,22 +286,32 @@ def test_main_activity_structure():
     assert "onReceivedError" in content
     assert "RETRY_DELAY_MS = 5000L" in content
 
-    # Screen brightness & sleep/wake control
+    # Screen brightness & display state control
     assert "SLEEP_BRIGHTNESS = 0.01f" in content
     assert "AWAKE_BRIGHTNESS = -1.0f" in content
     assert "screenBrightness" in content
     assert "dispatchTouchEvent" in content
+    assert "fun applyDisplayState(" in content
+    assert "fun dim()" in content
     assert "wake()" in content
     assert "sleep()" in content
+    assert "sleepOverlay.isClickable = false" in content
+    assert "sleepOverlay.isFocusable = false" in content
 
-    # MotionLumaMonitor integration
+    # MotionLumaMonitor & AmbientLightMonitor integration
     assert "MotionLumaMonitor" in content
+    assert "AmbientLightMonitor" in content
     assert "onMotionDetected" in content
     assert "onAmbientLuma" in content
+    assert "onAmbientStateChanged" in content
     assert "DARKNESS_LUMA_THRESHOLD = 8.0" in content
-    assert "IDLE_TIMEOUT_MS = 15 * 60 * 1000L" in content
+    assert 'DEFAULT_DISPLAY_MODE = "none"' in content
+    assert "DEFAULT_IDLE_TIMEOUT_SECONDS = 0" in content
+    assert "IDLE_TIMEOUT_MS = 0L" in content
     assert "shouldSleepOnAmbientLuma" in content
     assert "shouldSleepOnIdleTimeout" in content
+    assert "shouldWakeOnTouch" in content
+    assert "shouldRunMotionMonitor" in content
 
     # Runtime permissions request
     assert "Manifest.permission.CAMERA" in content
@@ -309,9 +319,10 @@ def test_main_activity_structure():
     assert "requestPermissions" in content
     assert "onRequestPermissionsResult" in content
 
-    # Night quiet-hours schedule constants, decision classes, and methods
-    assert 'DEFAULT_NIGHT_START = "00:00"' in content
-    assert 'DEFAULT_NIGHT_END = "06:30"' in content
+    # Disabled-by-default night schedule & DisplayPowerConfig constants/classes
+    assert 'DEFAULT_NIGHT_START = ""' in content
+    assert 'DEFAULT_NIGHT_END = ""' in content
+    assert 'KEY_DISPLAY_POLICY = "display_policy"' in content
     assert 'KEY_NIGHT_START = "night_start"' in content
     assert 'KEY_NIGHT_END = "night_end"' in content
     assert 'EXTRA_NIGHT_START = "night_start"' in content
@@ -325,6 +336,11 @@ def test_main_activity_structure():
     assert "wasInNightWindow" in content
     assert "enum class NightScheduleAction" in content
     assert "data class NightScheduleDecision" in content
+    assert "enum class DisplayMode" in content
+    assert "enum class DisplayState" in content
+    assert "data class DisplayPowerConfig" in content
+    assert "fun setDisplayPolicy(" in content
+    assert "resolveDisplayPolicyFromPrefs" in content
 
     # Hardware GPU acceleration invariant (no LAYER_TYPE_SOFTWARE or CSS suppressors)
     assert "LAYER_TYPE_SOFTWARE" not in content, (
@@ -747,6 +763,7 @@ def test_ember_bridge_interface():
     assert "fun wake()" in bridge_block
     assert "fun setBrightness(" in bridge_block
     assert "fun setNightSchedule(" in bridge_block
+    assert "fun setDisplayPolicy(" in bridge_block
     assert "fun installOta(" in bridge_block
 
     # Bridge origin guard checks on every exposed interface method
@@ -755,6 +772,7 @@ def test_ember_bridge_interface():
     assert "Blocked EmberBridge.wake()" in bridge_block
     assert "Blocked EmberBridge.setBrightness(" in bridge_block
     assert "Blocked EmberBridge.setNightSchedule(" in bridge_block
+    assert "Blocked EmberBridge.setDisplayPolicy(" in bridge_block
     assert "Blocked EmberBridge.installOta(" in bridge_block
 
 
@@ -1043,6 +1061,47 @@ def test_main_activity_test_suite_structure():
     assert "isBridgeOriginAllowed" in content
     assert "isOtaUrlAllowed" in content
     assert "computeFrameLumaAndDelta" in content
+    assert "evaluateAmbientTransition" in content
+    assert "testDefaultNoSleepPolicyAndConstants" in content
+    assert "testDisplayPowerConfigJsonParsingPersistenceAndDimBehavior" in content
+    assert "testAmbientLightMonitorHysteresisAndDebounceAgainstFlicker" in content
+
+
+def test_ambient_light_monitor_structure():
+    """Verify AmbientLightMonitor uses Sensor.TYPE_LIGHT with hysteresis, dwell debounce, and no Wi-Fi calls."""
+    monitor_file = (
+        REPO_ROOT
+        / "app"
+        / "src"
+        / "main"
+        / "java"
+        / "ventures"
+        / "brock"
+        / "ember"
+        / "AmbientLightMonitor.kt"
+    )
+    assert monitor_file.exists(), "AmbientLightMonitor.kt does not exist"
+
+    content = monitor_file.read_text(encoding="utf-8")
+    assert "package ventures.brock.ember" in content
+    assert "class AmbientLightMonitor" in content
+    assert "Sensor.TYPE_LIGHT" in content
+    assert "SensorManager" in content
+    assert "SensorEventListener" in content
+    assert "fun evaluateAmbientTransition(" in content
+    assert "darkLux >= brightLux" in content
+    assert "postDelayed" in content
+
+    # Enforce Wi-Fi Safety Invariant in Kotlin source
+    assert "WifiManager" not in content
+    assert "WIFI_STATE" not in content
+    assert "android.net.wifi" not in content
+
+    # Enforce Zero Hardcoded Topology Invariant
+    rfc1918_pattern = r"(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)"
+    assert not re.search(rfc1918_pattern, content), (
+        "AmbientLightMonitor.kt contains hardcoded private RFC 1918 IP"
+    )
 
 
 def test_deploy_launch_kiosk_voice_flags(monkeypatch):
