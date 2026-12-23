@@ -18,8 +18,12 @@ export function getVideoStreamURL(rawUrl?: string, suffixIndex = 0): string {
 }
 export interface PhotoCarouselData { photos?: PhotoItem[]; album_url?: string; cycle_interval_seconds?: number; }
 export interface PhotoAlbumConfig { name?: string; source?: 'share_url' | 'ember_bridge'; url?: string; }
-export interface PhotoCarouselConfig {
-  albums?: PhotoAlbumConfig[];
+export type PhotoFitMode = 'smart' | 'cover' | 'contain';
+export type DiptychOrientation = 'horizontal' | 'vertical' | null;
+export interface PhotoCarouselConfig { albums?: PhotoAlbumConfig[]; fit?: PhotoFitMode; }
+export function resolvePhotoFitMode(config?: PhotoCarouselConfig): PhotoFitMode {
+  const fit = config?.fit;
+  return fit === 'cover' || fit === 'contain' || fit === 'smart' ? fit : 'smart';
 }
 export interface ContainerSize { width: number; height: number; }
 const CROSSFADE_MS = 850;
@@ -30,16 +34,13 @@ export const PHOTO_PAUSE_INACTIVITY_MS = 60000;
 const OVERLAY_DATE_FMT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 export function formatPhotoOverlayDate(timestamp?: string): string {
   if (!timestamp?.trim()) return '';
-  const d = new Date(timestamp.trim());
-  return Number.isNaN(d.getTime()) ? '' : OVERLAY_DATE_FMT.format(d);
+  const d = new Date(timestamp.trim()); return Number.isNaN(d.getTime()) ? '' : OVERLAY_DATE_FMT.format(d);
 }
 export function hasMultiplePhotoAlbums(photos: readonly PhotoItem[]): boolean {
   let firstAlbum = '';
   for (const p of photos) {
-    const name = (p.album_name || '').trim();
-    if (!name) continue;
-    if (!firstAlbum) firstAlbum = name;
-    else if (name !== firstAlbum) return true;
+    const name = (p.album_name || '').trim(); if (!name) continue;
+    if (!firstAlbum) firstAlbum = name; else if (name !== firstAlbum) return true;
   }
   return false;
 }
@@ -57,8 +58,46 @@ export function isPortraitPhoto(photo?: PhotoItem): boolean {
   if (typeof photo.aspect_ratio === 'number' && photo.aspect_ratio > 0) return photo.aspect_ratio < 0.95;
   return Boolean(photo.width && photo.height && photo.width < photo.height);
 }
+export function isLandscapePhoto(photo?: PhotoItem): boolean {
+  if (!photo) return false;
+  if (typeof photo.aspect_ratio === 'number' && photo.aspect_ratio > 0) return photo.aspect_ratio > 1.05;
+  return Boolean(photo.width && photo.height && photo.width > photo.height);
+}
 export function isWideContainer(size: ContainerSize): boolean {
   return (size.width > 0 && size.height > 0 && size.width / size.height >= 1.15) || (size.width === 0 && size.height === 0);
+}
+export function isTallContainer(size: ContainerSize): boolean {
+  return size.width > 0 && size.height > 0 && size.width / size.height <= 0.95;
+}
+export function getDiptychOrientation(size: ContainerSize, fitMode: PhotoFitMode = 'smart'): DiptychOrientation {
+  if (fitMode === 'contain') return null;
+  if (isWideContainer(size)) return 'horizontal';
+  return isTallContainer(size) ? 'vertical' : null;
+}
+export function getDiptychSlotSize(size: ContainerSize, orientation: DiptychOrientation): ContainerSize {
+  if (orientation === 'horizontal') return { width: Math.round(size.width / 2), height: size.height };
+  if (orientation === 'vertical') return { width: size.width, height: Math.round(size.height / 2) };
+  return size;
+}
+export function isCompanionPhotoForOrientation(photo: PhotoItem | undefined, orientation: DiptychOrientation): boolean {
+  return orientation === 'horizontal' ? isPortraitPhoto(photo) : orientation === 'vertical' ? isLandscapePhoto(photo) : false;
+}
+const SMART_CROP_MAX_RATIO = 1.25;
+function getPhotoAspectRatio(photo?: PhotoItem): number | null {
+  if (!photo) return null;
+  if (typeof photo.aspect_ratio === 'number' && Number.isFinite(photo.aspect_ratio) && photo.aspect_ratio > 0) return photo.aspect_ratio;
+  if (typeof photo.width === 'number' && typeof photo.height === 'number' && photo.width > 0 && photo.height > 0) return photo.width / photo.height;
+  return null;
+}
+export function resolveSlideRenderFit(
+  fitMode: PhotoFitMode, photo: PhotoItem | undefined, containerSize: ContainerSize, hasCompanion: boolean,
+): 'cover' | 'contain' {
+  if (fitMode === 'cover' || fitMode === 'contain') return fitMode;
+  if (hasCompanion) return 'cover';
+  const photoAR = getPhotoAspectRatio(photo);
+  if (photoAR === null || containerSize.width <= 0 || containerSize.height <= 0) return 'cover';
+  const containerAR = containerSize.width / containerSize.height;
+  return Math.max(photoAR / containerAR, containerAR / photoAR) <= SMART_CROP_MAX_RATIO ? 'cover' : 'contain';
 }
 export function parsePhotoCarouselData(raw: unknown): PhotoCarouselData {
   if (!raw) return {};
@@ -66,9 +105,7 @@ export function parsePhotoCarouselData(raw: unknown): PhotoCarouselData {
   if (typeof raw === 'string') {
     try {
       let parsed = JSON.parse(raw) as unknown;
-      if (typeof parsed === 'string') {
-        try { parsed = JSON.parse(parsed) as unknown; } catch { /* ignore */ }
-      }
+      if (typeof parsed === 'string') { try { parsed = JSON.parse(parsed) as unknown; } catch { /* ignore */ } }
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
     } catch { return {}; }
   }
@@ -82,10 +119,8 @@ export function resolvePhotoCarouselSourceAndUrl(config?: PhotoCarouselConfig, d
   }
   return { source: 'share_url', albumUrl: (data?.album_url || '').trim() };
 }
-export function getBackdropPhotoURL(rawUrl?: string, isGif = false): string {
-  return rawUrl ? `${rawUrl}=w96-h54-c${isGif ? '-k' : ''}` : '';
-}
-export function getSizedPhotoURL(rawUrl?: string, containerSize?: ContainerSize, isVideo = false, isGif = false): string {
+export function getBackdropPhotoURL(rawUrl?: string, isGif = false): string { return rawUrl ? `${rawUrl}=w96-h54-c${isGif ? '-k' : ''}` : ''; }
+export function getSizedPhotoURL(rawUrl?: string, containerSize?: ContainerSize, isVideo = false, isGif = false, smartCrop = false): string {
   if (!rawUrl) return '';
   // Cap at 1x CSS pixels to avoid multi-megabyte high-DPR texture decode overhead on wall displays.
   const screenWidth = Math.round((typeof window !== 'undefined' && (window.screen.width || window.innerWidth)) || 1920);
@@ -93,70 +128,61 @@ export function getSizedPhotoURL(rawUrl?: string, containerSize?: ContainerSize,
   const rectW = Math.round(containerSize?.width || 0);
   const rectH = Math.round(containerSize?.height || 0);
   const suffix = isVideo ? '-no' : isGif ? '-k' : '';
-  return `${rawUrl}=w${rectW > 0 ? rectW : screenWidth}-h${rectH > 0 ? rectH : screenHeight}${suffix}`;
+  return `${rawUrl}=w${rectW > 0 ? rectW : screenWidth}-h${rectH > 0 ? rectH : screenHeight}${smartCrop ? '-p' : ''}${suffix}`;
 }
 
 export interface WidgetPhotoDeckState { currentKey: string | null; companionKey: string | null; seenKeys: Set<string>; remainingMs: number | null; }
 export const photoDeckStateById = new Map<string, WidgetPhotoDeckState>();
 
-useDisplayStore.subscribe((state) => {
-  for (const id of Array.from(photoDeckStateById.keys())) {
-    if (!state.widgets[id]) photoDeckStateById.delete(id);
-  }
-});
-
+useDisplayStore.subscribe((state) => { for (const id of Array.from(photoDeckStateById.keys())) { if (!state.widgets[id]) photoDeckStateById.delete(id); } });
 function getWidgetPhotoDeckState(id: string): WidgetPhotoDeckState {
   let deck = photoDeckStateById.get(id);
-  if (!deck) {
-    deck = { currentKey: null, companionKey: null, seenKeys: new Set<string>(), remainingMs: null };
-    photoDeckStateById.set(id, deck);
-  }
+  if (!deck) { deck = { currentKey: null, companionKey: null, seenKeys: new Set<string>(), remainingMs: null }; photoDeckStateById.set(id, deck); }
   return deck;
 }
 
 export function getPhotoItemKey(item?: PhotoItem, fallbackIndex?: number): string {
-  const rawUrl = item?.url ?? item?.URL;
-  if (rawUrl && rawUrl.trim() !== '') return rawUrl;
+  const rawUrl = item?.url ?? item?.URL; if (rawUrl && rawUrl.trim() !== '') return rawUrl;
   if (item?.id && item.id.trim() !== '') return item.id;
   return fallbackIndex !== undefined ? String(fallbackIndex) : '';
 }
-
 export function selectNextPhotoIndex(photos: readonly PhotoItem[], baseIndex: number, seenKeys: Set<string>): number {
   if (photos.length <= 1) return 0;
   const safeBase = ((baseIndex % photos.length) + photos.length) % photos.length;
   for (let i = 1; i < photos.length; i++) {
     const candidateIdx = (safeBase + i) % photos.length;
-    const candidateKey = getPhotoItemKey(photos[candidateIdx], candidateIdx);
-    if (!seenKeys.has(candidateKey)) return candidateIdx;
+    if (!seenKeys.has(getPhotoItemKey(photos[candidateIdx], candidateIdx))) return candidateIdx;
   }
-  seenKeys.clear();
-  return (safeBase + 1) % photos.length;
+  seenKeys.clear(); return (safeBase + 1) % photos.length;
 }
-
 export function selectPrevPhotoIndex(photos: readonly PhotoItem[], baseIndex: number): number {
-  if (photos.length <= 1) return 0;
-  return (((baseIndex % photos.length) + photos.length) % photos.length - 1 + photos.length) % photos.length;
+  return photos.length <= 1 ? 0 : (((baseIndex % photos.length) + photos.length) % photos.length - 1 + photos.length) % photos.length;
 }
 
-export function selectCompanionPortraitIndex(
-  photos: readonly PhotoItem[], primaryIndex: number, seenKeys?: ReadonlySet<string>,
+function selectCompanionIndex(
+  photos: readonly PhotoItem[], primaryIndex: number, matches: (photo?: PhotoItem) => boolean, seenKeys?: ReadonlySet<string>,
 ): number | null {
   if (photos.length <= 1) return null;
   const safePrimary = ((primaryIndex % photos.length) + photos.length) % photos.length;
-  if (!isPortraitPhoto(photos[safePrimary])) return null;
+  if (!matches(photos[safePrimary])) return null;
   const primaryKey = getPhotoItemKey(photos[safePrimary], safePrimary);
-  let firstFallbackPortrait: number | null = null;
+  let firstFallback: number | null = null;
   for (let i = 1; i < photos.length; i++) {
     const idx = (safePrimary + i) % photos.length;
     const candidate = photos[idx];
     const rawUrl = candidate?.url ?? candidate?.URL;
-    if (!rawUrl || !isPortraitPhoto(candidate)) continue;
+    if (!rawUrl || !matches(candidate)) continue;
     const key = getPhotoItemKey(candidate, idx);
     if (key === primaryKey) continue;
-    if (firstFallbackPortrait === null) firstFallbackPortrait = idx;
+    if (firstFallback === null) firstFallback = idx;
     if (!seenKeys?.has(key)) return idx;
   }
-  return firstFallbackPortrait;
+  return firstFallback;
+}
+export function selectCompanionPortraitIndex(photos: readonly PhotoItem[], primaryIndex: number, seenKeys?: ReadonlySet<string>): number | null { return selectCompanionIndex(photos, primaryIndex, isPortraitPhoto, seenKeys); }
+export function selectCompanionLandscapeIndex(photos: readonly PhotoItem[], primaryIndex: number, seenKeys?: ReadonlySet<string>): number | null { return selectCompanionIndex(photos, primaryIndex, isLandscapePhoto, seenKeys); }
+function selectCompanionForOrientation(photos: readonly PhotoItem[], primaryIndex: number, orientation: DiptychOrientation, seenKeys?: ReadonlySet<string>): number | null {
+  return orientation === 'horizontal' ? selectCompanionPortraitIndex(photos, primaryIndex, seenKeys) : orientation === 'vertical' ? selectCompanionLandscapeIndex(photos, primaryIndex, seenKeys) : null;
 }
 
 export function selectPreloadPhotoIndices(photos: readonly PhotoItem[], baseIndex: number, seenKeys?: ReadonlySet<string>, count = 8): number[] {
@@ -181,48 +207,35 @@ export function selectPreloadPhotoIndices(photos: readonly PhotoItem[], baseInde
 }
 
 function scheduleCycleTick(
-  timerRef: React.RefObject<ReturnType<typeof setTimeout> | null>,
-  activeDelayMsRef: React.RefObject<number>,
-  cycleStartedAtRef: React.RefObject<number | null>,
-  deck: WidgetPhotoDeckState, cycleIntervalSeconds: number, triggerAdvance: () => void, delayMs: number,
+  timerRef: React.RefObject<ReturnType<typeof setTimeout> | null>, activeDelayMsRef: React.RefObject<number>,
+  cycleStartedAtRef: React.RefObject<number | null>, deck: WidgetPhotoDeckState, cycleIntervalSeconds: number, triggerAdvance: () => void, delayMs: number,
 ) {
   timerRef.current = setTimeout(() => {
-    deck.remainingMs = cycleIntervalSeconds * 1000;
-    activeDelayMsRef.current = cycleIntervalSeconds * 1000;
-    cycleStartedAtRef.current = Date.now();
+    deck.remainingMs = cycleIntervalSeconds * 1000; activeDelayMsRef.current = cycleIntervalSeconds * 1000; cycleStartedAtRef.current = Date.now();
     triggerAdvance();
     scheduleCycleTick(timerRef, activeDelayMsRef, cycleStartedAtRef, deck, cycleIntervalSeconds, triggerAdvance, cycleIntervalSeconds * 1000);
   }, delayMs);
 }
-
 function preloadAndDecode(src: string): Promise<boolean> {
-  const preload = new Image();
-  preload.src = src;
+  const preload = new Image(); preload.src = src;
   return new Promise<boolean>((resolve) => {
-    let settled = false;
-    const finish = (ok: boolean) => { if (!settled) { settled = true; resolve(ok); } };
+    let settled = false; const finish = (ok: boolean) => { if (!settled) { settled = true; resolve(ok); } };
     if (typeof preload.decode === 'function') {
-      preload.decode().then(() => { finish(true); }, () => { finish(false); });
-      preload.onerror = () => { finish(false); };
-    } else {
-      preload.onload = () => { finish(true); };
-      preload.onerror = () => { finish(false); };
-    }
+      preload.decode().then(() => { finish(true); }, () => { finish(false); }); preload.onerror = () => { finish(false); };
+    } else { preload.onload = () => { finish(true); }; preload.onerror = () => { finish(false); }; }
   });
 }
 
-function resolveInitialPhotoIndex(photos: readonly PhotoItem[], deck: WidgetPhotoDeckState, wide = true): number {
+function resolveInitialPhotoIndex(photos: readonly PhotoItem[], deck: WidgetPhotoDeckState, orientation: DiptychOrientation = 'horizontal'): number {
   if (photos.length === 0) return 0;
-  if (deck.currentKey) {
-    const idx = photos.findIndex((p, i) => getPhotoItemKey(p, i) === deck.currentKey);
-    if (idx !== -1) { deck.seenKeys.add(deck.currentKey); return idx; }
-  }
+  const { currentKey } = deck;
+  if (currentKey) { const idx = photos.findIndex((p, i) => getPhotoItemKey(p, i) === currentKey); if (idx !== -1) { deck.seenKeys.add(currentKey); return idx; } }
   let unseenIdx = photos.findIndex((p, i) => !deck.seenKeys.has(getPhotoItemKey(p, i)));
   if (unseenIdx === -1) { deck.seenKeys.clear(); unseenIdx = 0; }
   const key = getPhotoItemKey(photos[unseenIdx], unseenIdx);
   deck.currentKey = key;
   deck.seenKeys.add(key);
-  const compIdx = wide ? selectCompanionPortraitIndex(photos, unseenIdx, deck.seenKeys) : null;
+  const compIdx = selectCompanionForOrientation(photos, unseenIdx, orientation, deck.seenKeys);
   const compKey = compIdx !== null ? getPhotoItemKey(photos[compIdx], compIdx) : null;
   deck.companionKey = compKey;
   if (compKey) deck.seenKeys.add(compKey);
@@ -234,81 +247,67 @@ export function useContainerSize() {
   const containerSizeRef = useRef<ContainerSize>({ width: 0, height: 0 });
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const rootRef = (node: HTMLDivElement | null) => { setElement(node); };
-
   useEffect(() => {
     if (!element || typeof ResizeObserver !== 'function') return;
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const width = Math.round(entry.contentRect.width), height = Math.round(entry.contentRect.height);
-        if (width > 0 && height > 0) {
-          const cur = containerSizeRef.current;
-          if (cur.width !== width || cur.height !== height) {
-            const newSize = { width, height };
-            containerSizeRef.current = newSize;
-            setContainerSize(newSize);
-          }
+        if (width > 0 && height > 0 && (containerSizeRef.current.width !== width || containerSizeRef.current.height !== height)) {
+          const newSize = { width, height }; containerSizeRef.current = newSize; setContainerSize(newSize);
         }
       }
     });
-    ro.observe(element);
-    return () => { ro.disconnect(); };
+    ro.observe(element); return () => { ro.disconnect(); };
   }, [element]);
-
   return { rootRef, containerSize, containerSizeRef };
 }
-
 export type EmberSyncListener = (payload: unknown) => void;
 const emberSyncListeners = new Set<EmberSyncListener>();
-
 function handleGlobalEmberPhotosSynced(payload: unknown) {
-  for (const listener of Array.from(emberSyncListeners)) {
-    try { listener(payload); } catch { /* no-op */ }
-  }
+  for (const listener of Array.from(emberSyncListeners)) { try { listener(payload); } catch { /* no-op */ } }
 }
-
 export function registerEmberSyncListener(listener: EmberSyncListener): () => void {
   emberSyncListeners.add(listener);
   if (typeof window !== 'undefined') window.onEmberPhotosSynced = handleGlobalEmberPhotosSynced;
-  return () => {
-    emberSyncListeners.delete(listener);
-    if (emberSyncListeners.size === 0 && typeof window !== 'undefined') delete window.onEmberPhotosSynced;
-  };
+  return () => { emberSyncListeners.delete(listener); if (emberSyncListeners.size === 0 && typeof window !== 'undefined') delete window.onEmberPhotosSynced; };
 }
 
 export interface UsePhotoSlideshowTransitionOptions {
   id: string; photos: readonly PhotoItem[]; cycleIntervalSeconds: number;
   isCurrentPane: boolean; isDocumentVisible: boolean; isVideoMode: boolean;
   isPaused: boolean; containerSizeRef: React.RefObject<ContainerSize>;
-  wide?: boolean;
+  fitMode?: PhotoFitMode; diptychOrientation?: DiptychOrientation;
 }
-
 export interface SlideTransitionState { nextIndex: number; companionIndex: number | null; active: boolean; }
-
 function resolveSavedCompanionIndex(
-  photos: readonly PhotoItem[], primaryIndex: number, companionKey: string | null | undefined, seenKeys: ReadonlySet<string>, wide = true,
+  photos: readonly PhotoItem[], primaryIndex: number, companionKey: string | null | undefined, seenKeys: ReadonlySet<string>, orientation: DiptychOrientation,
 ): number | null {
-  if (!wide || photos.length <= 1 || !isPortraitPhoto(photos[primaryIndex])) return null;
+  if (!orientation || photos.length <= 1 || !isCompanionPhotoForOrientation(photos[primaryIndex], orientation)) return null;
   if (companionKey) {
     const idx = photos.findIndex((p, i) => getPhotoItemKey(p, i) === companionKey);
-    if (idx !== -1 && idx !== primaryIndex && isPortraitPhoto(photos[idx])) return idx;
+    if (idx !== -1 && idx !== primaryIndex && isCompanionPhotoForOrientation(photos[idx], orientation)) return idx;
   }
-  return selectCompanionPortraitIndex(photos, primaryIndex, seenKeys);
+  return selectCompanionForOrientation(photos, primaryIndex, orientation, seenKeys);
 }
-
+function resolveValidCompanionIdx(photos: readonly PhotoItem[], primaryIdx: number, companionIdx: number | null, orientation: DiptychOrientation): number | null {
+  return orientation && companionIdx !== null && companionIdx !== primaryIdx && isCompanionPhotoForOrientation(photos[primaryIdx], orientation) && isCompanionPhotoForOrientation(photos[companionIdx], orientation) ? companionIdx : null;
+}
 export function usePhotoSlideshowTransition({
-  id, photos, cycleIntervalSeconds, isCurrentPane, isDocumentVisible, isVideoMode, isPaused, containerSizeRef, wide: initialWide = true,
+  id, photos, cycleIntervalSeconds, isCurrentPane, isDocumentVisible, isVideoMode, isPaused, containerSizeRef,
+  fitMode = 'smart', diptychOrientation: propOrientation,
 }: UsePhotoSlideshowTransitionOptions) {
-  const [currentIndex, setCurrentIndex] = useState(() => resolveInitialPhotoIndex(photos, getWidgetPhotoDeckState(id), initialWide));
+  const activeOrientation: DiptychOrientation = propOrientation !== undefined ? propOrientation : (fitMode === 'contain' ? null : 'horizontal');
+  const [currentIndex, setCurrentIndex] = useState(() => resolveInitialPhotoIndex(photos, getWidgetPhotoDeckState(id), activeOrientation));
   const safeIndex = photos.length > 0 ? currentIndex % photos.length : 0;
   const [rawCompanionIndex, setCurrentCompanionIndex] = useState<number | null>(() => {
     const deck = getWidgetPhotoDeckState(id);
-    const compIdx = resolveSavedCompanionIndex(photos, safeIndex, deck.companionKey, deck.seenKeys, initialWide);
+    const compIdx = resolveSavedCompanionIndex(photos, safeIndex, deck.companionKey, deck.seenKeys, activeOrientation);
     const compKey = compIdx !== null ? getPhotoItemKey(photos[compIdx], compIdx) : null;
     deck.companionKey = compKey;
     if (compKey) deck.seenKeys.add(compKey);
     return compIdx;
   });
-  const currentCompanionIndex = initialWide ? rawCompanionIndex : null;
+  const currentCompanionIndex = resolveValidCompanionIdx(photos, safeIndex, rawCompanionIndex, activeOrientation);
   const currentIndexRef = useRef(safeIndex);
   const currentCompanionIndexRef = useRef(currentCompanionIndex);
   const probeIndexRef = useRef<number | null>(null);
@@ -342,12 +341,10 @@ export function usePhotoSlideshowTransition({
       : (probeIndexRef.current ?? currentIndexRef.current);
 
     const deck = getWidgetPhotoDeckState(id);
-    const wide = isWideContainer(containerSizeRef.current);
+    const orientation = getDiptychOrientation(containerSizeRef.current, fitMode);
     const baseKey = getPhotoItemKey(currentPhotos[baseIndex], baseIndex);
-    const activeCompanionIdx = activeTransition
-      ? activeTransition.companionIndex
-      : (isProbing ? null : currentCompanionIndexRef.current);
-    const baseSecIdx = wide ? activeCompanionIdx : null;
+    const activeCompanionIdx = activeTransition ? activeTransition.companionIndex : (isProbing ? null : currentCompanionIndexRef.current);
+    const baseSecIdx = resolveValidCompanionIdx(currentPhotos, baseIndex, activeCompanionIdx, orientation);
     const baseSecKey = baseSecIdx !== null ? getPhotoItemKey(currentPhotos[baseSecIdx], baseSecIdx) : null;
     if (!isProbing) {
       deck.currentKey = baseKey;
@@ -380,12 +377,15 @@ export function usePhotoSlideshowTransition({
       return;
     }
 
-    const nextSecIdx = wide ? selectCompanionPortraitIndex(currentPhotos, nextIndex, deck.seenKeys) : null;
+    const nextSecIdx = selectCompanionForOrientation(currentPhotos, nextIndex, orientation, deck.seenKeys);
     const nextSecPhoto = nextSecIdx !== null ? currentPhotos[nextSecIdx] : undefined;
     const nextSecRawUrl = nextSecPhoto?.url ?? nextSecPhoto?.URL;
     const nextSecKey = nextSecIdx !== null ? getPhotoItemKey(nextSecPhoto, nextSecIdx) : null;
-    const nextFgUrl = getSizedPhotoURL(nextRawUrl, containerSizeRef.current, isVideoPhoto(nextPhoto), isGifPhoto(nextPhoto));
-    const nextSecFgUrl = nextSecRawUrl ? getSizedPhotoURL(nextSecRawUrl, containerSizeRef.current, isVideoPhoto(nextSecPhoto), isGifPhoto(nextSecPhoto)) : '';
+    const hasNextComp = nextSecIdx !== null;
+    const nextSlotSize = hasNextComp ? getDiptychSlotSize(containerSizeRef.current, orientation) : containerSizeRef.current;
+    const nextSmartCrop = resolveSlideRenderFit(fitMode, nextPhoto, containerSizeRef.current, hasNextComp) === 'cover';
+    const nextFgUrl = getSizedPhotoURL(nextRawUrl, nextSlotSize, isVideoPhoto(nextPhoto), isGifPhoto(nextPhoto), nextSmartCrop);
+    const nextSecFgUrl = nextSecRawUrl ? getSizedPhotoURL(nextSecRawUrl, nextSlotSize, isVideoPhoto(nextSecPhoto), isGifPhoto(nextSecPhoto), true) : '';
     const seq = ++cycleSeqRef.current;
     if (transitionTimeoutRef.current) { clearTimeout(transitionTimeoutRef.current); transitionTimeoutRef.current = null; }
 
@@ -434,32 +434,29 @@ export function usePhotoSlideshowTransition({
   };
 
   useLayoutEffect(() => {
-    const size = containerSizeRef.current;
-    if (size.width > 0 && size.height > 0 && size.width / size.height < 1.15) {
+    const orientation = getDiptychOrientation(containerSizeRef.current, fitMode);
+    if (!orientation || !isCompanionPhotoForOrientation(photos[safeIndex], orientation)) {
       const deck = getWidgetPhotoDeckState(id);
       if (deck.companionKey) { deck.seenKeys.delete(deck.companionKey); deck.companionKey = null; }
       currentCompanionIndexRef.current = null;
     } else {
       currentCompanionIndexRef.current = currentCompanionIndex;
     }
-    currentIndexRef.current = safeIndex;
-    photosRef.current = photos;
-    transitionStateRef.current = transitionState;
+    currentIndexRef.current = safeIndex; photosRef.current = photos; transitionStateRef.current = transitionState;
   });
-
   useEffect(() => {
     probeIndexRef.current = null;
     if (photos.length === 0) return;
     const deck = getWidgetPhotoDeckState(id);
-    const wide = isWideContainer(containerSizeRef.current);
-    const targetIdx = resolveInitialPhotoIndex(photos, deck, wide);
-    const compIdx = resolveSavedCompanionIndex(photos, targetIdx, deck.companionKey, deck.seenKeys, wide);
+    const targetIdx = resolveInitialPhotoIndex(photos, deck, activeOrientation);
+    const compIdx = resolveSavedCompanionIndex(photos, targetIdx, deck.companionKey, deck.seenKeys, activeOrientation);
     const compKey = compIdx !== null ? getPhotoItemKey(photos[compIdx], compIdx) : null;
+    if (deck.companionKey && deck.companionKey !== compKey) deck.seenKeys.delete(deck.companionKey);
     deck.companionKey = compKey;
     if (compKey) deck.seenKeys.add(compKey);
     if (currentIndexRef.current !== targetIdx) { setCurrentIndex(targetIdx); currentIndexRef.current = targetIdx; }
     if (currentCompanionIndexRef.current !== compIdx) { setCurrentCompanionIndex(compIdx); currentCompanionIndexRef.current = compIdx; }
-  }, [photos, id, containerSizeRef]);
+  }, [photos, id, activeOrientation]);
 
   const clearPendingTransitionRef = useRef(clearPendingTransition);
   const triggerAdvanceRef = useRef(triggerAdvance);
@@ -469,26 +466,19 @@ export function usePhotoSlideshowTransition({
     if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
     const shouldRun = isCurrentPane && isDocumentVisible && !isVideoMode && !isPaused && photos.length > 1;
     const deck = getWidgetPhotoDeckState(id);
-
     if (!shouldRun) {
       if (cycleStartedAtRef.current !== null) {
-        deck.remainingMs = Math.max(1, activeDelayMsRef.current - (Date.now() - cycleStartedAtRef.current));
-        cycleStartedAtRef.current = null;
+        deck.remainingMs = Math.max(1, activeDelayMsRef.current - (Date.now() - cycleStartedAtRef.current)); cycleStartedAtRef.current = null;
       }
-      const pausedOnly = isPaused && isCurrentPane && isDocumentVisible && !isVideoMode && photos.length > 1;
-      if (!pausedOnly) clearPendingTransitionRef.current();
+      if (!(isPaused && isCurrentPane && isDocumentVisible && !isVideoMode && photos.length > 1)) clearPendingTransitionRef.current();
       return;
     }
-
     const initialDelayMs = deck.remainingMs ?? cycleIntervalSeconds * 1000;
-    activeDelayMsRef.current = initialDelayMs;
-    cycleStartedAtRef.current = Date.now();
+    activeDelayMsRef.current = initialDelayMs; cycleStartedAtRef.current = Date.now();
     scheduleCycleTick(timerRef, activeDelayMsRef, cycleStartedAtRef, deck, cycleIntervalSeconds, () => { triggerAdvanceRef.current(); }, initialDelayMs);
-
     return () => {
       if (cycleStartedAtRef.current !== null) {
-        deck.remainingMs = Math.max(1, activeDelayMsRef.current - (Date.now() - cycleStartedAtRef.current));
-        cycleStartedAtRef.current = null;
+        deck.remainingMs = Math.max(1, activeDelayMsRef.current - (Date.now() - cycleStartedAtRef.current)); cycleStartedAtRef.current = null;
       }
       if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
     };
@@ -496,5 +486,5 @@ export function usePhotoSlideshowTransition({
 
   useEffect(() => () => { clearPendingTransitionRef.current(); }, []);
 
-  return { safeIndex, currentCompanionIndex, transitionState, stepPhoto };
+  return { safeIndex, currentCompanionIndex, diptychOrientation: currentCompanionIndex !== null ? activeOrientation : null, transitionState, stepPhoto };
 }

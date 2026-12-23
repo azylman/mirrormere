@@ -11,16 +11,20 @@ import {
   photoDeckStateById, getPhotoItemKey, selectPreloadPhotoIndices,
   parsePhotoCarouselData, getBackdropPhotoURL, getSizedPhotoURL, useContainerSize,
   registerEmberSyncListener, usePhotoSlideshowTransition, resolvePhotoCarouselSourceAndUrl,
-  formatPhotoMetadataLabel, hasMultiplePhotoAlbums,
-  isWideContainer, isVideoPhoto, isGifPhoto, getVideoStreamURL,
-  type ContainerSize, type EmberSyncListener, type PhotoCarouselConfig, type PhotoItem, type SlideTransitionState,
+  formatPhotoMetadataLabel, hasMultiplePhotoAlbums, resolvePhotoFitMode, resolveSlideRenderFit,
+  getDiptychOrientation, getDiptychSlotSize, isCompanionPhotoForOrientation,
+  isVideoPhoto, isGifPhoto, getVideoStreamURL,
+  type ContainerSize, type DiptychOrientation, type EmberSyncListener,
+  type PhotoCarouselConfig, type PhotoFitMode, type PhotoItem, type SlideTransitionState,
 } from './photoCarouselHelpers';
 
 export {
   parsePhotoCarouselData, getBackdropPhotoURL, getSizedPhotoURL, photoDeckStateById,
   getPhotoItemKey, selectNextPhotoIndex, selectPrevPhotoIndex, selectPreloadPhotoIndices,
   formatPhotoOverlayDate, formatPhotoMetadataLabel, hasMultiplePhotoAlbums,
-  isPortraitPhoto, isWideContainer, selectCompanionPortraitIndex,
+  isPortraitPhoto, isLandscapePhoto, isWideContainer, isTallContainer,
+  selectCompanionPortraitIndex, selectCompanionLandscapeIndex,
+  resolvePhotoFitMode, resolveSlideRenderFit,
   isVideoPhoto, isGifPhoto, getVideoStreamURL, VIDEO_STREAM_SUFFIXES,
   PHOTO_CONTROLS_HIDE_MS, PHOTO_PAUSE_INACTIVITY_MS,
 } from './photoCarouselHelpers';
@@ -48,42 +52,18 @@ interface PhotoCarouselEmptyProps {
 
 function PhotoCarouselEmpty({ source, needsAuth, syncError, albumUrl }: PhotoCarouselEmptyProps) {
   let emptyTitle = 'No photos in shared album';
-  if (source === 'ember_bridge') {
-    if (needsAuth) emptyTitle = 'Google Photos sign-in required';
-    else if (syncError) emptyTitle = 'Photo sync failed';
-    else emptyTitle = 'No photos available';
-  }
-
-  const canConnect =
-    source === 'ember_bridge' &&
-    albumUrl.trim() !== '' &&
-    typeof window !== 'undefined' &&
-    typeof window.EmberBridge?.connectGooglePhotos === 'function';
-
+  if (source === 'ember_bridge') emptyTitle = needsAuth ? 'Google Photos sign-in required' : syncError ? 'Photo sync failed' : 'No photos available';
+  const canConnect = source === 'ember_bridge' && albumUrl.trim() !== '' && typeof window !== 'undefined' && typeof window.EmberBridge?.connectGooglePhotos === 'function';
   return (
     <div className="photo-empty">
       <span className="empty-icon">
-        <svg
-          width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
-        >
-          <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-          <circle cx="9" cy="9" r="2" />
-          <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
         </svg>
       </span>
       <span className="empty-title">{emptyTitle}</span>
       {canConnect && (
-        <button
-          type="button"
-          className="photo-connect-btn"
-          onClick={(e) => {
-            e.stopPropagation();
-            window.EmberBridge?.connectGooglePhotos?.(albumUrl);
-          }}
-        >
-          Connect Google Photos
-        </button>
+        <button type="button" className="photo-connect-btn" onClick={(e) => { e.stopPropagation(); window.EmberBridge?.connectGooglePhotos?.(albumUrl); }}>Connect Google Photos</button>
       )}
     </div>
   );
@@ -99,11 +79,11 @@ function PhotoBackdrop({ currentUrl, nextUrl, isTransitioning }: { currentUrl: s
 }
 
 function PhotoMediaSlot({
-  url, rawUrl, isVideo, isGif, canPlay, playingVideoUrl, streamSuffixIndex, videoClass, imgClass, style,
+  url, rawUrl, isVideo, isGif, canPlay, playingVideoUrl, streamSuffixIndex, videoClass, imgClass, slideFit, style,
   onPlayVideo, onStopVideo, onVideoEnded, onVideoError,
 }: {
   url: string; rawUrl?: string | undefined; isVideo?: boolean | undefined; isGif?: boolean | undefined; canPlay: boolean; playingVideoUrl: string | null; streamSuffixIndex: number;
-  videoClass: string; imgClass: string; style?: React.CSSProperties;
+  videoClass: string; imgClass: string; slideFit?: 'cover' | 'contain'; style?: React.CSSProperties;
   onPlayVideo: (rawUrl?: string) => void; onStopVideo: () => void; onVideoEnded: () => void; onVideoError: () => void;
 }) {
   const isPlayable = Boolean(isVideo || isGif);
@@ -112,9 +92,9 @@ function PhotoMediaSlot({
   return (
     <>
       {isPlaying && isVideo ? (
-        <video key={rawUrl} className={videoClass} src={getVideoStreamURL(rawUrl, streamSuffixIndex)} poster={url} autoPlay playsInline onClick={(e) => { e.stopPropagation(); onStopVideo(); }} onEnded={onVideoEnded} onError={onVideoError} />
+        <video key={rawUrl} className={videoClass} data-slide-fit={slideFit} src={getVideoStreamURL(rawUrl, streamSuffixIndex)} poster={url} autoPlay playsInline onClick={(e) => { e.stopPropagation(); onStopVideo(); }} onEnded={onVideoEnded} onError={onVideoError} />
       ) : (
-        <img className={imgClass} src={activeImgUrl} alt="Photo" style={style} onClick={isPlaying && isGif ? (e) => { e.stopPropagation(); onStopVideo(); } : undefined} />
+        <img className={imgClass} data-slide-fit={slideFit} src={activeImgUrl} alt="Photo" style={style} onClick={isPlaying && isGif ? (e) => { e.stopPropagation(); onStopVideo(); } : undefined} />
       )}
       {canPlay && isPlayable && Boolean(rawUrl) && !isPlaying && (
         <button type="button" className="photo-video-play-btn" aria-label="Play video" onClick={(e) => { e.stopPropagation(); onPlayVideo(rawUrl); }}><HudPlayIcon /></button>
@@ -125,12 +105,13 @@ function PhotoMediaSlot({
 
 function PhotoForeground({
   currentUrl, currentSecondaryUrl, currentRawUrl, currentSecondaryRawUrl, currentIsVideo, currentSecondaryIsVideo, currentIsGif, currentSecondaryIsGif,
-  nextUrl, nextSecondaryUrl, isTransitioning, isStepping, playingVideoUrl, streamSuffixIndex,
-  onPlayVideo, onStopVideo, onVideoEnded, onVideoError,
+  currentFit, currentDiptychOrientation, nextUrl, nextSecondaryUrl, nextFit, nextDiptychOrientation,
+  isTransitioning, isStepping, playingVideoUrl, streamSuffixIndex, onPlayVideo, onStopVideo, onVideoEnded, onVideoError,
 }: {
   currentUrl: string; currentSecondaryUrl?: string | undefined; currentRawUrl?: string | undefined; currentSecondaryRawUrl?: string | undefined;
   currentIsVideo?: boolean; currentSecondaryIsVideo?: boolean; currentIsGif?: boolean; currentSecondaryIsGif?: boolean;
-  nextUrl: string; nextSecondaryUrl?: string | undefined;
+  currentFit: 'cover' | 'contain'; currentDiptychOrientation: DiptychOrientation;
+  nextUrl: string; nextSecondaryUrl?: string | undefined; nextFit: 'cover' | 'contain'; nextDiptychOrientation: DiptychOrientation;
   isTransitioning: boolean; isStepping: boolean; playingVideoUrl: string | null; streamSuffixIndex: number;
   onPlayVideo: (rawUrl?: string) => void; onStopVideo: () => void; onVideoEnded: () => void; onVideoError: () => void;
 }) {
@@ -138,27 +119,25 @@ function PhotoForeground({
   const fadeOutStyle = { opacity: isTransitioning ? 0 : 1, transition: isTransitioning ? 'opacity 0.85s ease-in-out' : 'none' };
   const fadeInStyle = { opacity: isTransitioning ? 1 : 0, transition: isTransitioning ? 'opacity 0.85s ease-in-out' : 'none' };
   const shared = { canPlay, playingVideoUrl, streamSuffixIndex, onPlayVideo, onStopVideo, onVideoEnded, onVideoError };
+  const curVert = currentDiptychOrientation === 'vertical' ? ' photo-foreground-diptych--vertical' : '';
+  const nextVert = nextDiptychOrientation === 'vertical' ? ' photo-foreground-diptych--vertical' : '';
   return (
     <div className="photo-foreground-container">
       {currentSecondaryUrl ? (
-        <div className="photo-layer photo-current photo-foreground-diptych dither" style={fadeOutStyle}>
-          <div className="photo-diptych-slot">
-            <PhotoMediaSlot {...shared} url={currentUrl} rawUrl={currentRawUrl} isVideo={currentIsVideo} isGif={currentIsGif} videoClass="photo-diptych-item photo-video-player dither" imgClass="photo-diptych-item photo-current dither" />
-          </div>
-          <div className="photo-diptych-slot">
-            <PhotoMediaSlot {...shared} url={currentSecondaryUrl} rawUrl={currentSecondaryRawUrl} isVideo={currentSecondaryIsVideo} isGif={currentSecondaryIsGif} videoClass="photo-diptych-item photo-video-player dither" imgClass="photo-diptych-item photo-current-secondary dither" />
-          </div>
+        <div className={`photo-layer photo-current photo-foreground-diptych${curVert} dither`} data-slide-fit="cover" style={fadeOutStyle}>
+          <div className="photo-diptych-slot"><PhotoMediaSlot {...shared} url={currentUrl} rawUrl={currentRawUrl} isVideo={currentIsVideo} isGif={currentIsGif} videoClass="photo-diptych-item photo-video-player dither" imgClass="photo-diptych-item photo-current dither" /></div>
+          <div className="photo-diptych-slot"><PhotoMediaSlot {...shared} url={currentSecondaryUrl} rawUrl={currentSecondaryRawUrl} isVideo={currentSecondaryIsVideo} isGif={currentSecondaryIsGif} videoClass="photo-diptych-item photo-video-player dither" imgClass="photo-diptych-item photo-current-secondary dither" /></div>
         </div>
       ) : (
-        <PhotoMediaSlot {...shared} url={currentUrl} rawUrl={currentRawUrl} isVideo={currentIsVideo} isGif={currentIsGif} videoClass="photo-layer photo-current photo-video-player dither" imgClass="photo-layer photo-current dither" style={fadeOutStyle} />
+        <PhotoMediaSlot {...shared} url={currentUrl} rawUrl={currentRawUrl} isVideo={currentIsVideo} isGif={currentIsGif} videoClass="photo-layer photo-current photo-video-player dither" imgClass="photo-layer photo-current dither" slideFit={currentFit} style={fadeOutStyle} />
       )}
       {nextSecondaryUrl ? (
-        <div className="photo-layer photo-next photo-foreground-diptych dither" style={fadeInStyle}>
+        <div className={`photo-layer photo-next photo-foreground-diptych${nextVert} dither`} data-slide-fit="cover" style={fadeInStyle}>
           <img className="photo-diptych-item photo-next dither" src={isTransitioning ? nextUrl : undefined} alt="Photo" />
           <img className="photo-diptych-item photo-next-secondary dither" src={isTransitioning ? nextSecondaryUrl : undefined} alt="Photo" />
         </div>
       ) : (
-        <img className="photo-layer photo-next dither" src={isTransitioning ? nextUrl : undefined} alt="Photo" style={fadeInStyle} />
+        <img className="photo-layer photo-next dither" data-slide-fit={nextFit} src={isTransitioning ? nextUrl : undefined} alt="Photo" style={fadeInStyle} />
       )}
     </div>
   );
@@ -169,8 +148,9 @@ function PhotoMetadataOverlay({ photo, secondaryPhoto, showAlbumName }: { photo?
   return meta ? <div className="photo-metadata-overlay" aria-label={meta.text}>{meta.text}</div> : null;
 }
 
-function PhotoPreloadPool({ photos, baseIndex, companionIndex, widgetId, containerSize }: {
-  photos: readonly PhotoItem[]; baseIndex: number; companionIndex?: number | null; widgetId: string; containerSize: ContainerSize;
+function PhotoPreloadPool({ photos, baseIndex, companionIndex, widgetId, containerSize, fitMode, diptychOrientation }: {
+  photos: readonly PhotoItem[]; baseIndex: number; companionIndex?: number | null; widgetId: string;
+  containerSize: ContainerSize; fitMode: PhotoFitMode; diptychOrientation: DiptychOrientation;
 }) {
   if (containerSize.width === 0 && containerSize.height === 0 && typeof ResizeObserver === 'function') {
     return null;
@@ -180,16 +160,19 @@ function PhotoPreloadPool({ photos, baseIndex, companionIndex, widgetId, contain
     ? [companionIndex, ...indices]
     : indices;
   if (allIndices.length === 0) return null;
+  const slotSize = getDiptychSlotSize(containerSize, diptychOrientation);
   return (
     <div className="photo-preload-pool" aria-hidden="true">
       {allIndices.map((idx) => {
         const p = photos[idx];
         const rawUrl = p?.url ?? p?.URL;
         const isGif = isGifPhoto(p);
+        const isComp = idx === companionIndex && diptychOrientation !== null;
+        const smartCrop = resolveSlideRenderFit(fitMode, p, containerSize, isComp) === 'cover';
         return (
           <span key={getPhotoItemKey(p, idx)}>
             <img src={getBackdropPhotoURL(rawUrl, isGif)} decoding="async" loading="eager" fetchPriority="low" alt="" />
-            <img src={getSizedPhotoURL(rawUrl, containerSize, isVideoPhoto(p), isGif)} decoding="async" loading="eager" fetchPriority="low" alt="" />
+            <img src={getSizedPhotoURL(rawUrl, isComp ? slotSize : containerSize, isVideoPhoto(p), isGif, smartCrop)} decoding="async" loading="eager" fetchPriority="low" alt="" />
           </span>
         );
       })}
@@ -198,47 +181,16 @@ function PhotoPreloadPool({ photos, baseIndex, companionIndex, widgetId, contain
 }
 
 interface PhotoTransportControlsProps {
-  visible: boolean;
-  isPaused: boolean;
-  onPrev: () => void;
-  onNext: () => void;
-  onTogglePause: () => void;
+  visible: boolean; isPaused: boolean; onPrev: () => void; onNext: () => void; onTogglePause: () => void;
 }
-
-function PhotoTransportControls({
-  visible, isPaused, onPrev, onNext, onTogglePause,
-}: PhotoTransportControlsProps) {
+function PhotoTransportControls({ visible, isPaused, onPrev, onNext, onTogglePause }: PhotoTransportControlsProps) {
   return (
-    <div
-      className={`photo-transport-controls${visible ? ' visible' : ''}`}
-      onClick={(e) => { e.stopPropagation(); }}
-    >
-      <button
-        type="button"
-        className="photo-nav-btn photo-nav-prev"
-        aria-label="Previous photo"
-        onClick={(e) => { e.stopPropagation(); onPrev(); }}
-      >
-        <HudPrevIcon />
-      </button>
-      <button
-        type="button"
-        className="photo-nav-btn photo-pause-pill"
-        aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'}
-        aria-pressed={isPaused}
-        data-paused={isPaused ? 'true' : 'false'}
-        onClick={(e) => { e.stopPropagation(); onTogglePause(); }}
-      >
+    <div className={`photo-transport-controls${visible ? ' visible' : ''}`} onClick={(e) => { e.stopPropagation(); }}>
+      <button type="button" className="photo-nav-btn photo-nav-prev" aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); onPrev(); }}><HudPrevIcon /></button>
+      <button type="button" className="photo-nav-btn photo-pause-pill" aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'} aria-pressed={isPaused} data-paused={isPaused ? 'true' : 'false'} onClick={(e) => { e.stopPropagation(); onTogglePause(); }}>
         {isPaused ? <HudPlayIcon /> : <HudPauseIcon />}
       </button>
-      <button
-        type="button"
-        className="photo-nav-btn photo-nav-next"
-        aria-label="Next photo"
-        onClick={(e) => { e.stopPropagation(); onNext(); }}
-      >
-        <HudNextIcon />
-      </button>
+      <button type="button" className="photo-nav-btn photo-nav-next" aria-label="Next photo" onClick={(e) => { e.stopPropagation(); onNext(); }}><HudNextIcon /></button>
     </div>
   );
 }
@@ -345,31 +297,43 @@ function useEmberAlbumSync(id: string, source: 'share_url' | 'ember_bridge', alb
 
 function resolveSlideLayerState(
   photos: readonly PhotoItem[], safeIndex: number, currentCompanionIndex: number | null,
-  transitionState: SlideTransitionState | null, containerSize: ContainerSize,
+  transitionState: SlideTransitionState | null, containerSize: ContainerSize, fitMode: PhotoFitMode,
 ) {
-  const wide = isWideContainer(containerSize);
+  const orientation = getDiptychOrientation(containerSize, fitMode);
+  const slotSize = getDiptychSlotSize(containerSize, orientation);
   const resolveSlide = (idx: number | null, fixedCompanionIdx: number | null) => {
-    if (idx === null) return { photo: undefined, fgUrl: "", backdropUrl: "", rawUrl: undefined, isVideo: false, isGif: false, companionIdx: null, companionPhoto: undefined, companionFgUrl: "", companionRawUrl: undefined, companionIsVideo: false, companionIsGif: false };
+    if (idx === null) {
+      return {
+        photo: undefined, fgUrl: '', backdropUrl: '', rawUrl: undefined, isVideo: false, isGif: false,
+        companionIdx: null, companionPhoto: undefined, companionFgUrl: '', companionRawUrl: undefined,
+        companionIsVideo: false, companionIsGif: false, renderFit: 'cover' as const, diptychOrientation: null as DiptychOrientation,
+      };
+    }
     const photo = photos[idx];
-    const isVideo = isVideoPhoto(photo);
-    const isGif = isGifPhoto(photo);
+    const isVideo = isVideoPhoto(photo), isGif = isGifPhoto(photo);
     const rawUrl = photo?.url ?? photo?.URL;
-    const fgUrl = rawUrl ? getSizedPhotoURL(rawUrl, containerSize, isVideo, isGif) : "";
-    const backdropUrl = rawUrl ? getBackdropPhotoURL(rawUrl, isGif) : "";
-    const companionIdx = wide ? fixedCompanionIdx : null;
+    const companionIdx = orientation && fixedCompanionIdx !== null && isCompanionPhotoForOrientation(photo, orientation) && isCompanionPhotoForOrientation(photos[fixedCompanionIdx], orientation) ? fixedCompanionIdx : null;
+    const hasCompanion = companionIdx !== null;
+    const renderFit = resolveSlideRenderFit(fitMode, photo, containerSize, hasCompanion);
+    const fgUrl = rawUrl ? getSizedPhotoURL(rawUrl, hasCompanion ? slotSize : containerSize, isVideo, isGif, renderFit === 'cover') : '';
+    const backdropUrl = rawUrl ? getBackdropPhotoURL(rawUrl, isGif) : '';
     const companionPhoto = companionIdx !== null ? photos[companionIdx] : undefined;
-    const companionIsVideo = isVideoPhoto(companionPhoto);
-    const companionIsGif = isGifPhoto(companionPhoto);
+    const companionIsVideo = isVideoPhoto(companionPhoto), companionIsGif = isGifPhoto(companionPhoto);
     const companionRawUrl = companionPhoto?.url ?? companionPhoto?.URL;
-    const companionFgUrl = companionRawUrl ? getSizedPhotoURL(companionRawUrl, containerSize, companionIsVideo, companionIsGif) : "";
-    return { photo, fgUrl, backdropUrl, rawUrl, isVideo, isGif, companionIdx, companionPhoto, companionFgUrl, companionRawUrl, companionIsVideo, companionIsGif };
+    const companionFgUrl = companionRawUrl ? getSizedPhotoURL(companionRawUrl, slotSize, companionIsVideo, companionIsGif, true) : '';
+    return {
+      photo, fgUrl, backdropUrl, rawUrl, isVideo, isGif, companionIdx, companionPhoto,
+      companionFgUrl, companionRawUrl, companionIsVideo, companionIsGif, renderFit,
+      diptychOrientation: hasCompanion ? orientation : null,
+    };
   };
   const isTransitioning = Boolean(transitionState?.active);
   const current = resolveSlide(safeIndex, currentCompanionIndex);
   const next = resolveSlide(isTransitioning && transitionState ? transitionState.nextIndex : null, isTransitioning && transitionState ? transitionState.companionIndex : null);
   const active = isTransitioning && next.photo ? next : current;
   const activeIndex = isTransitioning && transitionState ? transitionState.nextIndex : safeIndex;
-  return { isTransitioning, current, next, active, activeIndex };
+  const hasBackdrop = current.renderFit === 'contain' || (isTransitioning && next.renderFit === 'contain');
+  return { isTransitioning, current, next, active, activeIndex, hasBackdrop };
 }
 
 function shouldClearVideoPlayback({
@@ -399,6 +363,7 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
   const isDocumentVisible = useDocumentVisible();
   const isVideoMode = useDisplayStore((s) => s.video.mode === 'video');
   const config = entry.meta?.config as PhotoCarouselConfig | undefined;
+  const fitMode = resolvePhotoFitMode(config);
   const data = parsePhotoCarouselData(entry.data);
   const hasLoaded = entry.state !== 'loading' && Array.isArray(data.photos);
   const { source, albumUrl } = resolvePhotoCarouselSourceAndUrl(config, data);
@@ -413,12 +378,14 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
   const [streamSuffixIndex, setStreamSuffixIndex] = useState(0);
   const { controlsVisible, showControls, resetPauseInactivityTimer, togglePause } = usePhotoControls(isPaused, setIsPaused);
   const { rootRef, containerSize, containerSizeRef } = useContainerSize();
+  const containerDiptychOrientation = getDiptychOrientation(containerSize, fitMode);
   const { safeIndex, currentCompanionIndex, transitionState, stepPhoto } = usePhotoSlideshowTransition({
     id, photos, cycleIntervalSeconds, isCurrentPane, isDocumentVisible, isVideoMode, isPaused: isPaused || playingVideoUrl !== null, containerSizeRef,
+    fitMode, diptychOrientation: containerDiptychOrientation,
   });
   const resetDeckTimer = () => { const deck = photoDeckStateById.get(id); if (deck) deck.remainingMs = cycleIntervalSeconds * 1000; };
-  const { isTransitioning, current, next, active, activeIndex } = resolveSlideLayerState(
-    photos, safeIndex, currentCompanionIndex, transitionState, containerSize,
+  const { isTransitioning, current, next, active, activeIndex, hasBackdrop } = resolveSlideLayerState(
+    photos, safeIndex, currentCompanionIndex, transitionState, containerSize, fitMode,
   );
   const slideKey = `${safeIndex}:${current.rawUrl ?? ''}:${current.companionIdx ?? ''}:${current.companionRawUrl ?? ''}`;
   if (steppingRawUrl !== null && (isTransitioning || current.rawUrl !== steppingRawUrl)) setSteppingRawUrl(null);
@@ -447,7 +414,7 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
   const showAlbumName = (Array.isArray(config?.albums) && config.albums.length > 1) || hasMultiplePhotoAlbums(photos);
 
   return (
-    <div ref={rootRef} className="widget-photo-carousel dither" data-fit="cover" onClick={hasLoaded && photos.length > 0 ? handleClick : undefined}>
+    <div ref={rootRef} className="widget-photo-carousel dither" data-fit={active.renderFit} data-has-backdrop={hasBackdrop ? 'true' : 'false'} onClick={hasLoaded && photos.length > 0 ? handleClick : undefined}>
       {!hasLoaded ? (
         <PhotoCarouselLoading />
       ) : photos.length === 0 ? (
@@ -460,12 +427,14 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
             currentRawUrl={current.rawUrl} currentSecondaryRawUrl={current.companionRawUrl}
             currentIsVideo={current.isVideo} currentSecondaryIsVideo={current.companionIsVideo}
             currentIsGif={current.isGif} currentSecondaryIsGif={current.companionIsGif}
+            currentFit={current.renderFit} currentDiptychOrientation={current.diptychOrientation}
             nextUrl={next.fgUrl} nextSecondaryUrl={next.companionFgUrl || undefined}
+            nextFit={next.renderFit} nextDiptychOrientation={next.diptychOrientation}
             isTransitioning={isTransitioning} isStepping={isStepping}
             playingVideoUrl={playingVideoUrl} streamSuffixIndex={streamSuffixIndex}
             onPlayVideo={onPlayVideo} onStopVideo={onStopVideo} onVideoEnded={onVideoEnded} onVideoError={onVideoError}
           />
-          <PhotoPreloadPool photos={photos} baseIndex={activeIndex} companionIndex={active.companionIdx} widgetId={id} containerSize={containerSize} />
+          <PhotoPreloadPool photos={photos} baseIndex={activeIndex} companionIndex={active.companionIdx} widgetId={id} containerSize={containerSize} fitMode={fitMode} diptychOrientation={active.diptychOrientation} />
           <PhotoMetadataOverlay photo={active.photo} secondaryPhoto={active.companionPhoto} showAlbumName={showAlbumName} />
           {photos.length > 1 && (
             <PhotoTransportControls
