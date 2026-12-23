@@ -328,4 +328,114 @@ class VoiceHubClientTest {
         assertEquals(3, errors.size)
         assertEquals("stt_error" to "whisper down", errors[2])
     }
+
+    @Test
+    fun testVoiceConfigKeywordsScoreAndThresholdValidation() {
+        val defaults = VoiceConfig.resolve(startUrl = "https://hearth.local/display")
+        assertEquals(1.5f, defaults.keywordsScore, 0.0001f)
+        assertEquals(0.25f, defaults.keywordsThreshold, 0.0001f)
+
+        val overridden = VoiceConfig.resolve(
+            startUrl = "https://hearth.local/display",
+            intentKeywordsScore = 2.0f,
+            intentKeywordsThreshold = 0.3f,
+            savedKeywordsScore = 1.2f,
+            savedKeywordsThreshold = 0.2f
+        )
+        assertEquals(2.0f, overridden.keywordsScore, 0.0001f)
+        assertEquals(0.3f, overridden.keywordsThreshold, 0.0001f)
+
+        val invalidIntentFallsBackToSaved = VoiceConfig.resolve(
+            startUrl = "https://hearth.local/display",
+            intentKeywordsScore = Float.NaN,
+            intentKeywordsThreshold = -0.1f,
+            savedKeywordsScore = 1.25f,
+            savedKeywordsThreshold = 0.35f
+        )
+        assertEquals(1.25f, invalidIntentFallsBackToSaved.keywordsScore, 0.0001f)
+        assertEquals(0.35f, invalidIntentFallsBackToSaved.keywordsThreshold, 0.0001f)
+
+        val invalidBothFallsBackToDefaults = VoiceConfig.resolve(
+            startUrl = "https://hearth.local/display",
+            intentKeywordsScore = 0.0f,
+            intentKeywordsThreshold = Float.POSITIVE_INFINITY,
+            savedKeywordsScore = Float.NEGATIVE_INFINITY,
+            savedKeywordsThreshold = 0.0f
+        )
+        assertEquals(VoiceEarEngine.DEFAULT_KEYWORDS_SCORE, invalidBothFallsBackToDefaults.keywordsScore, 0.0001f)
+        assertEquals(VoiceEarEngine.DEFAULT_KEYWORDS_THRESHOLD, invalidBothFallsBackToDefaults.keywordsThreshold, 0.0001f)
+    }
+
+    @Test
+    fun testPostHeartbeatPayloadRoundingAndHeaders() {
+        val capturedMethod = AtomicReference<String>()
+        val capturedContentType = AtomicReference<String>()
+        val capturedAccept = AtomicReference<String>()
+        val capturedBody = AtomicReference<String>()
+
+        server.createContext("/api/voice/heartbeat") { exchange: HttpExchange ->
+            capturedMethod.set(exchange.requestMethod)
+            capturedContentType.set(exchange.requestHeaders.getFirst("Content-Type"))
+            capturedAccept.set(exchange.requestHeaders.getFirst("Accept"))
+            capturedBody.set(exchange.requestBody.readBytes().toString(StandardCharsets.UTF_8))
+            val resp = """{"status":"ok"}""".toByteArray(StandardCharsets.UTF_8)
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(200, resp.size.toLong())
+            exchange.responseBody.use { it.write(resp) }
+        }
+
+        val client = VoiceHubClient(baseUrl)
+        assertTrue(client.postHeartbeat("kitchen-frame", -38.46, 2, 2.856))
+        assertEquals("POST", capturedMethod.get())
+        assertEquals("application/json", capturedContentType.get())
+        assertEquals("application/json", capturedAccept.get())
+
+        val parsed = VoiceHubClient.parseJsonObject(capturedBody.get())
+        assertEquals("kitchen-frame", parsed["node_id"])
+        assertEquals(-38.5, parsed["ambient_rms_dbfs"] as Double, 0.0001)
+        assertEquals(2L, parsed["false_wakes"])
+        assertEquals(2.86, parsed["last_playback_sec"] as Double, 0.0001)
+
+        assertTrue(client.postHeartbeat("ember", Double.NaN, -3, Double.POSITIVE_INFINITY))
+        val sanitized = VoiceHubClient.parseJsonObject(capturedBody.get())
+        assertEquals("ember", sanitized["node_id"])
+        assertEquals(-100.0, sanitized["ambient_rms_dbfs"] as Double, 0.0001)
+        assertEquals(0L, sanitized["false_wakes"])
+        assertEquals(0.0, sanitized["last_playback_sec"] as Double, 0.0001)
+
+        assertTrue(client.postHeartbeat("ember", -0.04, 0, -1.2))
+        val zeroNorm = VoiceHubClient.parseJsonObject(capturedBody.get())
+        assertEquals(0.0, zeroNorm["ambient_rms_dbfs"] as Double, 0.0001)
+        assertEquals(0L, zeroNorm["false_wakes"])
+        assertEquals(0.0, zeroNorm["last_playback_sec"] as Double, 0.0001)
+    }
+
+    @Test
+    fun testPostHeartbeatValidationAndErrors() {
+        val client = VoiceHubClient(baseUrl)
+        assertFalse(client.postHeartbeat("", -40.0, 0, 0.0))
+        assertFalse(client.postHeartbeat("   ", -40.0, 0, 0.0))
+
+        val emptyUrlClient = VoiceHubClient("")
+        assertFalse(emptyUrlClient.postHeartbeat("ember", -40.0, 0, 0.0))
+
+        server.createContext("/api/voice/heartbeat") { exchange: HttpExchange ->
+            exchange.sendResponseHeaders(204, -1)
+        }
+        assertFalse(client.postHeartbeat("ember", -40.0, 0, 0.0))
+
+        server.removeContext("/api/voice/heartbeat")
+        server.createContext("/api/voice/heartbeat") { exchange: HttpExchange ->
+            val err = """{"error":"boom"}""".toByteArray(StandardCharsets.UTF_8)
+            exchange.sendResponseHeaders(500, err.size.toLong())
+            exchange.responseBody.use { it.write(err) }
+        }
+        assertFalse(client.postHeartbeat("ember", -40.0, 1, 1.5))
+
+        val unreachableServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val closedPort = unreachableServer.address.port
+        unreachableServer.stop(0)
+        val offlineClient = VoiceHubClient("http://127.0.0.1:$closedPort")
+        assertFalse(offlineClient.postHeartbeat("ember", -40.0, 0, 0.0))
+    }
 }

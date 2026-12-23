@@ -15,18 +15,24 @@ data class VoiceConfig(
     val enabled: Boolean = DEFAULT_VOICE_ENABLED,
     val nodeId: String = DEFAULT_NODE_ID,
     val hubBaseUrl: String = DEFAULT_HUB_BASE_URL,
-    val keywordsText: String? = null
+    val keywordsText: String? = null,
+    val keywordsScore: Float = VoiceEarEngine.DEFAULT_KEYWORDS_SCORE,
+    val keywordsThreshold: Float = VoiceEarEngine.DEFAULT_KEYWORDS_THRESHOLD
 ) {
     companion object {
         const val EXTRA_VOICE_ENABLED = "voice_enabled"
         const val EXTRA_VOICE_NODE_ID = "voice_node_id"
         const val EXTRA_VOICE_HUB_URL = "voice_hub_url"
         const val EXTRA_VOICE_KEYWORDS_B64 = "voice_keywords_b64"
+        const val EXTRA_VOICE_KEYWORDS_SCORE = "voice_keywords_score"
+        const val EXTRA_VOICE_KEYWORDS_THRESHOLD = "voice_keywords_threshold"
 
         const val KEY_VOICE_ENABLED = "voice_enabled"
         const val KEY_VOICE_NODE_ID = "voice_node_id"
         const val KEY_VOICE_HUB_URL = "voice_hub_url"
         const val KEY_VOICE_KEYWORDS_B64 = "voice_keywords_b64"
+        const val KEY_VOICE_KEYWORDS_SCORE = "voice_keywords_score"
+        const val KEY_VOICE_KEYWORDS_THRESHOLD = "voice_keywords_threshold"
 
         const val DEFAULT_VOICE_ENABLED = true
         const val DEFAULT_NODE_ID = "ember"
@@ -81,6 +87,10 @@ data class VoiceConfig(
             }
         }
 
+        fun validatePositiveFloat(value: Float?): Float? {
+            return if (value != null && value.isFinite() && value > 0.0f) value else null
+        }
+
         fun resolve(
             startUrl: String?,
             intentEnabled: Boolean? = null,
@@ -90,7 +100,11 @@ data class VoiceConfig(
             savedEnabled: Boolean? = null,
             savedNodeId: String? = null,
             savedHubUrl: String? = null,
-            savedKeywordsB64: String? = null
+            savedKeywordsB64: String? = null,
+            intentKeywordsScore: Float? = null,
+            intentKeywordsThreshold: Float? = null,
+            savedKeywordsScore: Float? = null,
+            savedKeywordsThreshold: Float? = null
         ): VoiceConfig {
             val enabled = intentEnabled ?: savedEnabled ?: DEFAULT_VOICE_ENABLED
 
@@ -111,11 +125,21 @@ data class VoiceConfig(
             val keywordsText = decodeKeywordsBase64(intentKeywordsB64)
                 ?: decodeKeywordsBase64(savedKeywordsB64)
 
+            val keywordsScore = validatePositiveFloat(intentKeywordsScore)
+                ?: validatePositiveFloat(savedKeywordsScore)
+                ?: VoiceEarEngine.DEFAULT_KEYWORDS_SCORE
+
+            val keywordsThreshold = validatePositiveFloat(intentKeywordsThreshold)
+                ?: validatePositiveFloat(savedKeywordsThreshold)
+                ?: VoiceEarEngine.DEFAULT_KEYWORDS_THRESHOLD
+
             return VoiceConfig(
                 enabled = enabled,
                 nodeId = nodeId,
                 hubBaseUrl = hubBaseUrl,
-                keywordsText = keywordsText
+                keywordsText = keywordsText,
+                keywordsScore = keywordsScore,
+                keywordsThreshold = keywordsThreshold
             )
         }
 
@@ -157,12 +181,46 @@ data class VoiceConfig(
                 null
             }
 
+            val intentKeywordsScore: Float? = if (intent != null && intent.hasExtra(EXTRA_VOICE_KEYWORDS_SCORE)) {
+                val valid = validatePositiveFloat(intent.getFloatExtra(EXTRA_VOICE_KEYWORDS_SCORE, Float.NaN))
+                if (valid != null) {
+                    editor.putFloat(KEY_VOICE_KEYWORDS_SCORE, valid)
+                    dirty = true
+                }
+                valid
+            } else {
+                null
+            }
+
+            val intentKeywordsThreshold: Float? = if (intent != null && intent.hasExtra(EXTRA_VOICE_KEYWORDS_THRESHOLD)) {
+                val valid = validatePositiveFloat(intent.getFloatExtra(EXTRA_VOICE_KEYWORDS_THRESHOLD, Float.NaN))
+                if (valid != null) {
+                    editor.putFloat(KEY_VOICE_KEYWORDS_THRESHOLD, valid)
+                    dirty = true
+                }
+                valid
+            } else {
+                null
+            }
+
             if (dirty) {
                 editor.apply()
             }
 
             val savedEnabled = if (prefs.contains(KEY_VOICE_ENABLED)) {
                 prefs.getBoolean(KEY_VOICE_ENABLED, DEFAULT_VOICE_ENABLED)
+            } else {
+                null
+            }
+
+            val savedKeywordsScore = if (prefs.contains(KEY_VOICE_KEYWORDS_SCORE)) {
+                validatePositiveFloat(prefs.getFloat(KEY_VOICE_KEYWORDS_SCORE, Float.NaN))
+            } else {
+                null
+            }
+
+            val savedKeywordsThreshold = if (prefs.contains(KEY_VOICE_KEYWORDS_THRESHOLD)) {
+                validatePositiveFloat(prefs.getFloat(KEY_VOICE_KEYWORDS_THRESHOLD, Float.NaN))
             } else {
                 null
             }
@@ -176,7 +234,11 @@ data class VoiceConfig(
                 savedEnabled = savedEnabled,
                 savedNodeId = prefs.getString(KEY_VOICE_NODE_ID, null),
                 savedHubUrl = prefs.getString(KEY_VOICE_HUB_URL, null),
-                savedKeywordsB64 = prefs.getString(KEY_VOICE_KEYWORDS_B64, null)
+                savedKeywordsB64 = prefs.getString(KEY_VOICE_KEYWORDS_B64, null),
+                intentKeywordsScore = intentKeywordsScore,
+                intentKeywordsThreshold = intentKeywordsThreshold,
+                savedKeywordsScore = savedKeywordsScore,
+                savedKeywordsThreshold = savedKeywordsThreshold
             )
         }
     }

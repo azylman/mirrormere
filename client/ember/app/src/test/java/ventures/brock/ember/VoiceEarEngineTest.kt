@@ -259,4 +259,12 @@ class VoiceEarEngineTest {
         largeB[19_999] = (largeB[19_999].toInt() xor 1).toByte()
         assertFalse(VoiceEarEngine.streamsMatch(ByteArrayInputStream(largeA), ByteArrayInputStream(largeB)))
     }
+
+    @Test
+    fun testComputeRmsDbfs() {
+        assertEquals(-100.0, VoiceTurnStateMachine.computeRmsDbfs(ShortArray(1_280)), 0.0001)
+        assertEquals(0.0, VoiceTurnStateMachine.computeRmsDbfs(ShortArray(4) { Short.MIN_VALUE }), 0.0001)
+        assertEquals(-6.0206, VoiceTurnStateMachine.computeRmsDbfs(ShortArray(4) { 16_384 }), 0.001)
+        assertEquals(-40.017, VoiceTurnStateMachine.computeRmsDbfs(ShortArray(1_280) { 327 }), 0.01)
+    }
 }

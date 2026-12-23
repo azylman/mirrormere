@@ -6,6 +6,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.OutputStream
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.charset.StandardCharsets
@@ -70,6 +72,7 @@ interface VoiceInteractListener {
 /**
  * Zero-dependency HttpURLConnection client for mirrormere-core voice endpoints:
  * - POST <hubBaseUrl>/api/voice/state
+ * - POST <hubBaseUrl>/api/voice/heartbeat
  * - POST <hubBaseUrl>/api/voice/interact (multipart upload + text/event-stream SSE)
  */
 class VoiceHubClient(
@@ -92,6 +95,44 @@ class VoiceHubClient(
                 wavBytes[1] == 'I'.code.toByte() &&
                 wavBytes[2] == 'F'.code.toByte() &&
                 wavBytes[3] == 'F'.code.toByte()
+        }
+
+        internal fun roundToScale(value: Double, scale: Int, fallback: Double): Double {
+            if (!value.isFinite()) return fallback
+            val rounded = BigDecimal.valueOf(value)
+                .setScale(scale, RoundingMode.HALF_UP)
+                .toDouble()
+            return if (rounded == 0.0) 0.0 else rounded
+        }
+
+        internal fun encodeHeartbeatJson(
+            nodeId: String,
+            ambientRmsDbfs: Double,
+            falseWakes: Int,
+            lastPlaybackSec: Double
+        ): String {
+            val rmsRounded = roundToScale(ambientRmsDbfs, 1, fallback = -100.0)
+            val playbackRounded = roundToScale(lastPlaybackSec.coerceAtLeast(0.0), 2, fallback = 0.0)
+            val safeFalseWakes = falseWakes.coerceAtLeast(0)
+            val sb = StringBuilder()
+            sb.append('{')
+            appendJsonString(sb, "node_id")
+            sb.append(':')
+            appendJsonString(sb, nodeId)
+            sb.append(',')
+            appendJsonString(sb, "ambient_rms_dbfs")
+            sb.append(':')
+            sb.append(rmsRounded)
+            sb.append(',')
+            appendJsonString(sb, "false_wakes")
+            sb.append(':')
+            sb.append(safeFalseWakes)
+            sb.append(',')
+            appendJsonString(sb, "last_playback_sec")
+            sb.append(':')
+            sb.append(playbackRounded)
+            sb.append('}')
+            return sb.toString()
         }
 
         internal fun encodeJsonObject(fields: Map<String, String>): String {
@@ -320,10 +361,33 @@ class VoiceHubClient(
         if (reply != null) fields["reply"] = reply
         if (ttsEngine != null) fields["tts_engine"] = ttsEngine
         val bodyBytes = encodeJsonObject(fields).toByteArray(StandardCharsets.UTF_8)
+        val code = postJson("/api/voice/state", bodyBytes)
+        return code in 200..299
+    }
 
+    fun postHeartbeat(
+        nodeId: String,
+        ambientRmsDbfs: Double,
+        falseWakes: Int,
+        lastPlaybackSec: Double
+    ): Boolean {
+        if (normalizedBaseUrl.isEmpty() || nodeId.isBlank()) {
+            return false
+        }
+        val bodyBytes = encodeHeartbeatJson(
+            nodeId = nodeId,
+            ambientRmsDbfs = ambientRmsDbfs,
+            falseWakes = falseWakes,
+            lastPlaybackSec = lastPlaybackSec
+        ).toByteArray(StandardCharsets.UTF_8)
+        val code = postJson("/api/voice/heartbeat", bodyBytes)
+        return code == HttpURLConnection.HTTP_OK
+    }
+
+    private fun postJson(path: String, bodyBytes: ByteArray): Int {
         var connection: HttpURLConnection? = null
         return try {
-            val url = URI("$normalizedBaseUrl/api/voice/state").toURL()
+            val url = URI("$normalizedBaseUrl$path").toURL()
             connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 doOutput = true
@@ -339,11 +403,11 @@ class VoiceHubClient(
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             stream?.use { drainStream(it) }
-            code in 200..299
+            code
         } catch (_: IOException) {
-            false
+            -1
         } catch (_: IllegalArgumentException) {
-            false
+            -1
         } finally {
             connection?.disconnect()
         }
