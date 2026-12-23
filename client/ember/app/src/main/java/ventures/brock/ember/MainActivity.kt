@@ -552,6 +552,16 @@ class MainActivity : Activity() {
             return cleanPath.endsWith(".apk")
         }
 
+        fun resolveVersionCode(
+            originAllowed: Boolean,
+            rawVersionCode: Long
+        ): Long = if (originAllowed) rawVersionCode.coerceAtLeast(0L) else 0L
+
+        fun resolveVersionName(
+            originAllowed: Boolean,
+            rawVersionName: String?
+        ): String = if (originAllowed) rawVersionName ?: "" else ""
+
         private val GOOGLE_PHOTOS_URL_REGEX =
             Regex("https://lh3\\.googleusercontent\\.com/pw/[A-Za-z0-9_-]{20,}")
 
@@ -1175,6 +1185,46 @@ class MainActivity : Activity() {
             runIfBridgeOriginAllowed("setDisplayPolicy") {
                 Log.i(TAG, "EmberBridge.setDisplayPolicy() invoked from JS")
                 this@MainActivity.setDisplayPolicy(policyJson)
+            }
+        }
+
+        @JavascriptInterface
+        fun getVersionCode(): Long {
+            val originAllowed = isCurrentBridgeOriginAllowed()
+            if (!originAllowed) {
+                Log.w(TAG, "Blocked EmberBridge.getVersionCode() from untrusted origin ($currentPageUrl)")
+                return 0L
+            }
+            return try {
+                @Suppress("DEPRECATION")
+                val info = packageManager.getPackageInfo(packageName, 0)
+                val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    info.longVersionCode
+                } else {
+                    @Suppress("DEPRECATION")
+                    info.versionCode.toLong()
+                }
+                resolveVersionCode(originAllowed = originAllowed, rawVersionCode = code)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to read package versionCode", e)
+                0L
+            }
+        }
+
+        @JavascriptInterface
+        fun getVersionName(): String {
+            val originAllowed = isCurrentBridgeOriginAllowed()
+            if (!originAllowed) {
+                Log.w(TAG, "Blocked EmberBridge.getVersionName() from untrusted origin ($currentPageUrl)")
+                return ""
+            }
+            return try {
+                @Suppress("DEPRECATION")
+                val info = packageManager.getPackageInfo(packageName, 0)
+                resolveVersionName(originAllowed = originAllowed, rawVersionName = info.versionName)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to read package versionName", e)
+                ""
             }
         }
 

@@ -1003,6 +1003,21 @@ class MainActivityTest {
         assertTrue(MainActivity.shouldWakeOnTouch(DisplayState.DIM, dimWithTimeout))
     }
 
+    @Test
+    fun testResolveVersionCodeAndName() {
+        assertEquals(42L, MainActivity.resolveVersionCode(originAllowed = true, rawVersionCode = 42L))
+        assertEquals(
+            3_000_000_000L,
+            MainActivity.resolveVersionCode(originAllowed = true, rawVersionCode = 3_000_000_000L)
+        )
+        assertEquals(0L, MainActivity.resolveVersionCode(originAllowed = true, rawVersionCode = -5L))
+        assertEquals(0L, MainActivity.resolveVersionCode(originAllowed = false, rawVersionCode = 42L))
+
+        assertEquals("1.0.42", MainActivity.resolveVersionName(originAllowed = true, rawVersionName = "1.0.42"))
+        assertEquals("", MainActivity.resolveVersionName(originAllowed = true, rawVersionName = null))
+        assertEquals("", MainActivity.resolveVersionName(originAllowed = false, rawVersionName = "1.0.42"))
+    }
+
     private class InMemorySharedPreferences : SharedPreferences {
         private val data = LinkedHashMap<String, Any?>()
 
