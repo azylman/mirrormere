@@ -552,6 +552,21 @@ class MainActivity : Activity() {
             return cleanPath.endsWith(".apk")
         }
 
+        fun shouldRequestSilentOtaUpdate(sdkInt: Int = Build.VERSION.SDK_INT): Boolean {
+            return sdkInt >= Build.VERSION_CODES.S
+        }
+
+        fun configureOtaSessionParams(
+            params: PackageInstaller.SessionParams,
+            targetPackageName: String,
+            sdkInt: Int = Build.VERSION.SDK_INT
+        ) {
+            params.setAppPackageName(targetPackageName)
+            if (shouldRequestSilentOtaUpdate(sdkInt)) {
+                params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
+        }
+
         fun resolveVersionCode(
             originAllowed: Boolean,
             rawVersionCode: Long
@@ -1076,6 +1091,7 @@ class MainActivity : Activity() {
 
                 val packageInstaller = packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                configureOtaSessionParams(params, packageName)
                 val sessionId = packageInstaller.createSession(params)
                 val session = packageInstaller.openSession(sessionId)
 

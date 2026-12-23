@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- Rockchip Android 16 Wi-Fi Safety Invariant: -->
     <!-- Strictly NO Wi-Fi state permissions (ACCESS_WIFI_STATE, CHANGE_WIFI_STATE) -->
@@ -49,7 +50,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Boot Completed Receiver to auto-start after power outage/reboot -->
+        <!-- Boot Completed and Package Replaced Receiver to auto-start after reboot or OTA self-update -->
         <receiver
             android:name=".OtaInstallReceiver"
             android:exported="false" />
@@ -60,6 +61,7 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 
