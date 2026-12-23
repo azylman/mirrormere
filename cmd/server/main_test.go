@@ -511,6 +511,16 @@ func runDaemonSmokeEndpoints(t *testing.T, baseURL string) {
 	}
 	_ = completeResp.Body.Close()
 
+	artworkReq, err := http.NewRequestWithContext(context.Background(), http.MethodGet, baseURL+"/api/widgets/missing/artwork?entity_id=media_player.one", http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	artworkResp, err := c.Do(artworkReq)
+	if err != nil || artworkResp.StatusCode != http.StatusNotFound {
+		t.Fatalf("GET /api/widgets/missing/artwork = %v, err=%v", artworkResp.StatusCode, err)
+	}
+	_ = artworkResp.Body.Close()
+
 	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, baseURL+"/api/events", http.NoBody)
 	if err != nil {
 		t.Fatal(err)

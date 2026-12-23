@@ -1,7 +1,11 @@
 package provider
 
 import (
+	"log/slog"
+	"net"
 	"net/http"
+	"net/netip"
+	"time"
 
 	"github.com/azylman/mirrormere/internal/tasks/adapters"
 )
@@ -45,3 +49,81 @@ func (c *SWRCache) Get(widgetID string) (WidgetPayload, bool) {
 
 // NewPhotosHTMLServer serves body as text/html at the server root.
 var NewPhotosHTMLServer = newPhotosHTMLServer
+
+// WithCastControlHTTPClient injects the HTTP client used for Home Assistant REST and WebSocket calls in tests.
+func WithCastControlHTTPClient(client *http.Client) CastControlOption {
+	return func(p *CastControlProvider) {
+		if client != nil {
+			p.client = client
+		}
+	}
+}
+
+// WithCastControlArtworkTransport swaps the external artwork HTTP client's transport in tests.
+func WithCastControlArtworkTransport(rt http.RoundTripper) CastControlOption {
+	return func(p *CastControlProvider) {
+		if rt != nil {
+			p.artworkClient.Transport = rt
+		}
+	}
+}
+
+// WithCastControlBackoff configures minimum and maximum WebSocket reconnect backoff durations in tests.
+func WithCastControlBackoff(minDelay, maxDelay time.Duration) CastControlOption {
+	return func(p *CastControlProvider) {
+		if minDelay > 0 {
+			p.minBackoff = minDelay
+		}
+		if maxDelay > 0 {
+			p.maxBackoff = maxDelay
+		}
+	}
+}
+
+// WithCastControlLogger injects a structured logger in tests.
+func WithCastControlLogger(logger *slog.Logger) CastControlOption {
+	return func(p *CastControlProvider) {
+		if logger != nil {
+			p.logger = logger
+		}
+	}
+}
+
+// WithCastControlNowFunc injects a deterministic clock in tests.
+func WithCastControlNowFunc(fn func() time.Time) CastControlOption {
+	return func(p *CastControlProvider) {
+		if fn != nil {
+			p.nowFunc = fn
+		}
+	}
+}
+
+// CheckExternalArtworkRedirectForTest exposes checkExternalArtworkRedirect for unit testing.
+func CheckExternalArtworkRedirectForTest(req *http.Request, via []*http.Request) error {
+	return checkExternalArtworkRedirect(req, via, net.DefaultResolver)
+}
+
+// DialPublicOnlyForTest exposes dialPublicOnly for SSRF unit testing.
+func DialPublicOnlyForTest(req *http.Request, addr string) (net.Conn, error) {
+	return dialPublicOnly(req.Context(), &net.Dialer{Timeout: defaultCastArtworkTimeout}, net.DefaultResolver, "tcp", addr)
+}
+
+// IsPublicAddrForTest exposes isPublicAddr for SSRF unit testing.
+func IsPublicAddrForTest(addr netip.Addr) bool {
+	return isPublicAddr(addr)
+}
+
+// SetWorkerForTest registers a worker entry directly in the coordinator for focused unit tests.
+func (c *ProviderCoordinator) SetWorkerForTest(mapKey, widgetID string, p Provider) {
+	done := make(chan struct{})
+	close(done)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.workers[mapKey] = &worker{
+		widgetID:  widgetID,
+		provider:  p,
+		refreshCh: make(chan struct{}, 1),
+		cancel:    func() {},
+		done:      done,
+	}
+}

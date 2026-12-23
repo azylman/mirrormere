@@ -1,0 +1,52 @@
+name: cast-control
+version: "1.0.0"
+description: Multi-device Home Assistant media player and Cast playback controller.
+provider: cast-control
+
+capabilities:
+  - ambient-static
+  - touch-interactive
+
+default_dimensions: [2, 2]
+
+supported_dimensions:
+  - [2, 2]
+  - [3, 2]
+  - [4, 2]
+  - [6, 2]
+  - [2, 3]
+  - [3, 3]
+  - [3, 4]
+  - [3, 6]
+
+config_schema:
+  type: object
+  properties:
+    url:
+      type: string
+    url_env:
+      type: string
+    base_url:
+      type: string
+    token_env:
+      type: string
+      description: Environment variable name containing the Home Assistant long-lived access token.
+    title:
+      type: string
+    default_entity:
+      type: string
+    devices:
+      type: array
+      items:
+        oneOf:
+          - type: string
+          - type: object
+            required:
+              - entity_id
+            properties:
+              entity_id:
+                type: string
+              label:
+                type: string
+            additionalProperties: false
+  additionalProperties: false
