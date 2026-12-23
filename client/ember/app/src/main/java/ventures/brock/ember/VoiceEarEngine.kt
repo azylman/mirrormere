@@ -17,7 +17,9 @@ import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -305,12 +307,41 @@ class VoiceEarEngine(
         const val DEFAULT_KEYWORDS_THRESHOLD = 0.25f
         private const val MAX_KWS_DECODE_STEPS = 10
         private const val MAX_READ_ERRORS = 10
+        private const val STREAM_COMPARE_BUFFER_BYTES = 8_192
+
+        internal fun streamsMatch(first: InputStream, second: InputStream): Boolean {
+            val bufA = ByteArray(STREAM_COMPARE_BUFFER_BYTES)
+            val bufB = ByteArray(STREAM_COMPARE_BUFFER_BYTES)
+            while (true) {
+                val readA = readChunk(first, bufA)
+                val readB = readChunk(second, bufB)
+                if (readA != readB) return false
+                if (readA == -1) return true
+                for (i in 0 until readA) {
+                    if (bufA[i] != bufB[i]) return false
+                }
+            }
+        }
+
+        private fun readChunk(stream: InputStream, buffer: ByteArray): Int {
+            var total = 0
+            while (total < buffer.size) {
+                val n = stream.read(buffer, total, buffer.size - total)
+                if (n == -1) {
+                    return if (total == 0) -1 else total
+                }
+                total += n
+            }
+            return total
+        }
     }
 
     private val running = AtomicBoolean(false)
     private val pendingSherpaReset = AtomicBoolean(false)
     private val interactionInFlight = AtomicBoolean(false)
     private val stateLock = Any()
+    private val recordLock = Any()
+    private val lifecycleLock = Any()
     private val stateMachine = VoiceTurnStateMachine()
     private val hubClient = VoiceHubClient(voiceConfig.hubBaseUrl)
     private val audioPlayer = VoiceAudioPlayer()
@@ -322,6 +353,8 @@ class VoiceEarEngine(
     private var captureThread: Thread? = null
 
     @Volatile
+    private var teardownThread: Thread? = null
+
     private var activeAudioRecord: AudioRecord? = null
 
     @Volatile
@@ -339,14 +372,16 @@ class VoiceEarEngine(
         }
         pendingSherpaReset.set(false)
         interactionInFlight.set(false)
-        ioExecutor = Executors.newSingleThreadExecutor { runnable ->
+        val executor = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "ember-voice-io").apply { isDaemon = true }
         }
-
         val thread = Thread({ runCaptureLoop() }, "ember-voice-ear").apply {
             isDaemon = true
         }
-        captureThread = thread
+        synchronized(lifecycleLock) {
+            ioExecutor = executor
+            captureThread = thread
+        }
         thread.start()
         Log.i(
             TAG,
@@ -354,31 +389,74 @@ class VoiceEarEngine(
         )
     }
 
-    fun stop() {
-        if (!running.compareAndSet(true, false)) {
+    /**
+     * Signals shutdown and tears down native audio/model resources off the caller thread
+     * so MainActivity lifecycle callbacks never stall the UI thread.
+     */
+    fun stop(onStopped: (() -> Unit)? = null) {
+        val wasRunning = running.compareAndSet(true, false)
+        val threadToJoin: Thread?
+        val executorToStop: ExecutorService?
+        val previousTeardown: Thread?
+
+        synchronized(lifecycleLock) {
+            threadToJoin = captureThread
+            executorToStop = ioExecutor
+            previousTeardown = teardownThread
+            captureThread = null
+            ioExecutor = null
+        }
+
+        if (!wasRunning && threadToJoin == null && executorToStop == null && previousTeardown == null) {
+            onStopped?.invoke()
             return
         }
-        Log.i(TAG, "Stopping VoiceEarEngine")
-        audioPlayer.stop()
-        try {
-            activeAudioRecord?.stop()
-        } catch (_: Exception) {
+
+        if (wasRunning) {
+            Log.i(TAG, "Stopping VoiceEarEngine")
         }
-        captureThread?.interrupt()
-        try {
-            captureThread?.join(1_500L)
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
+
+        val stopper = Thread({
+            try {
+                try {
+                    previousTeardown?.join(2_000L)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                }
+                audioPlayer.stop()
+                synchronized(recordLock) {
+                    try {
+                        activeAudioRecord?.stop()
+                    } catch (_: Exception) {
+                    }
+                }
+                threadToJoin?.interrupt()
+                try {
+                    threadToJoin?.join(1_500L)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                }
+                executorToStop?.shutdownNow()
+                try {
+                    executorToStop?.awaitTermination(500L, TimeUnit.MILLISECONDS)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                }
+            } finally {
+                synchronized(lifecycleLock) {
+                    if (teardownThread === Thread.currentThread()) {
+                        teardownThread = null
+                    }
+                }
+                onStopped?.invoke()
+            }
+        }, "ember-voice-stop").apply {
+            isDaemon = true
         }
-        captureThread = null
-        val executor = ioExecutor
-        ioExecutor = null
-        executor?.shutdownNow()
-        try {
-            executor?.awaitTermination(500L, TimeUnit.MILLISECONDS)
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
+        synchronized(lifecycleLock) {
+            teardownThread = stopper
         }
+        stopper.start()
     }
 
     private fun runCaptureLoop() {
@@ -404,7 +482,12 @@ class VoiceEarEngine(
                 running.set(false)
                 return
             }
-            activeAudioRecord = audioRecord
+            if (!running.get() || Thread.currentThread().isInterrupted) {
+                return
+            }
+            synchronized(recordLock) {
+                activeAudioRecord = audioRecord
+            }
             echoCanceler = attachEchoCanceler(audioRecord.audioSessionId)
             audioRecord.startRecording()
 
@@ -457,15 +540,17 @@ class VoiceEarEngine(
             Log.e(TAG, "VoiceEarEngine capture loop terminated with error", e)
         } finally {
             running.set(false)
-            activeAudioRecord = null
-            try {
-                echoCanceler?.release()
-            } catch (_: Exception) {
+            synchronized(recordLock) {
+                activeAudioRecord = null
+                try {
+                    if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                        audioRecord.stop()
+                    }
+                } catch (_: Exception) {
+                }
             }
             try {
-                if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
-                    audioRecord.stop()
-                }
+                echoCanceler?.release()
             } catch (_: Exception) {
             }
             try {
@@ -727,7 +812,13 @@ class VoiceEarEngine(
         val customKeywords = voiceConfig.keywordsText?.trim()
         if (!customKeywords.isNullOrEmpty()) {
             val content = if (customKeywords.endsWith("\n")) customKeywords else "$customKeywords\n"
-            if (!writeFileAtomically(keywordsDest, content.toByteArray(StandardCharsets.UTF_8))) {
+            val bytes = content.toByteArray(StandardCharsets.UTF_8)
+            val alreadyMatches = keywordsDest.exists() && try {
+                FileInputStream(keywordsDest).use { streamsMatch(it, bytes.inputStream()) }
+            } catch (_: Exception) {
+                false
+            }
+            if (!alreadyMatches && !writeFileAtomically(keywordsDest, bytes)) {
                 return null
             }
             Log.i(TAG, "Wrote custom keywords.txt to ${keywordsDest.absolutePath}")
@@ -745,13 +836,17 @@ class VoiceEarEngine(
     }
 
     private fun copyAssetIfNeeded(assetPath: String, dest: File): Boolean {
-        val expectedSize = try {
-            context.assets.openFd(assetPath).use { it.length }
-        } catch (_: Exception) {
-            -1L
-        }
         if (dest.exists() && dest.length() > 0L) {
-            if (expectedSize < 0L || dest.length() == expectedSize) {
+            val upToDate = try {
+                context.assets.open(assetPath).use { assetStream ->
+                    FileInputStream(dest).use { fileStream ->
+                        streamsMatch(assetStream, fileStream)
+                    }
+                }
+            } catch (_: Exception) {
+                false
+            }
+            if (upToDate) {
                 return true
             }
         }

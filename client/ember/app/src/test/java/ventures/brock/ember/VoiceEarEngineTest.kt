@@ -6,6 +6,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.nio.charset.StandardCharsets
 
 /**
  * JUnit 4 unit tests for VoiceTurnStateMachine and pure VoiceAudioPlayer helpers.
@@ -223,5 +225,38 @@ class VoiceEarEngineTest {
         assertEquals(24_000L, VoiceAudioPlayer.bytesToFrames(48_000L, 1))
         assertEquals(12_000L, VoiceAudioPlayer.bytesToFrames(48_000L, 2))
         assertEquals(0L, VoiceAudioPlayer.bytesToFrames(0L, 1))
+    }
+
+    @Test
+    fun testStreamsMatchDetectsCompressedAndSameSizeChanges() {
+        val original = "▁HE LL O ▁WORLD @hello_world\n".toByteArray(StandardCharsets.UTF_8)
+        val sameSizeDifferent = "▁HE LL O ▁FRAME @hello_frame\n".toByteArray(StandardCharsets.UTF_8)
+        val differentSize = "▁HE LL O ▁WORLD @hello_world\n▁O K @ok\n".toByteArray(StandardCharsets.UTF_8)
+
+        assertTrue(
+            VoiceEarEngine.streamsMatch(
+                ByteArrayInputStream(original),
+                ByteArrayInputStream(original.copyOf())
+            )
+        )
+        assertFalse(
+            VoiceEarEngine.streamsMatch(
+                ByteArrayInputStream(original),
+                ByteArrayInputStream(sameSizeDifferent)
+            )
+        )
+        assertFalse(
+            VoiceEarEngine.streamsMatch(
+                ByteArrayInputStream(original),
+                ByteArrayInputStream(differentSize)
+            )
+        )
+
+        // Larger than the 8 KiB streaming buffer
+        val largeA = ByteArray(20_000) { (it % 127).toByte() }
+        val largeB = largeA.copyOf()
+        assertTrue(VoiceEarEngine.streamsMatch(ByteArrayInputStream(largeA), ByteArrayInputStream(largeB)))
+        largeB[19_999] = (largeB[19_999].toInt() xor 1).toByte()
+        assertFalse(VoiceEarEngine.streamsMatch(ByteArrayInputStream(largeA), ByteArrayInputStream(largeB)))
     }
 }

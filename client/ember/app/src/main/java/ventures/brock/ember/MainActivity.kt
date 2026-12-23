@@ -103,20 +103,6 @@ class MainActivity : Activity() {
             return (applicationFlags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         }
 
-        fun shouldStartVoiceEngine(
-            voiceEnabled: Boolean,
-            hasRecordAudioPermission: Boolean
-        ): Boolean {
-            return voiceEnabled && hasRecordAudioPermission
-        }
-
-        fun shouldRestartVoiceEngine(
-            previousConfig: VoiceConfig,
-            updatedConfig: VoiceConfig
-        ): Boolean {
-            return previousConfig != updatedConfig
-        }
-
         fun parseTimeMinutes(hhmm: String, fallbackMinutes: Int): Int {
             return try {
                 val parts = hhmm.trim().split(":")
@@ -347,6 +333,9 @@ class MainActivity : Activity() {
     var activeVoiceConfig: VoiceConfig = VoiceConfig()
         private set
 
+    private var pendingVoiceStops: Int = 0
+    private var startVoiceWhenStopped: Boolean = false
+
     val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
@@ -466,7 +455,7 @@ class MainActivity : Activity() {
         val previousVoiceConfig = activeVoiceConfig
         val updatedVoiceConfig = resolveVoiceConfig(intent, effectiveUrl)
         activeVoiceConfig = updatedVoiceConfig
-        if (shouldRestartVoiceEngine(previousVoiceConfig, updatedVoiceConfig)) {
+        if (previousVoiceConfig != updatedVoiceConfig) {
             restartVoiceEngine()
         } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             startVoiceEngine()
@@ -1149,7 +1138,12 @@ class MainActivity : Activity() {
     fun startVoiceEngine() {
         val hasAudioPermission =
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        if (!shouldStartVoiceEngine(activeVoiceConfig.enabled, hasAudioPermission)) {
+        if (!activeVoiceConfig.enabled || !hasAudioPermission) {
+            startVoiceWhenStopped = false
+            return
+        }
+        if (pendingVoiceStops > 0) {
+            startVoiceWhenStopped = true
             return
         }
         try {
@@ -1157,7 +1151,10 @@ class MainActivity : Activity() {
             if (existing != null && existing.isRunning) {
                 return
             }
-            existing?.stop()
+            if (existing != null) {
+                stopVoiceEngine(restartAfterStop = true)
+                return
+            }
             val engine = VoiceEarEngine(
                 context = applicationContext,
                 voiceConfig = activeVoiceConfig,
@@ -1173,19 +1170,44 @@ class MainActivity : Activity() {
         }
     }
 
-    fun stopVoiceEngine() {
-        val engine = voiceEarEngine ?: return
+    fun stopVoiceEngine(restartAfterStop: Boolean = false) {
+        val engine = voiceEarEngine
         voiceEarEngine = null
+        startVoiceWhenStopped = restartAfterStop
+        if (engine == null) {
+            if (pendingVoiceStops == 0 && restartAfterStop && !isFinishing && !isDestroyed) {
+                startVoiceWhenStopped = false
+                startVoiceEngine()
+            }
+            return
+        }
+        pendingVoiceStops += 1
         try {
-            engine.stop()
+            engine.stop {
+                mainHandler.post {
+                    pendingVoiceStops = (pendingVoiceStops - 1).coerceAtLeast(0)
+                    if (pendingVoiceStops > 0) {
+                        return@post
+                    }
+                    val shouldStart = startVoiceWhenStopped
+                    startVoiceWhenStopped = false
+                    if (shouldStart && !isFinishing && !isDestroyed) {
+                        startVoiceEngine()
+                    }
+                }
+            }
         } catch (e: Exception) {
+            pendingVoiceStops = (pendingVoiceStops - 1).coerceAtLeast(0)
             Log.e(TAG, "Failed to stop VoiceEarEngine", e)
+            if (pendingVoiceStops == 0 && startVoiceWhenStopped && !isFinishing && !isDestroyed) {
+                startVoiceWhenStopped = false
+                startVoiceEngine()
+            }
         }
     }
 
     fun restartVoiceEngine() {
-        stopVoiceEngine()
-        startVoiceEngine()
+        stopVoiceEngine(restartAfterStop = true)
     }
 
     private fun setupViews() {

@@ -634,32 +634,7 @@ class MainActivityTest {
     }
 
     @Test
-    fun testVoiceEngineLifecycleGuards() {
-        assertTrue(MainActivity.shouldStartVoiceEngine(voiceEnabled = true, hasRecordAudioPermission = true))
-        assertFalse(MainActivity.shouldStartVoiceEngine(voiceEnabled = false, hasRecordAudioPermission = true))
-        assertFalse(MainActivity.shouldStartVoiceEngine(voiceEnabled = true, hasRecordAudioPermission = false))
-        assertFalse(MainActivity.shouldStartVoiceEngine(voiceEnabled = false, hasRecordAudioPermission = false))
-
-        val base = VoiceConfig(
-            enabled = true,
-            nodeId = "kitchen",
-            hubBaseUrl = "https://hearth.local",
-            keywordsText = "▁HE LL O ▁WORLD @hello_world"
-        )
-        assertFalse(MainActivity.shouldRestartVoiceEngine(base, base.copy()))
-        assertTrue(MainActivity.shouldRestartVoiceEngine(base, base.copy(enabled = false)))
-        assertTrue(MainActivity.shouldRestartVoiceEngine(base, base.copy(nodeId = "den")))
-        assertTrue(MainActivity.shouldRestartVoiceEngine(base, base.copy(hubBaseUrl = "https://other.local")))
-        assertTrue(MainActivity.shouldRestartVoiceEngine(base, base.copy(keywordsText = null)))
-    }
-
-    @Test
-    fun testVoiceIntentExtraConstantsAndPrefsPersistence() {
-        assertEquals("voice_enabled", VoiceConfig.EXTRA_VOICE_ENABLED)
-        assertEquals("voice_node_id", VoiceConfig.EXTRA_VOICE_NODE_ID)
-        assertEquals("voice_hub_url", VoiceConfig.EXTRA_VOICE_HUB_URL)
-        assertEquals("voice_keywords_b64", VoiceConfig.EXTRA_VOICE_KEYWORDS_B64)
-
+    fun testVoiceConfigPrefsPersistenceAndDefaults() {
         val keywords = "▁HE LL O ▁WORLD @hello_world\n▁O K ▁FRAME @ok_frame"
         val keywordsB64 = Base64.getEncoder().encodeToString(keywords.toByteArray(StandardCharsets.UTF_8))
 

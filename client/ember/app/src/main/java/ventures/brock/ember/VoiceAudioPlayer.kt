@@ -20,6 +20,7 @@ class VoiceAudioPlayer {
         const val DEFAULT_SAMPLE_RATE = 24_000
         const val DEFAULT_CHANNELS = 1
         private const val BYTES_PER_SAMPLE = 2
+        private const val MAX_WRITE_CHUNK_BYTES = 4_096
         private const val DRAIN_POLL_INTERVAL_MS = 20L
         private const val DRAIN_GRACE_MS = 250L
         private const val MAX_DRAIN_WAIT_MS = 15_000L
@@ -79,11 +80,12 @@ class VoiceAudioPlayer {
             val track = ensureTrackLocked(sampleRate, channels) ?: return
             var offset = 0
             while (offset < pcmBytes.size && !stopped) {
+                val chunkSize = minOf(MAX_WRITE_CHUNK_BYTES, pcmBytes.size - offset)
                 val written = try {
                     track.write(
                         pcmBytes,
                         offset,
-                        pcmBytes.size - offset,
+                        chunkSize,
                         AudioTrack.WRITE_BLOCKING
                     )
                 } catch (e: Exception) {
