@@ -399,6 +399,7 @@ func TestLKGC_DiffConfigs(t *testing.T) {
 		{"video stream URL changed", mkShellCfg("", false, "", mkVideoCfg(&trueVal, "", "http://localhost:1984/old")), mkShellCfg("", false, "", mkVideoCfg(&trueVal, "", "http://localhost:1984/new")), true},
 		{"hide cursor changed", mkShellCfg("", false, "", nil), mkShellCfg("", true, "", nil), true},
 		{"perf changed", &config.Config{Display: config.DisplayConfig{Perf: false}}, &config.Config{Display: config.DisplayConfig{Perf: true}}, true},
+		{"power changed", &config.Config{Display: config.DisplayConfig{}}, &config.Config{Display: config.DisplayConfig{Power: &config.DisplayPowerConfig{Mode: "dim"}}}, true},
 		{"grid orientation changed", &config.Config{Display: config.DisplayConfig{Grid: config.GridConfig{Columns: 6, Rows: 2}}}, &config.Config{Display: config.DisplayConfig{Grid: config.GridConfig{Columns: 3, Rows: 6}}}, true},
 		{"remote URL changed", mkShellCfg("", false, "", nil), mkShellCfg("", false, "http://192.168.1.50:8080", nil), true},
 		{"voice waveform added", mkShellCfg("", false, "", nil), withVoice(mkShellCfg("", false, "", nil), &config.DisplayVoiceConfig{Waveform: &config.VoiceWaveformConfig{Enabled: &trueVal}}), true},

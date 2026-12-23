@@ -193,6 +193,12 @@ func buildDisplayHandler(stateProvider render.StateSnapshotProvider, currentThem
 		}
 		return false
 	}
+	powerForNode := func(nodeID string) *config.DisplayPowerConfig {
+		if ns := nodeSnap(nodeID); ns != nil {
+			return ns.Power
+		}
+		return nil
+	}
 	headerVideoForNode := func(nodeID string) *display.HeaderVideoTemplateData {
 		if ns := nodeSnap(nodeID); ns != nil {
 			if v := ns.Header.Video; v != nil && v.IsEnabled() {
@@ -218,6 +224,7 @@ func buildDisplayHandler(stateProvider render.StateSnapshotProvider, currentThem
 		display.WithHideCursorForNodeProvider(hideCursorForNode),
 		display.WithPerfProvider(func() bool { return perfForNode("") }),
 		display.WithPerfForNodeProvider(perfForNode),
+		display.WithPowerForNodeProvider(powerForNode),
 		display.WithRemoteURLProvider(func() string {
 			if c := cfg(); c != nil {
 				return c.Display.RemoteURL

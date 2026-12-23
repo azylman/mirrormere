@@ -108,6 +108,30 @@ type NodeWidgetOverride struct {
 	Pinned     *bool  `yaml:"pinned,omitempty"`
 }
 
+// NightScheduleConfig defines an optional 24-hour HH:MM active window for display power policies.
+type NightScheduleConfig struct {
+	Start string `yaml:"start,omitempty" json:"start,omitempty"`
+	End   string `yaml:"end,omitempty"   json:"end,omitempty"`
+}
+
+// AmbientLightConfig configures optional ambient-light-driven display dimming with hysteresis and debounce.
+type AmbientLightConfig struct {
+	Enabled         bool     `yaml:"enabled,omitempty"          json:"enabled"`
+	DarkLux         *float64 `yaml:"dark_lux,omitempty"         json:"dark_lux,omitempty"`
+	BrightLux       *float64 `yaml:"bright_lux,omitempty"       json:"bright_lux,omitempty"`
+	DebounceSeconds *int     `yaml:"debounce_seconds,omitempty" json:"debounce_seconds,omitempty"`
+}
+
+// DisplayPowerConfig configures display power management behavior (none, dim, or sleep) pushed to kiosk clients.
+type DisplayPowerConfig struct {
+	Mode               string               `yaml:"mode,omitempty"                 json:"mode,omitempty"`
+	DimBrightness      *float64             `yaml:"dim_brightness,omitempty"       json:"dim_brightness,omitempty"`
+	OverlayOpacity     *float64             `yaml:"overlay_opacity,omitempty"      json:"overlay_opacity,omitempty"`
+	IdleTimeoutSeconds *int                 `yaml:"idle_timeout_seconds,omitempty" json:"idle_timeout_seconds,omitempty"`
+	NightSchedule      *NightScheduleConfig `yaml:"night_schedule,omitempty"       json:"night_schedule,omitempty"`
+	AmbientLight       *AmbientLightConfig  `yaml:"ambient_light,omitempty"        json:"ambient_light,omitempty"`
+}
+
 // NodeDisplayConfig overrides display presentation, grid geometry, and widget selection for a named node.
 type NodeDisplayConfig struct {
 	Grid               *GridConfig          `yaml:"grid,omitempty"`
@@ -117,6 +141,7 @@ type NodeDisplayConfig struct {
 	LayoutOverridePath string               `yaml:"layout_override_path,omitempty"`
 	Header             *HeaderConfig        `yaml:"header,omitempty"`
 	Rotation           *RotationConfig      `yaml:"rotation,omitempty"`
+	Power              *DisplayPowerConfig  `yaml:"power,omitempty"`
 	Widgets            []NodeWidgetOverride `yaml:"widgets,omitempty"`
 }
 
@@ -134,6 +159,18 @@ type DisplayConfig struct {
 	Nodes              map[string]NodeDisplayConfig `yaml:"nodes,omitempty"`
 	Theme              *ThemeConfig                 `yaml:"theme,omitempty"`
 	Voice              *DisplayVoiceConfig          `yaml:"voice,omitempty"`
+	Power              *DisplayPowerConfig          `yaml:"power,omitempty"`
+}
+
+// ResolvePowerForNode returns the effective display power configuration for nodeID.
+// A node-level override takes precedence over the display-level default; returns nil if neither is set.
+func (dc DisplayConfig) ResolvePowerForNode(nodeID string) *DisplayPowerConfig {
+	if nodeID != "" {
+		if node, ok := dc.Nodes[nodeID]; ok && node.Power != nil {
+			return node.Power
+		}
+	}
+	return dc.Power
 }
 
 // IsLayoutEditAllowed returns true if live canvas layout editing is permitted (default true).
@@ -725,6 +762,47 @@ func validateNodeWidgetsKeys(nodeID string, widgetsNode *yaml.Node) error {
 	return nil
 }
 
+func validateMappingKeys(node *yaml.Node, path string, allowed map[string]bool) error {
+	if node.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		kn := node.Content[i]
+		if !allowed[kn.Value] {
+			return fmt.Errorf("line %d: unknown key '%s' under %s", kn.Line, kn.Value, path)
+		}
+	}
+	return nil
+}
+
+var (
+	nightScheduleAllowedKeys = map[string]bool{"start": true, "end": true}
+	ambientLightAllowedKeys  = map[string]bool{"enabled": true, "dark_lux": true, "bright_lux": true, "debounce_seconds": true}
+)
+
+func validatePowerKeys(powerNode *yaml.Node, path string) error {
+	if powerNode.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(powerNode.Content); i += 2 {
+		keyNode, valNode := powerNode.Content[i], powerNode.Content[i+1]
+		switch keyNode.Value {
+		case "mode", "dim_brightness", "overlay_opacity", "idle_timeout_seconds":
+		case "night_schedule":
+			if err := validateMappingKeys(valNode, path+".night_schedule", nightScheduleAllowedKeys); err != nil {
+				return err
+			}
+		case "ambient_light":
+			if err := validateMappingKeys(valNode, path+".ambient_light", ambientLightAllowedKeys); err != nil {
+				return err
+			}
+		default:
+			return fmt.Errorf("line %d: unknown key '%s' under %s", keyNode.Line, keyNode.Value, path)
+		}
+	}
+	return nil
+}
+
 func validateSingleNodeKeys(nodeID string, nodeCfg *yaml.Node) error {
 	if nodeCfg.Kind != yaml.MappingNode {
 		return nil
@@ -734,6 +812,10 @@ func validateSingleNodeKeys(nodeID string, nodeCfg *yaml.Node) error {
 		switch key := keyNode.Value; key {
 		case keyHeader:
 			if err := validateHeaderWeatherKeys(valNode); err != nil {
+				return err
+			}
+		case "power":
+			if err := validatePowerKeys(valNode, "display.nodes."+nodeID+".power"); err != nil {
 				return err
 			}
 		case "widgets":
@@ -770,6 +852,10 @@ func validateDisplayKeys(displayNode *yaml.Node) error {
 			}
 		case keyHeader:
 			if err := validateHeaderWeatherKeys(displayNode.Content[i+1]); err != nil {
+				return err
+			}
+		case "power":
+			if err := validatePowerKeys(displayNode.Content[i+1], "display.power"); err != nil {
 				return err
 			}
 		case "nodes":
@@ -946,6 +1032,73 @@ func (c *Config) validateDisplayVoice() error {
 	return nil
 }
 
+func checkFloatRange(p *float64, minVal, maxVal float64, label string) error {
+	if p == nil {
+		return nil
+	}
+	if math.IsNaN(*p) || math.IsInf(*p, 0) || *p < minVal || *p > maxVal {
+		return fmt.Errorf("%s must be between %v and %v (got %v)", label, minVal, maxVal, *p)
+	}
+	return nil
+}
+
+func validatePowerNightSchedule(ns *NightScheduleConfig, labelPrefix string) error {
+	if ns == nil {
+		return nil
+	}
+	if strings.TrimSpace(ns.Start) != "" {
+		if _, err := ParseClockHHMM(ns.Start); err != nil {
+			return fmt.Errorf("invalid %spower night_schedule.start: %w", labelPrefix, err)
+		}
+	}
+	if strings.TrimSpace(ns.End) != "" {
+		if _, err := ParseClockHHMM(ns.End); err != nil {
+			return fmt.Errorf("invalid %spower night_schedule.end: %w", labelPrefix, err)
+		}
+	}
+	return nil
+}
+
+func validatePowerAmbientLight(al *AmbientLightConfig, labelPrefix string) error {
+	if al == nil {
+		return nil
+	}
+	if al.DarkLux != nil && (math.IsNaN(*al.DarkLux) || math.IsInf(*al.DarkLux, 0) || *al.DarkLux < 0) {
+		return fmt.Errorf("%spower ambient_light.dark_lux must be non-negative (got %v)", labelPrefix, *al.DarkLux)
+	}
+	if al.BrightLux != nil && (math.IsNaN(*al.BrightLux) || math.IsInf(*al.BrightLux, 0) || *al.BrightLux < 0) {
+		return fmt.Errorf("%spower ambient_light.bright_lux must be non-negative (got %v)", labelPrefix, *al.BrightLux)
+	}
+	if al.DarkLux != nil && al.BrightLux != nil && *al.BrightLux < *al.DarkLux {
+		return fmt.Errorf("%spower ambient_light.bright_lux (%v) must be >= dark_lux (%v)", labelPrefix, *al.BrightLux, *al.DarkLux)
+	}
+	return checkNonNegativeInt(al.DebounceSeconds, labelPrefix+"power ambient_light.debounce_seconds")
+}
+
+func validateDisplayPowerConfig(p *DisplayPowerConfig, labelPrefix string) error {
+	if p == nil {
+		return nil
+	}
+	switch p.Mode {
+	case "", "none", "dim", "sleep":
+	default:
+		return fmt.Errorf("%spower mode must be one of none, dim, sleep (got %q)", labelPrefix, p.Mode)
+	}
+	if err := checkFloatRange(p.DimBrightness, 0.01, 1.0, labelPrefix+"power dim_brightness"); err != nil {
+		return err
+	}
+	if err := checkFloatRange(p.OverlayOpacity, 0.0, 1.0, labelPrefix+"power overlay_opacity"); err != nil {
+		return err
+	}
+	if err := checkNonNegativeInt(p.IdleTimeoutSeconds, labelPrefix+"power idle_timeout_seconds"); err != nil {
+		return err
+	}
+	if err := validatePowerNightSchedule(p.NightSchedule, labelPrefix); err != nil {
+		return err
+	}
+	return validatePowerAmbientLight(p.AmbientLight, labelPrefix)
+}
+
 func (c *Config) validateDisplayAndHeader() error {
 	if err := validateGridAndWidgetDimensions(c.Display.Grid, "", nil); err != nil {
 		return err
@@ -969,7 +1122,10 @@ func (c *Config) validateDisplayAndHeader() error {
 	if err := c.validateHeaderWeather(); err != nil {
 		return err
 	}
-	return c.validateDisplayVoice()
+	if err := c.validateDisplayVoice(); err != nil {
+		return err
+	}
+	return validateDisplayPowerConfig(c.Display.Power, "")
 }
 
 func (c *Config) validateWidgets() error {
@@ -1082,6 +1238,9 @@ func validateNodeConfig(nodeID string, node NodeDisplayConfig, baseGrid GridConf
 		if err := validateHeaderWeatherConfig(node.Header.Weather, fmt.Sprintf("node '%s' ", nodeID)); err != nil {
 			return err
 		}
+	}
+	if err := validateDisplayPowerConfig(node.Power, fmt.Sprintf("node '%s' ", nodeID)); err != nil {
+		return err
 	}
 	seen := make(map[string]bool, len(node.Widgets))
 	for i, nw := range node.Widgets {

@@ -21,6 +21,8 @@ describe('startRuntime', () => {
     runtime = null;
     window.history.replaceState({}, '', '/');
     delete document.body.dataset.node;
+    delete document.body.dataset.powerPolicy;
+    delete (window as unknown as { EmberBridge?: unknown }).EmberBridge;
   });
 
   it('opens exactly one EventSource, even when called twice', () => {
@@ -66,6 +68,18 @@ describe('startRuntime', () => {
     expect(reload).not.toHaveBeenCalled();
     status('b');
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('syncs data-power-policy to EmberBridge on start', () => {
+    const policy = '{"mode":"dim","dim_brightness":0.15}';
+    document.body.dataset.powerPolicy = policy;
+    const setDisplayPolicy = vi.fn();
+    (window as unknown as { EmberBridge?: { setDisplayPolicy: (raw: string) => void } }).EmberBridge = {
+      setDisplayPolicy,
+    };
+
+    runtime = startRuntime({ createEventSource: (url) => new FakeEventSource(url) });
+    expect(setDisplayPolicy).toHaveBeenCalledWith(policy);
   });
 
   it('dispose closes the stream and stops store updates', () => {

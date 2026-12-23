@@ -296,6 +296,7 @@ func TestBuildDisplayHandler_NodeAware(t *testing.T) {
 				HideCursor: true,
 				Perf:       true,
 				Header:     config.HeaderConfig{Video: &config.HeaderVideoConfig{Enabled: &enabled, StreamURL: "http://apolo.example/stream"}},
+				Power:      &config.DisplayPowerConfig{Mode: "dim"},
 			},
 		},
 	}
@@ -306,7 +307,7 @@ func TestBuildDisplayHandler_NodeAware(t *testing.T) {
 		t.Fatalf("code = %d, want 200", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`data-node="apolosign"`, `data-grid="3x6"`, `data-hide-cursor="true"`, `data-header-video="true"`, `data-stream-url="http://apolo.example/stream"`, `<script defer src="static/js/perf.js"></script>`} {
+	for _, want := range []string{`data-node="apolosign"`, `data-grid="3x6"`, `data-hide-cursor="true"`, `data-power-policy="{&#34;mode&#34;:&#34;dim&#34;}"`, `data-header-video="true"`, `data-stream-url="http://apolo.example/stream"`, `<script defer src="static/js/perf.js"></script>`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("body missing %q: %s", want, body)
 		}

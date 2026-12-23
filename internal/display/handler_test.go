@@ -1,6 +1,7 @@
 package display_test
 
 import (
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/azylman/mirrormere/internal/config"
 	"github.com/azylman/mirrormere/internal/display"
 )
 
@@ -359,6 +361,47 @@ func TestGetDisplay_RepoTemplate(t *testing.T) {
 		{name: "perf_node_provider_enables", path: "/display?node=kiosk-a", opts: []display.HandlerOption{display.WithPerfForNodeProvider(func(id string) bool { return id == "kiosk-a" })}, wantSubs: []string{perfScript, bundle}},
 		{name: "perf_node_provider_disables", path: "/display?node=kiosk-b", opts: []display.HandlerOption{display.WithPerfProvider(displayBool(true)), display.WithPerfForNodeProvider(func(id string) bool { return id == "kiosk-a" })}, wantSubs: []string{bundle}, wantNoSubs: []string{perfScript}},
 		{name: "perf_query_one_overrides_node_false", path: "/display?node=kiosk-b&perf=1", opts: []display.HandlerOption{display.WithPerfForNodeProvider(func(id string) bool { return id == "kiosk-a" })}, wantSubs: []string{perfScript, bundle}},
+		{
+			name: "power_policy_rendered_when_non_nil",
+			path: "/display?node=apolosign",
+			opts: []display.HandlerOption{
+				display.WithPowerForNodeProvider(func(id string) *config.DisplayPowerConfig {
+					if id != "apolosign" {
+						return nil
+					}
+					dim := 0.15
+					opacity := 0.0
+					return &config.DisplayPowerConfig{
+						Mode:           "dim",
+						DimBrightness:  &dim,
+						OverlayOpacity: &opacity,
+						AmbientLight:   &config.AmbientLightConfig{Enabled: true},
+					}
+				}),
+			},
+			wantSubs: []string{`data-power-policy="{&#34;mode&#34;:&#34;dim&#34;,&#34;dim_brightness&#34;:0.15,&#34;overlay_opacity&#34;:0,&#34;ambient_light&#34;:{&#34;enabled&#34;:true}}"`, bundle},
+		},
+		{
+			name: "power_policy_omitted_when_nil",
+			path: "/display?node=other",
+			opts: []display.HandlerOption{
+				display.WithPowerForNodeProvider(func(string) *config.DisplayPowerConfig { return nil }),
+			},
+			wantSubs:   []string{bundle},
+			wantNoSubs: []string{`data-power-policy=`},
+		},
+		{
+			name: "power_policy_omitted_when_marshal_fails",
+			path: "/display?node=bad",
+			opts: []display.HandlerOption{
+				display.WithPowerForNodeProvider(func(string) *config.DisplayPowerConfig {
+					nan := math.NaN()
+					return &config.DisplayPowerConfig{DimBrightness: &nan}
+				}),
+			},
+			wantSubs:   []string{bundle},
+			wantNoSubs: []string{`data-power-policy=`},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
