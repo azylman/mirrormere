@@ -31,8 +31,9 @@ func WithTimerFunc(tf TimerFunc) CoordinatorOption {
 }
 
 type mockTimer struct {
-	stopped bool
-	fn      func()
+	duration time.Duration
+	stopped  bool
+	fn       func()
 }
 
 func (m *mockTimer) Stop() bool {
@@ -51,18 +52,37 @@ type mockTimerFactory struct {
 	timers []*mockTimer
 }
 
-func (f *mockTimerFactory) TimerFunc(_ time.Duration, fn func()) Timer {
+func (f *mockTimerFactory) TimerFunc(d time.Duration, fn func()) Timer {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	t := &mockTimer{fn: fn}
+	t := &mockTimer{duration: d, fn: fn}
 	f.timers = append(f.timers, t)
 	return t
 }
 
 func (f *mockTimerFactory) fireAll() {
 	f.mu.Lock()
+	snapshot := append([]*mockTimer(nil), f.timers...)
+	f.mu.Unlock()
+	for _, t := range snapshot {
+		t.fire()
+	}
+}
+
+func (f *mockTimerFactory) forDuration(d time.Duration) []*mockTimer {
+	f.mu.Lock()
 	defer f.mu.Unlock()
+	var out []*mockTimer
 	for _, t := range f.timers {
+		if t.duration == d {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+func (f *mockTimerFactory) fireDuration(d time.Duration) {
+	for _, t := range f.forDuration(d) {
 		t.fire()
 	}
 }
@@ -606,4 +626,207 @@ func TestCoordinator_PosterURL(t *testing.T) {
 	if st.Primary == nil || st.Primary.PosterURL != "http://cam/snapshot-v3.jpg" {
 		t.Fatalf("expected re-trigger to replace poster_url, got: %+v", st.Primary)
 	}
+}
+
+func assertStackIDsAndMute(t *testing.T, st VideoState, wantIDs ...string) {
+	t.Helper()
+	if len(wantIDs) == 0 {
+		if st.Mode != ModeWidgets || st.Primary != nil || st.Pip != nil || len(st.Streams) != 0 {
+			t.Fatalf("expected empty widgets state, got: %+v", st)
+		}
+		return
+	}
+	if st.Mode != ModeVideo || st.Pip != nil || len(st.Streams) != len(wantIDs) {
+		t.Fatalf("expected %d stacked streams with nil pip, got mode=%s pip=%+v len=%d", len(wantIDs), st.Mode, st.Pip, len(st.Streams))
+	}
+	if st.Primary == nil || st.Primary.ID != wantIDs[0] || st.Primary.Muted {
+		t.Fatalf("expected primary=%s unmuted, got: %+v", wantIDs[0], st.Primary)
+	}
+	for i, wantID := range wantIDs {
+		got := st.Streams[i]
+		wantMuted := i != 0
+		if got == nil || got.ID != wantID || got.Muted != wantMuted {
+			t.Fatalf("stream[%d] = %+v, want id=%s muted=%v", i, got, wantID, wantMuted)
+		}
+	}
+}
+
+func TestCoordinator_TempStreamStackingAndEviction(t *testing.T) {
+	t.Parallel()
+	tf := &mockTimerFactory{}
+	sink := &mockSink{}
+	coord := NewCoordinator(nil, WithSink(sink), WithTimerFunc(tf.TimerFunc))
+	t.Cleanup(coord.Close)
+
+	s1 := mustTrigger(t, coord, mkStream("cam1", "http://cam1", TypeWebRTC, PriorityTemporary, 11))
+	assertStackIDsAndMute(t, s1, "cam1")
+
+	s2 := mustTrigger(t, coord, mkStream("cam2", "http://cam2", TypeWebRTC, PriorityTemporary, 12))
+	assertStackIDsAndMute(t, s2, "cam1", "cam2")
+
+	// Mutating returned snapshot must not affect coordinator state.
+	s2.Streams[0].Title = "mutated"
+	if coord.GetState().Streams[0].Title != "" {
+		t.Fatal("snapshot Streams slice must contain independent clones")
+	}
+
+	mustTrigger(t, coord, VideoStream{
+		ID: "cam3", StreamURL: "http://cam3", Type: TypeWebRTC, Priority: PriorityTemporary,
+		TimeoutSeconds: 13, Title: "Backyard Motion",
+	})
+	s4 := mustTrigger(t, coord, mkStream("cam4", "http://cam4", TypeWebRTC, PriorityTemporary, 14))
+	assertStackIDsAndMute(t, s4, "cam1", "cam2", "cam3", "cam4")
+
+	// Re-triggering an existing middle stream refreshes its timer in place and preserves metadata.
+	sRetrig := mustTrigger(t, coord, mkStream("cam3", "http://cam3-hd", TypeHLS, PriorityTemporary, 23))
+	assertStackIDsAndMute(t, sRetrig, "cam1", "cam2", "cam3", "cam4")
+	if sRetrig.Streams[2].StreamURL != "http://cam3-hd" || sRetrig.Streams[2].Title != "Backyard Motion" {
+		t.Fatalf("expected re-trigger to update URL and preserve metadata, got: %+v", sRetrig.Streams[2])
+	}
+	if old := tf.forDuration(13 * time.Second); len(old) != 1 || !old[0].stopped {
+		t.Fatalf("expected old cam3 timer stopped, got: %+v", old)
+	}
+	if fresh := tf.forDuration(23 * time.Second); len(fresh) != 1 || fresh[0].stopped {
+		t.Fatalf("expected refreshed cam3 timer active, got: %+v", fresh)
+	}
+
+	// Re-triggering primary temp stream keeps Primary synchronized with Streams[0].
+	sRetrigFirst := mustTrigger(t, coord, mkStream("cam1", "http://cam1-hd", TypeWebRTC, PriorityTemporary, 21))
+	assertStackIDsAndMute(t, sRetrigFirst, "cam1", "cam2", "cam3", "cam4")
+	if sRetrigFirst.Primary.StreamURL != "http://cam1-hd" || sRetrigFirst.Streams[0].StreamURL != "http://cam1-hd" {
+		t.Fatalf("expected primary and streams[0] synced after re-trigger, got primary=%+v s0=%+v", sRetrigFirst.Primary, sRetrigFirst.Streams[0])
+	}
+
+	// Adding a 5th stream evicts oldest (cam1) and stops its timer.
+	s5 := mustTrigger(t, coord, mkStream("cam5", "http://cam5", TypeWebRTC, PriorityTemporary, 15))
+	assertStackIDsAndMute(t, s5, "cam2", "cam3", "cam4", "cam5")
+	if evicted := tf.forDuration(21 * time.Second); len(evicted) != 1 || !evicted[0].stopped {
+		t.Fatalf("expected evicted cam1 timer stopped, got: %+v", evicted)
+	}
+	// Firing evicted timer (even directly via callback) is a safe no-op.
+	if evicted := tf.forDuration(21 * time.Second); len(evicted) == 1 && evicted[0].fn != nil {
+		evicted[0].fn()
+	}
+	assertStackIDsAndMute(t, coord.GetState(), "cam2", "cam3", "cam4", "cam5")
+
+	// Independent per-stream timer expiry removes only the expired stream.
+	tf.fireDuration(23 * time.Second) // cam3
+	assertStackIDsAndMute(t, coord.GetState(), "cam2", "cam4", "cam5")
+	tf.fireDuration(12 * time.Second) // cam2 (primary) -> promotes cam4
+	assertStackIDsAndMute(t, coord.GetState(), "cam4", "cam5")
+	tf.fireDuration(14 * time.Second) // cam4
+	assertStackIDsAndMute(t, coord.GetState(), "cam5")
+	tf.fireDuration(15 * time.Second) // cam5 -> back to widgets
+	assertStackIDsAndMute(t, coord.GetState())
+	if _, hasStreams := decodeVideoStateMap(t, coord.GetState())["streams"]; hasStreams {
+		t.Fatal("expected streams omitted in JSON when idle")
+	}
+}
+
+func TestCoordinator_TempStreamDismissAndControls(t *testing.T) {
+	t.Parallel()
+	var gotAction ActionRequest
+	var mu sync.Mutex
+	sidecar := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if err := json.NewDecoder(r.Body).Decode(&gotAction); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(sidecar.Close)
+
+	tf := &mockTimerFactory{}
+	coord := NewCoordinator(nil, WithTimerFunc(tf.TimerFunc), WithHTTPClient(sidecar.Client()))
+	t.Cleanup(coord.Close)
+
+	mustTrigger(t, coord, VideoStream{ID: "cam1", StreamURL: "http://cam1", Priority: PriorityTemporary, TimeoutSeconds: 11})
+	mustTrigger(t, coord, VideoStream{
+		ID: "cam2", StreamURL: "http://cam2", Priority: PriorityTemporary, TimeoutSeconds: 12,
+		Controllable: true, ControlURL: sidecar.URL,
+	})
+	mustTrigger(t, coord, VideoStream{ID: "cam3", StreamURL: "http://cam3", Priority: PriorityTemporary, TimeoutSeconds: 13})
+
+	// UpdatePlayerState and ForwardAction work on non-primary stacked streams.
+	st := mustUpdatePlayerState(t, coord, "cam2", VideoStream{PlayerState: PlayerStatePaused, Title: "Side Gate"})
+	if st.Streams[1].PlayerState != PlayerStatePaused || st.Streams[1].Title != "Side Gate" {
+		t.Fatalf("expected cam2 updated in streams slice, got: %+v", st.Streams[1])
+	}
+	if err := coord.ForwardAction(context.Background(), "cam2", ActionPlay, nil); err != nil {
+		t.Fatalf("expected ForwardAction to succeed for stacked cam2, got: %v", err)
+	}
+	mu.Lock()
+	if gotAction.ID != "cam2" || gotAction.Action != ActionPlay {
+		t.Fatalf("unexpected forwarded action: %+v", gotAction)
+	}
+	mu.Unlock()
+
+	// Dismissing primary promotes next stream and leaves siblings untouched.
+	st = mustDismiss(t, coord, "cam1")
+	assertStackIDsAndMute(t, st, "cam2", "cam3")
+
+	// Dismissing "all" clears all stacked streams and stops all timers.
+	st = mustDismiss(t, coord, "all")
+	assertStackIDsAndMute(t, st)
+	for _, d := range []time.Duration{11 * time.Second, 12 * time.Second, 13 * time.Second} {
+		for _, tm := range tf.forDuration(d) {
+			if !tm.stopped {
+				t.Fatalf("expected timer %v stopped after dismiss all", d)
+			}
+		}
+	}
+}
+
+func assertTimerStoppedState(t *testing.T, tf *mockTimerFactory, d time.Duration, wantStopped bool) {
+	t.Helper()
+	ts := tf.forDuration(d)
+	if len(ts) != 1 || ts[0].stopped != wantStopped {
+		t.Fatalf("timer %v stopped=%v, want stopped=%v (timers=%+v)", d, len(ts) == 1 && ts[0].stopped, wantStopped, ts)
+	}
+}
+
+func TestCoordinator_PersistentArrivalDuringTempStack(t *testing.T) {
+	t.Parallel()
+	tf := &mockTimerFactory{}
+	sink := &mockSink{}
+	coord := NewCoordinator(nil, WithSink(sink), WithTimerFunc(tf.TimerFunc))
+	t.Cleanup(coord.Close)
+
+	mustTrigger(t, coord, mkStream("cam1", "http://cam1", TypeWebRTC, PriorityTemporary, 11))
+	mustTrigger(t, coord, mkStream("cam2", "http://cam2", TypeWebRTC, PriorityTemporary, 12))
+	mustTrigger(t, coord, mkStream("cam3", "http://cam3", TypeWebRTC, PriorityTemporary, 13))
+
+	// Persistent trigger stops cam1/cam2 timers, demotes cam3 (most recent) to PiP, clears Streams.
+	st := mustTrigger(t, coord, mkStream("cast", "http://cast", TypeWebRTC, PriorityPersistent, 0))
+	if st.Primary == nil || st.Primary.ID != "cast" || st.Pip == nil || st.Pip.ID != "cam3" || !st.Pip.Muted || len(st.Streams) != 0 {
+		t.Fatalf("unexpected state after persistent arrival: %+v", st)
+	}
+	if _, hasStreams := decodeVideoStateMap(t, st)["streams"]; hasStreams {
+		t.Fatal("expected streams omitted in JSON when persistent primary is active")
+	}
+	sink.mu.Lock()
+	sinkStreams := sink.state.Streams
+	sink.mu.Unlock()
+	if sinkStreams != nil {
+		t.Fatalf("expected sink VideoStateData.Streams == nil in persistent mode, got: %+v", sinkStreams)
+	}
+	assertTimerStoppedState(t, tf, 11*time.Second, true)
+	assertTimerStoppedState(t, tf, 12*time.Second, true)
+	assertTimerStoppedState(t, tf, 13*time.Second, false)
+
+	// Dismissing persistent primary promotes PiP back into a 1-element temp stack.
+	st = mustDismiss(t, coord, "cast")
+	assertStackIDsAndMute(t, st, "cam3")
+	st = mustTrigger(t, coord, mkStream("cam4", "http://cam4", TypeWebRTC, PriorityTemporary, 14))
+	assertStackIDsAndMute(t, st, "cam3", "cam4")
+
+	// Re-triggering the most recent temp stream as persistent converts it without duplicating it in PiP.
+	st = mustTrigger(t, coord, mkStream("cam4", "http://cam4-cast", TypeWebRTC, PriorityPersistent, 0))
+	if st.Primary == nil || st.Primary.ID != "cam4" || st.Pip != nil || len(st.Streams) != 0 {
+		t.Fatalf("unexpected state after promoting last temp stream to persistent: %+v", st)
+	}
+	assertTimerStoppedState(t, tf, 13*time.Second, true)
+	assertTimerStoppedState(t, tf, 14*time.Second, true)
 }

@@ -54,6 +54,9 @@ const (
 
 	// DefaultTemporaryTimeoutSeconds is the fallback auto-dismiss timeout for temporary streams.
 	DefaultTemporaryTimeoutSeconds = 45
+
+	// MaxTemporaryStreams caps the number of concurrent stacked temporary camera streams.
+	MaxTemporaryStreams = 4
 )
 
 var (
@@ -94,9 +97,10 @@ type VideoStream struct {
 
 // VideoState defines the authoritative video presentation snapshot matching .E and .
 type VideoState struct {
-	Mode    string       `json:"mode"`
-	Primary *VideoStream `json:"primary"`
-	Pip     *VideoStream `json:"pip"`
+	Mode    string         `json:"mode"`
+	Primary *VideoStream   `json:"primary"`
+	Pip     *VideoStream   `json:"pip"`
+	Streams []*VideoStream `json:"streams,omitempty"`
 }
 
 // ActionRequest encapsulates a transport control command forwarded to a sidecar control_url.

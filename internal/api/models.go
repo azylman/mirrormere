@@ -149,10 +149,11 @@ type VideoPlayerStateResponse struct {
 
 // VideoStateResponse represents the video priority stack state returned by /api/video/*.
 type VideoStateResponse struct {
-	Status  string             `json:"status"`
-	Mode    string             `json:"mode"`
-	Primary *video.VideoStream `json:"primary,omitempty"`
-	Pip     *video.VideoStream `json:"pip,omitempty"`
+	Status  string               `json:"status"`
+	Mode    string               `json:"mode"`
+	Primary *video.VideoStream   `json:"primary,omitempty"`
+	Pip     *video.VideoStream   `json:"pip,omitempty"`
+	Streams []*video.VideoStream `json:"streams,omitempty"`
 }
 
 // VoiceStateRequest represents the payload for POST /api/voice/state.

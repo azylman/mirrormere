@@ -194,6 +194,97 @@
         }
       },
       "additionalProperties": false
+    },
+    "streams": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "stream_url",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "stream_url": {
+            "type": "string"
+          },
+          "poster_url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "webrtc",
+              "hls",
+              "mjpeg"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "persistent",
+              "temporary"
+            ]
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "controllable": {
+            "type": "boolean"
+          },
+          "control_url": {
+            "type": "string"
+          },
+          "player_state": {
+            "type": "string",
+            "enum": [
+              "playing",
+              "paused",
+              "buffering",
+              "idle"
+            ]
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "series": {
+            "type": "string"
+          },
+          "season": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "episode": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "position": {
+            "type": "number",
+            "minimum": 0
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0
+          },
+          "position_updated_at": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "additionalProperties": false
