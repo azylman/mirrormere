@@ -93,6 +93,7 @@ export interface VideoStatePayload {
   mode: 'widgets' | 'video';
   primary: VideoSource | null;
   pip: VideoSource | null;
+  streams?: VideoSource[];
 }
 
 export interface AudioStatePayload {

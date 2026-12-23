@@ -23,6 +23,10 @@ export interface VideoSlotProps {
   audioController?: AudioManagerLike | null;
   onSlotClick?: () => void;
   onSlotFailure?: () => void;
+  onAspectRatio?: ((id: string, aspectRatio: number) => void) | undefined;
+  tileLabel?: string | undefined;
+  isFocused?: boolean | undefined;
+  onTileFocusToggle?: (() => void) | undefined;
   customFetch?: typeof fetch;
   RTCPeerConnectionClass?: typeof RTCPeerConnection;
   allowProtocolFallback?: boolean;
@@ -47,6 +51,59 @@ function resolvePosterSrc(stream: VideoSource | null, isWebRTCWaiting: boolean):
   return defaultSnapshotCache.get(stream.stream_url)?.objectUrl ?? null;
 }
 
+function reportElementAspectRatio(
+  stream: VideoSource | null,
+  onAspectRatio: ((id: string, aspectRatio: number) => void) | undefined,
+  width: number,
+  height: number,
+): void {
+  if (!stream || !onAspectRatio || width <= 0 || height <= 0) return;
+  onAspectRatio(stream.id, width / height);
+}
+
+function getAccessibleTileName(tileLabel: string | undefined, stream: VideoSource | null, id: string): string {
+  return tileLabel || stream?.id || id;
+}
+
+interface TileOverlayProps {
+  accessibleTileName: string;
+  isFocused: boolean | undefined;
+  tileLabel: string | undefined;
+  onTileFocusToggle: (() => void) | undefined;
+}
+
+function TileOverlay({
+  accessibleTileName,
+  isFocused,
+  tileLabel,
+  onTileFocusToggle,
+}: TileOverlayProps): React.JSX.Element | null {
+  if (!onTileFocusToggle && !tileLabel) return null;
+  const pressed = Boolean(isFocused);
+  const focusLabel = pressed ? `Exit focus for ${accessibleTileName}` : `Focus ${accessibleTileName}`;
+  return (
+    <>
+      {onTileFocusToggle ? (
+        <button
+          type="button"
+          className="video-multicam-hit-target"
+          aria-label={focusLabel}
+          aria-pressed={pressed}
+          onClick={(e) => {
+            e.stopPropagation();
+            onTileFocusToggle();
+          }}
+        />
+      ) : null}
+      {tileLabel ? (
+        <span className="video-tile-badge" aria-hidden="true">
+          {tileLabel}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * VideoSlot renders a single video/image presentation slot with declarative media,
  * SVG wake spinner, audio focus registration, and protocol fallback.
@@ -62,6 +119,10 @@ export function VideoSlot({
   audioController,
   onSlotClick,
   onSlotFailure,
+  onAspectRatio,
+  tileLabel,
+  isFocused,
+  onTileFocusToggle,
   customFetch,
   RTCPeerConnectionClass,
   allowProtocolFallback = true,
@@ -223,6 +284,26 @@ export function VideoSlot({
     customFetch,
   });
 
+  const reportVideoAspectRatioRef = useRef<() => void>(() => { /* updated below */ });
+  useEffect(() => {
+    reportVideoAspectRatioRef.current = () => {
+      const el = videoRef.current;
+      if (el) reportElementAspectRatio(stream, onAspectRatio, el.videoWidth, el.videoHeight);
+    };
+  });
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || protocol === 'mjpeg') return;
+    const handleResize = () => {
+      reportVideoAspectRatioRef.current();
+    };
+    el.addEventListener('resize', handleResize);
+    return () => {
+      el.removeEventListener('resize', handleResize);
+    };
+  }, [protocol, stream?.id]);
+
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isPresentationPrimary && onSlotClick) {
       e.stopPropagation();
@@ -230,8 +311,22 @@ export function VideoSlot({
     }
   };
 
+  const accessibleTileName = getAccessibleTileName(tileLabel, stream, id);
+  const videoStyle: React.CSSProperties =
+    isWebRTCActive && !isWebRTCFrameReady && !isLoaded
+      ? { touchAction: 'none', opacity: 0 }
+      : { touchAction: 'none' };
+  const interactionProps = isPresentationPrimary ? touchHandlers : {};
+
   return (
-    <div id={id} className={className} style={style} onClick={handleClick}>
+    <div
+      id={id}
+      className={className}
+      style={style}
+      data-stream-id={stream?.id}
+      data-focused={isFocused ? 'true' : undefined}
+      onClick={handleClick}
+    >
       {showSpinner && isPresentationPrimary && (
         <div
           className={`video-stream-spinner${isFadingOut ? ' fade-out' : ''}`}
@@ -248,12 +343,15 @@ export function VideoSlot({
           className="video-stream-media"
           alt={`Stream ${stream.id}`}
           src={stream.stream_url}
-          onLoad={dismissSpinner}
+          onLoad={(e) => {
+            dismissSpinner();
+            reportElementAspectRatio(stream, onAspectRatio, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight);
+          }}
           onError={() => {
             dismissSpinner();
             handleTerminalFailure();
           }}
-          {...(isPresentationPrimary ? touchHandlers : {})}
+          {...interactionProps}
         />
       )}
 
@@ -277,11 +375,10 @@ export function VideoSlot({
           autoPlay
           playsInline
           muted={!isPresentationPrimary}
-          style={
-            isWebRTCActive && !isWebRTCFrameReady && !isLoaded
-              ? { touchAction: 'none', opacity: 0 }
-              : { touchAction: 'none' }
-          }
+          style={videoStyle}
+          onLoadedMetadata={() => {
+            reportVideoAspectRatioRef.current();
+          }}
           onPlaying={protocol === 'webrtc' ? undefined : dismissSpinner}
           onLoadedData={protocol === 'webrtc' ? undefined : dismissSpinner}
           onError={() => {
@@ -292,9 +389,16 @@ export function VideoSlot({
               handleHlsFallback();
             }
           }}
-          {...(isPresentationPrimary ? touchHandlers : {})}
+          {...interactionProps}
         />
       )}
+
+      <TileOverlay
+        accessibleTileName={accessibleTileName}
+        isFocused={isFocused}
+        tileLabel={tileLabel}
+        onTileFocusToggle={onTileFocusToggle}
+      />
     </div>
   );
 }
