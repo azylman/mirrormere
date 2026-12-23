@@ -106,6 +106,12 @@ type LayoutEditorHandler interface {
 	DeleteLayoutEditor(w http.ResponseWriter, r *http.Request)
 }
 
+// EmberOTAHandler handles same-origin EMBER OTA release metadata and APK downloads.
+type EmberOTAHandler interface {
+	GetEmberLatestJSON(w http.ResponseWriter, r *http.Request)
+	GetEmberAPK(w http.ResponseWriter, r *http.Request)
+}
+
 // Config encapsulates configuration for the HTTP server.
 type Config struct {
 	Host                                                      string
@@ -113,6 +119,7 @@ type Config struct {
 	ReadTimeout, ReadHeaderTimeout, WriteTimeout, IdleTimeout time.Duration
 	AudioHandler                                              AudioHandler
 	DisplayHandler                                            DisplayHandler
+	EmberOTAHandler                                           EmberOTAHandler
 	EventsHandler                                             http.Handler
 	LayoutEditorHandler                                       LayoutEditorHandler
 	ListsHandler                                              ListsHandler
@@ -174,6 +181,7 @@ type Server struct {
 	addr                 string
 	audioHandler         AudioHandler
 	displayHandler       DisplayHandler
+	emberOTAHandler      EmberOTAHandler
 	eventsHandler        http.Handler
 	layoutEditorHandler  LayoutEditorHandler
 	listsHandler         ListsHandler
@@ -193,6 +201,7 @@ func New(cfg Config) *Server {
 		cfg: cfg, mux: http.NewServeMux(), ready: make(chan struct{}),
 		audioHandler:         cfg.AudioHandler,
 		displayHandler:       cfg.DisplayHandler,
+		emberOTAHandler:      cfg.EmberOTAHandler,
 		eventsHandler:        cfg.EventsHandler,
 		layoutEditorHandler:  cfg.LayoutEditorHandler,
 		listsHandler:         cfg.ListsHandler,
@@ -291,6 +300,8 @@ func (s *Server) setupRoutes() {
 	}))
 	s.mux.HandleFunc("/debug/coverage/flush", covflush.Handler())
 	s.mux.HandleFunc("/display", dispatchHandler(s, func() DisplayHandler { return s.displayHandler }, isNil, func(h DisplayHandler, w http.ResponseWriter, r *http.Request) { h.GetDisplay(w, r) }))
+	s.mux.HandleFunc("/ember/ember.apk", dispatchHandler(s, func() EmberOTAHandler { return s.emberOTAHandler }, isNil, func(h EmberOTAHandler, w http.ResponseWriter, r *http.Request) { h.GetEmberAPK(w, r) }))
+	s.mux.HandleFunc("/ember/latest.json", dispatchHandler(s, func() EmberOTAHandler { return s.emberOTAHandler }, isNil, func(h EmberOTAHandler, w http.ResponseWriter, r *http.Request) { h.GetEmberLatestJSON(w, r) }))
 	s.mux.HandleFunc("/health", s.handleHealth)
 	s.mux.HandleFunc("/healthz", s.handleHealth)
 	s.mux.Handle("/metrics", promhttp.Handler())

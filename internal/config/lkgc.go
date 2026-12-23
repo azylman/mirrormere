@@ -780,6 +780,7 @@ func shellConfigChanged(oldCfg, newCfg *Config) bool {
 		oldCfg.Display.RemoteURL != newCfg.Display.RemoteURL ||
 		!reflect.DeepEqual(oldCfg.Display.Voice, newCfg.Display.Voice) ||
 		!reflect.DeepEqual(oldCfg.Display.Power, newCfg.Display.Power) ||
+		!reflect.DeepEqual(oldCfg.Display.EmberOTA, newCfg.Display.EmberOTA) ||
 		!reflect.DeepEqual(oldCfg.Display.Nodes, newCfg.Display.Nodes)
 }
 

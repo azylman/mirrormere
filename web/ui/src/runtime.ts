@@ -1,5 +1,5 @@
 import { unstable_batchedUpdates } from 'react-dom';
-import { syncEmberPowerPolicy } from './lifecycle/emberBridge';
+import { checkEmberOtaUpdate, syncEmberPowerPolicy } from './lifecycle/emberBridge';
 import { observeDocumentVisibility, reflectVisibleAttribute } from './lifecycle/visibility';
 import { applyStyleReload, createReloadController, MAINTENANCE_CHECK_INTERVAL_MS } from './lifecycle/reload';
 import { createEventBatcher, type BufferedEvent } from './sse/batch';
@@ -118,6 +118,7 @@ export function startRuntime(options: RuntimeOptions = {}): Runtime {
   reflectVisibleAttribute(document, store.getState().visibility.visible);
   syncMaintenance(store.getState().visibility.visible);
   syncEmberPowerPolicy(document, window);
+  void checkEmberOtaUpdate(document, window);
 
   client.connect();
   store.getState().loadScreens().catch((err: unknown) => {

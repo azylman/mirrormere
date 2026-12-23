@@ -402,6 +402,25 @@ func TestGetDisplay_RepoTemplate(t *testing.T) {
 			wantSubs:   []string{bundle},
 			wantNoSubs: []string{`data-power-policy=`},
 		},
+		{
+			name:       "ember_ota_omitted_by_default",
+			path:       "/display",
+			wantSubs:   []string{bundle},
+			wantNoSubs: []string{`data-ember-ota=`},
+		},
+		{
+			name:       "ember_ota_omitted_when_false",
+			path:       "/display",
+			opts:       []display.HandlerOption{display.WithEmberOTAProvider(displayBool(false))},
+			wantSubs:   []string{bundle},
+			wantNoSubs: []string{`data-ember-ota=`},
+		},
+		{
+			name:     "ember_ota_rendered_when_true",
+			path:     "/display",
+			opts:     []display.HandlerOption{display.WithEmberOTAProvider(displayBool(true))},
+			wantSubs: []string{`data-ember-ota="true"`, bundle},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
