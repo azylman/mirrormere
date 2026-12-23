@@ -1,6 +1,9 @@
 .gradle/
 build/
 app/build/
+app/libs/*.aar
+app/src/main/assets/sherpa/*.onnx
+app/src/main/assets/sherpa/tokens.txt
 local.properties
 *.apk
 *.keystore
