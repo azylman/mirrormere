@@ -99,9 +99,13 @@ describe('PhotoCarouselWidget helpers', () => {
       }
     });
 
-    it('appends -no suffix when isVideo is true and -k suffix when isGif is true', () => {
+    it('appends -no suffix when isVideo is true, -k when isGif is true, and -p before suffix when smartCrop is true (never -c-p)', () => {
       expect(getSizedPhotoURL('https://example.com/video.jpg', { width: 800, height: 600 }, true)).toBe('https://example.com/video.jpg=w800-h600-no');
       expect(getSizedPhotoURL('https://example.com/anim.gif', { width: 800, height: 600 }, false, true)).toBe('https://example.com/anim.gif=w800-h600-k');
+      expect(getSizedPhotoURL('https://example.com/pic.jpg', { width: 800, height: 600 }, false, false, true)).toBe('https://example.com/pic.jpg=w800-h600-p');
+      expect(getSizedPhotoURL('https://example.com/video.jpg', { width: 800, height: 600 }, true, false, true)).toBe('https://example.com/video.jpg=w800-h600-p-no');
+      expect(getSizedPhotoURL('https://example.com/anim.gif', { width: 800, height: 600 }, false, true, true)).toBe('https://example.com/anim.gif=w800-h600-p-k');
+      expect(getSizedPhotoURL('https://example.com/pic.jpg', { width: 800, height: 600 }, false, false, true)).not.toContain('-c-p');
     });
   });
 
@@ -316,7 +320,9 @@ describe('PhotoCarouselWidget component', () => {
     expect(currentBackdrop?.getAttribute('src')).toBe('https://example.com/p1.jpg=w96-h54-c');
 
     const currentFg = container.querySelector('.photo-layer.photo-current');
-    expect(currentFg?.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768');
+    expect(currentFg?.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
+    expect(currentFg?.getAttribute('data-slide-fit')).toBe('cover');
+    expect(root?.getAttribute('data-has-backdrop')).toBe('false');
     expect(currentFg?.classList.contains('dither')).toBe(true);
   });
 
@@ -342,7 +348,7 @@ describe('PhotoCarouselWidget component', () => {
       const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
       const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
 
       // Fast-forward interval timer to trigger cycle advance callback
       act(() => { vi.advanceTimersByTime(10000);
@@ -368,7 +374,7 @@ describe('PhotoCarouselWidget component', () => {
       let nextFgTransitioned = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
       await vi.waitFor(() => {
         nextFgTransitioned = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFgTransitioned.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+        expect(nextFgTransitioned.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
  });
 
       expect(nextFgTransitioned.style.opacity).toBe('1');
@@ -379,7 +385,7 @@ describe('PhotoCarouselWidget component', () => {
  });
 
       // Next image committed to current
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
       expect(currentFg.style.opacity).toBe('1');
       nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
       expect(nextFg.getAttribute('src')).toBeNull();
@@ -412,12 +418,12 @@ describe('PhotoCarouselWidget component', () => {
       let nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
       await vi.waitFor(() => {
         nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+        expect(nextFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
       });
 
       const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
       act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
     } finally {
       window.Image = originalImage;
     }
@@ -447,7 +453,7 @@ describe('PhotoCarouselWidget component', () => {
       let nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
       await vi.waitFor(() => {
         nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+        expect(nextFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
       });
 
       // While crossfade is active (before 850ms timeout), click again!
@@ -457,12 +463,12 @@ describe('PhotoCarouselWidget component', () => {
 
       await vi.waitFor(() => {
         nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+        expect(nextFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
       });
 
       act(() => { vi.advanceTimersByTime(850); });
       const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
     } finally {
       window.Image = originalImage;
     }
@@ -498,14 +504,14 @@ describe('PhotoCarouselWidget component', () => {
 
     // Initial render uses fallback screen/window size before ResizeObserver delivers box
     const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-    expect(currentFg.getAttribute('src')).toMatch(/^https:\/\/example\.com\/p1\.jpg=w\d+-h\d+$/);
+    expect(currentFg.getAttribute('src')).toMatch(/^https:\/\/example\.com\/p1\.jpg=w\d+-h\d+-p$/);
 
     // ResizeObserver delivers measured container size
     act(() => {
       ro.resize(1400, 900);
     });
 
-    expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1400-h900');
+    expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1400-h900-p');
   });
 
   it('tracks container size via ResizeObserver when transitioning from loading state to ready photos', () => {
@@ -534,7 +540,7 @@ describe('PhotoCarouselWidget component', () => {
     });
 
     const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-    expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1400-h900');
+    expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1400-h900-p');
   });
 
   it('includes dither class on photo-next during active transition and defaults interval to 30s', async () => {
@@ -691,7 +697,7 @@ describe('PhotoCarouselWidget component', () => {
       const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
       const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
 
       await act(async () => { vi.advanceTimersByTime(10000); });
       expect(decodeCalls.some((url) => url.includes('p2.jpg'))).toBe(true);
@@ -701,7 +707,7 @@ describe('PhotoCarouselWidget component', () => {
         const nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
         expect(nextFg.getAttribute('src')).toBeNull();
         expect(nextFg.style.opacity).toBe('0');
-        expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768');
+        expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
       });
 
       await act(async () => { vi.advanceTimersByTime(10000); });
@@ -709,12 +715,12 @@ describe('PhotoCarouselWidget component', () => {
 
       await vi.waitFor(() => {
         const nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+        expect(nextFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
         expect(document.body.dataset.animating).toBe('1');
       });
 
       act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
       expect(document.body.dataset.animating).toBe('0');
     } finally {
       window.Image = originalImage;
@@ -742,7 +748,7 @@ describe('PhotoCarouselWidget component', () => {
       const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
       const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
 
       // Fast forward interval to request p2
       await act(async () => { vi.advanceTimersByTime(10000); });
@@ -759,7 +765,7 @@ describe('PhotoCarouselWidget component', () => {
         const nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
         expect(nextFg.getAttribute('src')).toBeNull();
         expect(nextFg.style.opacity).toBe('0');
-        expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768');
+        expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
       });
 
       // Next interval requests p3
@@ -773,13 +779,13 @@ describe('PhotoCarouselWidget component', () => {
 
       await vi.waitFor(() => {
         const nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+        expect(nextFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
         expect(document.body.dataset.animating).toBe('1');
       });
 
       // Complete crossfade
       act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
       expect(document.body.dataset.animating).toBe('0');
     } finally {
       window.Image = originalImage;
@@ -829,13 +835,13 @@ describe('PhotoCarouselWidget component', () => {
         seedWidget(widgetId, widgetMeta('photo-carousel', {}), { photos: [{ id: '1', url: 'https://example.com/p1.jpg' }, { id: '2', url: 'https://example.com/p2.jpg' }, { id: '3', url: 'https://example.com/p3.jpg' }], cycle_interval_seconds: 10 });
         const { container, rerender } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
         const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-        expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768');
+        expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
         act(() => { vi.advanceTimersByTime(10000); });
         expect(resolveDecode).not.toBeNull();
         act(() => { resolveDecode!(); });
         await vi.waitFor(() => { expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toContain('p2.jpg'); });
         act(() => { vi.advanceTimersByTime(850); });
-        expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+        expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
         act(() => {
           useDisplayStore.setState({
             widgets: {
@@ -848,7 +854,7 @@ describe('PhotoCarouselWidget component', () => {
           });
         });
         rerender(photoPane(true));
-        expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+        expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
         expect(photoDeckStateById.get(widgetId)?.currentKey).toBe('https://example.com/p2.jpg');
       } finally {
         window.Image = originalImage;
@@ -878,7 +884,7 @@ describe('PhotoCarouselWidget component', () => {
       const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
       const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
 
       // Cycle 1 -> p2
       act(() => { vi.advanceTimersByTime(10000);
@@ -892,7 +898,7 @@ describe('PhotoCarouselWidget component', () => {
  });
       act(() => { vi.advanceTimersByTime(850);
  });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
 
       // Cycle 2 -> p3
       resolveDecode = null;
@@ -907,7 +913,7 @@ describe('PhotoCarouselWidget component', () => {
  });
       act(() => { vi.advanceTimersByTime(850);
  });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
 
       // Cycle 3 -> all 3 seen, resets seenKeys and selects p1
       resolveDecode = null;
@@ -922,7 +928,7 @@ describe('PhotoCarouselWidget component', () => {
  });
       act(() => { vi.advanceTimersByTime(850);
  });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
     } finally {
       window.Image = originalImage;
     }
@@ -986,7 +992,7 @@ describe('PhotoCarouselWidget component', () => {
  });
 
       const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
     } finally {
       window.Image = originalImage;
     }
@@ -1015,7 +1021,7 @@ describe('PhotoCarouselWidget component', () => {
       const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
       const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
 
       // Tick 1: attempts to advance, candidate 2 has empty URL -> marks seen, resets remainingMs, sets retryTick
       act(() => { vi.advanceTimersByTime(10000);
@@ -1037,7 +1043,7 @@ describe('PhotoCarouselWidget component', () => {
       act(() => { vi.advanceTimersByTime(850);
  });
 
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
     } finally {
       window.Image = originalImage;
     }
@@ -1068,7 +1074,7 @@ describe('PhotoCarouselWidget component', () => {
       vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 300, bottom: 200, width: 300, height: 200, x: 0, y: 0, toJSON: () => {} });
 
       const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
 
       // 1. Left-third tap (clientX = 50 < 300/3): steps back from p1 (index 0) to p3 (index 2)
       act(() => { fireEvent.click(root, { clientX: 50 }); });
@@ -1077,10 +1083,10 @@ describe('PhotoCarouselWidget component', () => {
         resolveDecode!();
  });
       await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
  });
       act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
 
       // 2. Click .photo-nav-prev button: steps back from p3 (index 2) to p2 (index 1)
       const prevBtn = container.querySelector('.photo-nav-btn.photo-nav-prev') as HTMLButtonElement;
@@ -1092,10 +1098,10 @@ describe('PhotoCarouselWidget component', () => {
         resolveDecode!();
  });
       await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
  });
       act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
 
       // 3. Subsequent Next tap returns to stepped-from photo (p3)
       const nextBtn = container.querySelector('.photo-nav-btn.photo-nav-next') as HTMLButtonElement;
@@ -1106,10 +1112,10 @@ describe('PhotoCarouselWidget component', () => {
         resolveDecode!();
  });
       await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
  });
       act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
     } finally {
       window.Image = originalImage;
     }
@@ -1140,7 +1146,7 @@ describe('PhotoCarouselWidget component', () => {
       vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 300, bottom: 200, width: 300, height: 200, x: 0, y: 0, toJSON: () => {} });
 
       const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
 
       // Right two-thirds tap (clientX = 200 >= 300/3): advances to p2
       act(() => { fireEvent.click(root, { clientX: 200 }); });
@@ -1149,10 +1155,10 @@ describe('PhotoCarouselWidget component', () => {
         resolveDecode!();
  });
       await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
  });
       act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
 
       // photo-nav-next button: advances to p3
       const nextBtn = container.querySelector('.photo-nav-btn.photo-nav-next') as HTMLButtonElement;
@@ -1164,10 +1170,10 @@ describe('PhotoCarouselWidget component', () => {
         resolveDecode!();
  });
       await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
  });
       act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768');
+      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
     } finally {
       window.Image = originalImage;
     }
@@ -1201,8 +1207,8 @@ describe('PhotoCarouselWidget component', () => {
       expect(diptych).not.toBeNull();
       const diptychImgs = diptych!.querySelectorAll('img.photo-diptych-item');
       expect(diptychImgs.length).toBe(2);
-      expect(itemAt(diptychImgs, 0).getAttribute('src')).toBe('https://example.com/portrait1.jpg=w1400-h900');
-      expect(itemAt(diptychImgs, 1).getAttribute('src')).toBe('https://example.com/portrait2.jpg=w1400-h900');
+      expect(itemAt(diptychImgs, 0).getAttribute('src')).toBe('https://example.com/portrait1.jpg=w700-h900-p');
+      expect(itemAt(diptychImgs, 1).getAttribute('src')).toBe('https://example.com/portrait2.jpg=w700-h900-p');
       expect(container.querySelector('.photo-metadata-overlay')?.textContent).toBe('Oct 10, 2026 • Oct 12, 2026\nChicago • Seattle');
 
       act(() => { vi.advanceTimersByTime(10000); });
@@ -1210,12 +1216,12 @@ describe('PhotoCarouselWidget component', () => {
       act(() => { while (decodeResolvers.length > 0) decodeResolvers.shift()?.(); });
 
       await vi.waitFor(() => {
-        expect(container.querySelector('img.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/landscape1.jpg=w1400-h900');
+        expect(container.querySelector('img.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/landscape1.jpg=w1400-h900-p');
       });
 
       act(() => { vi.advanceTimersByTime(850); });
       expect(container.querySelector('.photo-foreground-diptych')).toBeNull();
-      expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toBe('https://example.com/landscape1.jpg=w1400-h900');
+      expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toBe('https://example.com/landscape1.jpg=w1400-h900-p');
       expect(container.querySelector('.photo-metadata-overlay')?.textContent).toBe('Oct 11, 2026\nDenver');
 
       const deck = photoDeckStateById.get(widgetId);
@@ -1255,8 +1261,8 @@ describe('PhotoCarouselWidget component', () => {
 
       let curImgs = container.querySelectorAll('.photo-layer.photo-current img.photo-diptych-item');
       expect(curImgs.length).toBe(2);
-      expect(itemAt(curImgs, 0).getAttribute('src')).toBe('https://example.com/p1.jpg=w1400-h900');
-      expect(itemAt(curImgs, 1).getAttribute('src')).toBe('https://example.com/p2.jpg=w1400-h900');
+      expect(itemAt(curImgs, 0).getAttribute('src')).toBe('https://example.com/p1.jpg=w700-h900-p');
+      expect(itemAt(curImgs, 1).getAttribute('src')).toBe('https://example.com/p2.jpg=w700-h900-p');
 
       act(() => { vi.advanceTimersByTime(10000); });
       act(() => { while (decodeResolvers.length > 0) decodeResolvers.shift()?.(); });
@@ -1264,19 +1270,19 @@ describe('PhotoCarouselWidget component', () => {
       await vi.waitFor(() => {
         const nextImgs = container.querySelectorAll('.photo-layer.photo-next img.photo-diptych-item');
         expect(nextImgs.length).toBe(2);
-        expect(itemAt(nextImgs, 0).getAttribute('src')).toBe('https://example.com/p3.jpg=w1400-h900');
-        expect(itemAt(nextImgs, 1).getAttribute('src')).toBe('https://example.com/p4.jpg=w1400-h900');
+        expect(itemAt(nextImgs, 0).getAttribute('src')).toBe('https://example.com/p3.jpg=w700-h900-p');
+        expect(itemAt(nextImgs, 1).getAttribute('src')).toBe('https://example.com/p4.jpg=w700-h900-p');
       });
 
       curImgs = container.querySelectorAll('.photo-layer.photo-current img.photo-diptych-item');
-      expect(itemAt(curImgs, 0).getAttribute('src')).toBe('https://example.com/p1.jpg=w1400-h900');
-      expect(itemAt(curImgs, 1).getAttribute('src')).toBe('https://example.com/p2.jpg=w1400-h900');
+      expect(itemAt(curImgs, 0).getAttribute('src')).toBe('https://example.com/p1.jpg=w700-h900-p');
+      expect(itemAt(curImgs, 1).getAttribute('src')).toBe('https://example.com/p2.jpg=w700-h900-p');
 
       act(() => { vi.advanceTimersByTime(850); });
 
       curImgs = container.querySelectorAll('.photo-layer.photo-current img.photo-diptych-item');
-      expect(itemAt(curImgs, 0).getAttribute('src')).toBe('https://example.com/p3.jpg=w1400-h900');
-      expect(itemAt(curImgs, 1).getAttribute('src')).toBe('https://example.com/p4.jpg=w1400-h900');
+      expect(itemAt(curImgs, 0).getAttribute('src')).toBe('https://example.com/p3.jpg=w700-h900-p');
+      expect(itemAt(curImgs, 1).getAttribute('src')).toBe('https://example.com/p4.jpg=w700-h900-p');
     } finally {
       window.Image = originalImage;
     }
@@ -1298,7 +1304,7 @@ describe('PhotoCarouselWidget component', () => {
 
     act(() => { ro.resize(600, 800); });
     expect(container.querySelector('.photo-foreground-diptych')).toBeNull();
-    expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toBe('https://example.com/portrait1.jpg=w600-h800');
+    expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toBe('https://example.com/portrait1.jpg=w600-h800-p');
     const deck = photoDeckStateById.get(widgetId);
     expect(deck?.companionKey).toBeNull();
     expect(deck?.seenKeys.has('https://example.com/portrait2.jpg')).toBe(false);
@@ -1350,8 +1356,8 @@ describe('PhotoCarouselWidget component', () => {
       await vi.waitFor(() => {
         const nextImgs = container.querySelectorAll('.photo-layer.photo-next img.photo-diptych-item');
         expect(nextImgs.length).toBe(2);
-        expect(itemAt(nextImgs, 0).getAttribute('src')).toBe('https://example.com/p4.jpg=w1400-h900');
-        expect(itemAt(nextImgs, 1).getAttribute('src')).toBe('https://example.com/p5.jpg=w1400-h900');
+        expect(itemAt(nextImgs, 0).getAttribute('src')).toBe('https://example.com/p4.jpg=w700-h900-p');
+        expect(itemAt(nextImgs, 1).getAttribute('src')).toBe('https://example.com/p5.jpg=w700-h900-p');
       });
       act(() => { vi.advanceTimersByTime(850); });
 
@@ -1503,7 +1509,7 @@ describe('PhotoCarouselWidget component', () => {
 
         // 1. Slide A (videoA) starts paused as an <img> with -no poster; <video> is not mounted
         expect(container.querySelector('video.photo-video-player')).toBeNull();
-        expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toContain('videoA=w1024-h768-no');
+        expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toContain('videoA=w1024-h768-p-no');
         const playBtnA = container.querySelector('button.photo-video-play-btn');
         expect(playBtnA).not.toBeNull();
 
@@ -1528,14 +1534,14 @@ describe('PhotoCarouselWidget component', () => {
         act(() => { fireEvent.click(root); });
         act(() => { while (decodeResolvers.length > 0) decodeResolvers.shift()?.(); });
         await vi.waitFor(() => {
-          expect(container.querySelector('img.photo-layer.photo-next')?.getAttribute('src')).toContain('videoC=w1024-h768-no');
+          expect(container.querySelector('img.photo-layer.photo-next')?.getAttribute('src')).toContain('videoC=w1024-h768-p-no');
         });
         expect(container.querySelector('video.photo-video-player')).toBeNull();
         expect(container.querySelector('button.photo-video-play-btn')).toBeNull();
 
         act(() => { vi.advanceTimersByTime(850); });
         expect(container.querySelector('video.photo-video-player')).toBeNull();
-        expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toContain('videoC=w1024-h768-no');
+        expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toContain('videoC=w1024-h768-p-no');
 
         const playBtnC = container.querySelector('button.photo-video-play-btn');
         expect(playBtnC).not.toBeNull();
@@ -1553,18 +1559,18 @@ describe('PhotoCarouselWidget component', () => {
       setWidgetPhotos([{ id: 'g1', url: 'https://example.com/anim1', media_type: 'gif' }, { id: 'p2', url: 'https://example.com/photo2', media_type: 'photo' }], 10);
       const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
       const fgImg = container.querySelector('img.photo-layer.photo-current') as HTMLImageElement;
-      expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768-k');
+      expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768-p-k');
       expect(container.querySelector('img.photo-backdrop-current')?.getAttribute('src')).toBe('https://example.com/anim1=w96-h54-c-k');
       const playBtn = container.querySelector('button.photo-video-play-btn');
       expect(playBtn?.getAttribute('aria-label')).toBe('Play video');
       fireEvent.click(playBtn!);
       expect(container.querySelector('video.photo-video-player')).toBeNull();
-      expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768');
+      expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768-p');
       expect(container.querySelector('button.photo-video-play-btn')).toBeNull();
       act(() => { vi.advanceTimersByTime(15000); });
-      expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768');
+      expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768-p');
       fireEvent.click(fgImg);
-      expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768-k');
+      expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768-p-k');
       expect(container.querySelector('button.photo-video-play-btn')).not.toBeNull();
     });
   });

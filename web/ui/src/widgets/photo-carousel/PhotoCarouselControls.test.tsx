@@ -8,10 +8,18 @@ import {
   formatPhotoOverlayDate,
   formatPhotoMetadataLabel,
   hasMultiplePhotoAlbums,
+  isLandscapePhoto,
+  isTallContainer,
+  selectCompanionLandscapeIndex,
+  resolvePhotoFitMode,
+  resolveSlideRenderFit,
 } from './PhotoCarouselWidget';
 import { useDisplayStore } from '../../store';
+import { PaneContext } from '../../carousel/PaneContext';
 import type { PhotoItem } from './photoCarouselHelpers';
 import { renderWidget, seedWidget, widgetMeta } from '../../test-utils/widget';
+import { itemAt } from '../../test-utils/lookup';
+import { stubResizeObserver } from '../../test-utils/resizeObserver';
 
 /** Seeds the w-photo-1 carousel with `photos` and an optional cycle interval. */
 function setWidgetPhotos(photos: PhotoItem[], cycleSeconds?: number, config: Record<string, unknown> = {}) {
@@ -81,7 +89,7 @@ describe('PhotoCarouselWidget transport controls', () => {
         resolveDecode!();
       });
       await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768');
+        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
       });
     } finally {
       window.Image = originalImage;
@@ -327,5 +335,186 @@ describe('PhotoCarouselWidget transport controls', () => {
       ], 10);
     });
     expect(container.querySelector('.photo-metadata-overlay')).toBeNull();
+  });
+});
+
+describe('PhotoCarouselWidget adaptive smart photo layout', () => {
+  const widgetId = 'w-photo-1';
+  beforeEach(() => { vi.useFakeTimers(); photoDeckStateById.clear(); });
+  afterEach(() => { vi.clearAllTimers(); photoDeckStateById.clear(); });
+
+  it('resolves fit mode, landscape orientation, tall containers, landscape companions, and render fit thresholds', () => {
+    expect(resolvePhotoFitMode()).toBe('smart');
+    expect(resolvePhotoFitMode({})).toBe('smart');
+    expect(resolvePhotoFitMode({ fit: 'smart' })).toBe('smart');
+    expect(resolvePhotoFitMode({ fit: 'cover' })).toBe('cover');
+    expect(resolvePhotoFitMode({ fit: 'contain' })).toBe('contain');
+    // @ts-expect-error verifying runtime fallback for unknown config value
+    expect(resolvePhotoFitMode({ fit: 'fill' })).toBe('smart');
+
+    expect(isLandscapePhoto(undefined)).toBe(false);
+    expect(isLandscapePhoto({ url: 'https://example.com/x.jpg' })).toBe(false);
+    expect(isLandscapePhoto({ aspect_ratio: 1.05 })).toBe(false);
+    expect(isLandscapePhoto({ aspect_ratio: 1.06 })).toBe(true);
+    expect(isLandscapePhoto({ width: 1200, height: 800 })).toBe(true);
+    expect(isLandscapePhoto({ width: 800, height: 1200 })).toBe(false);
+
+    expect(isTallContainer({ width: 0, height: 0 })).toBe(false);
+    expect(isTallContainer({ width: 950, height: 1000 })).toBe(true);
+    expect(isTallContainer({ width: 600, height: 1000 })).toBe(true);
+    expect(isTallContainer({ width: 960, height: 1000 })).toBe(false);
+    expect(isTallContainer({ width: 1000, height: 1000 })).toBe(false);
+    expect(isTallContainer({ width: 1400, height: 900 })).toBe(false);
+
+    const deck = [
+      { id: 'l1', url: 'https://example.com/l1.jpg', aspect_ratio: 1.5 },
+      { id: 'p1', url: 'https://example.com/p1.jpg', aspect_ratio: 0.75 },
+      { id: 'l2', url: '', aspect_ratio: 1.5 },
+      { id: 'l3', url: 'https://example.com/l3.jpg', aspect_ratio: 1.33 },
+      { id: 'l4', url: 'https://example.com/l4.jpg', width: 1600, height: 900 },
+    ];
+    expect(selectCompanionLandscapeIndex(deck, 1, new Set())).toBeNull();
+    expect(selectCompanionLandscapeIndex(deck, 0, new Set())).toBe(3);
+    expect(selectCompanionLandscapeIndex(deck, 0, new Set(['https://example.com/l3.jpg']))).toBe(4);
+    expect(selectCompanionLandscapeIndex(deck, 0, new Set(['https://example.com/l3.jpg', 'https://example.com/l4.jpg']))).toBe(3);
+
+    expect(resolveSlideRenderFit('cover', { aspect_ratio: 0.5 }, { width: 1600, height: 900 }, false)).toBe('cover');
+    expect(resolveSlideRenderFit('contain', { aspect_ratio: 1.77 }, { width: 1600, height: 900 }, true)).toBe('contain');
+    expect(resolveSlideRenderFit('smart', { aspect_ratio: 0.5 }, { width: 1600, height: 900 }, true)).toBe('cover');
+    expect(resolveSlideRenderFit('smart', undefined, { width: 1600, height: 900 }, false)).toBe('cover');
+    expect(resolveSlideRenderFit('smart', { url: 'https://example.com/x.jpg' }, { width: 1600, height: 900 }, false)).toBe('cover');
+    expect(resolveSlideRenderFit('smart', { aspect_ratio: 0.5 }, { width: 0, height: 0 }, false)).toBe('cover');
+    expect(resolveSlideRenderFit('smart', { aspect_ratio: 1.25 }, { width: 1000, height: 1000 }, false)).toBe('cover');
+    expect(resolveSlideRenderFit('smart', { aspect_ratio: 0.8 }, { width: 1000, height: 1000 }, false)).toBe('cover');
+    expect(resolveSlideRenderFit('smart', { aspect_ratio: 1.26 }, { width: 1000, height: 1000 }, false)).toBe('contain');
+    expect(resolveSlideRenderFit('smart', { width: 750, height: 1000 }, { width: 1000, height: 1000 }, false)).toBe('contain');
+  });
+
+  it('applies smart cover/contain threshold and explicit cover/contain overrides in DOM', () => {
+    const ro = stubResizeObserver();
+    const wrap = () => <PaneContext.Provider value={{ isCurrentPane: true, paneIndex: 0 }}><PhotoCarouselWidget id={widgetId} type="photo-carousel" /></PaneContext.Provider>;
+    setWidgetPhotos([{ id: '1', url: 'https://example.com/mild.jpg', aspect_ratio: 1.5 }], 10);
+    const { container, rerender } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
+    act(() => { ro.resize(1400, 1000); });
+    const root = container.querySelector('.widget-photo-carousel') as HTMLDivElement;
+    const curImg = () => container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
+    expect(root.getAttribute('data-fit')).toBe('cover');
+    expect(root.getAttribute('data-has-backdrop')).toBe('false');
+    expect(curImg().getAttribute('data-slide-fit')).toBe('cover');
+    expect(curImg().getAttribute('src')).toBe('https://example.com/mild.jpg=w1400-h1000-p');
+
+    act(() => {
+      photoDeckStateById.clear();
+      setWidgetPhotos([{ id: '2', url: 'https://example.com/tall.jpg', aspect_ratio: 0.67 }], 10);
+    });
+    rerender(wrap());
+    expect(root.getAttribute('data-fit')).toBe('contain');
+    expect(root.getAttribute('data-has-backdrop')).toBe('true');
+    expect(curImg().getAttribute('data-slide-fit')).toBe('contain');
+    expect(curImg().getAttribute('src')).toBe('https://example.com/tall.jpg=w1400-h1000');
+
+    act(() => {
+      photoDeckStateById.clear();
+      setWidgetPhotos([{ id: '2', url: 'https://example.com/tall.jpg', aspect_ratio: 0.67 }], 10, { fit: 'cover' });
+    });
+    rerender(wrap());
+    expect(root.getAttribute('data-fit')).toBe('cover');
+    expect(root.getAttribute('data-has-backdrop')).toBe('false');
+    expect(curImg().getAttribute('data-slide-fit')).toBe('cover');
+    expect(curImg().getAttribute('src')).toBe('https://example.com/tall.jpg=w1400-h1000-p');
+
+    act(() => {
+      photoDeckStateById.clear();
+      setWidgetPhotos([
+        { id: 'p1', url: 'https://example.com/p1.jpg', aspect_ratio: 0.75 },
+        { id: 'p2', url: 'https://example.com/p2.jpg', aspect_ratio: 0.75 },
+      ], 10, { fit: 'contain' });
+    });
+    rerender(wrap());
+    expect(root.getAttribute('data-fit')).toBe('contain');
+    expect(root.getAttribute('data-has-backdrop')).toBe('true');
+    expect(container.querySelector('.photo-foreground-diptych')).toBeNull();
+    expect(curImg().getAttribute('data-slide-fit')).toBe('contain');
+    expect(curImg().getAttribute('src')).toBe('https://example.com/p1.jpg=w1400-h1000');
+  });
+
+  it('pairs two landscape photos vertically in tall containers with half-height smart-crop URLs and clears companion on resize', () => {
+    const ro = stubResizeObserver();
+    setWidgetPhotos([
+      { id: 'l1', url: 'https://example.com/l1.jpg', aspect_ratio: 1.5, timestamp: '2026-10-10T12:00:00Z', location: 'Oslo' },
+      { id: 'p1', url: 'https://example.com/p1.jpg', aspect_ratio: 0.75, timestamp: '2026-10-11T12:00:00Z', location: 'Paris' },
+      { id: 'l2', url: 'https://example.com/l2.jpg', aspect_ratio: 1.6, timestamp: '2026-10-12T12:00:00Z', location: 'Rome' },
+    ], 10);
+    const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
+    act(() => { ro.resize(600, 1000); });
+    const root = container.querySelector('.widget-photo-carousel') as HTMLDivElement;
+    expect(root.getAttribute('data-fit')).toBe('cover');
+    expect(root.getAttribute('data-has-backdrop')).toBe('false');
+    const diptych = container.querySelector('.photo-layer.photo-current.photo-foreground-diptych.photo-foreground-diptych--vertical');
+    expect(diptych).not.toBeNull();
+    expect(diptych?.getAttribute('data-slide-fit')).toBe('cover');
+    const imgs = diptych!.querySelectorAll('img.photo-diptych-item');
+    expect(imgs.length).toBe(2);
+    expect(itemAt(imgs, 0).getAttribute('src')).toBe('https://example.com/l1.jpg=w600-h500-p');
+    expect(itemAt(imgs, 1).getAttribute('src')).toBe('https://example.com/l2.jpg=w600-h500-p');
+    expect(container.querySelector('.photo-metadata-overlay')?.textContent).toBe('Oct 10, 2026 • Oct 12, 2026\nOslo • Rome');
+
+    act(() => { ro.resize(1400, 900); });
+    expect(container.querySelector('.photo-foreground-diptych')).toBeNull();
+    expect(container.querySelector('.photo-layer.photo-current')?.getAttribute('src')).toBe('https://example.com/l1.jpg=w1400-h900-p');
+    const deck = photoDeckStateById.get(widgetId);
+    expect(deck?.companionKey).toBeNull();
+    expect(deck?.seenKeys.has('https://example.com/l2.jpg')).toBe(false);
+  });
+
+  it('preserves per-layer data-slide-fit and keeps backdrop visible across cover <-> contain crossfades', async () => {
+    const decodeResolvers: (() => void)[] = [];
+    const originalImage = window.Image;
+    class MockImage {
+      src = '';
+      decode() { return new Promise<void>((res) => { decodeResolvers.push(res); }); }
+    }
+    // @ts-expect-error mock window.Image
+    window.Image = MockImage;
+    const ro = stubResizeObserver();
+    try {
+      setWidgetPhotos([
+        { id: 'c1', url: 'https://example.com/land.jpg', aspect_ratio: 1.78 },
+        { id: 'c2', url: 'https://example.com/port.jpg', aspect_ratio: 0.67 },
+      ], 10);
+      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
+      act(() => { ro.resize(1600, 900); });
+      const root = container.querySelector('.widget-photo-carousel') as HTMLDivElement;
+      expect(root.getAttribute('data-fit')).toBe('cover');
+      expect(root.getAttribute('data-has-backdrop')).toBe('false');
+
+      act(() => { vi.advanceTimersByTime(10000); });
+      act(() => { while (decodeResolvers.length > 0) decodeResolvers.shift()?.(); });
+      await vi.waitFor(() => {
+        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/port.jpg=w1600-h900');
+      });
+      expect(root.getAttribute('data-fit')).toBe('contain');
+      expect(root.getAttribute('data-has-backdrop')).toBe('true');
+      expect(container.querySelector('.photo-layer.photo-current')?.getAttribute('data-slide-fit')).toBe('cover');
+      expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('data-slide-fit')).toBe('contain');
+      act(() => { vi.advanceTimersByTime(850); });
+      expect(container.querySelector('.photo-layer.photo-current')?.getAttribute('data-slide-fit')).toBe('contain');
+      expect(root.getAttribute('data-has-backdrop')).toBe('true');
+
+      act(() => { vi.advanceTimersByTime(10000); });
+      act(() => { while (decodeResolvers.length > 0) decodeResolvers.shift()?.(); });
+      await vi.waitFor(() => {
+        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/land.jpg=w1600-h900-p');
+      });
+      expect(root.getAttribute('data-fit')).toBe('cover');
+      expect(root.getAttribute('data-has-backdrop')).toBe('true');
+      expect(container.querySelector('.photo-layer.photo-current')?.getAttribute('data-slide-fit')).toBe('contain');
+      expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('data-slide-fit')).toBe('cover');
+      act(() => { vi.advanceTimersByTime(850); });
+      expect(container.querySelector('.photo-layer.photo-current')?.getAttribute('data-slide-fit')).toBe('cover');
+      expect(root.getAttribute('data-has-backdrop')).toBe('false');
+    } finally {
+      window.Image = originalImage;
+    }
   });
 });
