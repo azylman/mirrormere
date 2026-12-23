@@ -1035,6 +1035,30 @@ class MainActivityTest {
         MainActivity.configureOtaSessionParams(postSParams, "ventures.brock.ember", Build.VERSION_CODES.S)
     }
 
+    @Test
+    fun testDebugCaptureExtraClampingAndNoPersistence() {
+        assertEquals("voice_debug_capture_seconds", MainActivity.EXTRA_VOICE_DEBUG_CAPTURE_SECONDS)
+        assertNull(MainActivity.resolveDebugCaptureSeconds(hasExtra = false, rawValue = 5))
+        assertNull(MainActivity.resolveDebugCaptureSeconds(hasExtra = true, rawValue = 0))
+        assertNull(MainActivity.resolveDebugCaptureSeconds(hasExtra = true, rawValue = -3))
+        assertEquals(1, MainActivity.resolveDebugCaptureSeconds(hasExtra = true, rawValue = 1))
+        assertEquals(5, MainActivity.resolveDebugCaptureSeconds(hasExtra = true, rawValue = 5))
+        assertEquals(
+            VoiceEarEngine.MAX_DEBUG_CAPTURE_SECONDS,
+            MainActivity.resolveDebugCaptureSeconds(hasExtra = true, rawValue = 99)
+        )
+
+        // Ensure voice config persistence never stores the one-shot debug capture extra.
+        val fakePrefs = InMemorySharedPreferences()
+        VoiceConfig.resolveAndPersist(
+            intent = null,
+            prefs = fakePrefs,
+            startUrl = "https://hearth.local/display?node=kitchen"
+        )
+        assertFalse(fakePrefs.contains(MainActivity.EXTRA_VOICE_DEBUG_CAPTURE_SECONDS))
+        assertFalse(fakePrefs.all.keys.any { it.contains("debug_capture") })
+    }
+
     private class InMemorySharedPreferences : SharedPreferences {
         private val data = LinkedHashMap<String, Any?>()
 

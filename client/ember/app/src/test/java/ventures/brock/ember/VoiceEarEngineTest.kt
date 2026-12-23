@@ -4,6 +4,8 @@ import android.media.AudioFormat
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
@@ -266,5 +268,63 @@ class VoiceEarEngineTest {
         assertEquals(0.0, VoiceTurnStateMachine.computeRmsDbfs(ShortArray(4) { Short.MIN_VALUE }), 0.0001)
         assertEquals(-6.0206, VoiceTurnStateMachine.computeRmsDbfs(ShortArray(4) { 16_384 }), 0.001)
         assertEquals(-40.017, VoiceTurnStateMachine.computeRmsDbfs(ShortArray(1_280) { 327 }), 0.01)
+    }
+
+    @Test
+    fun testDebugAudioCaptureBufferAccumulatesTruncatesAndDeactivates() {
+        val buffer = DebugAudioCaptureBuffer()
+        assertFalse(buffer.isActive())
+        assertNull(buffer.append(shortArrayOf(1, 2, 3)))
+
+        buffer.start(targetSamples = 5)
+        assertTrue(buffer.isActive())
+        assertNull(buffer.append(shortArrayOf(10, 20)))
+        assertNull(buffer.append(shortArrayOf()))
+        assertNull(buffer.append(shortArrayOf(30, 40)))
+
+        val completed = buffer.append(shortArrayOf(50, 60, 70))
+        assertNotNull(completed)
+        assertArrayEquals(shortArrayOf(10, 20, 30, 40, 50), completed)
+        assertFalse(buffer.isActive())
+        assertNull(buffer.append(shortArrayOf(80, 90)))
+    }
+
+    @Test
+    fun testDebugAudioCaptureBufferExactBoundaryAndReset() {
+        val buffer = DebugAudioCaptureBuffer()
+        buffer.start(targetSamples = 0)
+        assertFalse(buffer.isActive())
+
+        buffer.start(targetSamples = -10)
+        assertFalse(buffer.isActive())
+
+        buffer.start(targetSamples = 4)
+        assertTrue(buffer.isActive())
+        assertNull(buffer.append(shortArrayOf(1, 2)))
+        buffer.reset()
+        assertFalse(buffer.isActive())
+        assertNull(buffer.append(shortArrayOf(3, 4)))
+
+        buffer.start(targetSamples = 4)
+        assertNull(buffer.append(shortArrayOf(100, 200)))
+        val exact = buffer.append(shortArrayOf(300, 400))
+        assertNotNull(exact)
+        assertArrayEquals(shortArrayOf(100, 200, 300, 400), exact)
+        assertFalse(buffer.isActive())
+    }
+
+    @Test
+    fun testDebugCaptureClampingAndPeakDbfs() {
+        assertEquals(VoiceEarEngine.MIN_DEBUG_CAPTURE_SECONDS, VoiceEarEngine.clampDebugCaptureSeconds(0))
+        assertEquals(VoiceEarEngine.MIN_DEBUG_CAPTURE_SECONDS, VoiceEarEngine.clampDebugCaptureSeconds(-5))
+        assertEquals(1, VoiceEarEngine.clampDebugCaptureSeconds(1))
+        assertEquals(7, VoiceEarEngine.clampDebugCaptureSeconds(7))
+        assertEquals(15, VoiceEarEngine.clampDebugCaptureSeconds(15))
+        assertEquals(VoiceEarEngine.MAX_DEBUG_CAPTURE_SECONDS, VoiceEarEngine.clampDebugCaptureSeconds(60))
+
+        assertEquals(-100.0, VoiceEarEngine.computePeakDbfs(ShortArray(0)), 0.0001)
+        assertEquals(-100.0, VoiceEarEngine.computePeakDbfs(ShortArray(16)), 0.0001)
+        assertEquals(0.0, VoiceEarEngine.computePeakDbfs(shortArrayOf(0, Short.MIN_VALUE, 100)), 0.0001)
+        assertEquals(-6.0206, VoiceEarEngine.computePeakDbfs(shortArrayOf(0, -16_384, 8_192)), 0.001)
     }
 }

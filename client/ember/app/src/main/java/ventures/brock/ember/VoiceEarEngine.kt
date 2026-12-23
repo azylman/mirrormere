@@ -28,6 +28,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.sqrt
 
@@ -285,6 +286,65 @@ class VoiceTurnStateMachine(
 }
 
 /**
+ * Pure-Kotlin one-shot PCM16 capture buffer for ADB-triggered debug WAV dumps.
+ *
+ * Accumulates incoming frames until `targetSamples` is reached, returns the
+ * exact concatenated sample array truncated to `targetSamples`, and resets itself.
+ */
+class DebugAudioCaptureBuffer {
+    private val frames: ArrayList<ShortArray> = ArrayList()
+    private var targetSamples: Int = 0
+    private var capturedSamples: Int = 0
+    private var active: Boolean = false
+
+    fun start(targetSamples: Int) {
+        reset()
+        if (targetSamples <= 0) {
+            return
+        }
+        this.targetSamples = targetSamples
+        this.active = true
+    }
+
+    fun isActive(): Boolean = active
+
+    fun append(frame: ShortArray): ShortArray? {
+        if (!active || frame.isEmpty()) {
+            return null
+        }
+        val remaining = targetSamples - capturedSamples
+        if (remaining <= 0) {
+            return assembleAndReset()
+        }
+        val toCopy = minOf(frame.size, remaining)
+        frames.add(frame.copyOf(toCopy))
+        capturedSamples += toCopy
+        if (capturedSamples >= targetSamples) {
+            return assembleAndReset()
+        }
+        return null
+    }
+
+    fun reset() {
+        frames.clear()
+        targetSamples = 0
+        capturedSamples = 0
+        active = false
+    }
+
+    private fun assembleAndReset(): ShortArray {
+        val result = ShortArray(capturedSamples)
+        var offset = 0
+        for (frame in frames) {
+            frame.copyInto(result, destinationOffset = offset)
+            offset += frame.size
+        }
+        reset()
+        return result
+    }
+}
+
+/**
  * On-device Sherpa-ONNX KWS + Silero VAD ear runtime for EMBER.
  *
  * Captures 16 kHz mono PCM16 audio on a dedicated background thread using
@@ -319,6 +379,9 @@ class VoiceEarEngine(
 
         const val SAMPLE_RATE = VoiceTurnStateMachine.DEFAULT_SAMPLE_RATE
         const val FRAME_SAMPLES = VoiceTurnStateMachine.DEFAULT_FRAME_SAMPLES
+        const val DEBUG_CAPTURE_FILENAME = "debug_capture.wav"
+        const val MIN_DEBUG_CAPTURE_SECONDS = 1
+        const val MAX_DEBUG_CAPTURE_SECONDS = 15
         const val DEFAULT_VAD_THRESHOLD = 0.5f
         const val DEFAULT_KEYWORDS_SCORE = 1.5f
         const val DEFAULT_KEYWORDS_THRESHOLD = 0.25f
@@ -331,6 +394,25 @@ class VoiceEarEngine(
         private const val MAX_KWS_DECODE_STEPS = 10
         private const val MAX_READ_ERRORS = 10
         private const val STREAM_COMPARE_BUFFER_BYTES = 8_192
+
+        internal fun clampDebugCaptureSeconds(seconds: Int): Int =
+            seconds.coerceIn(MIN_DEBUG_CAPTURE_SECONDS, MAX_DEBUG_CAPTURE_SECONDS)
+
+        internal fun computePeakDbfs(samples: ShortArray): Double {
+            if (samples.isEmpty()) return -100.0
+            var peak = 0.0
+            for (sample in samples) {
+                val magnitude = abs(sample.toDouble())
+                if (magnitude > peak) {
+                    peak = magnitude
+                }
+            }
+            return if (peak > 0.0) {
+                20.0 * log10(peak / 32_768.0)
+            } else {
+                -100.0
+            }
+        }
 
         internal fun streamsMatch(first: InputStream, second: InputStream): Boolean {
             val bufA = ByteArray(STREAM_COMPARE_BUFFER_BYTES)
@@ -366,6 +448,8 @@ class VoiceEarEngine(
     private val recordLock = Any()
     private val lifecycleLock = Any()
     private val telemetryLock = Any()
+    private val debugCaptureLock = Any()
+    private val debugCaptureBuffer = DebugAudioCaptureBuffer()
     private val stateMachine = VoiceTurnStateMachine()
     private val hubClient = VoiceHubClient(voiceConfig.hubBaseUrl)
     private val audioPlayer = VoiceAudioPlayer()
@@ -450,6 +534,9 @@ class VoiceEarEngine(
             captureThread = null
             ioExecutor = null
             heartbeatExecutor = null
+        }
+        synchronized(debugCaptureLock) {
+            debugCaptureBuffer.reset()
         }
 
         if (!wasRunning && threadToJoin == null && executorToStop == null && hbExecutorToStop == null && previousTeardown == null) {
@@ -626,6 +713,24 @@ class VoiceEarEngine(
         }
     }
 
+    /**
+     * Arms a one-shot raw PCM16-to-WAV debug capture for the next [seconds] seconds
+     * (clamped to [MIN_DEBUG_CAPTURE_SECONDS]..[MAX_DEBUG_CAPTURE_SECONDS]).
+     * Returns false if the engine is not currently running.
+     */
+    fun requestDebugCapture(seconds: Int): Boolean {
+        if (!running.get()) {
+            return false
+        }
+        val clampedSeconds = clampDebugCaptureSeconds(seconds)
+        val targetSamples = clampedSeconds * SAMPLE_RATE
+        synchronized(debugCaptureLock) {
+            debugCaptureBuffer.start(targetSamples)
+        }
+        Log.i(TAG, "Debug audio capture armed (${clampedSeconds}s, $targetSamples samples)")
+        return true
+    }
+
     private fun processFrame(
         frame: ShortArray,
         kws: KeywordSpotter,
@@ -639,6 +744,13 @@ class VoiceEarEngine(
         val rmsDbfs = VoiceTurnStateMachine.computeRmsDbfs(frame)
         synchronized(telemetryLock) {
             latestRmsDbfs = rmsDbfs
+        }
+
+        val completedDebugCapture = synchronized(debugCaptureLock) {
+            debugCaptureBuffer.append(frame)
+        }
+        if (completedDebugCapture != null) {
+            dispatchDebugCaptureWrite(completedDebugCapture)
         }
 
         val currentState = synchronized(stateLock) { stateMachine.state }
@@ -763,6 +875,50 @@ class VoiceEarEngine(
                 }
             }
         } catch (_: Exception) {
+        }
+    }
+
+    private fun dispatchDebugCaptureWrite(samples: ShortArray) {
+        val executor = ioExecutor
+        if (executor == null || executor.isShutdown) {
+            Log.w(TAG, "Skipping debug capture write: IO executor unavailable")
+            return
+        }
+        try {
+            executor.execute {
+                try {
+                    val wavBytes = WavEncoder.encodePcm16Mono(samples, SAMPLE_RATE)
+                    val baseDir = context.getExternalFilesDir(null) ?: context.filesDir
+                    if (!baseDir.exists()) {
+                        baseDir.mkdirs()
+                    }
+                    val dest = File(baseDir, DEBUG_CAPTURE_FILENAME)
+                    val wrote = writeFileAtomically(dest, wavBytes)
+                    if (wrote) {
+                        val durationSec = samples.size.toDouble() / SAMPLE_RATE.toDouble()
+                        val rmsDbfs = VoiceTurnStateMachine.computeRmsDbfs(samples)
+                        val peakDbfs = computePeakDbfs(samples)
+                        Log.i(
+                            TAG,
+                            String.format(
+                                Locale.US,
+                                "Debug capture written: %s (%d bytes, %.2fs, rms=%.1f dBFS, peak=%.1f dBFS)",
+                                dest.absolutePath,
+                                wavBytes.size,
+                                durationSec,
+                                rmsDbfs,
+                                peakDbfs
+                            )
+                        )
+                    } else {
+                        Log.w(TAG, "Failed to write debug capture to ${dest.absolutePath}")
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error encoding/writing debug capture WAV", e)
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to dispatch debug capture write", e)
         }
     }
 
@@ -1029,6 +1185,12 @@ class VoiceEarEngine(
     }
 
     private fun initKeywordSpotter(modelDir: File): KeywordSpotter {
+        val keywordsFile = File(modelDir, MODEL_KEYWORDS)
+        val nonEmptyKeywordLines = try {
+            keywordsFile.readLines(StandardCharsets.UTF_8).count { it.isNotBlank() }
+        } catch (_: Exception) {
+            -1
+        }
         val config = KeywordSpotterConfig(
             featConfig = FeatureConfig(
                 sampleRate = SAMPLE_RATE,
@@ -1048,10 +1210,22 @@ class VoiceEarEngine(
                 modelType = "zipformer2"
             ),
             maxActivePaths = 4,
-            keywordsFile = File(modelDir, MODEL_KEYWORDS).absolutePath,
+            keywordsFile = keywordsFile.absolutePath,
             keywordsScore = voiceConfig.keywordsScore,
             keywordsThreshold = voiceConfig.keywordsThreshold,
             numTrailingBlanks = DEFAULT_NUM_TRAILING_BLANKS
+        )
+        Log.i(
+            TAG,
+            String.format(
+                Locale.US,
+                "Loaded KeywordSpotter (keywordsFile=%s, lines=%d, score=%.2f, threshold=%.2f, trailingBlanks=%d)",
+                keywordsFile.absolutePath,
+                nonEmptyKeywordLines,
+                voiceConfig.keywordsScore,
+                voiceConfig.keywordsThreshold,
+                DEFAULT_NUM_TRAILING_BLANKS
+            )
         )
         return KeywordSpotter(assetManager = null, config = config)
     }
