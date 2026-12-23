@@ -5,7 +5,6 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
-import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import com.k2fsa.sherpa.onnx.FeatureConfig
@@ -393,16 +392,9 @@ class VoiceEarEngine(
             MediaRecorder.AudioSource.VOICE_COMMUNICATION
         )
 
-        internal fun resolveAudioSourceCandidates(
-            configuredSource: String,
-            sdkInt: Int = Build.VERSION.SDK_INT
-        ): List<Int> {
+        internal fun resolveAudioSourceCandidates(configuredSource: String): List<Int> {
             val preferred = when (VoiceConfig.normalizeAudioSource(configuredSource)) {
-                "unprocessed" -> if (sdkInt >= Build.VERSION_CODES.N) {
-                    MediaRecorder.AudioSource.UNPROCESSED
-                } else {
-                    null
-                }
+                "unprocessed" -> MediaRecorder.AudioSource.UNPROCESSED
                 "mic" -> MediaRecorder.AudioSource.MIC
                 "camcorder" -> MediaRecorder.AudioSource.CAMCORDER
                 "voice_recognition" -> MediaRecorder.AudioSource.VOICE_RECOGNITION

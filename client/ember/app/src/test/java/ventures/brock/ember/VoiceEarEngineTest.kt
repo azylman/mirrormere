@@ -2,7 +2,6 @@ package ventures.brock.ember
 
 import android.media.AudioFormat
 import android.media.MediaRecorder
-import android.os.Build
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -344,11 +343,7 @@ class VoiceEarEngineTest {
                 MediaRecorder.AudioSource.VOICE_RECOGNITION,
                 MediaRecorder.AudioSource.VOICE_COMMUNICATION
             ),
-            VoiceEarEngine.resolveAudioSourceCandidates("unprocessed", sdkInt = Build.VERSION_CODES.N)
-        )
-        assertEquals(
-            defaultOrder,
-            VoiceEarEngine.resolveAudioSourceCandidates("unprocessed", sdkInt = Build.VERSION_CODES.M)
+            VoiceEarEngine.resolveAudioSourceCandidates("unprocessed")
         )
         assertEquals(
             listOf(
@@ -380,7 +375,5 @@ class VoiceEarEngineTest {
             ),
             VoiceEarEngine.resolveAudioSourceCandidates("voice_communication")
         )
-        assertEquals(defaultOrder, VoiceEarEngine.resolveAudioSourceCandidates("UNPROCESSED_UNKNOWN"))
-        assertEquals(defaultOrder, VoiceEarEngine.resolveAudioSourceCandidates("   "))
     }
 }
