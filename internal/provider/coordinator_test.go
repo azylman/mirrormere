@@ -737,3 +737,61 @@ func assertPushWidgetPhotosErrors(t *testing.T, coord *provider.ProviderCoordina
 	assertPushPhotosErr(t, coordStopped, "stopped_coord", "tile-ember", validPhotos, nil, "coordinator is stopped")
 	assertPushPhotosErr(t, coordNilSnap, "nil_snap", "tile-ember", validPhotos, provider.ErrWidgetNotFound, "")
 }
+
+func TestProviderCoordinator_CastControlActionAndArtwork(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/states":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`[{"entity_id":"media_player.kiosk","state":"playing","attributes":{"entity_picture":"/api/pic"}}]`))
+		case "/api/pic":
+			w.Header().Set("Content-Type", "image/png")
+			_, _ = w.Write([]byte("png-art"))
+		case "/api/services/media_player/media_play_pause":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`[{"entity_id":"media_player.kiosk","state":"paused"}]`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	cp := provider.NewCastControlProvider(provider.WithCastControlHTTPClient(srv.Client()))
+	if err := cp.Init(t.Context(), map[string]any{"url": srv.URL, "devices": []any{"media_player.kiosk"}}, provider.InitOptions{ID: "cast-1", Token: "tok"}); err != nil {
+		t.Fatalf("Init failed: %v", err)
+	}
+	t.Cleanup(func() { _ = cp.Shutdown(context.Background()) })
+	if _, err := cp.Fetch(t.Context()); err != nil {
+		t.Fatalf("Fetch failed: %v", err)
+	}
+
+	coord := newCoord(nil, nil, nil, nil)
+	t.Cleanup(func() { _ = coord.Stop() })
+
+	if _, _, err := coord.FetchWidgetArtwork(t.Context(), "missing", "media_player.kiosk"); !errors.Is(err, provider.ErrWidgetNotFound) {
+		t.Fatalf("expected ErrWidgetNotFound for missing widget, got %v", err)
+	}
+
+	coord.SetWorkerForTest("cast-1", "cast-1", cp)
+	res, err := coord.CallWidgetActionWithResponse(t.Context(), "cast-1", "media_player", "media_play_pause", map[string]any{"entity_id": "media_player.kiosk"})
+	if err != nil {
+		t.Fatalf("CallWidgetActionWithResponse failed: %v", err)
+	}
+	states, ok := res.([]provider.EntityState)
+	if !ok || len(states) != 1 || states[0].State != "paused" {
+		t.Fatalf("unexpected action result: %+v", res)
+	}
+
+	ct, body, err := coord.FetchWidgetArtwork(t.Context(), "cast-1", "media_player.kiosk")
+	if err != nil || ct != "image/png" || string(body) != "png-art" {
+		t.Fatalf("FetchWidgetArtwork failed: ct=%q body=%q err=%v", ct, string(body), err)
+	}
+
+	// Fallback scan by widgetID when map key differs.
+	coord.SetWorkerForTest("alt-key", "cast-alt", cp)
+	ct, body, err = coord.FetchWidgetArtwork(t.Context(), "cast-alt", "media_player.kiosk")
+	if err != nil || ct != "image/png" || string(body) != "png-art" {
+		t.Fatalf("FetchWidgetArtwork fallback scan failed: ct=%q body=%q err=%v", ct, string(body), err)
+	}
+}

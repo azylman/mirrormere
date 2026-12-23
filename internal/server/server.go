@@ -94,6 +94,11 @@ type WidgetActionHandler interface {
 	PostWidgetAction(w http.ResponseWriter, r *http.Request, widgetID string)
 }
 
+// WidgetArtworkHandler handles proxied widget artwork endpoints.
+type WidgetArtworkHandler interface {
+	GetWidgetArtwork(w http.ResponseWriter, r *http.Request, widgetID string)
+}
+
 // LayoutEditorHandler handles live canvas layout editor override operations.
 type LayoutEditorHandler interface {
 	GetLayoutEditor(w http.ResponseWriter, r *http.Request)
@@ -117,6 +122,7 @@ type Config struct {
 	VideoHandler                                              VideoHandler
 	VoiceHandler                                              VoiceHandler
 	WidgetActionHandler                                       WidgetActionHandler
+	WidgetArtworkHandler                                      WidgetArtworkHandler
 }
 
 // ApplyDefaults sets fallback values for any unspecified configuration fields.
@@ -159,24 +165,25 @@ type RootResponse struct {
 
 // Server wraps http.Server with lifecycle signaling and healthcheck routing.
 type Server struct {
-	cfg                 Config
-	mux                 *http.ServeMux
-	httpServer          *http.Server
-	ready               chan struct{}
-	readyOnce           sync.Once
-	mu                  sync.RWMutex
-	addr                string
-	audioHandler        AudioHandler
-	displayHandler      DisplayHandler
-	eventsHandler       http.Handler
-	layoutEditorHandler LayoutEditorHandler
-	listsHandler        ListsHandler
-	pushHandler         PushHandler
-	renderHandler       RenderHandler
-	screenHandler       ScreenHandler
-	videoHandler        VideoHandler
-	voiceHandler        VoiceHandler
-	widgetActionHandler WidgetActionHandler
+	cfg                  Config
+	mux                  *http.ServeMux
+	httpServer           *http.Server
+	ready                chan struct{}
+	readyOnce            sync.Once
+	mu                   sync.RWMutex
+	addr                 string
+	audioHandler         AudioHandler
+	displayHandler       DisplayHandler
+	eventsHandler        http.Handler
+	layoutEditorHandler  LayoutEditorHandler
+	listsHandler         ListsHandler
+	pushHandler          PushHandler
+	renderHandler        RenderHandler
+	screenHandler        ScreenHandler
+	videoHandler         VideoHandler
+	voiceHandler         VoiceHandler
+	widgetActionHandler  WidgetActionHandler
+	widgetArtworkHandler WidgetArtworkHandler
 }
 
 // New constructs a configured Server instance.
@@ -184,17 +191,18 @@ func New(cfg Config) *Server {
 	cfg.ApplyDefaults()
 	s := &Server{
 		cfg: cfg, mux: http.NewServeMux(), ready: make(chan struct{}),
-		audioHandler:        cfg.AudioHandler,
-		displayHandler:      cfg.DisplayHandler,
-		eventsHandler:       cfg.EventsHandler,
-		layoutEditorHandler: cfg.LayoutEditorHandler,
-		listsHandler:        cfg.ListsHandler,
-		pushHandler:         cfg.PushHandler,
-		renderHandler:       cfg.RenderHandler,
-		screenHandler:       cfg.ScreenHandler,
-		videoHandler:        cfg.VideoHandler,
-		voiceHandler:        cfg.VoiceHandler,
-		widgetActionHandler: cfg.WidgetActionHandler,
+		audioHandler:         cfg.AudioHandler,
+		displayHandler:       cfg.DisplayHandler,
+		eventsHandler:        cfg.EventsHandler,
+		layoutEditorHandler:  cfg.LayoutEditorHandler,
+		listsHandler:         cfg.ListsHandler,
+		pushHandler:          cfg.PushHandler,
+		renderHandler:        cfg.RenderHandler,
+		screenHandler:        cfg.ScreenHandler,
+		videoHandler:         cfg.VideoHandler,
+		voiceHandler:         cfg.VoiceHandler,
+		widgetActionHandler:  cfg.WidgetActionHandler,
+		widgetArtworkHandler: cfg.WidgetArtworkHandler,
 	}
 	s.setupRoutes()
 	s.httpServer = &http.Server{
@@ -271,6 +279,7 @@ func (s *Server) setupRoutes() {
 		h.GetWidgetJSON(w, r, r.PathValue("widget_id"))
 	}))
 	s.mux.HandleFunc("/api/widgets/{widget_id}/action", s.handleWidgetAction)
+	s.mux.HandleFunc("/api/widgets/{widget_id}/artwork", s.handleWidgetArtwork)
 	s.mux.HandleFunc("/api/widgets/{widget_id}/photos", dispatchHandler(s, func() PushHandler { return s.pushHandler }, isNil, func(h PushHandler, w http.ResponseWriter, r *http.Request) {
 		h.PostWidgetPhotos(w, r, r.PathValue("widget_id"))
 	}))

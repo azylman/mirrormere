@@ -34,6 +34,16 @@ type StateSink interface {
 	SetProvidersStatus(providers map[string]string)
 }
 
+// WidgetServiceCaller executes Home Assistant-style service calls on a widget provider.
+type WidgetServiceCaller interface {
+	CallServiceWithResponse(ctx context.Context, serviceDomain, service string, serviceData map[string]any) ([]EntityState, error)
+}
+
+// WidgetArtworkProvider fetches proxied artwork bytes for an allowlisted entity.
+type WidgetArtworkProvider interface {
+	FetchArtwork(ctx context.Context, entityID string) (string, []byte, error)
+}
+
 // CoordinatorConfig specifies dependencies and options for ProviderCoordinator.
 type CoordinatorConfig struct {
 	Registry           Registry
@@ -234,18 +244,18 @@ func (c *ProviderCoordinator) CallWidgetAction(ctx context.Context, widgetID, se
 // CallWidgetActionWithResponse executes a service call and returns the response from the provider worker.
 func (c *ProviderCoordinator) CallWidgetActionWithResponse(ctx context.Context, widgetID, serviceDomain, service string, serviceData map[string]any) (any, error) {
 	c.mu.RLock()
-	var targetProvider *HomeAssistantProvider
+	var targetProvider WidgetServiceCaller
 	var targetWidgetID string
 	if w, ok := c.workers[widgetID]; ok {
-		if hap, ok := w.provider.(*HomeAssistantProvider); ok {
-			targetProvider = hap
+		if caller, ok := w.provider.(WidgetServiceCaller); ok {
+			targetProvider = caller
 			targetWidgetID = w.widgetID
 		}
 	}
 	if targetProvider == nil {
 		for _, w := range c.workers {
-			if hap, ok := w.provider.(*HomeAssistantProvider); ok && w.widgetID == widgetID {
-				targetProvider = hap
+			if caller, ok := w.provider.(WidgetServiceCaller); ok && w.widgetID == widgetID {
+				targetProvider = caller
 				targetWidgetID = w.widgetID
 				break
 			}
@@ -265,6 +275,31 @@ func (c *ProviderCoordinator) CallWidgetActionWithResponse(ctx context.Context, 
 		c.logger.Warn("failed to refresh widget after action", "widget_id", targetWidgetID, "error", refreshErr)
 	}
 	return res, nil
+}
+
+// FetchWidgetArtwork retrieves proxied artwork bytes for an allowlisted entity on the matching widget provider.
+func (c *ProviderCoordinator) FetchWidgetArtwork(ctx context.Context, widgetID, entityID string) (string, []byte, error) {
+	c.mu.RLock()
+	var targetProvider WidgetArtworkProvider
+	if w, ok := c.workers[widgetID]; ok {
+		if artProvider, ok := w.provider.(WidgetArtworkProvider); ok {
+			targetProvider = artProvider
+		}
+	}
+	if targetProvider == nil {
+		for _, w := range c.workers {
+			if artProvider, ok := w.provider.(WidgetArtworkProvider); ok && w.widgetID == widgetID {
+				targetProvider = artProvider
+				break
+			}
+		}
+	}
+	c.mu.RUnlock()
+
+	if targetProvider == nil {
+		return "", nil, fmt.Errorf("%w: widget provider not found: %s", ErrWidgetNotFound, widgetID)
+	}
+	return targetProvider.FetchArtwork(ctx, entityID)
 }
 
 // PushUpdate records an unsolicited domain data update (e.g. from inbound webhook)

@@ -251,6 +251,7 @@ func TestHandler_GetWidgetJSON_MatchesHydration(t *testing.T) {
 	samples := map[string]any{
 		"calendar-feed":    sampleCalendarData(),
 		"calendar-grid":    sampleCalendarData(),
+		"cast-control":     map[string]any{},
 		"chat-log":         chatSample,
 		"home-assistant":   map[string]any{},
 		"live-view":        map[string]any{"status": "ready"},
