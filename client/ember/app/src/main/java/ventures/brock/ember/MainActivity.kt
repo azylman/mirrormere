@@ -315,6 +315,19 @@ class MainActivity : Activity() {
             return VoiceEarEngine.clampDebugCaptureSeconds(rawValue)
         }
 
+        fun parseDebugCaptureSecondsValue(rawExtra: Any?): Int? {
+            if (rawExtra == null) {
+                return null
+            }
+            val raw = when (rawExtra) {
+                is Int -> rawExtra
+                is Number -> rawExtra.toInt()
+                is String -> rawExtra.trim().toIntOrNull() ?: 0
+                else -> 0
+            }
+            return resolveDebugCaptureSeconds(hasExtra = true, rawValue = raw)
+        }
+
         fun shouldEnableWebContentsDebugging(applicationFlags: Int): Boolean {
             return (applicationFlags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         }
@@ -732,7 +745,9 @@ class MainActivity : Activity() {
         loadTargetUrl(initialUrl)
 
         checkAndRequestPermissions()
-        handleDebugCaptureIntent(intent)
+        if (savedInstanceState == null) {
+            handleDebugCaptureIntent(intent)
+        }
         resetIdleTimer()
     }
 
@@ -1749,17 +1764,32 @@ class MainActivity : Activity() {
         if (intent == null || !intent.hasExtra(EXTRA_VOICE_DEBUG_CAPTURE_SECONDS)) {
             return
         }
-        val raw = try {
-            intent.getIntExtra(EXTRA_VOICE_DEBUG_CAPTURE_SECONDS, 0)
-        } catch (_: Exception) {
-            intent.getStringExtra(EXTRA_VOICE_DEBUG_CAPTURE_SECONDS)?.trim()?.toIntOrNull() ?: 0
+        @Suppress("DEPRECATION")
+        val rawExtra = intent.extras?.get(EXTRA_VOICE_DEBUG_CAPTURE_SECONDS)
+        intent.removeExtra(EXTRA_VOICE_DEBUG_CAPTURE_SECONDS)
+        val seconds = parseDebugCaptureSecondsValue(rawExtra)
+        if (seconds == null) {
+            Log.w(TAG, "Ignored invalid or non-positive $EXTRA_VOICE_DEBUG_CAPTURE_SECONDS extra")
+            return
         }
-        val seconds = resolveDebugCaptureSeconds(hasExtra = true, rawValue = raw) ?: return
+        val hasAudioPermission =
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (!activeVoiceConfig.enabled) {
+            pendingDebugCaptureSeconds = null
+            Log.w(TAG, "Dropping debug capture request (${seconds}s): voice engine is disabled")
+            return
+        }
+        if (!hasAudioPermission) {
+            pendingDebugCaptureSeconds = null
+            Log.w(TAG, "Dropping debug capture request (${seconds}s): RECORD_AUDIO permission not granted")
+            return
+        }
         val engine = voiceEarEngine
         if (engine != null && engine.isRunning && engine.requestDebugCapture(seconds)) {
             pendingDebugCaptureSeconds = null
         } else {
             pendingDebugCaptureSeconds = seconds
+            Log.i(TAG, "Queued debug capture request (${seconds}s) until VoiceEarEngine starts")
         }
     }
 
@@ -1775,6 +1805,11 @@ class MainActivity : Activity() {
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (!activeVoiceConfig.enabled || !hasAudioPermission) {
             startVoiceWhenStopped = false
+            val dropped = pendingDebugCaptureSeconds
+            if (dropped != null) {
+                pendingDebugCaptureSeconds = null
+                Log.w(TAG, "Dropping queued debug capture request (${dropped}s): voice unavailable")
+            }
             return
         }
         if (pendingVoiceStops > 0) {
