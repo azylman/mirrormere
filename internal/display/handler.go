@@ -2,6 +2,7 @@ package display
 
 import (
 	"bytes"
+	"encoding/json"
 	"html/template"
 	"mime"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/azylman/mirrormere/internal/api"
+	"github.com/azylman/mirrormere/internal/config"
 )
 
 const (
@@ -77,6 +79,10 @@ func WithGridForNodeProvider(provider func(nodeID string) string) HandlerOption 
 	return func(h *Handler) { h.gridForNodeProvider = provider }
 }
 
+func WithPowerForNodeProvider(provider func(nodeID string) *config.DisplayPowerConfig) HandlerOption {
+	return func(h *Handler) { h.powerForNodeProvider = provider }
+}
+
 // Handler serves the web display HUD shell and static web runtime assets.
 type Handler struct {
 	templatePath               string
@@ -95,6 +101,7 @@ type Handler struct {
 	themeProvider              func() string
 	gridProvider               func() string
 	gridForNodeProvider        func(nodeID string) string
+	powerForNodeProvider       func(nodeID string) *config.DisplayPowerConfig
 }
 
 func (h *Handler) Timezone() string {
@@ -210,6 +217,21 @@ func (h *Handler) Grid() string {
 	return h.gridForNode("")
 }
 
+func (h *Handler) powerPolicyJSONForNode(nodeID string) string {
+	if h.powerForNodeProvider == nil {
+		return ""
+	}
+	policy := h.powerForNodeProvider(nodeID)
+	if policy == nil {
+		return ""
+	}
+	raw, err := json.Marshal(policy)
+	if err != nil {
+		return ""
+	}
+	return string(raw)
+}
+
 // HeaderVideoTemplateData holds parameters for the fullscreen video TV button in the header.
 type HeaderVideoTemplateData struct {
 	Enabled    bool
@@ -228,14 +250,15 @@ type VoiceWaveformTemplateData struct {
 
 // DisplayTemplateData holds context parameters passed to the display_react.html template.
 type DisplayTemplateData struct {
-	Timezone      string
-	HideCursor    bool
-	RemoteURL     string
-	HeaderVideo   *HeaderVideoTemplateData
-	VoiceWaveform *VoiceWaveformTemplateData
-	Theme         string
-	Grid          string
-	NodeID        string
+	Timezone        string
+	HideCursor      bool
+	RemoteURL       string
+	HeaderVideo     *HeaderVideoTemplateData
+	VoiceWaveform   *VoiceWaveformTemplateData
+	Theme           string
+	Grid            string
+	NodeID          string
+	PowerPolicyJSON string
 	// Perf loads the client-side performance instrumentation (static/js/perf.js) when enabled by config or ?perf=1 (?perf=0 disables it).
 	Perf bool
 }
@@ -287,15 +310,16 @@ func (h *Handler) buildTemplateData(r *http.Request) DisplayTemplateData {
 	q := r.URL.Query()
 	nodeID := strings.TrimSpace(q.Get("node"))
 	return DisplayTemplateData{
-		Timezone:      h.Timezone(),
-		HideCursor:    queryBoolOverride(q.Get("hide_cursor"), "true", "false", h.hideCursorForNode(nodeID)),
-		RemoteURL:     h.RemoteURL(),
-		HeaderVideo:   h.headerVideoForNode(nodeID),
-		VoiceWaveform: h.VoiceWaveform(),
-		Theme:         h.Theme(),
-		Grid:          h.gridForNode(nodeID),
-		NodeID:        nodeID,
-		Perf:          queryBoolOverride(q.Get("perf"), "1", "0", h.perfForNode(nodeID)),
+		Timezone:        h.Timezone(),
+		HideCursor:      queryBoolOverride(q.Get("hide_cursor"), "true", "false", h.hideCursorForNode(nodeID)),
+		RemoteURL:       h.RemoteURL(),
+		HeaderVideo:     h.headerVideoForNode(nodeID),
+		VoiceWaveform:   h.VoiceWaveform(),
+		Theme:           h.Theme(),
+		Grid:            h.gridForNode(nodeID),
+		NodeID:          nodeID,
+		PowerPolicyJSON: h.powerPolicyJSONForNode(nodeID),
+		Perf:            queryBoolOverride(q.Get("perf"), "1", "0", h.perfForNode(nodeID)),
 	}
 }
 

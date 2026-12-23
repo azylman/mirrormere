@@ -738,3 +738,102 @@ func TestParseConfig_ValidNodeConfig(t *testing.T) {
 	assertEq(t, "node weather refresh default", node.Header.Weather.GetRefreshIntervalSeconds(), 900)
 	assertEq(t, "node widget pinned", *node.Widgets[0].Pinned, true)
 }
+
+func TestParseConfig_PowerValidationErrors(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name, yaml, wantErr string
+	}{
+		{"unknown display power key", withBaseYAML("  power:\n    bogus: 1\n"), "unknown key 'bogus' under display.power"},
+		{"unknown night_schedule key", withBaseYAML("  power:\n    night_schedule:\n      bogus: '22:00'\n"), "unknown key 'bogus' under display.power.night_schedule"},
+		{"unknown ambient_light key", withBaseYAML("  power:\n    ambient_light:\n      dark_luux: 10\n"), "unknown key 'dark_luux' under display.power.ambient_light"},
+		{"unknown node power key", withBaseYAML("  nodes:\n    apolosign:\n      power:\n        bogus: 1\n"), "unknown key 'bogus' under display.nodes.apolosign.power"},
+		{"invalid mode", withBaseYAML("  power:\n    mode: hibernate\n"), "power mode must be one of none, dim, sleep"},
+		{"node invalid mode", withBaseYAML("  nodes:\n    apolosign:\n      power:\n        mode: standby\n"), "node 'apolosign' power mode must be one of none, dim, sleep"},
+		{"dim_brightness below min", withBaseYAML("  power:\n    dim_brightness: 0.0\n"), "power dim_brightness must be between 0.01 and 1"},
+		{"dim_brightness above max", withBaseYAML("  power:\n    dim_brightness: 1.5\n"), "power dim_brightness must be between 0.01 and 1"},
+		{"dim_brightness nan", withBaseYAML("  power:\n    dim_brightness: .nan\n"), "power dim_brightness must be between 0.01 and 1"},
+		{"overlay_opacity below min", withBaseYAML("  power:\n    overlay_opacity: -0.1\n"), "power overlay_opacity must be between 0 and 1"},
+		{"overlay_opacity above max", withBaseYAML("  power:\n    overlay_opacity: 1.1\n"), "power overlay_opacity must be between 0 and 1"},
+		{"idle_timeout negative", withBaseYAML("  power:\n    idle_timeout_seconds: -5\n"), "power idle_timeout_seconds must be non-negative"},
+		{"night_schedule invalid start", withBaseYAML("  power:\n    night_schedule:\n      start: '24:00'\n"), "invalid power night_schedule.start"},
+		{"night_schedule invalid end", withBaseYAML("  power:\n    night_schedule:\n      end: 'bad'\n"), "invalid power night_schedule.end"},
+		{"ambient dark_lux negative", withBaseYAML("  power:\n    ambient_light:\n      dark_lux: -1\n"), "power ambient_light.dark_lux must be non-negative"},
+		{"ambient bright_lux negative", withBaseYAML("  power:\n    ambient_light:\n      bright_lux: -1\n"), "power ambient_light.bright_lux must be non-negative"},
+		{"ambient bright_lux less than dark_lux", withBaseYAML("  power:\n    ambient_light:\n      dark_lux: 50\n      bright_lux: 40\n"), "must be >= dark_lux"},
+		{"ambient debounce negative", withBaseYAML("  power:\n    ambient_light:\n      debounce_seconds: -2\n"), "power ambient_light.debounce_seconds must be non-negative"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := parseConfig(tc.yaml, mockGetenv(nil))
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("parseConfig() err = %v, want substring %q", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestDisplayPowerConfig_ParseAndResolve(t *testing.T) {
+	t.Parallel()
+	yamlText := withBaseYAML(`  power:
+    mode: sleep
+    idle_timeout_seconds: 300
+    overlay_opacity: 1.0
+    night_schedule:
+      start: "23:00"
+      end: "06:30"
+  nodes:
+    kiosk-dim:
+      power:
+        mode: dim
+        dim_brightness: 0.12
+        overlay_opacity: 0.0
+        idle_timeout_seconds: 0
+        night_schedule:
+          start: "21:00"
+          end: "21:00"
+        ambient_light:
+          enabled: true
+          dark_lux: 20
+          bright_lux: 100
+          debounce_seconds: 15
+    kiosk-inherit:
+      hide_cursor: true
+`)
+	cfg, err := parseConfig(yamlText, mockGetenv(nil))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	def := cfg.Display.ResolvePowerForNode("unknown")
+	if def == nil {
+		t.Fatal("expected default power policy")
+	}
+	assertEq(t, "default mode", def.Mode, "sleep")
+	assertEq(t, "default idle timeout", *def.IdleTimeoutSeconds, 300)
+	if cfg.Display.ResolvePowerForNode("kiosk-inherit") != def {
+		t.Fatal("expected kiosk-inherit to inherit display.power")
+	}
+	assertDimPowerOverride(t, cfg.Display.ResolvePowerForNode("kiosk-dim"))
+
+	var emptyDisplay config.DisplayConfig
+	if emptyDisplay.ResolvePowerForNode("any") != nil {
+		t.Fatal("expected nil power policy when neither display nor node sets power")
+	}
+}
+
+func assertDimPowerOverride(t *testing.T, dim *config.DisplayPowerConfig) {
+	t.Helper()
+	if dim == nil || dim.AmbientLight == nil {
+		t.Fatalf("expected non-nil dim policy with ambient_light, got %+v", dim)
+	}
+	assertEq(t, "dim mode", dim.Mode, "dim")
+	assertEq(t, "dim brightness", *dim.DimBrightness, 0.12)
+	assertEq(t, "dim overlay_opacity", *dim.OverlayOpacity, 0.0)
+	assertEq(t, "dim idle_timeout_seconds", *dim.IdleTimeoutSeconds, 0)
+	assertEq(t, "ambient enabled", dim.AmbientLight.Enabled, true)
+	assertEq(t, "ambient dark_lux", *dim.AmbientLight.DarkLux, 20.0)
+	assertEq(t, "ambient bright_lux", *dim.AmbientLight.BrightLux, 100.0)
+	assertEq(t, "ambient debounce_seconds", *dim.AmbientLight.DebounceSeconds, 15)
+}
