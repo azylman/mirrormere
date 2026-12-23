@@ -1035,6 +1035,33 @@ class MainActivityTest {
         MainActivity.configureOtaSessionParams(postSParams, "ventures.brock.ember", Build.VERSION_CODES.S)
     }
 
+    @Test
+    fun testDebugCaptureExtraParsingAndClamping() {
+        assertEquals("voice_debug_capture_seconds", MainActivity.EXTRA_VOICE_DEBUG_CAPTURE_SECONDS)
+        assertNull(MainActivity.resolveDebugCaptureSeconds(hasExtra = false, rawValue = 5))
+        assertNull(MainActivity.resolveDebugCaptureSeconds(hasExtra = true, rawValue = 0))
+        assertNull(MainActivity.resolveDebugCaptureSeconds(hasExtra = true, rawValue = -3))
+        assertEquals(1, MainActivity.resolveDebugCaptureSeconds(hasExtra = true, rawValue = 1))
+        assertEquals(5, MainActivity.resolveDebugCaptureSeconds(hasExtra = true, rawValue = 5))
+        assertEquals(
+            VoiceEarEngine.MAX_DEBUG_CAPTURE_SECONDS,
+            MainActivity.resolveDebugCaptureSeconds(hasExtra = true, rawValue = 99)
+        )
+
+        assertNull(MainActivity.parseDebugCaptureSecondsValue(null))
+        assertNull(MainActivity.parseDebugCaptureSecondsValue(0))
+        assertNull(MainActivity.parseDebugCaptureSecondsValue(-4))
+        assertEquals(6, MainActivity.parseDebugCaptureSecondsValue(6))
+        assertEquals(15, MainActivity.parseDebugCaptureSecondsValue(42))
+        assertEquals(5, MainActivity.parseDebugCaptureSecondsValue("5"))
+        assertEquals(8, MainActivity.parseDebugCaptureSecondsValue("  8  "))
+        assertEquals(15, MainActivity.parseDebugCaptureSecondsValue("120"))
+        assertNull(MainActivity.parseDebugCaptureSecondsValue("0"))
+        assertNull(MainActivity.parseDebugCaptureSecondsValue("-2"))
+        assertNull(MainActivity.parseDebugCaptureSecondsValue("not-a-number"))
+        assertNull(MainActivity.parseDebugCaptureSecondsValue(true))
+    }
+
     private class InMemorySharedPreferences : SharedPreferences {
         private val data = LinkedHashMap<String, Any?>()
 

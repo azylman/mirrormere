@@ -304,8 +304,29 @@ class MainActivity : Activity() {
         const val EXTRA_OTA_ENABLED = "ota_enabled"
         const val KEY_ALLOW_MIXED_CONTENT = "allow_mixed_content"
         const val EXTRA_ALLOW_MIXED_CONTENT = "allow_mixed_content"
+        const val EXTRA_VOICE_DEBUG_CAPTURE_SECONDS = "voice_debug_capture_seconds"
         const val DEFAULT_OTA_ENABLED = true
         const val DEFAULT_ALLOW_MIXED_CONTENT = false
+
+        fun resolveDebugCaptureSeconds(hasExtra: Boolean, rawValue: Int): Int? {
+            if (!hasExtra || rawValue <= 0) {
+                return null
+            }
+            return VoiceEarEngine.clampDebugCaptureSeconds(rawValue)
+        }
+
+        fun parseDebugCaptureSecondsValue(rawExtra: Any?): Int? {
+            if (rawExtra == null) {
+                return null
+            }
+            val raw = when (rawExtra) {
+                is Int -> rawExtra
+                is Number -> rawExtra.toInt()
+                is String -> rawExtra.trim().toIntOrNull() ?: 0
+                else -> 0
+            }
+            return resolveDebugCaptureSeconds(hasExtra = true, rawValue = raw)
+        }
 
         fun shouldEnableWebContentsDebugging(applicationFlags: Int): Boolean {
             return (applicationFlags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -623,6 +644,7 @@ class MainActivity : Activity() {
 
     private var pendingVoiceStops: Int = 0
     private var startVoiceWhenStopped: Boolean = false
+    private var pendingDebugCaptureSeconds: Int? = null
 
     val mainHandler = Handler(Looper.getMainLooper())
 
@@ -723,6 +745,9 @@ class MainActivity : Activity() {
         loadTargetUrl(initialUrl)
 
         checkAndRequestPermissions()
+        if (savedInstanceState == null) {
+            handleDebugCaptureIntent(intent)
+        }
         resetIdleTimer()
     }
 
@@ -757,6 +782,7 @@ class MainActivity : Activity() {
         } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             startVoiceEngine()
         }
+        handleDebugCaptureIntent(intent)
     }
 
     override fun onResume() {
@@ -1734,11 +1760,56 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun handleDebugCaptureIntent(intent: Intent?) {
+        if (intent == null || !intent.hasExtra(EXTRA_VOICE_DEBUG_CAPTURE_SECONDS)) {
+            return
+        }
+        @Suppress("DEPRECATION")
+        val rawExtra = intent.extras?.get(EXTRA_VOICE_DEBUG_CAPTURE_SECONDS)
+        intent.removeExtra(EXTRA_VOICE_DEBUG_CAPTURE_SECONDS)
+        val seconds = parseDebugCaptureSecondsValue(rawExtra)
+        if (seconds == null) {
+            Log.w(TAG, "Ignored invalid or non-positive $EXTRA_VOICE_DEBUG_CAPTURE_SECONDS extra")
+            return
+        }
+        val hasAudioPermission =
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (!activeVoiceConfig.enabled) {
+            pendingDebugCaptureSeconds = null
+            Log.w(TAG, "Dropping debug capture request (${seconds}s): voice engine is disabled")
+            return
+        }
+        if (!hasAudioPermission) {
+            pendingDebugCaptureSeconds = null
+            Log.w(TAG, "Dropping debug capture request (${seconds}s): RECORD_AUDIO permission not granted")
+            return
+        }
+        val engine = voiceEarEngine
+        if (engine != null && engine.isRunning && engine.requestDebugCapture(seconds)) {
+            pendingDebugCaptureSeconds = null
+        } else {
+            pendingDebugCaptureSeconds = seconds
+            Log.i(TAG, "Queued debug capture request (${seconds}s) until VoiceEarEngine starts")
+        }
+    }
+
+    private fun flushPendingDebugCapture(engine: VoiceEarEngine) {
+        val seconds = pendingDebugCaptureSeconds ?: return
+        if (engine.requestDebugCapture(seconds)) {
+            pendingDebugCaptureSeconds = null
+        }
+    }
+
     fun startVoiceEngine() {
         val hasAudioPermission =
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (!activeVoiceConfig.enabled || !hasAudioPermission) {
             startVoiceWhenStopped = false
+            val dropped = pendingDebugCaptureSeconds
+            if (dropped != null) {
+                pendingDebugCaptureSeconds = null
+                Log.w(TAG, "Dropping queued debug capture request (${dropped}s): voice unavailable")
+            }
             return
         }
         if (pendingVoiceStops > 0) {
@@ -1748,6 +1819,7 @@ class MainActivity : Activity() {
         try {
             val existing = voiceEarEngine
             if (existing != null && existing.isRunning) {
+                flushPendingDebugCapture(existing)
                 return
             }
             if (existing != null) {
@@ -1764,6 +1836,7 @@ class MainActivity : Activity() {
             )
             voiceEarEngine = engine
             engine.start()
+            flushPendingDebugCapture(engine)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start VoiceEarEngine", e)
         }
