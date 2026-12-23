@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
@@ -53,6 +54,210 @@ data class NightScheduleDecision(
     val inNightWindow: Boolean
 )
 
+enum class DisplayMode(val wireValue: String) {
+    NONE("none"),
+    DIM("dim"),
+    SLEEP("sleep");
+
+    companion object {
+        fun fromWireValue(raw: String?): DisplayMode {
+            return when (raw?.trim()?.lowercase()) {
+                "dim" -> DIM
+                "sleep" -> SLEEP
+                else -> NONE
+            }
+        }
+    }
+}
+
+enum class DisplayState {
+    AWAKE,
+    DIM,
+    SLEEP
+}
+
+data class NightScheduleConfig(
+    val start: String = "",
+    val end: String = ""
+) {
+    val startMinutes: Int?
+        get() = if (start.isBlank()) null else MainActivity.parseTimeMinutes(start, -1).takeIf { it >= 0 }
+
+    val endMinutes: Int?
+        get() = if (end.isBlank()) null else MainActivity.parseTimeMinutes(end, -1).takeIf { it >= 0 }
+
+    val isEnabled: Boolean
+        get() {
+            val s = startMinutes ?: return false
+            val e = endMinutes ?: return false
+            return s != e
+        }
+}
+
+data class AmbientLightConfig(
+    val enabled: Boolean = false,
+    val darkLux: Double = DEFAULT_DARK_LUX,
+    val brightLux: Double = DEFAULT_BRIGHT_LUX,
+    val debounceSeconds: Int = DEFAULT_DEBOUNCE_SECONDS
+) {
+    val debounceMs: Long
+        get() = debounceSeconds.coerceAtLeast(0).toLong() * 1000L
+
+    val hasValidHysteresis: Boolean
+        get() = darkLux.isFinite() && brightLux.isFinite() && darkLux >= 0.0 && darkLux < brightLux
+
+    companion object {
+        const val DEFAULT_DARK_LUX = 15.0
+        const val DEFAULT_BRIGHT_LUX = 50.0
+        const val DEFAULT_DEBOUNCE_SECONDS = 5
+    }
+}
+
+data class DisplayPowerConfig(
+    val mode: DisplayMode = DisplayMode.NONE,
+    val dimBrightness: Float = DEFAULT_DIM_BRIGHTNESS,
+    val overlayOpacity: Float = DEFAULT_DIM_OVERLAY_OPACITY,
+    val idleTimeoutSeconds: Int = 0,
+    val nightSchedule: NightScheduleConfig = NightScheduleConfig(),
+    val ambientLight: AmbientLightConfig = AmbientLightConfig()
+) {
+    val idleTimeoutMs: Long
+        get() = idleTimeoutSeconds.coerceAtLeast(0).toLong() * 1000L
+
+    val isActivePolicy: Boolean
+        get() = mode != DisplayMode.NONE
+
+    companion object {
+        const val DEFAULT_DIM_BRIGHTNESS = 0.15f
+        const val DEFAULT_DIM_OVERLAY_OPACITY = 0.0f
+        const val DEFAULT_SLEEP_OVERLAY_OPACITY = 1.0f
+        const val MIN_BRIGHTNESS = 0.01f
+        const val MAX_BRIGHTNESS = 1.0f
+        const val MIN_OVERLAY_OPACITY = 0.0f
+        const val MAX_OVERLAY_OPACITY = 1.0f
+
+        fun fromJson(rawJson: String?): DisplayPowerConfig? {
+            if (rawJson.isNullOrBlank()) return null
+            val root = try {
+                VoiceHubClient.parseJsonObject(rawJson)
+            } catch (_: IllegalArgumentException) {
+                return null
+            }
+
+            val mode = DisplayMode.fromWireValue(root["mode"] as? String)
+            val dimBrightness = (root["dim_brightness"] as? Number)
+                ?.toDouble()
+                ?.takeIf { it.isFinite() }
+                ?.toFloat()
+                ?.coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS)
+                ?: DEFAULT_DIM_BRIGHTNESS
+
+            val defaultOpacity = if (mode == DisplayMode.SLEEP) {
+                DEFAULT_SLEEP_OVERLAY_OPACITY
+            } else {
+                DEFAULT_DIM_OVERLAY_OPACITY
+            }
+            val overlayOpacity = (root["overlay_opacity"] as? Number)
+                ?.toDouble()
+                ?.takeIf { it.isFinite() }
+                ?.toFloat()
+                ?.coerceIn(MIN_OVERLAY_OPACITY, MAX_OVERLAY_OPACITY)
+                ?: defaultOpacity
+
+            val idleTimeoutSeconds = (root["idle_timeout_seconds"] as? Number)
+                ?.toDouble()
+                ?.takeIf { it.isFinite() }
+                ?.toInt()
+                ?.coerceAtLeast(0)
+                ?: 0
+
+            val nightSchedule = (root["night_schedule"] as? Map<*, *>)?.let { ns ->
+                NightScheduleConfig(
+                    start = (ns["start"] as? String)?.trim().orEmpty(),
+                    end = (ns["end"] as? String)?.trim().orEmpty()
+                )
+            } ?: NightScheduleConfig()
+
+            val ambientLight = (root["ambient_light"] as? Map<*, *>)?.let { al ->
+                val enabled = al["enabled"] as? Boolean ?: false
+                val darkLux = (al["dark_lux"] as? Number)
+                    ?.toDouble()
+                    ?.takeIf { it.isFinite() }
+                    ?.coerceAtLeast(0.0)
+                    ?: AmbientLightConfig.DEFAULT_DARK_LUX
+                val brightLux = (al["bright_lux"] as? Number)
+                    ?.toDouble()
+                    ?.takeIf { it.isFinite() }
+                    ?.coerceAtLeast(0.0)
+                    ?: AmbientLightConfig.DEFAULT_BRIGHT_LUX
+                val debounceSeconds = (al["debounce_seconds"] as? Number)
+                    ?.toDouble()
+                    ?.takeIf { it.isFinite() }
+                    ?.toInt()
+                    ?.coerceAtLeast(0)
+                    ?: AmbientLightConfig.DEFAULT_DEBOUNCE_SECONDS
+                AmbientLightConfig(
+                    enabled = enabled,
+                    darkLux = darkLux,
+                    brightLux = brightLux,
+                    debounceSeconds = debounceSeconds
+                )
+            } ?: AmbientLightConfig()
+
+            return DisplayPowerConfig(
+                mode = mode,
+                dimBrightness = dimBrightness,
+                overlayOpacity = overlayOpacity,
+                idleTimeoutSeconds = idleTimeoutSeconds,
+                nightSchedule = nightSchedule,
+                ambientLight = ambientLight
+            )
+        }
+
+        fun toJson(config: DisplayPowerConfig): String {
+            val sb = StringBuilder()
+            sb.append('{')
+            sb.append("\"mode\":\"").append(escapeJson(config.mode.wireValue)).append('"')
+            sb.append(",\"dim_brightness\":").append(config.dimBrightness.coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS))
+            sb.append(",\"overlay_opacity\":").append(config.overlayOpacity.coerceIn(MIN_OVERLAY_OPACITY, MAX_OVERLAY_OPACITY))
+            sb.append(",\"idle_timeout_seconds\":").append(config.idleTimeoutSeconds.coerceAtLeast(0))
+            sb.append(",\"night_schedule\":{")
+            sb.append("\"start\":\"").append(escapeJson(config.nightSchedule.start)).append('"')
+            sb.append(",\"end\":\"").append(escapeJson(config.nightSchedule.end)).append('"')
+            sb.append('}')
+            sb.append(",\"ambient_light\":{")
+            sb.append("\"enabled\":").append(config.ambientLight.enabled)
+            sb.append(",\"dark_lux\":").append(config.ambientLight.darkLux)
+            sb.append(",\"bright_lux\":").append(config.ambientLight.brightLux)
+            sb.append(",\"debounce_seconds\":").append(config.ambientLight.debounceSeconds.coerceAtLeast(0))
+            sb.append('}')
+            sb.append('}')
+            return sb.toString()
+        }
+
+        private fun escapeJson(value: String): String {
+            val sb = StringBuilder(value.length)
+            for (ch in value) {
+                when (ch) {
+                    '"' -> sb.append("\\\"")
+                    '\\' -> sb.append("\\\\")
+                    '\b' -> sb.append("\\b")
+                    '\u000C' -> sb.append("\\f")
+                    '\n' -> sb.append("\\n")
+                    '\r' -> sb.append("\\r")
+                    '\t' -> sb.append("\\t")
+                    else -> if (ch.code < 0x20) {
+                        sb.append(String.format("\\u%04x", ch.code))
+                    } else {
+                        sb.append(ch)
+                    }
+                }
+            }
+            return sb.toString()
+        }
+    }
+}
+
 /**
  * Native EMBER Kiosk MainActivity.
  *
@@ -60,10 +265,10 @@ data class NightScheduleDecision(
  * 1. Fullscreen immersive kiosk WebView with auto-reconnect on network/render errors.
  * 2. Start URL intent extra handling with persistent SharedPreferences caching and neutral fallback.
  * 3. WebChromeClient auto-granting quad-mic and camera permissions for voice/video bridging.
- * 4. Ambient darkness dimming and Camera2 motion wake via MotionLumaMonitor.
- * 5. Screen brightness management (0.01f asleep with black overlay, -1.0f awake) and touch wake.
- * 6. Rockchip Android 16 Wi-Fi safety: zero Wi-Fi subsystem calls or state locks.
- * 7. Built-in night quiet-hours schedule (default 00:00 to 06:30) with 15-minute touch wake and morning auto-wake.
+ * 4. Declarative display power policy (`none` by default, `dim`, or `sleep`) via EmberBridge.setDisplayPolicy.
+ * 5. Debounced Sensor.TYPE_LIGHT ambient dimming via AmbientLightMonitor, with Camera2 luma fallback when available.
+ * 6. Distinct dim mode (keeps WebView running, non-blocking translucent/hidden overlay) vs sleep mode (opaque touch-to-wake, WebView paused).
+ * 7. Rockchip Android 16 Wi-Fi safety: zero Wi-Fi subsystem calls or state locks, FLAG_KEEP_SCREEN_ON always active.
  */
 class MainActivity : Activity() {
 
@@ -73,7 +278,9 @@ class MainActivity : Activity() {
         const val KEY_START_URL = "start_url"
         const val EXTRA_START_URL = "start_url"
         const val DEFAULT_START_URL = "https://hearth.local/display?hide_cursor=true"
-        const val IDLE_TIMEOUT_MS = 15 * 60 * 1000L // 15 minutes
+        const val DEFAULT_DISPLAY_MODE = "none"
+        const val DEFAULT_IDLE_TIMEOUT_SECONDS = 0
+        const val IDLE_TIMEOUT_MS = 0L // Disabled by default; configured via display policy
         const val DARKNESS_LUMA_THRESHOLD = 8.0
         const val SLEEP_BRIGHTNESS = 0.01f
         const val AWAKE_BRIGHTNESS = -1.0f
@@ -81,8 +288,9 @@ class MainActivity : Activity() {
         const val WAKE_GRACE_PERIOD_MS = 30_000L
         const val PERMISSION_REQUEST_CODE = 2001
 
-        const val DEFAULT_NIGHT_START = "00:00"
-        const val DEFAULT_NIGHT_END = "06:30"
+        const val DEFAULT_NIGHT_START = ""
+        const val DEFAULT_NIGHT_END = ""
+        const val KEY_DISPLAY_POLICY = "display_policy"
         const val KEY_NIGHT_START = "night_start"
         const val KEY_NIGHT_END = "night_end"
         const val EXTRA_NIGHT_START = "night_start"
@@ -122,9 +330,10 @@ class MainActivity : Activity() {
         fun isNightQuietHours(
             hour: Int,
             minute: Int,
-            startMinutes: Int = 0,
-            endMinutes: Int = 6 * 60 + 30
+            startMinutes: Int = -1,
+            endMinutes: Int = -1
         ): Boolean {
+            if (startMinutes < 0 || endMinutes < 0) return false
             val current = hour * 60 + minute
             return if (startMinutes < endMinutes) {
                 current in startMinutes until endMinutes
@@ -138,15 +347,15 @@ class MainActivity : Activity() {
         fun isWithinNightQuietHours(
             hour: Int,
             minute: Int,
-            startMinutes: Int = 0,
-            endMinutes: Int = 6 * 60 + 30
+            startMinutes: Int = -1,
+            endMinutes: Int = -1
         ): Boolean = isNightQuietHours(hour, minute, startMinutes, endMinutes)
 
         fun decideNightSchedule(
             hour: Int,
             minute: Int,
-            startMinutes: Int = 0,
-            endMinutes: Int = 6 * 60 + 30,
+            startMinutes: Int = -1,
+            endMinutes: Int = -1,
             wasInNightWindow: Boolean,
             isAsleep: Boolean,
             nowMs: Long,
@@ -154,9 +363,10 @@ class MainActivity : Activity() {
             idleTimeoutMs: Long = IDLE_TIMEOUT_MS
         ): NightScheduleDecision {
             val inNight = isNightQuietHours(hour, minute, startMinutes, endMinutes)
+            val effectiveTimeoutMs = idleTimeoutMs.coerceAtLeast(0L)
             val action = if (wasInNightWindow && !inNight) {
                 NightScheduleAction.WAKE
-            } else if (inNight && !isAsleep && (nowMs - lastTouchOrWakeTimeMs) >= idleTimeoutMs) {
+            } else if (inNight && !isAsleep && (nowMs - lastTouchOrWakeTimeMs) >= effectiveTimeoutMs) {
                 NightScheduleAction.SLEEP
             } else {
                 NightScheduleAction.NONE
@@ -169,17 +379,65 @@ class MainActivity : Activity() {
             motionMonitorRunning: Boolean,
             hour: Int,
             minute: Int,
-            startMinutes: Int = 0,
-            endMinutes: Int = 6 * 60 + 30,
+            startMinutes: Int = -1,
+            endMinutes: Int = -1,
             nowMs: Long = IDLE_TIMEOUT_MS,
             lastTouchOrWakeTimeMs: Long = 0L,
             idleTimeoutMs: Long = IDLE_TIMEOUT_MS
         ): Boolean {
-            if (isAsleep) return false
+            if (isAsleep || idleTimeoutMs <= 0L) return false
             val inNight = isNightQuietHours(hour, minute, startMinutes, endMinutes)
             if (!motionMonitorRunning && !inNight) return false
             val elapsed = nowMs - lastTouchOrWakeTimeMs
             return elapsed >= idleTimeoutMs
+        }
+
+        fun shouldWakeOnTouch(
+            displayState: DisplayState,
+            policy: DisplayPowerConfig
+        ): Boolean {
+            return when (displayState) {
+                DisplayState.SLEEP -> true
+                DisplayState.DIM -> policy.idleTimeoutSeconds > 0
+                DisplayState.AWAKE -> false
+            }
+        }
+
+        fun resolveDisplayPolicyFromPrefs(prefs: SharedPreferences): DisplayPowerConfig {
+            val savedPolicyJson = prefs.getString(KEY_DISPLAY_POLICY, null)
+            if (!savedPolicyJson.isNullOrBlank()) {
+                DisplayPowerConfig.fromJson(savedPolicyJson)?.let { return it }
+            }
+            // Legacy fallback when only night_start/night_end extras were persisted.
+            val nightStart = prefs.getString(KEY_NIGHT_START, DEFAULT_NIGHT_START) ?: DEFAULT_NIGHT_START
+            val nightEnd = prefs.getString(KEY_NIGHT_END, DEFAULT_NIGHT_END) ?: DEFAULT_NIGHT_END
+            val legacySchedule = NightScheduleConfig(start = nightStart, end = nightEnd)
+            return if (legacySchedule.isEnabled) {
+                DisplayPowerConfig(
+                    mode = DisplayMode.SLEEP,
+                    overlayOpacity = DisplayPowerConfig.DEFAULT_SLEEP_OVERLAY_OPACITY,
+                    nightSchedule = legacySchedule
+                )
+            } else {
+                DisplayPowerConfig()
+            }
+        }
+
+        fun persistDisplayPolicy(prefs: SharedPreferences, policy: DisplayPowerConfig) {
+            prefs.edit()
+                .putString(KEY_DISPLAY_POLICY, DisplayPowerConfig.toJson(policy))
+                .putString(KEY_NIGHT_START, policy.nightSchedule.start)
+                .putString(KEY_NIGHT_END, policy.nightSchedule.end)
+                .apply()
+        }
+
+        fun shouldRunMotionMonitor(
+            policy: DisplayPowerConfig,
+            hasLightSensor: Boolean
+        ): Boolean {
+            if (!policy.isActivePolicy) return false
+            if (policy.mode == DisplayMode.SLEEP) return true
+            return policy.ambientLight.enabled && !hasLightSensor
         }
 
         fun shouldSleepOnAmbientLuma(
@@ -326,11 +584,16 @@ class MainActivity : Activity() {
         private set
     lateinit var motionLumaMonitor: MotionLumaMonitor
         private set
+    lateinit var ambientLightMonitor: AmbientLightMonitor
+        private set
 
     var voiceEarEngine: VoiceEarEngine? = null
         private set
 
     var activeVoiceConfig: VoiceConfig = VoiceConfig()
+        private set
+
+    var activeDisplayPolicy: DisplayPowerConfig = DisplayPowerConfig()
         private set
 
     private var pendingVoiceStops: Int = 0
@@ -339,8 +602,14 @@ class MainActivity : Activity() {
     val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
-    var isAsleep: Boolean = false
+    var displayState: DisplayState = DisplayState.AWAKE
         private set
+
+    val isAsleep: Boolean
+        get() = displayState == DisplayState.SLEEP
+
+    val isDimmed: Boolean
+        get() = displayState == DisplayState.DIM
 
     @Volatile
     var currentPageUrl: String? = null
@@ -363,23 +632,12 @@ class MainActivity : Activity() {
     private var isPhotosSyncInFlight: Boolean = false
 
     private val idleRunnable = Runnable {
-        val (startMin, endMin) = resolveNightSchedule()
-        val cal = Calendar.getInstance()
+        val policy = activeDisplayPolicy
+        if (!policy.isActivePolicy || policy.idleTimeoutMs <= 0L) return@Runnable
         val now = System.currentTimeMillis()
-        if (shouldSleepOnIdleTimeout(
-                isAsleep = isAsleep,
-                motionMonitorRunning = motionLumaMonitor.running,
-                hour = cal.get(Calendar.HOUR_OF_DAY),
-                minute = cal.get(Calendar.MINUTE),
-                startMinutes = startMin,
-                endMinutes = endMin,
-                nowMs = now,
-                lastTouchOrWakeTimeMs = lastTouchOrWakeTime,
-                idleTimeoutMs = IDLE_TIMEOUT_MS
-            )
-        ) {
-            Log.i(TAG, "Idle timeout reached ($IDLE_TIMEOUT_MS ms) - dimming to sleep")
-            sleep()
+        if (displayState == DisplayState.AWAKE && (now - lastTouchOrWakeTime) >= policy.idleTimeoutMs) {
+            Log.i(TAG, "Idle timeout reached (${policy.idleTimeoutMs} ms) - applying ${policy.mode.wireValue}")
+            applyPolicyTargetState()
         }
     }
 
@@ -410,7 +668,9 @@ class MainActivity : Activity() {
             context = this,
             listener = object : MotionLumaMonitor.Listener {
                 override fun onMotionDetected() {
-                    wake()
+                    if (shouldWakeOnTouch(displayState, activeDisplayPolicy)) {
+                        wake()
+                    }
                 }
 
                 override fun onAmbientLuma(avgLuma: Double) {
@@ -419,10 +679,20 @@ class MainActivity : Activity() {
             }
         )
 
+        ambientLightMonitor = AmbientLightMonitor(
+            context = this,
+            listener = object : AmbientLightMonitor.Listener {
+                override fun onAmbientStateChanged(isDark: Boolean, lux: Double) {
+                    handleAmbientLightTransition(isDark, lux)
+                }
+            }
+        )
+
         setupViews()
         setImmersiveMode()
         configureWebView()
 
+        activeDisplayPolicy = resolveDisplayPolicy()
         val initialUrl = resolveStartUrl(intent)
         activeVoiceConfig = resolveVoiceConfig(intent, initialUrl)
         loadTargetUrl(initialUrl)
@@ -436,6 +706,8 @@ class MainActivity : Activity() {
         setIntent(intent)
         handleNightScheduleIntent(intent)
         handleSecurityConfigIntent(intent)
+        activeDisplayPolicy = resolveDisplayPolicy()
+        applyDisplayPolicy(activeDisplayPolicy, persist = false)
         if (::webView.isInitialized) {
             val allowMixed = resolveAllowMixedContent()
             webView.settings.mixedContentMode = if (allowMixed) {
@@ -468,11 +740,8 @@ class MainActivity : Activity() {
         if (!isAsleep) {
             webView.onResume()
         }
-        resetIdleTimer()
-        startNightScheduleCheck()
-        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            startMotionMonitor()
-        }
+        activeDisplayPolicy = resolveDisplayPolicy()
+        startPolicyMonitorsAndTimers()
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             startVoiceEngine()
         }
@@ -481,7 +750,9 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         webView.onPause()
+        mainHandler.removeCallbacks(idleRunnable)
         stopMotionMonitor()
+        stopAmbientLightMonitor()
         stopVoiceEngine()
         stopNightScheduleCheck()
     }
@@ -489,6 +760,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy()
         stopMotionMonitor()
+        stopAmbientLightMonitor()
         stopVoiceEngine()
         stopNightScheduleCheck()
         cleanupPhotosSync()
@@ -515,28 +787,106 @@ class MainActivity : Activity() {
         if (shouldResetIdleOnTouchAction(action)) {
             lastTouchOrWakeTime = System.currentTimeMillis()
             resetIdleTimer()
-            if (isAsleep) {
+            if (shouldWakeOnTouch(displayState, activeDisplayPolicy)) {
                 wake()
             }
-        } else if (isAsleep) {
+        } else if (shouldWakeOnTouch(displayState, activeDisplayPolicy)) {
             wake()
         }
         return super.dispatchTouchEvent(ev)
     }
 
-    fun sleep() {
-        if (isAsleep) return
-        isAsleep = true
-        Log.i(TAG, "Entering sleep mode (screenBrightness = $SLEEP_BRIGHTNESS)")
+    fun applyDisplayState(state: DisplayState) {
+        val previousState = displayState
+        displayState = state
+        val policy = activeDisplayPolicy
         runOnUiThread {
             val lp = window.attributes
-            lp.screenBrightness = SLEEP_BRIGHTNESS
-            window.attributes = lp
-            sleepOverlay.visibility = View.VISIBLE
-            if (::webView.isInitialized) {
-                webView.onPause()
+            when (state) {
+                DisplayState.AWAKE -> {
+                    lp.screenBrightness = AWAKE_BRIGHTNESS
+                    window.attributes = lp
+                    sleepOverlay.alpha = 1.0f
+                    sleepOverlay.isClickable = true
+                    sleepOverlay.isFocusable = true
+                    sleepOverlay.visibility = View.GONE
+                    if (::webView.isInitialized && previousState == DisplayState.SLEEP) {
+                        webView.onResume()
+                    }
+                }
+                DisplayState.DIM -> {
+                    val targetBrightness = policy.dimBrightness.coerceIn(
+                        DisplayPowerConfig.MIN_BRIGHTNESS,
+                        DisplayPowerConfig.MAX_BRIGHTNESS
+                    )
+                    val targetOpacity = policy.overlayOpacity.coerceIn(
+                        DisplayPowerConfig.MIN_OVERLAY_OPACITY,
+                        DisplayPowerConfig.MAX_OVERLAY_OPACITY
+                    )
+                    lp.screenBrightness = targetBrightness
+                    window.attributes = lp
+                    // Keep touch events passing straight through to WebView while dimmed.
+                    sleepOverlay.isClickable = false
+                    sleepOverlay.isFocusable = false
+                    if (targetOpacity <= 0.0f) {
+                        sleepOverlay.alpha = 0.0f
+                        sleepOverlay.visibility = View.GONE
+                    } else {
+                        sleepOverlay.alpha = targetOpacity
+                        sleepOverlay.visibility = View.VISIBLE
+                    }
+                    // Keep WebView active in dim mode (do NOT call webView.onPause()).
+                    if (::webView.isInitialized && previousState == DisplayState.SLEEP) {
+                        webView.onResume()
+                    }
+                }
+                DisplayState.SLEEP -> {
+                    val targetOpacity = policy.overlayOpacity.coerceIn(
+                        DisplayPowerConfig.MIN_OVERLAY_OPACITY,
+                        DisplayPowerConfig.MAX_OVERLAY_OPACITY
+                    )
+                    lp.screenBrightness = SLEEP_BRIGHTNESS
+                    window.attributes = lp
+                    sleepOverlay.alpha = if (targetOpacity > 0.0f) {
+                        targetOpacity
+                    } else {
+                        DisplayPowerConfig.DEFAULT_SLEEP_OVERLAY_OPACITY
+                    }
+                    sleepOverlay.isClickable = true
+                    sleepOverlay.isFocusable = true
+                    sleepOverlay.visibility = View.VISIBLE
+                    if (::webView.isInitialized) {
+                        webView.onPause()
+                    }
+                }
             }
         }
+    }
+
+    private fun applyPolicyTargetState() {
+        when (activeDisplayPolicy.mode) {
+            DisplayMode.DIM -> dim()
+            DisplayMode.SLEEP -> sleep()
+            DisplayMode.NONE -> wake()
+        }
+    }
+
+    fun dim() {
+        val targetBrightness = activeDisplayPolicy.dimBrightness.coerceIn(
+            DisplayPowerConfig.MIN_BRIGHTNESS,
+            DisplayPowerConfig.MAX_BRIGHTNESS
+        )
+        Log.i(
+            TAG,
+            "Entering dim mode (screenBrightness = $targetBrightness, overlayOpacity = ${activeDisplayPolicy.overlayOpacity})"
+        )
+        applyDisplayState(DisplayState.DIM)
+    }
+
+    fun sleep() {
+        if (displayState == DisplayState.SLEEP) return
+        Log.i(TAG, "Entering sleep mode (screenBrightness = $SLEEP_BRIGHTNESS)")
+        applyDisplayState(DisplayState.SLEEP)
     }
 
     fun wake() {
@@ -544,18 +894,9 @@ class MainActivity : Activity() {
         lastWakeTime = now
         lastTouchOrWakeTime = now
         resetIdleTimer()
-        if (!isAsleep) return
-        isAsleep = false
-        Log.i(TAG, "Waking from sleep (screenBrightness = $AWAKE_BRIGHTNESS)")
-        runOnUiThread {
-            val lp = window.attributes
-            lp.screenBrightness = AWAKE_BRIGHTNESS
-            window.attributes = lp
-            sleepOverlay.visibility = View.GONE
-            if (::webView.isInitialized) {
-                webView.onResume()
-            }
-        }
+        if (displayState == DisplayState.AWAKE) return
+        Log.i(TAG, "Waking from ${displayState.name.lowercase()} (screenBrightness = $AWAKE_BRIGHTNESS)")
+        applyDisplayState(DisplayState.AWAKE)
     }
 
     fun setBrightness(brightness: Float) {
@@ -567,18 +908,117 @@ class MainActivity : Activity() {
         }
     }
 
+    fun setDisplayPolicy(policyJson: String): Boolean {
+        val parsed = DisplayPowerConfig.fromJson(policyJson)
+        if (parsed == null) {
+            Log.w(TAG, "Ignored invalid display policy JSON")
+            return false
+        }
+        Log.i(
+            TAG,
+            "Applying display policy: mode=${parsed.mode.wireValue}, dimBrightness=${parsed.dimBrightness}, " +
+                "overlayOpacity=${parsed.overlayOpacity}, idleTimeoutSeconds=${parsed.idleTimeoutSeconds}, " +
+                "nightEnabled=${parsed.nightSchedule.isEnabled}, ambientEnabled=${parsed.ambientLight.enabled}"
+        )
+        applyDisplayPolicy(parsed, persist = true)
+        return true
+    }
+
+    fun applyDisplayPolicy(policy: DisplayPowerConfig, persist: Boolean = true) {
+        activeDisplayPolicy = policy
+        if (persist) {
+            persistDisplayPolicy(getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE), policy)
+        }
+
+        if (!policy.isActivePolicy) {
+            stopAmbientLightMonitor(resetState = true)
+            stopMotionMonitor()
+            stopNightScheduleCheck()
+            mainHandler.removeCallbacks(idleRunnable)
+            wasInNightWindow = false
+            wake()
+            return
+        }
+
+        startPolicyMonitorsAndTimers()
+
+        val (startMin, endMin) = resolveNightSchedule()
+        val cal = Calendar.getInstance()
+        val inNight = isNightQuietHours(cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), startMin, endMin)
+        val ambientDark = policy.ambientLight.enabled && ambientLightMonitor.isDimmed
+        if (inNight || ambientDark) {
+            applyPolicyTargetState()
+        } else if (displayState != DisplayState.AWAKE &&
+            !policy.nightSchedule.isEnabled &&
+            !policy.ambientLight.enabled &&
+            policy.idleTimeoutSeconds <= 0
+        ) {
+            wake()
+        } else if (displayState == DisplayState.DIM && policy.mode == DisplayMode.SLEEP) {
+            applyDisplayState(DisplayState.SLEEP)
+        } else if (displayState == DisplayState.SLEEP && policy.mode == DisplayMode.DIM) {
+            applyDisplayState(DisplayState.DIM)
+        } else if (displayState == DisplayState.DIM) {
+            applyDisplayState(DisplayState.DIM)
+        }
+    }
+
+    private fun startPolicyMonitorsAndTimers() {
+        val policy = activeDisplayPolicy
+        if (!policy.isActivePolicy) {
+            stopAmbientLightMonitor(resetState = true)
+            stopMotionMonitor()
+            stopNightScheduleCheck()
+            mainHandler.removeCallbacks(idleRunnable)
+            return
+        }
+
+        if (policy.ambientLight.enabled) {
+            startAmbientLightMonitor(policy.ambientLight)
+        } else {
+            stopAmbientLightMonitor(resetState = true)
+        }
+
+        val hasCameraPermission = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        if (hasCameraPermission && shouldRunMotionMonitor(policy, ambientLightMonitor.hasLightSensor)) {
+            startMotionMonitor()
+        } else {
+            stopMotionMonitor()
+        }
+
+        resetIdleTimer()
+        if (policy.nightSchedule.isEnabled) {
+            startNightScheduleCheck()
+        } else {
+            stopNightScheduleCheck()
+            wasInNightWindow = false
+        }
+    }
+
+    fun resolveDisplayPolicy(): DisplayPowerConfig {
+        return resolveDisplayPolicyFromPrefs(getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
+    }
+
     fun setNightSchedule(startHHMM: String, endHHMM: String) {
         Log.i(TAG, "Updating night quiet-hours schedule: $startHHMM to $endHHMM")
-        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val editor = prefs.edit()
-        if (startHHMM.isNotBlank()) {
-            editor.putString(KEY_NIGHT_START, startHHMM.trim())
+        val updatedSchedule = NightScheduleConfig(start = startHHMM.trim(), end = endHHMM.trim())
+        val currentPolicy = activeDisplayPolicy
+        val updatedMode = if (currentPolicy.mode == DisplayMode.NONE && updatedSchedule.isEnabled) {
+            DisplayMode.SLEEP
+        } else {
+            currentPolicy.mode
         }
-        if (endHHMM.isNotBlank()) {
-            editor.putString(KEY_NIGHT_END, endHHMM.trim())
+        val updatedOpacity = if (currentPolicy.mode == DisplayMode.NONE && updatedMode == DisplayMode.SLEEP) {
+            DisplayPowerConfig.DEFAULT_SLEEP_OVERLAY_OPACITY
+        } else {
+            currentPolicy.overlayOpacity
         }
-        editor.apply()
-        evaluateNightSchedule()
+        val updatedPolicy = currentPolicy.copy(
+            mode = updatedMode,
+            overlayOpacity = updatedOpacity,
+            nightSchedule = updatedSchedule
+        )
+        applyDisplayPolicy(updatedPolicy, persist = true)
     }
 
     fun installOtaApk(apkUrl: String) {
@@ -723,6 +1163,18 @@ class MainActivity : Activity() {
             runIfBridgeOriginAllowed("setNightSchedule") {
                 Log.i(TAG, "EmberBridge.setNightSchedule($startHHMM, $endHHMM) invoked from JS")
                 this@MainActivity.setNightSchedule(startHHMM, endHHMM)
+            }
+        }
+
+        @JavascriptInterface
+        fun setDisplayPolicy(policyJson: String) {
+            if (!isCurrentBridgeOriginAllowed()) {
+                Log.w(TAG, "Blocked EmberBridge.setDisplayPolicy() from untrusted origin ($currentPageUrl)")
+                return
+            }
+            runIfBridgeOriginAllowed("setDisplayPolicy") {
+                Log.i(TAG, "EmberBridge.setDisplayPolicy() invoked from JS")
+                this@MainActivity.setDisplayPolicy(policyJson)
             }
         }
 
@@ -937,6 +1389,11 @@ class MainActivity : Activity() {
 
     fun evaluateNightSchedule(hour: Int, minute: Int) {
         if (isFinishing || isDestroyed) return
+        val policy = activeDisplayPolicy
+        if (!policy.isActivePolicy || !policy.nightSchedule.isEnabled) {
+            wasInNightWindow = false
+            return
+        }
         val (startMin, endMin) = resolveNightSchedule()
         val now = System.currentTimeMillis()
         val decision = decideNightSchedule(
@@ -945,24 +1402,27 @@ class MainActivity : Activity() {
             startMinutes = startMin,
             endMinutes = endMin,
             wasInNightWindow = wasInNightWindow,
-            isAsleep = isAsleep,
+            isAsleep = displayState != DisplayState.AWAKE,
             nowMs = now,
             lastTouchOrWakeTimeMs = lastTouchOrWakeTime,
-            idleTimeoutMs = IDLE_TIMEOUT_MS
+            idleTimeoutMs = policy.idleTimeoutMs
         )
 
         when (decision.action) {
             NightScheduleAction.WAKE -> {
-                Log.i(TAG, "Exiting night quiet hours at %02d:%02d - waking".format(hour, minute))
-                wake()
+                val ambientStillDark = policy.ambientLight.enabled && ambientLightMonitor.isDimmed
+                if (!ambientStillDark) {
+                    Log.i(TAG, "Exiting night quiet hours at %02d:%02d - waking".format(hour, minute))
+                    wake()
+                }
             }
             NightScheduleAction.SLEEP -> {
                 Log.i(
                     TAG,
-                    "Night quiet hours active at %02d:%02d and idle timeout elapsed (%d ms) - sleeping"
-                        .format(hour, minute, now - lastTouchOrWakeTime)
+                    "Night quiet hours active at %02d:%02d and idle timeout elapsed (%d ms) - applying %s"
+                        .format(hour, minute, now - lastTouchOrWakeTime, policy.mode.wireValue)
                 )
-                sleep()
+                applyPolicyTargetState()
             }
             NightScheduleAction.NONE -> {}
         }
@@ -971,52 +1431,106 @@ class MainActivity : Activity() {
     }
 
     fun resolveNightSchedule(): Pair<Int, Int> {
-        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val defaultStartMin = 0
-        val defaultEndMin = 6 * 60 + 30
-        val startStr = prefs.getString(KEY_NIGHT_START, DEFAULT_NIGHT_START) ?: DEFAULT_NIGHT_START
-        val endStr = prefs.getString(KEY_NIGHT_END, DEFAULT_NIGHT_END) ?: DEFAULT_NIGHT_END
-        val startMin = parseTimeMinutes(startStr, defaultStartMin)
-        val endMin = parseTimeMinutes(endStr, defaultEndMin)
+        val schedule = activeDisplayPolicy.nightSchedule
+        val startMin = schedule.startMinutes ?: -1
+        val endMin = schedule.endMinutes ?: -1
         return Pair(startMin, endMin)
     }
 
     fun handleNightScheduleIntent(intent: Intent?) {
         if (intent == null) return
-        val start = intent.getStringExtra(EXTRA_NIGHT_START)
-        val end = intent.getStringExtra(EXTRA_NIGHT_END)
-        if (!start.isNullOrBlank() || !end.isNullOrBlank()) {
-            val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val editor = prefs.edit()
-            if (!start.isNullOrBlank()) {
-                editor.putString(KEY_NIGHT_START, start)
+        val hasStart = intent.hasExtra(EXTRA_NIGHT_START)
+        val hasEnd = intent.hasExtra(EXTRA_NIGHT_END)
+        if (!hasStart && !hasEnd) return
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val currentPolicy = resolveDisplayPolicyFromPrefs(prefs)
+        val start = if (hasStart) {
+            intent.getStringExtra(EXTRA_NIGHT_START)?.trim().orEmpty()
+        } else {
+            currentPolicy.nightSchedule.start
+        }
+        val end = if (hasEnd) {
+            intent.getStringExtra(EXTRA_NIGHT_END)?.trim().orEmpty()
+        } else {
+            currentPolicy.nightSchedule.end
+        }
+        val updatedSchedule = NightScheduleConfig(start = start, end = end)
+        val updatedMode = if (currentPolicy.mode == DisplayMode.NONE && updatedSchedule.isEnabled) {
+            DisplayMode.SLEEP
+        } else {
+            currentPolicy.mode
+        }
+        val updatedOpacity = if (currentPolicy.mode == DisplayMode.NONE && updatedMode == DisplayMode.SLEEP) {
+            DisplayPowerConfig.DEFAULT_SLEEP_OVERLAY_OPACITY
+        } else {
+            currentPolicy.overlayOpacity
+        }
+        val updatedPolicy = currentPolicy.copy(
+            mode = updatedMode,
+            overlayOpacity = updatedOpacity,
+            nightSchedule = updatedSchedule
+        )
+        persistDisplayPolicy(prefs, updatedPolicy)
+    }
+
+    private fun handleAmbientLightTransition(isDark: Boolean, lux: Double) {
+        if (isFinishing || isDestroyed) return
+        val policy = activeDisplayPolicy
+        if (!policy.isActivePolicy || !policy.ambientLight.enabled) return
+        if (isDark) {
+            Log.i(
+                TAG,
+                "Ambient light dark (lux=$lux <= ${policy.ambientLight.darkLux}) - applying ${policy.mode.wireValue}"
+            )
+            applyPolicyTargetState()
+        } else {
+            val (startMin, endMin) = resolveNightSchedule()
+            val cal = Calendar.getInstance()
+            val inNight = isNightQuietHours(
+                cal.get(Calendar.HOUR_OF_DAY),
+                cal.get(Calendar.MINUTE),
+                startMin,
+                endMin
+            )
+            if (!inNight) {
+                Log.i(
+                    TAG,
+                    "Ambient light bright (lux=$lux >= ${policy.ambientLight.brightLux}) - waking"
+                )
+                wake()
             }
-            if (!end.isNullOrBlank()) {
-                editor.putString(KEY_NIGHT_END, end)
-            }
-            editor.apply()
         }
     }
 
     fun handleAmbientLuma(avgLuma: Double) {
+        val policy = activeDisplayPolicy
+        if (!policy.isActivePolicy || !policy.ambientLight.enabled || ambientLightMonitor.hasLightSensor) {
+            return
+        }
         val now = System.currentTimeMillis()
         if (shouldSleepOnAmbientLuma(
                 avgLuma = avgLuma,
-                isAsleep = isAsleep,
+                isAsleep = displayState != DisplayState.AWAKE,
                 nowMs = now,
                 lastWakeTimeMs = lastWakeTime,
                 threshold = DARKNESS_LUMA_THRESHOLD,
                 gracePeriodMs = WAKE_GRACE_PERIOD_MS
             )
         ) {
-            Log.i(TAG, "Ambient darkness detected (luma=$avgLuma < $DARKNESS_LUMA_THRESHOLD) - sleeping")
-            sleep()
+            Log.i(
+                TAG,
+                "Ambient darkness detected via camera fallback (luma=$avgLuma < $DARKNESS_LUMA_THRESHOLD) - applying ${policy.mode.wireValue}"
+            )
+            applyPolicyTargetState()
         }
     }
 
     fun resetIdleTimer() {
         mainHandler.removeCallbacks(idleRunnable)
-        mainHandler.postDelayed(idleRunnable, IDLE_TIMEOUT_MS)
+        val policy = activeDisplayPolicy
+        if (policy.isActivePolicy && policy.idleTimeoutMs > 0L) {
+            mainHandler.postDelayed(idleRunnable, policy.idleTimeoutMs)
+        }
     }
 
     fun resolveStartUrl(intent: Intent?): String {
@@ -1113,6 +1627,25 @@ class MainActivity : Activity() {
         Log.w(TAG, "Scheduling WebView reload in ${RETRY_DELAY_MS}ms")
         mainHandler.removeCallbacks(reloadRunnable)
         mainHandler.postDelayed(reloadRunnable, RETRY_DELAY_MS)
+    }
+
+    fun startAmbientLightMonitor(config: AmbientLightConfig = activeDisplayPolicy.ambientLight) {
+        try {
+            ambientLightMonitor.start(config)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start AmbientLightMonitor", e)
+        }
+    }
+
+    fun stopAmbientLightMonitor(resetState: Boolean = false) {
+        try {
+            ambientLightMonitor.stop()
+            if (resetState) {
+                ambientLightMonitor.resetDimState()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to stop AmbientLightMonitor", e)
+        }
     }
 
     fun startMotionMonitor() {
@@ -1358,7 +1891,7 @@ class MainActivity : Activity() {
         if (!hasAudio) {
             needed.add(Manifest.permission.RECORD_AUDIO)
         }
-        if (hasCamera) {
+        if (hasCamera && shouldRunMotionMonitor(activeDisplayPolicy, ambientLightMonitor.hasLightSensor)) {
             startMotionMonitor()
         }
         if (hasAudio) {
@@ -1376,7 +1909,9 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == PERMISSION_REQUEST_CODE) {
-            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED &&
+                shouldRunMotionMonitor(activeDisplayPolicy, ambientLightMonitor.hasLightSensor)
+            ) {
                 startMotionMonitor()
             }
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
