@@ -473,8 +473,9 @@ jobs:
           mkdir -p "$BIN_DIR"
           CODE_HEALTH_BIN="$BIN_DIR/aerial-code-health-fc8e678006b9"
           if [ ! -x "$CODE_HEALTH_BIN" ]; then
-            GOBIN="$BIN_DIR" GOFLAGS=-mod=mod go install github.com/azylman/aerial/scripts/code-health@fc8e678006b9b84a63486b5cc08cc24bc77c966c
-            mv "$BIN_DIR/code-health" "$CODE_HEALTH_BIN"
+            CODE_HEALTH_MOD="$(go mod download -json github.com/azylman/aerial/scripts/code-health@v0.0.0-20261121233913-fc8e678006b9 | jq -r '.Dir // empty')"
+            test -n "$CODE_HEALTH_MOD" && test -d "$CODE_HEALTH_MOD"
+            (cd "$CODE_HEALTH_MOD" && go build -o "$CODE_HEALTH_BIN" .)
           fi
           if [ "$SAME_REPO_PR" = "true" ]; then
             "$CODE_HEALTH_BIN" -fix -root . -baseline .code-health-baseline.json -config .code-health-config.json || true

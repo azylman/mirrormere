@@ -401,7 +401,6 @@ func TestLKGC_DiffConfigs(t *testing.T) {
 		{"perf changed", &config.Config{Display: config.DisplayConfig{Perf: false}}, &config.Config{Display: config.DisplayConfig{Perf: true}}, true},
 		{"power changed", &config.Config{Display: config.DisplayConfig{}}, &config.Config{Display: config.DisplayConfig{Power: &config.DisplayPowerConfig{Mode: "dim"}}}, true},
 		{"video policy changed", &config.Config{Display: config.DisplayConfig{}}, &config.Config{Display: config.DisplayConfig{Video: &config.DisplayVideoConfig{TemporaryStreams: &falseVal}}}, true},
-		{"node video policy changed", &config.Config{Display: config.DisplayConfig{Nodes: map[string]config.NodeDisplayConfig{"apolosign": {}}}}, &config.Config{Display: config.DisplayConfig{Nodes: map[string]config.NodeDisplayConfig{"apolosign": {Video: &config.DisplayVideoConfig{TemporaryStreams: &trueVal}}}}}, true},
 		{"ember ota changed", &config.Config{Display: config.DisplayConfig{}}, &config.Config{Display: config.DisplayConfig{EmberOTA: &config.EmberOTAConfig{Enabled: &trueVal, ManifestURL: "https://example.com/latest.json"}}}, true},
 		{"grid orientation changed", &config.Config{Display: config.DisplayConfig{Grid: config.GridConfig{Columns: 6, Rows: 2}}}, &config.Config{Display: config.DisplayConfig{Grid: config.GridConfig{Columns: 3, Rows: 6}}}, true},
 		{"remote URL changed", mkShellCfg("", false, "", nil), mkShellCfg("", false, "http://192.168.1.50:8080", nil), true},

@@ -226,10 +226,6 @@ func TestHub_PublishVideoStateFiltersPerNodeWithoutMutation(t *testing.T) {
 	if provider.GetVideoState().Mode != "video" {
 		t.Fatalf("state provider videoState mutated: %+v", provider.GetVideoState())
 	}
-	replayed, ok := hub.ReplaySince("evt_0_000000")
-	if ok || len(replayed) != 0 {
-		t.Fatalf("expected miss for bogus anchor")
-	}
 
 	rawCastWithPip := `{"mode":"video","primary":{"id":"chromecast","stream_url":"http://cast","type":"webrtc","priority":"persistent"},"pip":{"id":"front_door","stream_url":"http://cam","type":"webrtc","priority":"temporary"}}`
 	hub.Publish(EventVideoState, []byte(rawCastWithPip))

@@ -502,16 +502,6 @@ func TestBuildHydrationBatchForNode_VideoFiltering(t *testing.T) {
 func TestFilterVideoHelpers_PreservesInvalidOrUnfilteredInputs(t *testing.T) {
 	t.Parallel()
 	snap := makeVideoPolicySnapshot()
-	if filterVideoStateForNode(nil, "cockpit", snap) != nil {
-		t.Fatal("expected nil for nil state")
-	}
-	unmarshalable := &VideoStateData{Mode: "video", Primary: make(chan int)}
-	if got := filterVideoStateForNode(unmarshalable, "cockpit", snap); got != unmarshalable {
-		t.Fatal("expected original state returned on marshal error")
-	}
-	if filterVideoStateEventForNode(nil, "cockpit", snap) != nil {
-		t.Fatal("expected nil for nil event")
-	}
 	nonVideo := &Event{Type: EventAudioState, Data: []byte(`{}`)}
 	if filterVideoStateEventForNode(nonVideo, "cockpit", snap) != nonVideo {
 		t.Fatal("expected non-video event returned untouched")

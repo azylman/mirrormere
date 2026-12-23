@@ -587,9 +587,6 @@ func filterDecodedVideoState(state *VideoStateData, allowTemp, allowPersist bool
 }
 
 func filterVideoStateForNode(state *VideoStateData, nodeID string, snap *config.Snapshot) *VideoStateData {
-	if state == nil {
-		return nil
-	}
 	policy := resolveVideoPolicyForNode(snap, nodeID)
 	allowTemp := policy.AllowsTemporaryStreams()
 	allowPersist := policy.AllowsPersistentStreams()
@@ -609,7 +606,7 @@ func filterVideoStateForNode(state *VideoStateData, nodeID string, snap *config.
 }
 
 func filterVideoStateEventForNode(evt *Event, nodeID string, snap *config.Snapshot) *Event {
-	if evt == nil || evt.Type != EventVideoState {
+	if evt.Type != EventVideoState {
 		return evt
 	}
 	policy := resolveVideoPolicyForNode(snap, nodeID)
