@@ -110,6 +110,7 @@ func TestHandler_GetWidgetRender(t *testing.T) {
 		{name: "500 template execution error", method: http.MethodGet, path: "/api/widgets/b1/render", widgetID: "b1", wantStatus: http.StatusInternalServerError, wantErrMsg: "failed to render widget"},
 		{name: "valid date override", method: http.MethodGet, path: "/api/widgets/cal-1/render?date=2026-10-15", widgetID: "cal-1", wantStatus: http.StatusOK, wantBody: []string{`data-date="2026-10-15"`, `data-view="week"`}},
 		{name: "valid view override day", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=day", widgetID: "cal-1", wantStatus: http.StatusOK, wantBody: []string{`data-view="day"`}},
+		{name: "valid view override 5day", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=5day", widgetID: "cal-1", wantStatus: http.StatusOK, wantBody: []string{`data-view="5day"`}},
 		{name: "valid view override week", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=week", widgetID: "cal-1", wantStatus: http.StatusOK, wantBody: []string{`data-view="week"`}},
 		{name: "valid view override month", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=month", widgetID: "cal-1", wantStatus: http.StatusOK, wantBody: []string{`data-view="month"`}},
 		{name: "valid view override DAY uppercase", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=DAY", widgetID: "cal-1", wantStatus: http.StatusOK, wantBody: []string{`data-view="day"`}},
@@ -120,10 +121,10 @@ func TestHandler_GetWidgetRender(t *testing.T) {
 		{name: "invalid date leap day nonleap", method: http.MethodGet, path: "/api/widgets/cal-1/render?date=2026-02-30", widgetID: "cal-1", wantStatus: http.StatusBadRequest, wantErrMsg: "invalid date parameter: must be YYYY-MM-DD"},
 		{name: "invalid date US format", method: http.MethodGet, path: "/api/widgets/cal-1/render?date=10-15-2026", widgetID: "cal-1", wantStatus: http.StatusBadRequest, wantErrMsg: "invalid date parameter: must be YYYY-MM-DD"},
 		{name: "invalid date slash format", method: http.MethodGet, path: "/api/widgets/cal-1/render?date=2026/10/15", widgetID: "cal-1", wantStatus: http.StatusBadRequest, wantErrMsg: "invalid date parameter: must be YYYY-MM-DD"},
-		{name: "invalid view year", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=year", widgetID: "cal-1", wantStatus: http.StatusBadRequest, wantErrMsg: "invalid view parameter: must be day, week, or month"},
-		{name: "invalid view agenda", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=agenda", widgetID: "cal-1", wantStatus: http.StatusBadRequest, wantErrMsg: "invalid view parameter: must be day, week, or month"},
-		{name: "invalid view list", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=list", widgetID: "cal-1", wantStatus: http.StatusBadRequest, wantErrMsg: "invalid view parameter: must be day, week, or month"},
-		{name: "invalid view random", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=invalid", widgetID: "cal-1", wantStatus: http.StatusBadRequest, wantErrMsg: "invalid view parameter: must be day, week, or month"},
+		{name: "invalid view year", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=year", widgetID: "cal-1", wantStatus: http.StatusBadRequest, wantErrMsg: "invalid view parameter: must be day, 5day, week, or month"},
+		{name: "invalid view agenda", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=agenda", widgetID: "cal-1", wantStatus: http.StatusBadRequest, wantErrMsg: "invalid view parameter: must be day, 5day, week, or month"},
+		{name: "invalid view list", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=list", widgetID: "cal-1", wantStatus: http.StatusBadRequest, wantErrMsg: "invalid view parameter: must be day, 5day, week, or month"},
+		{name: "invalid view random", method: http.MethodGet, path: "/api/widgets/cal-1/render?view=invalid", widgetID: "cal-1", wantStatus: http.StatusBadRequest, wantErrMsg: "invalid view parameter: must be day, 5day, week, or month"},
 	}
 
 	for _, tc := range tests {

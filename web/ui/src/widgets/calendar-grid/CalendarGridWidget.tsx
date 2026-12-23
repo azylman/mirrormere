@@ -44,7 +44,13 @@ function resolveDefaultView(
       ? entryViewModel.active_view
       : 'week'
   ).toLowerCase();
-  return rawDefault === 'month' ? 'month' : rawDefault === 'day' ? 'day' : 'week';
+  return rawDefault === 'month'
+    ? 'month'
+    : rawDefault === 'day'
+    ? 'day'
+    : rawDefault === '5day'
+    ? '5day'
+    : 'week';
 }
 
 function resolveCalendarBaselines(
@@ -293,6 +299,12 @@ export function CalendarGridWidget({
 
   const rawDaysToRender: FamilyDay[] = sliceWeekWindow(weekVM?.days, activeView, currentDateISO);
   const daysToRender = filterDaysByMember(rawDaysToRender, selectedMember, members);
+  const firstWindowDay = rawDaysToRender[0];
+  const lastWindowDay = rawDaysToRender[rawDaysToRender.length - 1];
+  const rangeLabel5Day =
+    firstWindowDay && lastWindowDay
+      ? formatWeekLabel(parseISODate(firstWindowDay.date), parseISODate(lastWindowDay.date))
+      : rangeLabelWeek;
 
   const rawVisibleAllDayEvents = computeDayLayout(
     weekVM?.all_day_events,
@@ -337,6 +349,7 @@ export function CalendarGridWidget({
         activeView={activeView}
         pageOffset={pageOffset}
         rangeLabelWeek={rangeLabelWeek}
+        rangeLabel5Day={rangeLabel5Day}
         rangeLabelMonth={rangeLabelMonth}
         rangeLabelDay={rangeLabelDay}
         syncMessage={syncMessage}

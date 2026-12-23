@@ -160,7 +160,7 @@ func TestHandler_GetWidgetJSON(t *testing.T) {
 		{name: "nil engine", method: http.MethodGet, path: "/api/widgets/w1", widgetID: "w1", nilEngine: true, wantStatus: http.StatusInternalServerError, wantErr: "rendering engine not configured"},
 		{name: "unknown widget", method: http.MethodGet, path: "/api/widgets/nope", widgetID: "nope", wantStatus: http.StatusNotFound, wantErr: "not found in active configuration"},
 		{name: "invalid date", method: http.MethodGet, path: "/api/widgets/w1?date=2026-02-30", widgetID: "w1", wantStatus: http.StatusBadRequest, wantErr: "invalid date parameter: must be YYYY-MM-DD"},
-		{name: "invalid view", method: http.MethodGet, path: "/api/widgets/w1?view=year", widgetID: "w1", wantStatus: http.StatusBadRequest, wantErr: "invalid view parameter: must be day, week, or month"},
+		{name: "invalid view", method: http.MethodGet, path: "/api/widgets/w1?view=year", widgetID: "w1", wantStatus: http.StatusBadRequest, wantErr: "invalid view parameter: must be day, 5day, week, or month"},
 		{name: "package unresolvable", method: http.MethodGet, path: "/api/widgets/ghost", widgetID: "ghost", wantStatus: http.StatusInternalServerError, wantErr: "failed to resolve widget"},
 		{name: "calendar view model invalid", method: http.MethodGet, path: "/api/widgets/cal-bad", widgetID: "cal-bad", wantStatus: http.StatusInternalServerError, wantErr: "failed to build calendar view model"},
 		{name: "data not encodable", method: http.MethodGet, path: "/api/widgets/nan", widgetID: "nan", wantStatus: http.StatusInternalServerError, wantErr: "failed to encode widget"},
@@ -225,6 +225,16 @@ func TestHandler_GetWidgetJSON_CalendarViewModel(t *testing.T) {
 	}
 	if reflect.DeepEqual(base, monthView) {
 		t.Errorf("view=month did not change view_model")
+	}
+
+	fiveDayView := fetch(t, "/api/widgets/cal-1?view=5day")
+	if fiveDayView["active_view"] != "5day" {
+		t.Errorf("view=5day active_view = %v", fiveDayView["active_view"])
+	}
+
+	dayView := fetch(t, "/api/widgets/cal-1?view=day")
+	if dayView["active_view"] != "day" {
+		t.Errorf("view=day active_view = %v", dayView["active_view"])
 	}
 }
 

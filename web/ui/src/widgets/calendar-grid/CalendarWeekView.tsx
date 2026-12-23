@@ -21,48 +21,29 @@ import type {
   ViewMode,
 } from './types';
 
-function getElementDimensions(
-  evEl: HTMLElement,
-  timeEl: HTMLElement,
-  titleEl: HTMLElement
-): { headerH: number; titleH: number; timeW: number; titleW: number } {
-  const headerEl = evEl.querySelector<HTMLElement>('.cf-event-header');
-  const headerH =
-    headerEl && typeof headerEl.offsetHeight === 'number' && headerEl.offsetHeight > 0
-      ? headerEl.offsetHeight
-      : typeof timeEl.offsetHeight === 'number'
-      ? timeEl.offsetHeight
-      : 0;
-  const titleH = typeof titleEl.offsetHeight === 'number' ? titleEl.offsetHeight : 0;
-  const timeW = typeof timeEl.offsetWidth === 'number' ? timeEl.offsetWidth : 0;
-  const titleW =
-    typeof titleEl.scrollWidth === 'number'
-      ? titleEl.scrollWidth
-      : typeof titleEl.offsetWidth === 'number'
-      ? titleEl.offsetWidth
-      : 0;
-  return { headerH, titleH, timeW, titleW };
-}
-
 function measureDayEventFit(evEl: HTMLElement): boolean {
-  const timeEl = evEl.querySelector<HTMLElement>('.cf-event-time');
   const titleEl = evEl.querySelector<HTMLElement>('.cf-event-title');
-  if (!timeEl || !titleEl) return true;
+  if (!titleEl) return true;
 
-  const { headerH, titleH, timeW, titleW } = getElementDimensions(evEl, timeEl, titleEl);
-
-  if (typeof evEl.clientHeight === 'number' && evEl.clientHeight > 0) {
-    if (headerH > 0 && titleH > 0) {
-      if (headerH + titleH + 2 > evEl.clientHeight) return false;
-    } else if (typeof evEl.scrollHeight === 'number' && evEl.scrollHeight > evEl.clientHeight + 1) {
-      if (!evEl.querySelector('.cf-event-location')) return false;
-    }
+  if (typeof evEl.clientHeight !== 'number' || evEl.clientHeight <= 0) {
+    return true;
   }
 
-  if (typeof evEl.clientWidth === 'number' && evEl.clientWidth > 0) {
-    if (timeW > 0 && titleW > 0 && timeEl.offsetTop === titleEl.offsetTop) {
-      if (timeW + titleW + 8 > evEl.clientWidth) return false;
+  const locationEl = evEl.querySelector<HTMLElement>('.cf-event-location');
+  if (locationEl) {
+    const titleH = typeof titleEl.offsetHeight === 'number' ? titleEl.offsetHeight : 0;
+    const locH = typeof locationEl.offsetHeight === 'number' ? locationEl.offsetHeight : 0;
+    if (titleH > 0 && locH > 0 && titleH + locH + 2 > evEl.clientHeight) {
+      return false;
     }
+    if (typeof evEl.scrollHeight === 'number' && evEl.scrollHeight > evEl.clientHeight + 1) {
+      return false;
+    }
+    return true;
+  }
+
+  if (typeof evEl.scrollHeight === 'number' && evEl.scrollHeight > evEl.clientHeight + 1) {
+    return false;
   }
 
   return true;
@@ -85,7 +66,7 @@ function batchFitDayColumns(columns: Iterable<HTMLElement>): void {
 
   const measurements: { el: HTMLElement; fits: boolean }[] = [];
   for (const evEl of allEvents) {
-    if (!evEl.querySelector('.cf-event-time') || !evEl.querySelector('.cf-event-title')) continue;
+    if (!evEl.querySelector('.cf-event-title')) continue;
     measurements.push({ el: evEl, fits: measureDayEventFit(evEl) });
   }
 
@@ -102,8 +83,8 @@ export function batchFitDayColumnEvents(columnEl: HTMLElement): void {
 function inferTimeFormat(weekVM?: FamilyViewModel): string | undefined {
   if (weekVM?.time_format) return weekVM.time_format;
   if (
-    weekVM?.timeline_markers?.some((m) => /[ap]m$/i.test(m.label)) ||
-    weekVM?.hour_markers?.some((m) => /[ap]m$/i.test(m))
+    weekVM?.timeline_markers?.some((m) => /\d[ap]m?$/i.test(m.label)) ||
+    weekVM?.hour_markers?.some((m) => /\d[ap]m?$/i.test(m))
   ) {
     return '12h';
   }
@@ -208,9 +189,11 @@ export function CalendarWeekView({
   const hasTimelineMarkers = Boolean(
     weekVM?.timeline_markers?.length || weekVM?.hour_markers?.length
   );
-  const marginLeft = hasTimelineMarkers ? '44px' : undefined;
   const inferredTimeFormat = inferTimeFormat(weekVM);
+  const is12h = inferredTimeFormat?.toLowerCase() === '12h';
+  const marginLeft = hasTimelineMarkers ? (is12h ? '32px' : '42px') : undefined;
   const collapsedGaps: CollapsedHoursGap[] = weekVM?.collapsed_gaps ?? [];
+  const canSelectDay = activeView === 'week' || activeView === '5day';
 
   return (
     <div
@@ -228,11 +211,11 @@ export function CalendarWeekView({
             edge="early" daysToRender={daysToRender} inferredTimeFormat={inferredTimeFormat}
             marginLeft={marginLeft} onOpenModal={onOpenModal}
           />
-          <div className="cf-week-body" style={{ display: 'flex', flex: 1, minHeight: 0, gap: '6px', position: 'relative' }}>
-            {hasTimelineMarkers ? <CalendarTimelineAxis weekVM={weekVM} /> : null}
+          <div className="cf-week-body" style={{ display: 'flex', flex: 1, minHeight: 0, gap: '4px', position: 'relative' }}>
+            {hasTimelineMarkers ? <CalendarTimelineAxis weekVM={weekVM} timeFormat={inferredTimeFormat} /> : null}
             <div
               className="cf-week-grid"
-              style={{ display: 'grid', gridTemplateColumns: `repeat(${daysToRender.length}, 1fr)`, gap: '6px', flex: 1, minHeight: 0 }}
+              style={{ display: 'grid', gridTemplateColumns: `repeat(${daysToRender.length}, 1fr)`, gap: '3px', flex: 1, minHeight: 0 }}
             >
               {daysToRender.map((day) => {
                 const dayAllEvents: FamilyEvent[] = [
@@ -277,17 +260,17 @@ export function CalendarWeekView({
                     data-special-day={specialStatus || undefined}
                     style={{
                       display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0,
-                      borderRadius: '14px', padding: '6px', background: dayBg, border: dayBorder,
+                      borderRadius: '14px', padding: '4px 2px', background: dayBg, border: dayBorder,
                       overflow: 'hidden', position: 'relative',
                     }}
                   >
                     <div
                       className="cf-day-header"
-                      role={activeView === 'week' ? 'button' : undefined}
-                      tabIndex={activeView === 'week' ? 0 : undefined}
-                      onClick={() => { if (activeView === 'week' && day.date) onSelectDay?.(day.date); }}
+                      role={canSelectDay ? 'button' : undefined}
+                      tabIndex={canSelectDay ? 0 : undefined}
+                      onClick={() => { if (canSelectDay && day.date) onSelectDay?.(day.date); }}
                       onKeyDown={(e) => {
-                        if (activeView === 'week' && (e.key === 'Enter' || e.key === ' ')) {
+                        if (canSelectDay && (e.key === 'Enter' || e.key === ' ')) {
                           e.preventDefault();
                           if (day.date) onSelectDay?.(day.date);
                         }
@@ -297,7 +280,7 @@ export function CalendarWeekView({
                         borderBottom: day.is_today
                           ? '1px solid var(--mm-cal-today-header-border, rgba(139, 96, 237, 0.25))'
                           : '1px solid var(--mm-divider, rgba(90, 60, 30, 0.07))',
-                        flexShrink: 0, background: 'transparent', cursor: activeView === 'week' ? 'pointer' : undefined,
+                        flexShrink: 0, background: 'transparent', cursor: canSelectDay ? 'pointer' : undefined,
                       }}
                     >
                       <div
@@ -338,9 +321,7 @@ export function CalendarWeekView({
                           data-gap-start={gap.start_str || `${String(gap.start_hour).padStart(2, '0')}:00`}
                           data-gap-end={gap.end_str || `${String(gap.end_hour).padStart(2, '0')}:00`}
                           style={{ position: 'absolute', left: 0, right: 0, top: `${gap.top_pct}%`, height: `${gap.height_pct}%` }}
-                        >
-                          <span className="cf-collapsed-gap-label">{gap.label}</span>
-                        </div>
+                        />
                       ))}
                       {day.is_today && nowPct !== null && (
                         <div
@@ -361,7 +342,7 @@ export function CalendarWeekView({
                       )}
                       {day.events?.map((ev) => (
                         <CalendarDayEventCard
-                          key={ev.id} ev={ev} dayDate={day.date}
+                          key={ev.id} ev={ev} dayDate={day.date} members={members}
                           inferredTimeFormat={inferredTimeFormat} onOpenModal={onOpenModal}
                           eventFlair={eventFlair}
                         />
@@ -371,6 +352,36 @@ export function CalendarWeekView({
                 );
               })}
             </div>
+            {collapsedGaps.length > 0 ? (
+              <div
+                className="cf-collapsed-gap-overlay"
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: marginLeft ?? '0px',
+                  right: 0,
+                  top: '54px',
+                  bottom: '4px',
+                  pointerEvents: 'none',
+                  zIndex: 4,
+                }}
+              >
+                {collapsedGaps.map((gap, gapIdx) => (
+                  <span
+                    key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}
+                    className="cf-collapsed-gap-label"
+                    style={{
+                      position: 'absolute',
+                      left: '50%',
+                      top: `${gap.top_pct + gap.height_pct / 2}%`,
+                      transform: 'translate(-50%, -50%)',
+                    }}
+                  >
+                    {gap.label}
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <CalendarEdgeEventsBand

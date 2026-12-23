@@ -7,6 +7,7 @@ import {
   addMonths,
   computeDayLayout,
   computeNowIndicatorPct,
+  formatCompactTimeLabel,
   formatDayLabel,
   formatEventTime,
   formatISODate,
@@ -96,6 +97,30 @@ describe('dateUtils', () => {
     expect(sliceWeekWindow(days, 'day', '2026-10-99')).toEqual([days[0]]);
     expect(sliceWeekWindow([], 'day', '2026-10-27')).toEqual([]);
     expect(sliceWeekWindow(undefined, 'week', '2026-10-27')).toEqual([]);
+
+    const fullWeek: FamilyDay[] = [
+      { date: '2026-10-25', day_of_month: 25, is_today: false, is_weekend: true },
+      { date: '2026-10-26', day_of_month: 26, is_today: false, is_weekend: false },
+      { date: '2026-10-27', day_of_month: 27, is_today: true, is_weekend: false },
+      { date: '2026-10-28', day_of_month: 28, is_today: false, is_weekend: false },
+      { date: '2026-10-29', day_of_month: 29, is_today: false, is_weekend: false },
+      { date: '2026-10-30', day_of_month: 30, is_today: false, is_weekend: false },
+      { date: '2026-10-31', day_of_month: 31, is_today: false, is_weekend: true },
+    ];
+    // Starts from currentDateISO (Oct 26 -> cols 2..6)
+    expect(sliceWeekWindow(fullWeek, '5day', '2026-10-26').map((d) => d.date)).toEqual([
+      '2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30',
+    ]);
+    // Falls back to is_today (Oct 27 -> clamped to Oct 27..31)
+    expect(sliceWeekWindow(fullWeek, '5day', '2026-11-99').map((d) => d.date)).toEqual([
+      '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-10-31',
+    ]);
+    // Clamps cleanly near the end of the week (Oct 30 -> Oct 27..31)
+    expect(sliceWeekWindow(fullWeek, '5day', '2026-10-30').map((d) => d.date)).toEqual([
+      '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-10-31',
+    ]);
+    // Fewer than 5 days returns all available days
+    expect(sliceWeekWindow(days, '5day', '2026-10-26')).toEqual(days);
   });
 
   it('computes day layout for span events', () => {
@@ -119,6 +144,32 @@ describe('dateUtils', () => {
 
     expect(computeDayLayout([], days, 'day', '2026-10-26')).toEqual([]);
     expect(computeDayLayout(undefined, days, 'day', '2026-10-26')).toEqual([]);
+
+    // 5-day window recalculates start_col/col_span and excludes events outside window
+    const fullWeek: FamilyDay[] = [
+      { date: '2026-10-25', day_of_month: 25, is_today: false, is_weekend: true },
+      { date: '2026-10-26', day_of_month: 26, is_today: false, is_weekend: false },
+      { date: '2026-10-27', day_of_month: 27, is_today: true, is_weekend: false },
+      { date: '2026-10-28', day_of_month: 28, is_today: false, is_weekend: false },
+      { date: '2026-10-29', day_of_month: 29, is_today: false, is_weekend: false },
+      { date: '2026-10-30', day_of_month: 30, is_today: false, is_weekend: false },
+      { date: '2026-10-31', day_of_month: 31, is_today: false, is_weekend: true },
+    ];
+    const weekSpans: FamilySpanEvent[] = [
+      { id: 'before', title: 'Sun-Mon', start_col: 1, col_span: 2 },
+      { id: 'left-clip', title: 'Mon-Wed', start_col: 2, col_span: 3 },
+      { id: 'right-edge', title: 'Fri-Sat', start_col: 6, col_span: 2 },
+    ];
+    // Window starts Tue Oct 27 (cols 3..7)
+    expect(computeDayLayout(weekSpans, fullWeek, '5day', '2026-10-27')).toEqual([
+      { id: 'left-clip', title: 'Mon-Wed', start_col: 1, col_span: 2 },
+      { id: 'right-edge', title: 'Fri-Sat', start_col: 4, col_span: 2 },
+    ]);
+    // Window starts Sun Oct 25 (cols 1..5), clipping right-edge outside
+    expect(computeDayLayout(weekSpans, fullWeek, '5day', '2026-10-25')).toEqual([
+      { id: 'before', title: 'Sun-Mon', start_col: 1, col_span: 2 },
+      { id: 'left-clip', title: 'Mon-Wed', start_col: 2, col_span: 3 },
+    ]);
   });
 
   describe('parseTimeMinutes', () => {
@@ -137,6 +188,10 @@ describe('dateUtils', () => {
       { name: '12h noon bare hour', in: '12 PM', want: 720 },
       { name: '12h afternoon', in: '1:15 PM', want: 795 },
       { name: '12h lowercase pm', in: '11:59 pm', want: 1439 },
+      { name: 'compact 12h midnight', in: '12a', want: 0 },
+      { name: 'compact 12h morning', in: '9a', want: 540 },
+      { name: 'compact 12h noon', in: '12p', want: 720 },
+      { name: 'compact 12h afternoon with minutes', in: '8:30p', want: 1230 },
       { name: 'empty', in: '', want: null },
       { name: 'whitespace', in: '   ', want: null },
       { name: 'undefined', in: undefined, want: null },
@@ -287,6 +342,22 @@ describe('dateUtils', () => {
     }
   });
 
+  describe('formatCompactTimeLabel', () => {
+    it.each([
+      { name: 'empty', in: '', format: '12h', want: '' },
+      { name: '12h from 24h morning', in: '09:00', format: '12h', want: '9a' },
+      { name: '12h from 24h noon', in: '12:00', format: '12h', want: '12p' },
+      { name: '12h from 24h evening', in: '20:00', format: '12h', want: '8p' },
+      { name: '12h from 24h with minutes', in: '08:30', format: '12h', want: '8:30a' },
+      { name: '12h from 12h marker', in: '9am', format: '12h', want: '9a' },
+      { name: '12h inferred from am/pm suffix', in: '12pm', format: undefined, want: '12p' },
+      { name: '24h preserved', in: '09:00', format: '24h', want: '09:00' },
+      { name: 'unparseable preserved', in: 'TBD', format: '12h', want: 'TBD' },
+    ])('$name', ({ in: input, format, want }) => {
+      expect(formatCompactTimeLabel(input, format)).toBe(want);
+    });
+  });
+
   describe('mapTimeMinutesToPct', () => {
     // Window 08:00-16:00; the 4 h gap 10:00-14:00 counts as 0.65 h (39 min), so 279 effective minutes.
     const gap: CollapsedHoursGap[] = [{ start_hour: 10, end_hour: 14, label: '10:00 – 14:00', top_pct: 0, height_pct: 0 }];
@@ -321,9 +392,10 @@ describe('dateUtils', () => {
   });
 
   describe('CalendarWeekView collapsed gaps', () => {
-    it('renders .cf-collapsed-gap bands in CalendarWeekView only when weekVM.collapsed_gaps is present', () => {
+    it('renders dashed .cf-collapsed-gap lines per column and a single centered .cf-collapsed-gap-label overlay', () => {
       const days: FamilyDay[] = [
         { date: '2026-10-27', weekday_abbr: 'Tue', day_of_month: 27, is_today: true, is_weekend: false, events: [] },
+        { date: '2026-10-28', weekday_abbr: 'Wed', day_of_month: 28, is_today: false, is_weekend: false, events: [] },
       ];
       const members = [
         { name: 'Alpha', initial: 'A', color: '#ff6f59', text_color: '#ffffff', pattern: 'solid' },
@@ -337,7 +409,7 @@ describe('dateUtils', () => {
             range_end: '2026-10-31',
             range_label: 'Oct 25 – 31, 2026',
             today: '2026-10-27',
-            timeline_markers: [{ label: '9am', top_pct: 0, is_start: true }],
+            timeline_markers: [{ label: '9a', top_pct: 0, is_start: true }],
           },
           daysToRender: days,
           visibleAllDayEvents: [],
@@ -347,6 +419,7 @@ describe('dateUtils', () => {
         })
       );
       expect(container.querySelectorAll('.cf-collapsed-gap').length).toBe(0);
+      expect(container.querySelectorAll('.cf-collapsed-gap-label').length).toBe(0);
 
       rerender(
         createElement(CalendarWeekView, {
@@ -361,7 +434,7 @@ describe('dateUtils', () => {
               {
                 start_hour: 10,
                 end_hour: 13,
-                label: '10am – 1pm',
+                label: '10a – 1p',
                 top_pct: 25,
                 height_pct: 12,
               },
@@ -375,10 +448,16 @@ describe('dateUtils', () => {
         })
       );
       const gaps = container.querySelectorAll('.cf-collapsed-gap');
-      expect(gaps.length).toBe(1);
+      expect(gaps.length).toBe(2);
       expect(itemAt(gaps, 0).getAttribute('data-gap-start')).toBe('10:00');
       expect(itemAt(gaps, 0).getAttribute('data-gap-end')).toBe('13:00');
-      expect(itemAt(gaps, 0).querySelector('.cf-collapsed-gap-label')?.textContent).toBe('10am – 1pm');
+      expect(itemAt(gaps, 0).querySelector('.cf-collapsed-gap-label')).toBeNull();
+      expect(itemAt(gaps, 1).querySelector('.cf-collapsed-gap-label')).toBeNull();
+
+      const overlayLabels = container.querySelectorAll('.cf-collapsed-gap-overlay .cf-collapsed-gap-label');
+      expect(overlayLabels.length).toBe(1);
+      expect(itemAt(overlayLabels, 0).textContent).toBe('10a – 1p');
+      expect((itemAt(overlayLabels, 0) as HTMLElement).style.top).toBe('31%');
     });
   });
 });

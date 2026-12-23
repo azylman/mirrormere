@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { formatEventTime, stripMealiePrefix } from './dateUtils';
+import { formatCompactTimeLabel, formatEventTime, parseTimeMinutes, stripMealiePrefix } from './dateUtils';
 import type { FamilyDay, FamilyDayEvent, FamilyEvent, FamilyMember, FamilySpanEvent, FamilyViewModel, TimelineMarker, ViewMode } from './types';
 
 function handleBandEventKeyDown(e: React.KeyboardEvent, action: () => void) {
@@ -82,49 +82,26 @@ export function detectDaySpecialStatus(dayEvents?: FamilyEvent[], members?: Fami
 }
 
 export function renderEventFlairWatermark(flair: EventFlair): ReactElement | null {
-  let inner: ReactElement;
-  switch (flair) {
-    case 'birthday':
-    case 'party':
-      inner = (
-        <>
-          <path d="M9 14c-2.76 0-5-2.69-5-6a5 5 0 0 1 10 0c0 3.31-2.24 6-5 6Z" fill="currentColor" fillOpacity="0.25" />
-          <path d="m8 14-1 2h2l-1-2" />
-          <path d="M8 16c-.5 2-2 3-1 5" />
-          <path d="M15 12c2.21 0 4-2.24 4-5a4 4 0 0 0-8 0" strokeDasharray="2 2" />
-        </>
-      );
-      break;
-    case 'dentist':
-      inner = <path d="M7 3C4.5 3 3 5 3 7.5c0 3 1.5 6 2 9.5.5 3 2 4.5 3.5 4.5 1 0 1.5-1 2-3 .5-2 1.5-2 2-2s1.5 0 2 2c.5 2 1 3 2 3 1.5 0 3-1.5 3.5-4.5.5-3.5 2-6.5 2-9.5C22 5 20.5 3 18 3c-2 0-3.5 1.5-5.5 1.5S9 3 7 3Z" fill="currentColor" fillOpacity="0.25" />;
-      break;
-    case 'movie':
-      inner = (
-        <>
-          <path d="M7 10h10l-1.5 11h-7L7 10Z" fill="currentColor" fillOpacity="0.25" />
-          <path d="M10 10v11M14 10v11" />
-          <path d="M6 10c-.8-1.5.5-3.5 2-3.5 1 0 1.5.5 2 1 .5-.5 1-1 2-1s1.5.5 2 1c.5-.5 1-1 2-1 1.5 0 2.8 2 2 3.5" />
-        </>
-      );
-      break;
-    case 'flight':
-      inner = <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 20.5 3c-1-1-3-.5-4.5 1L12.5 7.5 4.3 5.7c-.7-.1-1.3.3-1.4 1-.1.5.2 1 .6 1.3l6 4.5-3 3-2.5-.5c-.4-.1-.8.1-1 .4-.3.4-.2.9.2 1.2l2.5 1.8 1.8 2.5c.3.4.8.5 1.2.2.3-.2.5-.6.4-1l-.5-2.5 3-3 4.5 6c.3.4.8.7 1.3.6.7-.1 1.1-.7 1-1.4l-1.7-8.2Z" fill="currentColor" fillOpacity="0.25" />;
-      break;
-    case 'sports':
-      inner = (
-        <>
-          <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity="0.25" />
-          <path d="m12 7 3.5 2.5v4L12 16l-3.5-2.5v-4L12 7Z" />
-          <path d="M12 7V3M15.5 9.5l3.5-2M15.5 13.5l3.5 2M12 16v4M8.5 13.5l-3.5 2M8.5 9.5l-3.5-2" />
-        </>
-      );
-      break;
-    case 'holiday':
-      inner = <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z" fill="currentColor" fillOpacity="0.25" />;
-      break;
-    default:
-      return null;
-  }
+  const inner = (() => {
+    switch (flair) {
+      case 'birthday':
+      case 'party':
+        return (<><path d="M9 14c-2.76 0-5-2.69-5-6a5 5 0 0 1 10 0c0 3.31-2.24 6-5 6Z" fill="currentColor" fillOpacity="0.25" /><path d="m8 14-1 2h2l-1-2" /><path d="M8 16c-.5 2-2 3-1 5" /><path d="M15 12c2.21 0 4-2.24 4-5a4 4 0 0 0-8 0" strokeDasharray="2 2" /></>);
+      case 'dentist':
+        return <path d="M7 3C4.5 3 3 5 3 7.5c0 3 1.5 6 2 9.5.5 3 2 4.5 3.5 4.5 1 0 1.5-1 2-3 .5-2 1.5-2 2-2s1.5 0 2 2c.5 2 1 3 2 3 1.5 0 3-1.5 3.5-4.5.5-3.5 2-6.5 2-9.5C22 5 20.5 3 18 3c-2 0-3.5 1.5-5.5 1.5S9 3 7 3Z" fill="currentColor" fillOpacity="0.25" />;
+      case 'movie':
+        return (<><path d="M7 10h10l-1.5 11h-7L7 10Z" fill="currentColor" fillOpacity="0.25" /><path d="M10 10v11M14 10v11" /><path d="M6 10c-.8-1.5.5-3.5 2-3.5 1 0 1.5.5 2 1 .5-.5 1-1 2-1s1.5.5 2 1c.5-.5 1-1 2-1 1.5 0 2.8 2 2 3.5" /></>);
+      case 'flight':
+        return <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 20.5 3c-1-1-3-.5-4.5 1L12.5 7.5 4.3 5.7c-.7-.1-1.3.3-1.4 1-.1.5.2 1 .6 1.3l6 4.5-3 3-2.5-.5c-.4-.1-.8.1-1 .4-.3.4-.2.9.2 1.2l2.5 1.8 1.8 2.5c.3.4.8.5 1.2.2.3-.2.5-.6.4-1l-.5-2.5 3-3 4.5 6c.3.4.8.7 1.3.6.7-.1 1.1-.7 1-1.4l-1.7-8.2Z" fill="currentColor" fillOpacity="0.25" />;
+      case 'sports':
+        return (<><circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity="0.25" /><path d="m12 7 3.5 2.5v4L12 16l-3.5-2.5v-4L12 7Z" /><path d="M12 7V3M15.5 9.5l3.5-2M15.5 13.5l3.5 2M12 16v4M8.5 13.5l-3.5 2M8.5 9.5l-3.5-2" /></>);
+      case 'holiday':
+        return <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z" fill="currentColor" fillOpacity="0.25" />;
+      default:
+        return null;
+    }
+  })();
+  if (!inner) return null;
   return (
     <span className="cf-event-flair-watermark" aria-hidden="true">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{inner}</svg>
@@ -166,15 +143,23 @@ export function CalendarAllDayBand({
         className="cf-allday-band cf-week-allday-grid"
         style={{
           marginLeft, display: 'grid', gridTemplateColumns: `repeat(${daysToRender.length}, 1fr)`,
-          gridAutoFlow: 'dense', gap: '6px', paddingBottom: '6px', marginBottom: '6px', borderBottom: '1px dashed var(--mm-divider, rgba(90, 60, 30, 0.1))',
+          gridAutoFlow: 'dense', gap: '3px', paddingBottom: '6px', marginBottom: '6px', borderBottom: '1px dashed var(--mm-divider, rgba(90, 60, 30, 0.1))',
         }}
       >
         {visibleAllDayEvents.map((ev) => {
           const mealieImg = resolveMealieEventImage(ev);
           const isMealie = Boolean(mealieImg);
           const flair = eventFlair && !isMealie ? detectEventFlair(ev.title) : null;
-          const spanStartDay = weekVM?.days?.[ev.start_col - 1]?.date || ev.start || daysToRender[0]?.date || currentDateISO;
-          const spanEndDay = ev.col_span > 1 ? weekVM?.days?.[Math.min(weekVM.days.length - 1, ev.start_col + ev.col_span - 2)]?.date || ev.end : ev.end;
+          const spanStartDay =
+            activeView === 'day'
+              ? daysToRender[0]?.date || ev.start || currentDateISO
+              : daysToRender[ev.start_col - 1]?.date || weekVM?.days?.[ev.start_col - 1]?.date || ev.start || daysToRender[0]?.date || currentDateISO;
+          const spanEndDay =
+            ev.col_span > 1
+              ? daysToRender[Math.min(daysToRender.length - 1, ev.start_col + ev.col_span - 2)]?.date ||
+                weekVM?.days?.[Math.min(weekVM.days.length - 1, ev.start_col + ev.col_span - 2)]?.date ||
+                ev.end
+              : ev.end;
           return (
             <div
               key={ev.id}
@@ -207,7 +192,7 @@ export function CalendarAllDayBand({
         className="cf-allday-band cf-week-allday-grid"
         style={{
           marginLeft, display: 'grid', gridTemplateColumns: `repeat(${daysToRender.length}, 1fr)`,
-          gap: '6px', paddingBottom: '6px', marginBottom: '6px', borderBottom: '1px dashed var(--mm-divider, rgba(90, 60, 30, 0.1))',
+          gap: '3px', paddingBottom: '6px', marginBottom: '6px', borderBottom: '1px dashed var(--mm-divider, rgba(90, 60, 30, 0.1))',
         }}
       >
         {daysToRender.map((day) => (
@@ -280,7 +265,7 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
     <div
       className={`cf-edge-band ${gridClass}`}
       style={{
-        marginLeft, display: 'grid', gridTemplateColumns: `repeat(${daysToRender.length}, 1fr)`, gap: '6px',
+        marginLeft, display: 'grid', gridTemplateColumns: `repeat(${daysToRender.length}, 1fr)`, gap: '3px',
         paddingBottom: isEarly ? '4px' : undefined, marginBottom: isEarly ? '4px' : undefined, borderBottom: isEarly ? '1px dashed var(--mm-divider, rgba(90, 60, 30, 0.1))' : undefined,
         paddingTop: !isEarly ? '4px' : undefined, marginTop: !isEarly ? '4px' : undefined, borderTop: !isEarly ? '1px dashed var(--mm-divider, rgba(90, 60, 30, 0.1))' : undefined,
       }}
@@ -323,33 +308,42 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
   );
 }
 
-export function CalendarTimelineAxis({ weekVM }: { weekVM?: FamilyViewModel | undefined }) {
+function getStartMinuteBadge(start?: string): string | null {
+  const mins = parseTimeMinutes(start);
+  if (mins === null) return null;
+  const m = mins % 60;
+  if (m === 0) return null;
+  return `:${String(m).padStart(2, '0')}`;
+}
+
+function resolveOwnerDotColors(ev: FamilyDayEvent, members?: FamilyMember[]): string[] {
+  const ownerCount = Math.max(ev.owners?.length ?? 0, ev.initials?.length ?? 0, ev.colors?.length ?? 0);
+  if (ownerCount <= 1) return [];
+  if (ev.colors && ev.colors.length > 1) return ev.colors;
+  const fallback = ev.color ?? '#8b60ed';
+  if (ev.owners && ev.owners.length > 1) {
+    return ev.owners.map((name) => members?.find((m) => m.name === name)?.color ?? fallback);
+  }
+  if (ev.initials && ev.initials.length > 1) {
+    return ev.initials.map((initial) => members?.find((m) => m.initial === initial)?.color ?? fallback);
+  }
+  return [];
+}
+
+export function CalendarTimelineAxis({ weekVM, timeFormat }: { weekVM?: FamilyViewModel | undefined; timeFormat?: string | undefined }) {
+  const is12h = (timeFormat ?? weekVM?.time_format)?.toLowerCase() === '12h';
+  const fmt = (label: string) => (is12h ? formatCompactTimeLabel(label, '12h') : label);
   return (
-    <div className="cf-timeline-axis" style={{ width: '38px', display: 'flex', flexDirection: 'column', flexShrink: 0, userSelect: 'none' }}>
-      <div className="cf-timeline-spacer" style={{ height: '44px', flexShrink: 0 }} />
-      <div
-        className="cf-timeline-markers"
-        style={{
-          flex: 1, position: 'relative', minHeight: 0, marginBottom: '6px',
-          fontFamily: 'var(--mm-font-mono, monospace)', fontSize: '0.60rem', fontWeight: 700, color: 'var(--mm-text-dim, #8b819f)',
-        }}
-      >
+    <div className="cf-timeline-axis" style={{ width: is12h ? '28px' : '38px', display: 'flex', flexDirection: 'column', flexShrink: 0, userSelect: 'none' }}>
+      <div className="cf-timeline-spacer" style={{ height: '54px', flexShrink: 0 }} />
+      <div className="cf-timeline-markers" style={{ flex: 1, position: 'relative', minHeight: 0, marginBottom: '4px', fontFamily: 'var(--mm-font-mono, monospace)', fontVariantNumeric: 'tabular-nums', fontSize: is12h ? '0.58rem' : '0.54rem', fontWeight: 700, color: 'var(--mm-text-dim, #6b617f)' }}>
         {weekVM?.timeline_markers && weekVM.timeline_markers.length > 0 ? (
           weekVM.timeline_markers.map((marker: TimelineMarker, idx: number) => (
-            <span
-              key={idx} className="cf-hour-marker"
-              style={{
-                position: 'absolute', right: '6px', top: `${marker.top_pct}%`,
-                transform: marker.is_start ? 'translateY(0)' : marker.is_end ? 'translateY(-100%)' : 'translateY(-50%)',
-                lineHeight: 1, whiteSpace: 'nowrap', pointerEvents: 'none',
-              }}
-            >{marker.label}</span>
+            <span key={idx} className="cf-hour-marker" style={{ position: 'absolute', right: '3px', top: `${marker.top_pct}%`, transform: marker.is_start ? 'translateY(0)' : marker.is_end ? 'translateY(-100%)' : 'translateY(-50%)', lineHeight: 1, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{fmt(marker.label)}</span>
           ))
         ) : (
-          <div style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', textAlign: 'right', paddingRight: '6px' }}>
-            {weekVM?.hour_markers?.map((marker, idx) => (
-              <span key={idx} className="cf-hour-marker" style={{ lineHeight: 1 }}>{marker}</span>
-            ))}
+          <div style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', textAlign: 'right', paddingRight: '3px' }}>
+            {weekVM?.hour_markers?.map((marker, idx) => <span key={idx} className="cf-hour-marker" style={{ lineHeight: 1 }}>{fmt(marker)}</span>)}
           </div>
         )}
       </div>
@@ -360,18 +354,22 @@ export function CalendarTimelineAxis({ weekVM }: { weekVM?: FamilyViewModel | un
 export interface CalendarDayEventCardProps {
   ev: FamilyDayEvent;
   dayDate: string;
+  members?: FamilyMember[] | undefined;
   inferredTimeFormat?: string | undefined;
   onOpenModal: (ev: FamilyEvent, startDate?: string, endDate?: string) => void;
   eventFlair?: boolean;
 }
 
-export function CalendarDayEventCard({ ev, dayDate, inferredTimeFormat, onOpenModal, eventFlair = true }: CalendarDayEventCardProps) {
+export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat, onOpenModal, eventFlair = true }: CalendarDayEventCardProps) {
   const startDisplay = formatEventTime(ev.start, inferredTimeFormat) || ev.start;
   const endDisplay = formatEventTime(ev.end, inferredTimeFormat) || ev.end;
+  const minuteBadge = getStartMinuteBadge(ev.start);
+  const ownerDotColors = resolveOwnerDotColors(ev, members);
+  const hasOwnerDots = ownerDotColors.length > 1;
   const flair = eventFlair ? detectEventFlair(ev.title) : null;
   return (
     <div
-      className={`cf-day-event cf-event-clickable${flair ? ` cf-flair-${flair}` : ''}${ev.pattern ? ` cf-pattern-${ev.pattern}` : ''}`}
+      className={`cf-day-event cf-event-clickable${hasOwnerDots ? ' cf-event-multi-owner' : ''}${flair ? ` cf-flair-${flair}` : ''}${ev.pattern ? ` cf-pattern-${ev.pattern}` : ''}`}
       role="button" tabIndex={0}
       title={`${startDisplay}–${endDisplay}: ${ev.title}${ev.location ? ` (${ev.location})` : ''}`}
       aria-label={`${ev.title}, ${startDisplay} to ${endDisplay}${ev.location ? `, ${ev.location}` : ''}`}
@@ -382,17 +380,21 @@ export function CalendarDayEventCard({ ev, dayDate, inferredTimeFormat, onOpenMo
       style={{
         position: 'absolute', top: `${ev.top_pct}%`, height: `${ev.height_pct}%`,
         left: `calc(${ev.left_pct}% + 1px)`, width: `calc(${ev.width_pct}% - 2px)`,
-        minHeight: '20px', padding: '2px 4px', borderRadius: '6px', backgroundColor: ev.color, color: ev.text_color,
+        minHeight: '20px', padding: '2px 3px 2px 5px', borderRadius: '6px', backgroundColor: ev.color, color: ev.text_color,
         overflow: 'hidden', display: 'flex', flexDirection: 'column', boxSizing: 'border-box',
         border: '1px solid rgba(0, 0, 0, 0.12)', boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12)', cursor: 'pointer', touchAction: 'manipulation', ...(ev.color ? { '--cf-event-color': ev.color } : {}),
       }}
     >
-      <div className="cf-event-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '2px', fontSize: '0.60rem', fontWeight: 800, lineHeight: 1.1, flexShrink: 0 }}>
-        <span className="cf-event-time" style={{ fontFamily: 'var(--mm-font-mono, monospace)' }}>{startDisplay}</span>
-        {ev.initials && ev.initials.length > 0 && <span className="cf-event-initials" style={{ opacity: 0.85 }}>{ev.initials.join('')}</span>}
+      {hasOwnerDots ? (
+        <span className="cf-event-owner-dots" aria-hidden="true">
+          {ownerDotColors.map((color, idx) => <span key={idx} className="cf-event-owner-dot" style={{ backgroundColor: color }} />)}
+        </span>
+      ) : null}
+      <div className="cf-event-title" style={{ fontSize: '0.65rem', fontWeight: 700, lineHeight: 1.15, paddingRight: hasOwnerDots ? `${ownerDotColors.length * 8 + 2}px` : undefined }}>
+        {minuteBadge ? <span className="cf-event-min-badge">{minuteBadge}</span> : null}
+        {ev.title}
       </div>
-      <div className="cf-event-title" style={{ fontSize: '0.65rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2, flexShrink: 0 }}>{ev.title}</div>
-      {ev.location && <div className="cf-event-location" style={{ fontSize: '0.55rem', opacity: 0.85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ev.location}</div>}
+      {ev.location ? <div className="cf-event-location" style={{ fontSize: '0.55rem', opacity: 0.9, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 1, minHeight: 0 }}>{ev.location}</div> : null}
       {flair && renderEventFlairWatermark(flair)}
     </div>
   );
@@ -485,7 +487,7 @@ export function CalendarWeekMealRow({ daysToRender, marginLeft, onOpenModal }: C
       className="cf-week-meal-row"
       style={{
         marginLeft, display: 'grid', gridTemplateColumns: `repeat(${daysToRender.length}, 1fr)`,
-        gap: '6px', paddingTop: '6px', marginTop: '6px', borderTop: '1px dashed var(--mm-divider, rgba(90, 60, 30, 0.12))', flexShrink: 0,
+        gap: '3px', paddingTop: '6px', marginTop: '6px', borderTop: '1px dashed var(--mm-divider, rgba(90, 60, 30, 0.12))', flexShrink: 0,
       }}
     >
       {daysToRender.map((day) => (

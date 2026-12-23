@@ -96,6 +96,27 @@ export function matchesMemberFilter(
   return Boolean(ev.initials?.includes(initial));
 }
 
+function computeWindowBounds(
+  days: FamilyDay[],
+  activeView: ViewMode,
+  currentDateISO: string
+): { startIdx: number; length: number } {
+  if (days.length === 0) return { startIdx: 0, length: 0 };
+  if (activeView === 'day') {
+    const idx = days.findIndex((d) => d.date === currentDateISO);
+    return { startIdx: idx >= 0 ? idx : 0, length: 1 };
+  }
+  if (activeView === '5day') {
+    if (days.length <= 5) return { startIdx: 0, length: days.length };
+    const currentIdx = days.findIndex((d) => d.date === currentDateISO);
+    const todayIdx = currentIdx >= 0 ? -1 : days.findIndex((d) => d.is_today);
+    const anchorIdx = currentIdx >= 0 ? currentIdx : todayIdx >= 0 ? todayIdx : 0;
+    const startIdx = Math.min(anchorIdx, days.length - 5);
+    return { startIdx, length: 5 };
+  }
+  return { startIdx: 0, length: days.length };
+}
+
 export function sliceWeekWindow(
   allDays: FamilyDay[] | undefined,
   activeView: ViewMode,
@@ -103,11 +124,8 @@ export function sliceWeekWindow(
 ): FamilyDay[] {
   const days = allDays || [];
   if (days.length === 0) return [];
-  if (activeView === 'day') {
-    const match = days.find((d) => d.date === currentDateISO);
-    return match ? [match] : days.slice(0, 1);
-  }
-  return days;
+  const { startIdx, length } = computeWindowBounds(days, activeView, currentDateISO);
+  return days.slice(startIdx, startIdx + length);
 }
 
 const COLLAPSED_GAP_HOUR_EQUIVALENT = 0.65;
@@ -119,12 +137,39 @@ export function computeDayLayout(
   currentDateISO: string
 ): FamilySpanEvent[] {
   if (!allDayEvents || allDayEvents.length === 0) return [];
-  if (activeView !== 'day') return allDayEvents;
-  const dayIdx = (days || []).findIndex((d) => d.date === currentDateISO);
-  if (dayIdx < 0) return [];
-  return allDayEvents.filter(
-    (ev) => ev.start_col <= dayIdx + 1 && ev.start_col + ev.col_span > dayIdx + 1
-  );
+  if (activeView !== 'day' && activeView !== '5day') return allDayEvents;
+  const safeDays = days || [];
+  const { startIdx, length } = computeWindowBounds(safeDays, activeView, currentDateISO);
+  if (length === 0) return [];
+  if (activeView === 'day') {
+    const dayIdx = safeDays.findIndex((d) => d.date === currentDateISO);
+    if (dayIdx < 0) return [];
+    return allDayEvents.filter(
+      (ev) => ev.start_col <= dayIdx + 1 && ev.start_col + ev.col_span > dayIdx + 1
+    );
+  }
+  const winStart = startIdx + 1;
+  const winEnd = startIdx + length;
+  const result: FamilySpanEvent[] = [];
+  for (const ev of allDayEvents) {
+    const evStart = ev.start_col;
+    const evEnd = ev.start_col + ev.col_span - 1;
+    if (evEnd < winStart || evStart > winEnd) continue;
+    const newStartCol = Math.max(evStart, winStart) - winStart + 1;
+    const newEndCol = Math.min(evEnd, winEnd) - winStart + 1;
+    result.push({
+      ...ev,
+      start_col: newStartCol,
+      col_span: newEndCol - newStartCol + 1,
+    });
+  }
+  return result;
+}
+
+function format12h(h24: number, m: number, compact: boolean): string {
+  const period = h24 >= 12 ? (compact ? 'p' : 'pm') : (compact ? 'a' : 'am');
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return m === 0 ? `${h12}${period}` : `${h12}:${String(m).padStart(2, '0')}${period}`;
 }
 
 /**
@@ -136,24 +181,29 @@ export function formatEventTime(label?: string, timeFormat?: string): string {
   if (!trimmed) return '';
   const mins = parseTimeMinutes(trimmed);
   if (mins === null) return trimmed;
-
   const h24 = Math.floor(mins / 60) % 24;
   const m = mins % 60;
-
-  if (timeFormat?.toLowerCase() === '12h') {
-    const period = h24 >= 12 ? 'pm' : 'am';
-    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
-    if (m === 0) {
-      return `${h12}${period}`;
-    }
-    return `${h12}:${String(m).padStart(2, '0')}${period}`;
-  }
-
+  if (timeFormat?.toLowerCase() === '12h') return format12h(h24, m, false);
   // If already in 12h format (e.g. '6pm' or '6:30pm'), preserve it when timeFormat is omitted
-  if (!timeFormat && /[ap]m$/i.test(trimmed)) {
-    return trimmed;
-  }
+  if (!timeFormat && /[ap]m$/i.test(trimmed)) return trimmed;
+  return `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
 
+/**
+ * Formats an axis marker time into compact 12-hour form ('9a', '12p', '8:30p') when
+ * timeFormat is '12h', preserving 24-hour 'HH:MM' otherwise.
+ */
+export function formatCompactTimeLabel(label?: string, timeFormat?: string): string {
+  if (!label || typeof label !== 'string') return '';
+  const trimmed = label.trim();
+  if (!trimmed) return '';
+  const mins = parseTimeMinutes(trimmed);
+  if (mins === null) return trimmed;
+  const h24 = Math.floor(mins / 60) % 24;
+  const m = mins % 60;
+  if (timeFormat?.toLowerCase() === '12h' || (!timeFormat && /\d[ap]m?$/i.test(trimmed))) {
+    return format12h(h24, m, true);
+  }
   return `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
@@ -226,7 +276,7 @@ export function parseTimeMinutes(label?: string): number | null {
   const s = label.trim();
   if (!s) return null;
 
-  const m12 = /^(\d{1,2})(?::(\d{2}))?\s*([ap]m)$/i.exec(s);
+  const m12 = /^(\d{1,2})(?::(\d{2}))?\s*([ap]m?)$/i.exec(s);
   if (m12) {
     const [, h = '', mm, ap = ''] = m12;
     let hours = parseInt(h, 10);
@@ -234,11 +284,8 @@ export function parseTimeMinutes(label?: string): number | null {
     const meridiem = ap.toLowerCase();
 
     if (hours < 1 || hours > 12 || minutes < 0 || minutes > 59) return null;
-    if (meridiem === 'am') {
-      if (hours === 12) hours = 0;
-    } else {
-      if (hours !== 12) hours += 12;
-    }
+    if (meridiem.startsWith('a') && hours === 12) hours = 0;
+    else if (!meridiem.startsWith('a') && hours !== 12) hours += 12;
     const total = hours * 60 + minutes;
     return total >= 0 && total <= 1440 ? total : null;
   }

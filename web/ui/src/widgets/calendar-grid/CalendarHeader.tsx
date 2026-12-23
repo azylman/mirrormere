@@ -5,6 +5,7 @@ export interface CalendarHeaderProps {
   activeView: ViewMode;
   pageOffset: number;
   rangeLabelWeek: string;
+  rangeLabel5Day?: string;
   rangeLabelMonth: string;
   rangeLabelDay: string;
   syncMessage: string | null;
@@ -22,6 +23,7 @@ export function CalendarHeader({
   activeView,
   pageOffset,
   rangeLabelWeek,
+  rangeLabel5Day,
   rangeLabelMonth,
   rangeLabelDay,
   syncMessage,
@@ -141,6 +143,12 @@ export function CalendarHeader({
             }}
           >
             <span
+              className="cf-range-label cf-label-5day"
+              style={{ display: activeView === '5day' ? undefined : 'none', fontWeight: 700 }}
+            >
+              {rangeLabel5Day ?? rangeLabelWeek}
+            </span>
+            <span
               className="cf-range-label cf-label-week"
               style={{ display: activeView === 'week' ? undefined : 'none', fontWeight: 700 }}
             >
@@ -258,6 +266,16 @@ export function CalendarHeader({
         )}
 
         <div className="cf-view-switcher" role="tablist" aria-label="Calendar view">
+          <button
+            type="button"
+            className={`cf-view-btn${activeView === '5day' ? ' active' : ''}`}
+            data-view="5day"
+            role="tab"
+            aria-selected={activeView === '5day' ? 'true' : 'false'}
+            onClick={() => { onViewSwitch('5day'); }}
+          >
+            5-Day
+          </button>
           <button
             type="button"
             className={`cf-view-btn${activeView === 'week' ? ' active' : ''}`}
