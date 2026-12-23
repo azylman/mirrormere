@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -25,16 +26,17 @@ func WithSink(sink VideoStateSink) CoordinatorOption { return func(c *Coordinato
 // Coordinator manages the authoritative in-memory video priority stack, auto-dismiss timers,
 // transport action forwarding, and real-time SSE broadcasts.
 type Coordinator struct {
-	mu         sync.RWMutex
-	mode       string
-	primary    *VideoStream
-	pip        *VideoStream
-	timers     map[string]Timer
-	hub        *events.Hub
-	sink       VideoStateSink
-	httpClient *http.Client
-	timerFunc  TimerFunc
-	closed     bool
+	mu          sync.RWMutex
+	mode        string
+	primary     *VideoStream
+	pip         *VideoStream
+	tempStreams []*VideoStream
+	timers      map[string]Timer
+	hub         *events.Hub
+	sink        VideoStateSink
+	httpClient  *http.Client
+	timerFunc   TimerFunc
+	closed      bool
 }
 
 // NewCoordinator constructs a VideoCoordinator initialized in widgets mode.
@@ -56,7 +58,19 @@ func (c *Coordinator) GetState() VideoState {
 }
 
 func (c *Coordinator) snapshotLocked() VideoState {
-	return VideoState{Mode: c.mode, Primary: cloneStream(c.primary), Pip: cloneStream(c.pip)}
+	var streams []*VideoStream
+	if len(c.tempStreams) > 0 {
+		streams = make([]*VideoStream, len(c.tempStreams))
+		for i, s := range c.tempStreams {
+			streams[i] = cloneStream(s)
+		}
+	}
+	return VideoState{
+		Mode:    c.mode,
+		Primary: cloneStream(c.primary),
+		Pip:     cloneStream(c.pip),
+		Streams: streams,
+	}
 }
 
 func cloneStream(s *VideoStream) *VideoStream {
@@ -78,6 +92,15 @@ func streamID(s *VideoStream) string {
 	return ""
 }
 
+func (c *Coordinator) tempStreamIndexLocked(id string) int {
+	for i, s := range c.tempStreams {
+		if s.ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
 func (c *Coordinator) findStreamLocked(id string) *VideoStream {
 	if streamID(c.primary) == id {
 		return c.primary
@@ -85,7 +108,32 @@ func (c *Coordinator) findStreamLocked(id string) *VideoStream {
 	if streamID(c.pip) == id {
 		return c.pip
 	}
+	if idx := c.tempStreamIndexLocked(id); idx >= 0 {
+		return c.tempStreams[idx]
+	}
 	return nil
+}
+
+func (c *Coordinator) syncTempStackLocked() {
+	if len(c.tempStreams) == 0 {
+		c.primary, c.pip, c.mode = nil, nil, ModeWidgets
+		return
+	}
+	for i, s := range c.tempStreams {
+		s.Muted = i != 0
+	}
+	c.primary, c.pip, c.mode = c.tempStreams[0], nil, ModeVideo
+}
+
+func (c *Coordinator) removeTempStreamLocked(id string) bool {
+	idx := c.tempStreamIndexLocked(id)
+	if idx < 0 {
+		return false
+	}
+	c.stopTimerLocked(id)
+	c.tempStreams = slices.Delete(c.tempStreams, idx, idx+1)
+	c.syncTempStackLocked()
+	return true
 }
 
 func (c *Coordinator) unlockAndPublish(snap VideoState) (VideoState, error) {
@@ -109,12 +157,14 @@ func (c *Coordinator) retriggerSlotLocked(slot **VideoStream, stream VideoStream
 }
 
 func (c *Coordinator) promotePipOrResetLocked() {
-	if c.pip != nil {
-		c.pip.Muted = false
-		c.primary, c.pip = c.pip, nil
-	} else {
+	if c.pip == nil {
 		c.primary, c.mode = nil, ModeWidgets
+		return
 	}
+	promoted := c.pip
+	c.pip = nil
+	c.tempStreams = []*VideoStream{promoted}
+	c.syncTempStackLocked()
 }
 
 func normalizeAndValidateStream(stream *VideoStream) error {
@@ -148,13 +198,20 @@ func normalizeAndValidateStream(stream *VideoStream) error {
 
 func (c *Coordinator) assignPersistentStreamSlotLocked(stream *VideoStream) {
 	stream.Muted = false
-	if c.primary != nil {
-		if c.primary.Priority == PriorityTemporary {
-			c.stopTimerLocked(streamID(c.pip))
-			c.primary.Muted, c.pip = true, c.primary
-		} else {
-			c.stopTimerLocked(c.primary.ID)
+	if len(c.tempStreams) > 0 {
+		for _, s := range c.tempStreams[:len(c.tempStreams)-1] {
+			c.stopTimerLocked(s.ID)
 		}
+		last := c.tempStreams[len(c.tempStreams)-1]
+		if last.ID == stream.ID {
+			c.stopTimerLocked(last.ID)
+			preserveMetadata(stream, last)
+		} else {
+			last.Muted, c.pip = true, last
+		}
+		c.tempStreams = nil
+	} else if c.primary != nil {
+		c.stopTimerLocked(c.primary.ID)
 	}
 	c.primary = stream
 }
@@ -167,8 +224,12 @@ func (c *Coordinator) assignTemporaryStreamSlotLocked(stream *VideoStream) {
 		c.startTimerLocked(stream.ID, timeout)
 		return
 	}
-	c.stopTimerLocked(streamID(c.primary))
-	stream.Muted, c.primary = false, stream
+	if len(c.tempStreams) >= MaxTemporaryStreams {
+		c.stopTimerLocked(c.tempStreams[0].ID)
+		c.tempStreams = slices.Delete(c.tempStreams, 0, 1)
+	}
+	c.tempStreams = append(c.tempStreams, stream)
+	c.syncTempStackLocked()
 	c.startTimerLocked(stream.ID, timeout)
 }
 
@@ -191,7 +252,12 @@ func (c *Coordinator) Trigger(stream VideoStream) (VideoState, error) {
 		return VideoState{}, ErrStreamNotFound
 	}
 
-	if streamID(c.primary) == stream.ID {
+	if idx := c.tempStreamIndexLocked(stream.ID); idx >= 0 && stream.Priority == PriorityTemporary {
+		c.retriggerSlotLocked(&c.tempStreams[idx], stream, idx != 0)
+		c.syncTempStackLocked()
+		return c.unlockAndPublish(c.snapshotLocked())
+	}
+	if streamID(c.primary) == stream.ID && c.tempStreamIndexLocked(stream.ID) < 0 {
 		return c.unlockAndPublish(c.retriggerSlotLocked(&c.primary, stream, false))
 	}
 	if streamID(c.pip) == stream.ID {
@@ -222,14 +288,15 @@ func (c *Coordinator) Dismiss(id string) (VideoState, error) {
 
 	switch {
 	case id == "all" || id == "*":
-		if c.primary == nil && c.pip == nil {
+		if c.primary == nil && c.pip == nil && len(c.tempStreams) == 0 {
 			c.mu.Unlock()
 			return VideoState{}, ErrStreamNotFound
 		}
 		for tid := range c.timers {
 			c.stopTimerLocked(tid)
 		}
-		c.primary, c.pip, c.mode = nil, nil, ModeWidgets
+		c.primary, c.pip, c.tempStreams, c.mode = nil, nil, nil, ModeWidgets
+	case c.removeTempStreamLocked(id):
 	case streamID(c.pip) == id:
 		c.stopTimerLocked(id)
 		c.pip = nil
@@ -402,9 +469,12 @@ func (c *Coordinator) handleTimerExpired(id string) {
 	delete(c.timers, id)
 	var snap VideoState
 	shouldPublish := false
-	if streamID(c.pip) == id {
+	switch {
+	case c.removeTempStreamLocked(id):
+		snap, shouldPublish = c.snapshotLocked(), true
+	case streamID(c.pip) == id:
 		c.pip, snap, shouldPublish = nil, c.snapshotLocked(), true
-	} else if streamID(c.primary) == id {
+	case streamID(c.primary) == id:
 		c.promotePipOrResetLocked()
 		snap, shouldPublish = c.snapshotLocked(), true
 	}
@@ -415,7 +485,11 @@ func (c *Coordinator) handleTimerExpired(id string) {
 }
 
 func (c *Coordinator) publishState(state VideoState) {
-	data := events.VideoStateData{Mode: state.Mode, Primary: state.Primary, Pip: state.Pip}
+	var streams any
+	if len(state.Streams) > 0 {
+		streams = state.Streams
+	}
+	data := events.VideoStateData{Mode: state.Mode, Primary: state.Primary, Pip: state.Pip, Streams: streams}
 	if c.sink != nil {
 		c.sink.SetVideoState(&data)
 	}

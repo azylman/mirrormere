@@ -183,5 +183,6 @@ func toAPIVideoStateResponse(state video.VideoState) api.VideoStateResponse {
 		Mode:    mode,
 		Primary: state.Primary,
 		Pip:     state.Pip,
+		Streams: state.Streams,
 	}
 }

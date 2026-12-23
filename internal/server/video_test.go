@@ -272,3 +272,43 @@ func TestDefaultVideoHandler_PosterURLRoundTrip(t *testing.T) {
 		t.Fatalf("poster_url must be omitted when empty, got: %+v", primary)
 	}
 }
+
+func TestDefaultVideoHandler_StreamsRoundTrip(t *testing.T) {
+	t.Parallel()
+	coord := video.NewCoordinator(nil)
+	t.Cleanup(coord.Close)
+	h := server.NewDefaultVideoHandler(coord)
+
+	for _, body := range []string{
+		`{"id":"cam1","stream_url":"http://cam1/webrtc","type":"webrtc","priority":"temporary"}`,
+		`{"id":"cam2","stream_url":"http://cam2/webrtc","type":"webrtc","priority":"temporary"}`,
+	} {
+		rec := doVideoReq(h.PostVideoTrigger, http.MethodPost, "/api/video/trigger", body)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("trigger code = %d, want %d (body=%s)", rec.Code, http.StatusOK, rec.Body.String())
+		}
+	}
+
+	rec := doVideoReq(h.GetVideoState, http.MethodGet, "/api/video/state", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("get state code = %d, want %d", rec.Code, http.StatusOK)
+	}
+	var resp api.VideoStateResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("json.Unmarshal error: %v", err)
+	}
+	if len(resp.Streams) != 2 || resp.Streams[0].ID != "cam1" || resp.Streams[0].Muted || resp.Streams[1].ID != "cam2" || !resp.Streams[1].Muted {
+		t.Fatalf("unexpected stacked streams response: %+v", resp)
+	}
+	if resp.Primary == nil || resp.Primary.ID != "cam1" || resp.Pip != nil {
+		t.Fatalf("expected primary=cam1 and nil pip, got: %+v", resp)
+	}
+
+	rec = doVideoReq(h.PostVideoDismiss, http.MethodPost, "/api/video/dismiss", `{"id":"all"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("dismiss code = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if strings.Contains(rec.Body.String(), `"streams"`) {
+		t.Fatalf("expected streams omitted after dismiss all, got: %s", rec.Body.String())
+	}
+}

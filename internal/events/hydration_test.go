@@ -1,9 +1,15 @@
 package events
 
 import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/santhosh-tekuri/jsonschema/v6"
 
 	"github.com/azylman/mirrormere/internal/config"
 	"github.com/azylman/mirrormere/internal/domain"
@@ -261,5 +267,105 @@ func TestBuildHydrationBatchForNode(t *testing.T) {
 	}
 	if !strings.Contains(unknownWidgets, "w-land") || strings.Contains(unknownWidgets, "w-port") {
 		t.Fatalf("expected undeclared node to fall back to default widgets, got %s", unknownWidgets)
+	}
+}
+
+func compileVideoStateSchema(t *testing.T) *jsonschema.Schema {
+	t.Helper()
+	schemaPath := filepath.Join("..", "..", "api", "schemas", "video.state.json")
+	raw, err := os.ReadFile(schemaPath)
+	if err != nil {
+		t.Fatalf("read %s: %v", schemaPath, err)
+	}
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatalf("unmarshal schema: %v", err)
+	}
+	compiler := jsonschema.NewCompiler()
+	compiler.DefaultDraft(jsonschema.Draft2020)
+	if err = compiler.AddResource("video.state.json", doc); err != nil {
+		t.Fatalf("add schema resource: %v", err)
+	}
+	schema, err := compiler.Compile("video.state.json")
+	if err != nil {
+		t.Fatalf("compile schema: %v", err)
+	}
+	return schema
+}
+
+func TestVideoStateData_JSONSchema(t *testing.T) {
+	t.Parallel()
+	schema := compileVideoStateSchema(t)
+	cam := func(id string, muted bool) map[string]any {
+		return map[string]any{
+			"id": id, "stream_url": "http://" + id, "type": "webrtc",
+			"priority": "temporary", "timeout_seconds": 45, "muted": muted,
+		}
+	}
+
+	tests := []struct {
+		name      string
+		state     VideoStateData
+		wantValid bool
+		wantHas   bool
+	}{
+		{
+			name:      "widgets_omits_streams",
+			state:     VideoStateData{Mode: "widgets"},
+			wantValid: true,
+			wantHas:   false,
+		},
+		{
+			name: "persistent_and_pip_omits_streams",
+			state: VideoStateData{
+				Mode:    "video",
+				Primary: map[string]any{"id": "cast", "stream_url": "http://cast", "type": "webrtc", "priority": "persistent"},
+				Pip:     cam("doorbell", true),
+			},
+			wantValid: true,
+			wantHas:   false,
+		},
+		{
+			name: "stacked_four_streams_valid",
+			state: VideoStateData{
+				Mode:    "video",
+				Primary: cam("cam1", false),
+				Streams: []any{cam("cam1", false), cam("cam2", true), cam("cam3", true), cam("cam4", true)},
+			},
+			wantValid: true,
+			wantHas:   true,
+		},
+		{
+			name: "five_streams_rejected_by_maxItems",
+			state: VideoStateData{
+				Mode:    "video",
+				Primary: cam("cam1", false),
+				Streams: []any{cam("cam1", false), cam("cam2", true), cam("cam3", true), cam("cam4", true), cam("cam5", true)},
+			},
+			wantValid: false,
+			wantHas:   true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			payload, err := json.Marshal(tc.state)
+			if err != nil {
+				t.Fatalf("json.Marshal error: %v", err)
+			}
+			hasStreams := strings.Contains(string(payload), `"streams"`)
+			if hasStreams != tc.wantHas {
+				t.Fatalf("payload streams presence=%v, want %v: %s", hasStreams, tc.wantHas, string(payload))
+			}
+			valDoc, err := jsonschema.UnmarshalJSON(bytes.NewReader(payload))
+			if err != nil {
+				t.Fatalf("unmarshal payload: %v", err)
+			}
+			err = schema.Validate(valDoc)
+			if (err == nil) != tc.wantValid {
+				t.Fatalf("schema.Validate() err=%v, wantValid=%v (payload=%s)", err, tc.wantValid, string(payload))
+			}
+		})
 	}
 }

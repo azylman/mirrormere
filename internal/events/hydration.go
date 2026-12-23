@@ -59,6 +59,7 @@ type VideoStateData struct {
 	Mode    string `json:"mode"`
 	Primary any    `json:"primary"`
 	Pip     any    `json:"pip"`
+	Streams any    `json:"streams,omitempty"`
 }
 
 type AudioStateData struct {
