@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"math"
@@ -707,8 +706,59 @@ func TestCastControlProvider_ArtworkSSRFGuards(t *testing.T) {
 			t.Fatalf("redirect %s: err = %v, want %v", tc.name, err, tc.wantErr)
 		}
 	}
-	// Ensure error format message is stable and non-empty.
-	if got := fmt.Sprint(provider.ErrArtworkBlocked); got == "" {
-		t.Fatal("empty ErrArtworkBlocked")
+}
+
+func TestCastControlProvider_IsPublicAddr(t *testing.T) {
+	t.Parallel()
+	makeNAT64 := func(v4 [4]byte) netip.Addr {
+		return netip.AddrFrom16([16]byte{0x00, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0, v4[0], v4[1], v4[2], v4[3]})
+	}
+	make6to4 := func(v4 [4]byte) netip.Addr {
+		return netip.AddrFrom16([16]byte{0x20, 0x02, v4[0], v4[1], v4[2], v4[3]})
+	}
+	tests := []struct {
+		name string
+		addr netip.Addr
+		want bool
+	}{
+		{"invalid", netip.Addr{}, false},
+		{"unspecified_v4", netip.AddrFrom4([4]byte{0, 0, 0, 0}), false},
+		{"this_network_v4", netip.AddrFrom4([4]byte{0, 1, 2, 3}), false},
+		{"loopback_v4", netip.AddrFrom4([4]byte{127, 0, 0, 1}), false},
+		{"private_10", netip.AddrFrom4([4]byte{10, 0, 0, 1}), false},
+		{"private_172", netip.AddrFrom4([4]byte{172, 16, 0, 1}), false},
+		{"private_192", netip.AddrFrom4([4]byte{192, 168, 1, 1}), false},
+		{"cgnat_start", netip.AddrFrom4([4]byte{100, 64, 0, 1}), false},
+		{"cgnat_end", netip.AddrFrom4([4]byte{100, 127, 255, 254}), false},
+		{"cgnat_below_public", netip.AddrFrom4([4]byte{100, 63, 255, 255}), true},
+		{"cgnat_above_public", netip.AddrFrom4([4]byte{100, 128, 0, 1}), true},
+		{"link_local_v4", netip.AddrFrom4([4]byte{169, 254, 169, 254}), false},
+		{"ietf_protocol_192_0_0", netip.AddrFrom4([4]byte{192, 0, 0, 1}), false},
+		{"benchmark_198_18", netip.AddrFrom4([4]byte{198, 18, 0, 1}), false},
+		{"benchmark_198_19", netip.AddrFrom4([4]byte{198, 19, 255, 254}), false},
+		{"reserved_240", netip.AddrFrom4([4]byte{240, 0, 0, 1}), false},
+		{"broadcast_255", netip.AddrFrom4([4]byte{255, 255, 255, 255}), false},
+		{"public_1_1_1_1", netip.AddrFrom4([4]byte{1, 1, 1, 1}), true},
+		{"public_8_8_8_8", netip.AddrFrom4([4]byte{8, 8, 8, 8}), true},
+		{"public_93_184_216_34", netip.AddrFrom4([4]byte{93, 184, 216, 34}), true},
+		{"loopback_v6", netip.IPv6Loopback(), false},
+		{"ula_v6", netip.MustParseAddr("fd00::1"), false},
+		{"link_local_v6", netip.MustParseAddr("fe80::1"), false},
+		{"nat64_local_use", netip.MustParseAddr("64:ff9b:1::1"), false},
+		{"nat64_loopback", makeNAT64([4]byte{127, 0, 0, 1}), false},
+		{"nat64_cgnat", makeNAT64([4]byte{100, 64, 0, 10}), false},
+		{"nat64_public", makeNAT64([4]byte{8, 8, 8, 8}), true},
+		{"sixtofour_private", make6to4([4]byte{10, 0, 0, 1}), false},
+		{"sixtofour_cgnat", make6to4([4]byte{100, 64, 0, 1}), false},
+		{"sixtofour_public", make6to4([4]byte{8, 8, 8, 8}), true},
+		{"public_v6", netip.MustParseAddr("2606:2800:220:1:248:1893:25c8:1946"), true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := provider.IsPublicAddrForTest(tc.addr); got != tc.want {
+				t.Fatalf("isPublicAddr(%v) = %v, want %v", tc.addr, got, tc.want)
+			}
+		})
 	}
 }

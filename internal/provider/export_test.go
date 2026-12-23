@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"time"
 
 	"github.com/azylman/mirrormere/internal/tasks/adapters"
@@ -105,6 +106,11 @@ func CheckExternalArtworkRedirectForTest(req *http.Request, via []*http.Request)
 // DialPublicOnlyForTest exposes dialPublicOnly for SSRF unit testing.
 func DialPublicOnlyForTest(req *http.Request, addr string) (net.Conn, error) {
 	return dialPublicOnly(req.Context(), &net.Dialer{Timeout: defaultCastArtworkTimeout}, net.DefaultResolver, "tcp", addr)
+}
+
+// IsPublicAddrForTest exposes isPublicAddr for SSRF unit testing.
+func IsPublicAddrForTest(addr netip.Addr) bool {
+	return isPublicAddr(addr)
 }
 
 // SetWorkerForTest registers a worker entry directly in the coordinator for focused unit tests.

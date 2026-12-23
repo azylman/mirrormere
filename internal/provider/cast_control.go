@@ -238,17 +238,52 @@ func resolveAndValidatePublicIP(ctx context.Context, resolver *net.Resolver, hos
 	return addrs[0].Unmap(), nil
 }
 
+var (
+	nonPublicIPv4Prefixes = []netip.Prefix{
+		netip.PrefixFrom(netip.AddrFrom4([4]byte{0, 0, 0, 0}), 8),          // "this" network (RFC 1122)
+		netip.PrefixFrom(netip.AddrFrom4([4]byte{100, 64, 0, 0}), 10),      // CGNAT / Tailscale (RFC 6598)
+		netip.PrefixFrom(netip.AddrFrom4([4]byte{192, 0, 0, 0}), 24),       // IETF protocol assignments (RFC 6890)
+		netip.PrefixFrom(netip.AddrFrom4([4]byte{198, 18, 0, 0}), 15),      // benchmarking (RFC 2544)
+		netip.PrefixFrom(netip.AddrFrom4([4]byte{240, 0, 0, 0}), 4),        // reserved & broadcast (RFC 1112 / RFC 919)
+		netip.PrefixFrom(netip.AddrFrom4([4]byte{255, 255, 255, 255}), 32), // limited broadcast
+	}
+	nat64WellKnownPrefix = netip.MustParsePrefix("64:ff9b::/96")
+	nat64LocalUsePrefix  = netip.MustParsePrefix("64:ff9b:1::/48")
+	sixToFourPrefix      = netip.MustParsePrefix("2002::/16")
+)
+
 func isPublicAddr(addr netip.Addr) bool {
 	if !addr.IsValid() {
 		return false
 	}
 	a := addr.Unmap()
-	return !a.IsLoopback() &&
-		!a.IsPrivate() &&
-		!a.IsLinkLocalUnicast() &&
-		!a.IsLinkLocalMulticast() &&
-		!a.IsMulticast() &&
-		!a.IsUnspecified()
+	if a.IsLoopback() ||
+		a.IsPrivate() ||
+		a.IsLinkLocalUnicast() ||
+		a.IsLinkLocalMulticast() ||
+		a.IsMulticast() ||
+		a.IsUnspecified() {
+		return false
+	}
+	if a.Is4() {
+		for _, pfx := range nonPublicIPv4Prefixes {
+			if pfx.Contains(a) {
+				return false
+			}
+		}
+		return true
+	}
+	if nat64LocalUsePrefix.Contains(a) {
+		return false
+	}
+	b := a.As16()
+	if nat64WellKnownPrefix.Contains(a) {
+		return isPublicAddr(netip.AddrFrom4([4]byte(b[12:16])))
+	}
+	if sixToFourPrefix.Contains(a) {
+		return isPublicAddr(netip.AddrFrom4([4]byte(b[2:6])))
+	}
+	return true
 }
 
 // Init configures the provider's Home Assistant endpoint, token, and ordered device allowlist.
