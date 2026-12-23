@@ -26,6 +26,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # EMBER_KEYSTORE_B64 is optional so CI can still publish prerelease builds
+      # before signing secrets are configured. Switching signing keys (including
+      # across ephemeral per-run debug keystores or from debug to a release
+      # keystore) breaks in-place Android OTA upgrades and requires uninstalling
+      # and reinstalling the app.
       - name: Decode Optional Signing Keystore
         id: signing
         env:
@@ -48,7 +53,7 @@ jobs:
             echo "Decoded EMBER signing keystore for signed release APK build."
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "No EMBER_KEYSTORE_B64 secret configured; building with default debug signing."
+            echo "::warning::EMBER_KEYSTORE_B64 is not configured; building with an ephemeral debug keystore and marking the release as a prerelease. Switching signing keys breaks in-place Android OTA upgrades (requires uninstall and reinstall)."
           fi
 
       - name: Build EMBER APK
@@ -120,6 +125,7 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_NUMBER: ${{ github.run_number }}
           COMMIT_SHA: ${{ github.sha }}
+          SIGNED: ${{ steps.signing.outputs.signed }}
         run: |
           set -euo pipefail
           RELEASE_DIR="${RUNNER_TEMP}/ember-release"
@@ -128,7 +134,17 @@ jobs:
           TAG="ember-latest"
           VERSION_CODE="$RUN_NUMBER"
           VERSION_NAME="1.0.${RUN_NUMBER}"
-          NOTES="Automated EMBER Android APK build v${VERSION_NAME} (versionCode ${VERSION_CODE}, commit ${COMMIT_SHA})."
+          if [ "${SIGNED:-false}" = "true" ]; then
+            PRERELEASE_EDIT="--prerelease=false"
+            PRERELEASE_CREATE=()
+            NOTES="Automated EMBER Android APK build v${VERSION_NAME} (versionCode ${VERSION_CODE}, commit ${COMMIT_SHA})."
+          else
+            PRERELEASE_EDIT="--prerelease=true"
+            PRERELEASE_CREATE=(--prerelease)
+            NOTES="> **WARNING (debug-signed prerelease):** \`EMBER_KEYSTORE_B64\` was not configured, so this APK was signed with an ephemeral per-run debug keystore. Switching signing keys (between CI runs or when configuring a release keystore later) breaks in-place Android OTA upgrades and requires uninstalling and reinstalling the app.
+
+          Automated EMBER Android APK build v${VERSION_NAME} (versionCode ${VERSION_CODE}, commit ${COMMIT_SHA})."
+          fi
 
           # Upload APK before manifest so consumers reading the new manifest fetch the matching APK.
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
@@ -138,6 +154,7 @@ jobs:
               --repo "$REPO" \
               --title "EMBER Latest (v${VERSION_NAME})" \
               --notes "$NOTES" \
+              "$PRERELEASE_EDIT" \
               --latest=false
           else
             gh release create "$TAG" "$APK_FILE" "$MANIFEST_FILE" \
@@ -145,5 +162,6 @@ jobs:
               --target "$COMMIT_SHA" \
               --title "EMBER Latest (v${VERSION_NAME})" \
               --notes "$NOTES" \
+              "${PRERELEASE_CREATE[@]}" \
               --latest=false
           fi

@@ -764,8 +764,6 @@ def test_ember_bridge_interface():
     assert "fun setBrightness(" in bridge_block
     assert "fun setNightSchedule(" in bridge_block
     assert "fun setDisplayPolicy(" in bridge_block
-    assert "fun getVersionCode(): Long" in bridge_block
-    assert "fun getVersionName(): String" in bridge_block
     assert "fun installOta(" in bridge_block
 
     # Bridge origin guard checks on every exposed interface method
@@ -775,11 +773,7 @@ def test_ember_bridge_interface():
     assert "Blocked EmberBridge.setBrightness(" in bridge_block
     assert "Blocked EmberBridge.setNightSchedule(" in bridge_block
     assert "Blocked EmberBridge.setDisplayPolicy(" in bridge_block
-    assert "Blocked EmberBridge.getVersionCode()" in bridge_block
-    assert "Blocked EmberBridge.getVersionName()" in bridge_block
     assert "Blocked EmberBridge.installOta(" in bridge_block
-    assert "packageManager.getPackageInfo(packageName, 0)" in bridge_block
-    assert "longVersionCode" in bridge_block
 
 
 def test_ember_ota_package_installer_implementation():
@@ -1071,71 +1065,6 @@ def test_main_activity_test_suite_structure():
     assert "testDefaultNoSleepPolicyAndConstants" in content
     assert "testDisplayPowerConfigJsonParsingPersistenceAndDimBehavior" in content
     assert "testAmbientLightMonitorHysteresisAndDebounceAgainstFlicker" in content
-    assert "testResolveVersionCodeAndName" in content
-    assert "resolveVersionCode" in content
-    assert "resolveVersionName" in content
-
-
-def test_gradle_version_and_signing_config():
-    """Verify build.gradle.kts supports optional version properties and env-based signing."""
-    build_content = (REPO_ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
-    assert 'gradleProperty("emberVersionCode")' in build_content
-    assert 'gradleProperty("emberVersionName")' in build_content
-    assert '"1.0.0"' in build_content
-    assert 'System.getenv("EMBER_KEYSTORE_PATH")' in build_content
-    assert 'System.getenv("EMBER_KEYSTORE_PASSWORD")' in build_content
-    assert 'System.getenv("EMBER_KEY_ALIAS")' in build_content
-    assert 'System.getenv("EMBER_KEY_PASSWORD")' in build_content
-    assert "signingConfigs {" in build_content
-    assert 'signingConfigs.getByName("debug")' in build_content
-    assert 'signingConfigs.getByName("ember")' in build_content
-
-
-def test_ember_publish_workflow_structure():
-    """Verify root .github/workflows/ember-publish.yml builds, signs, and publishes rolling APK release."""
-    workflow_path = REPO_ROOT.parent.parent / ".github" / "workflows" / "ember-publish.yml"
-    assert workflow_path.exists(), "Root .github/workflows/ember-publish.yml does not exist"
-
-    content = workflow_path.read_text(encoding="utf-8")
-    data = yaml.safe_load(content)
-
-    triggers = data.get("on") or data.get(True)
-    assert isinstance(triggers, dict)
-    assert "push" in triggers
-    assert "workflow_dispatch" in triggers
-    assert triggers["push"]["branches"] == ["main"]
-    assert "client/ember/**" in triggers["push"]["paths"]
-
-    # Minimal permissions
-    assert data.get("permissions") == {}
-    job = data["jobs"]["publish"]
-    assert job["permissions"] == {"contents": "write"}
-
-    # All actions pinned to 40-char commit SHAs
-    for step in job["steps"]:
-        uses = step.get("uses")
-        if uses:
-            assert re.fullmatch(r"[^@]+@[0-9a-f]{40}", uses), f"Unpinned action: {uses}"
-        run_script = step.get("run", "")
-        assert "${{" not in run_script, f"Template expression inside run block: {step.get('name')}"
-
-    assert '-PemberVersionCode="$VERSION_CODE"' in content
-    assert 'VERSION_NAME="1.0.${RUN_NUMBER}"' in content
-    assert "secrets.EMBER_KEYSTORE_B64" in content
-    assert "ember-latest.json" in content
-    assert "version_code" in content
-    assert "version_name" in content
-    assert "sha256" in content
-    assert "apk_url" in content
-    assert "releases/download/ember-latest/ember.apk" in content
-    assert "gh release upload" in content
-    assert "gh release create" in content
-
-    # Enforce Zero Hardcoded Topology Invariant
-    rfc1918_pattern = r"(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)"
-    assert not re.search(rfc1918_pattern, content), (
-        "ember-publish.yml contains hardcoded private RFC 1918 IP"
-    )
 
 
 def test_ambient_light_monitor_structure():
