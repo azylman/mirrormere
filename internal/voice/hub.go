@@ -132,6 +132,7 @@ type Hub struct {
 	ttsTimeout        time.Duration
 	heartbeatInterval time.Duration
 	clock             clock
+	now               func() time.Time
 }
 
 // HubOption configures optional Hub overrides (e.g. for testing).
@@ -144,6 +145,12 @@ type HubOption func(*Hub)
 // broadcast) so displays re-render.
 func WithChatLog(store *chatlog.Store, onChange func()) HubOption {
 	return func(h *Hub) { h.chatLog, h.onChat = store, onChange }
+}
+
+// WithNowFunc sets the household-localized clock used by the local time/date
+// fast path. When nil, local time/date queries fall through to /intent and the brain.
+func WithNowFunc(fn func() time.Time) HubOption {
+	return func(h *Hub) { h.now = fn }
 }
 
 // recordChat appends one message to the node's conversation. Empty text is ignored.
@@ -331,7 +338,7 @@ func createSafeSink(sink SSEEventSink) SSEEventSink {
 
 func (h *Hub) prepareTurnBrain(nodeID string) BrainClient {
 	if h.fastPath != nil {
-		return &fastPathBrain{inner: h.brain, fp: h.fastPath, metrics: h.metrics, nodeID: nodeID}
+		return &fastPathBrain{inner: h.brain, fp: h.fastPath, metrics: h.metrics, nodeID: nodeID, now: h.now}
 	}
 	return h.brain
 }

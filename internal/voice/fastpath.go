@@ -234,13 +234,6 @@ func brainStageSeconds(b BrainClient, total time.Duration) (float64, bool) {
 	return d.Seconds(), true
 }
 
-func (b *fastPathBrain) currentTime() time.Time {
-	if b.now != nil {
-		return b.now()
-	}
-	return time.Now()
-}
-
 func (b *fastPathBrain) recordResult(req AskRequest, res FastPathResult, elapsed time.Duration) {
 	b.metrics.RecordStageDuration(b.nodeID, "fast_path", res.Outcome, elapsed.Seconds())
 	attrs := []any{"outcome", res.Outcome, "latency_ms", elapsed.Milliseconds(), "node", b.nodeID, "turn_id", req.SessionID}
@@ -257,14 +250,18 @@ func (b *fastPathBrain) AskStreaming(ctx context.Context, req AskRequest, onStat
 	cleaned := stripWakeWordPrefix(req.Prompt)
 
 	var res FastPathResult
+	var matched bool
 	if cleaned == "" {
-		res = FastPathResult{Outcome: fastPathMiss, Reason: "empty_prompt"}
-	} else if reply, ok := tryLocalFastPath(cleaned, b.currentTime()); ok {
-		if onAudio != nil {
-			onAudio(BrainAudioChunk{Text: reply})
+		res, matched = FastPathResult{Outcome: fastPathMiss, Reason: "empty_prompt"}, true
+	} else if b.now != nil {
+		if reply, ok := tryLocalFastPath(cleaned, b.now()); ok {
+			if onAudio != nil {
+				onAudio(BrainAudioChunk{Text: reply})
+			}
+			res, matched = FastPathResult{Handled: true, Outcome: fastPathHit, Reason: "local", Reply: reply}, true
 		}
-		res = FastPathResult{Handled: true, Outcome: fastPathHit, Reason: "local", Reply: reply}
-	} else {
+	}
+	if !matched {
 		fpReq := req
 		fpReq.Prompt = cleaned
 		res = b.fp.Try(ctx, fpReq, onAudio)

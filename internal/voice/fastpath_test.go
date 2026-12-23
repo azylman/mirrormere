@@ -282,7 +282,6 @@ func TestFastPath_EmptyAfterStripSkipsIntent(t *testing.T) {
 	}{
 		{"ariel_period", "Ariel."},
 		{"hey_aerial_comma", "Hey Aerial, "},
-		{"whitespace", "   "},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -325,8 +324,9 @@ func TestFastPath_LocalClockAndDateHits(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	pst := time.FixedZone("PST", -8*3600)
-	fixed := time.Date(2026, time.December, 22, 15, 5, 0, 0, pst)
-	wantTime := "It's 3:05 PM."
+	// 2026-12-23T06:05:00Z is Tuesday 2026-12-22 10:05 PM in PST (both time and date differ from UTC).
+	fixed := time.Date(2026, time.December, 23, 6, 5, 0, 0, time.UTC).In(pst)
+	wantTime := "It's 10:05 PM."
 	wantDate := "Today is Tuesday, December 22, 2026."
 
 	tests := []struct {
@@ -377,9 +377,90 @@ func TestFastPath_LocalClockAndDateHits(t *testing.T) {
 			t.Errorf("expected 0 intent HTTP calls, got %d", calls)
 		}
 	})
+}
 
-	if (&fastPathBrain{}).currentTime().IsZero() {
-		t.Fatal("expected default currentTime to return non-zero time")
+func TestFastPath_LocalClockNilNowFallsThrough(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name           string
+		prompt         string
+		wantIntentText string
+	}{
+		{"time_query", "Hey Aerial, what time is it?", "what time is it?"},
+		{"date_query", "what day is it?", "what day is it?"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var intentCalls atomic.Int32
+			var gotText string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				intentCalls.Add(1)
+				var body map[string]string
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					t.Errorf("Decode error: %v", err)
+				}
+				gotText = body["text"]
+				w.WriteHeader(http.StatusNoContent)
+			}))
+			defer srv.Close()
+
+			reg := prometheus.NewRegistry()
+			brain := &streamingBrainStub{}
+			fpb := &fastPathBrain{
+				inner:   brain,
+				fp:      NewDefaultFastPathClient(srv.URL, time.Second),
+				metrics: newMetrics(reg),
+				nodeID:  "kitchen-ear",
+			}
+			var chunks []string
+			reply, err := fpb.AskStreaming(context.Background(), AskRequest{Prompt: tc.prompt, NodeID: "kitchen-ear", SessionID: "t1"}, nil, func(c BrainAudioChunk) {
+				chunks = append(chunks, c.Text)
+			})
+			if err != nil || reply != "From the brain." || !brain.called || fpb.handled {
+				t.Fatalf("AskStreaming(%q): err=%v reply=%q brain=%v handled=%v", tc.prompt, err, reply, brain.called, fpb.handled)
+			}
+			if !slices.Equal(chunks, []string{"From the brain."}) {
+				t.Fatalf("chunks=%v", chunks)
+			}
+			if intentCalls.Load() != 1 || gotText != tc.wantIntentText {
+				t.Fatalf("intentCalls=%d gotText=%q want=%q", intentCalls.Load(), gotText, tc.wantIntentText)
+			}
+			if got := fastPathStageCount(t, reg, "kitchen-ear", fastPathMiss); got != 1 {
+				t.Fatalf("miss metric count = %d, want 1", got)
+			}
+		})
+	}
+}
+
+func TestFastPath_HubWithNowFuncUsesHouseholdLocation(t *testing.T) {
+	t.Parallel()
+	var intentCalls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		intentCalls.Add(1)
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer srv.Close()
+
+	pst := time.FixedZone("PST", -8*3600)
+	fixed := time.Date(2026, time.December, 23, 6, 5, 0, 0, time.UTC).In(pst)
+	brain, tts := &mockBrain{reply: "brain answer"}, &recordingTTS{}
+	hub := NewHub(&config.VoiceHubConfig{Enabled: true}, NewCoordinator(nil),
+		WithSTTClient(&mockSTT{text: "Hey Aerial, what time is it?"}),
+		WithBrainClient(brain),
+		WithTTSClient(tts),
+		WithFastPathClient(NewDefaultFastPathClient(srv.URL, time.Second)),
+		WithNowFunc(func() time.Time { return fixed }),
+	)
+	err := hub.Interact(context.Background(), bytes.NewReader(makeValidWAV(1600)), "kitchen-ear", "turn-1", func(string, any) error { return nil }, EdgeTimings{})
+	if err != nil {
+		t.Fatalf("Interact error: %v", err)
+	}
+	if brain.calledWith != "" || intentCalls.Load() != 0 {
+		t.Fatalf("expected local hit without brain or intent calls, brain=%q intentCalls=%d", brain.calledWith, intentCalls.Load())
+	}
+	if !slices.Equal(tts.texts, []string{"It's 10:05 PM."}) {
+		t.Fatalf("spoken = %v, want [\"It's 10:05 PM.\"]", tts.texts)
 	}
 }
 

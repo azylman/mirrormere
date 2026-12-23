@@ -526,7 +526,10 @@ func RunWithReady(ctx context.Context, args []string, stdout, stderr io.Writer, 
 	var providerCoord *provider.ProviderCoordinator
 	voiceCoord := voice.NewCoordinator(hub, stateProvider)
 	defer voiceCoord.Stop()
-	voiceHub := voice.NewHub(voiceHubCfg, voiceCoord, voice.WithChatLog(chatStore, newChatLogHook(stateProvider, func() chatLogPusher { return providerCoord }, chatStore)))
+	voiceHub := voice.NewHub(voiceHubCfg, voiceCoord,
+		voice.WithNowFunc(householdNowFunc(stateProvider)),
+		voice.WithChatLog(chatStore, newChatLogHook(stateProvider, func() chatLogPusher { return providerCoord }, chatStore)),
+	)
 
 	rotationCoord := rotation.NewCoordinator(rotation.Config{Broadcaster: hub, Logger: logger}, snapshot)
 	defer rotationCoord.Stop()
