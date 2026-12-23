@@ -16,6 +16,7 @@ interface VideoHUDManagerRef {
   isSwapped?: boolean;
   serverPrimary?: VideoSource | null;
   serverPip?: VideoSource | null;
+  focusedStreamId?: string | null;
   remoteUrl?: string;
 }
 
@@ -89,6 +90,10 @@ export class VideoHUDController implements VideoHUDHandle {
 
   public get activeStream(): VideoSource | null {
     const vm = this.videoManager;
+    if (vm?.focusedStreamId && this.lastVideoState?.streams) {
+      const focused = this.lastVideoState.streams.find((s) => s.id === vm.focusedStreamId);
+      if (focused) return focused;
+    }
     if (vm) {
       if (vm.isSwapped) {
         return vm.serverPip || this.lastVideoState?.pip || null;
@@ -175,12 +180,33 @@ async function dispatchHudAction(
   }
 }
 
+function resolveActiveStream(
+  vm: VideoHUDManagerRef | null | undefined,
+  videoState: VideoStatePayload,
+): VideoSource | null {
+  if (vm?.focusedStreamId && videoState.streams) {
+    const focused = videoState.streams.find((s) => s.id === vm.focusedStreamId);
+    if (focused) return focused;
+  }
+  if (vm?.isSwapped) {
+    return vm.serverPip || videoState.pip || null;
+  }
+  return vm?.serverPrimary || videoState.primary || videoState.streams?.[0] || null;
+}
+
 function dispatchHudDismiss(
   primaryId: string | undefined,
   pipId: string | undefined,
   activeStreamId: string | undefined,
+  streams: readonly VideoSource[] | undefined,
+  focusedStreamId: string | null | undefined,
   customFetch: typeof fetch | undefined,
 ): void {
+  if (streams && streams.length > 1) {
+    const hasFocused = Boolean(focusedStreamId && streams.some((s) => s.id === focusedStreamId));
+    void postVideoDismiss({ id: hasFocused && focusedStreamId ? focusedStreamId : 'all' }, customFetch);
+    return;
+  }
   if (primaryId && pipId && primaryId !== pipId) {
     void postVideoDismiss({ id: 'all' }, customFetch);
   } else {
@@ -214,9 +240,7 @@ export function useHudController({
   const effectiveVideoManager = videoManager ?? syncedVideoManager;
   const isSwapped = Boolean(effectiveVideoManager?.isSwapped);
 
-  const activeStream = effectiveVideoManager?.isSwapped
-    ? (effectiveVideoManager.serverPip || videoState.pip || null)
-    : (effectiveVideoManager?.serverPrimary || videoState.primary || null);
+  const activeStream = resolveActiveStream(effectiveVideoManager, videoState);
 
   const resolvedRemoteUrl = resolveRemoteUrl(remoteUrl, effectiveVideoManager);
 
@@ -268,11 +292,19 @@ export function useHudController({
 
     const primaryId = effectiveVideoManager?.serverPrimary?.id || videoState.primary?.id;
     const pipId = effectiveVideoManager?.serverPip?.id || videoState.pip?.id;
-    if (!primaryId && !pipId && (!activeStream?.id)) return;
+    const hasMulti = Boolean(videoState.streams && videoState.streams.length > 1);
+    if (!primaryId && !pipId && !activeStream?.id && !hasMulti) return;
 
     isActionPendingRef.current = true;
     setTimeout(() => { isActionPendingRef.current = false; }, 300);
-    dispatchHudDismiss(primaryId, pipId, activeStream?.id, customFetch);
+    dispatchHudDismiss(
+      primaryId,
+      pipId,
+      activeStream?.id,
+      videoState.streams,
+      effectiveVideoManager?.focusedStreamId,
+      customFetch,
+    );
   };
 
   const [fallbackStageEl, setFallbackStageEl] = useState<HTMLElement | null>(null);
@@ -360,9 +392,7 @@ export function useHudController({
     ctrl.syncStream = () => {
       const vm = ctrl.videoManager ?? videoManager ?? null;
       setSyncedVideoManager(vm);
-      const currentStream = vm?.isSwapped
-        ? (vm.serverPip || videoState.pip || null)
-        : (vm?.serverPrimary || videoState.primary || null);
+      const currentStream = resolveActiveStream(vm, videoState);
       if (!currentStream) {
         hideHUD();
       } else if (!hadStreamRef.current) {

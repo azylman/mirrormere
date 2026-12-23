@@ -164,10 +164,14 @@ export function useHudAutoFade({
         }
       }
 
-      // Identify which slot is currently rendered as the corner PiP dock
+      // Identify which slot is currently rendered as the corner PiP dock or a multi-cam tile target
       const cornerDockSelector = isSwappedRef.current ? '.video-primary-slot' : '.video-pip-slot';
       const targetEl = e.target as Element | null;
-      if (targetEl && typeof targetEl.closest === 'function' && targetEl.closest(cornerDockSelector)) {
+      if (
+        targetEl &&
+        typeof targetEl.closest === 'function' &&
+        (targetEl.closest(cornerDockSelector) || targetEl.closest('.video-multicam-hit-target'))
+      ) {
         return;
       }
 

@@ -166,6 +166,27 @@ describe('display store', () => {
       });
     });
 
+    it('preserves optional streams on video.state and clears when omitted', () => {
+      const store = useDisplayStore.getState();
+      const s1 = { id: 'cam_1', stream_url: 'http://cam/1', type: 'webrtc' as const };
+      const s2 = { id: 'cam_2', stream_url: 'http://cam/2', type: 'webrtc' as const, muted: true };
+      store.applyEvents([
+        { type: 'video.state', data: { mode: 'video', primary: s1, pip: null, streams: [s1, s2] } },
+      ]);
+      const withStreams = useDisplayStore.getState().video;
+      expect(withStreams.streams).toEqual([s1, s2]);
+
+      store.applyEvents([
+        { type: 'video.state', data: { mode: 'video', primary: s1, pip: null, streams: [s1, s2] } },
+      ]);
+      expect(useDisplayStore.getState().video).toBe(withStreams);
+
+      store.applyEvents([
+        { type: 'video.state', data: { mode: 'widgets', primary: null, pip: null } },
+      ]);
+      expect(useDisplayStore.getState().video.streams).toBeUndefined();
+    });
+
     it('keeps the previous boot id when system.status omits it', () => {
       const store = useDisplayStore.getState();
       store.applyEvents([{ type: 'system.status', data: { online: true, time: 't', config_status: 'ok', config_error: null, boot_id: 'b1' } }]);

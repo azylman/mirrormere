@@ -1260,4 +1260,234 @@ describe('VideoStage Declarative Suite', () => {
         }
       });
   });
+
+  describe('Aspect-Aware Multi-Camera Stacking', () => {
+    it('packs mixed aspect cameras via ResizeObserver without reparenting DOM nodes', () => {
+      const origRO = window.ResizeObserver;
+      let resizeCb: ResizeObserverCallback | null = null;
+      const disconnectSpy = vi.fn();
+
+      class MockResizeObserver {
+        constructor(cb: ResizeObserverCallback) {
+          resizeCb = cb;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {
+          disconnectSpy();
+        }
+      }
+      window.ResizeObserver = MockResizeObserver;
+
+      try {
+        const camA: VideoSource = { id: 'driveway', stream_url: 'http://cam/driveway', type: 'hls', title: 'Driveway' };
+        const camB: VideoSource = { id: 'doorbell', stream_url: 'http://cam/doorbell', type: 'mjpeg', title: 'Doorbell' };
+        const camC: VideoSource = { id: 'backyard', stream_url: 'http://cam/backyard', type: 'hls' };
+
+        const { unmount } = render(<VideoStage />);
+        const stage = document.getElementById('video-stage')!;
+
+        act(() => {
+          useDisplayStore.setState({
+            video: { mode: 'video', primary: camA, pip: null, streams: [camA, camB] },
+          });
+        });
+
+        expect(stage.dataset.multicam).toBe('true');
+        const tileA = document.getElementById('video-stream-slot-driveway')!;
+        const tileB = document.getElementById('video-stream-slot-doorbell')!;
+        expect(tileA.parentElement).toBe(stage);
+        expect(tileB.parentElement).toBe(stage);
+        expect(tileA.querySelector('.video-tile-badge')?.textContent).toBe('Driveway');
+        expect(tileB.querySelector('.video-tile-badge')?.textContent).toBe('Doorbell');
+
+        const videoA = tileA.querySelector('video') as HTMLVideoElement;
+        const imgB = tileB.querySelector('img') as HTMLImageElement;
+
+        // Report portrait 3:4 on Doorbell img and 16:9 on Driveway video
+        Object.defineProperty(videoA, 'videoWidth', { configurable: true, value: 1920 });
+        Object.defineProperty(videoA, 'videoHeight', { configurable: true, value: 1080 });
+        Object.defineProperty(imgB, 'naturalWidth', { configurable: true, value: 900 });
+        Object.defineProperty(imgB, 'naturalHeight', { configurable: true, value: 1200 });
+
+        act(() => {
+          fireEvent.loadedMetadata(videoA);
+          fireEvent.load(imgB);
+        });
+
+        // Switch ResizeObserver to portrait 1080x1920 -> stacks vertically, Doorbell taller
+        act(() => {
+          resizeCb?.(
+            [{ contentRect: { width: 1080, height: 1920 } } as ResizeObserverEntry],
+            {} as ResizeObserver,
+          );
+        });
+        expect(parseFloat(tileB.style.height)).toBeGreaterThan(parseFloat(tileA.style.height));
+        expect(tileA.style.width).toBe('100%');
+
+        // Video element resize event updates aspect ratio dynamically without remounting
+        Object.defineProperty(videoA, 'videoWidth', { configurable: true, value: 1080 });
+        Object.defineProperty(videoA, 'videoHeight', { configurable: true, value: 1920 });
+        act(() => {
+          videoA.dispatchEvent(new Event('resize'));
+        });
+
+        // Switch ResizeObserver to landscape 1920x1080 -> packs side-by-side
+        act(() => {
+          resizeCb?.(
+            [{ contentRect: { width: 1920, height: 1080 } } as ResizeObserverEntry],
+            {} as ResizeObserver,
+          );
+        });
+        expect(tileA.style.height).toBe('100%');
+        expect(tileB.style.height).toBe('100%');
+
+        // Adding a 3rd stream preserves existing DOM nodes directly inside #video-stage
+        act(() => {
+          useDisplayStore.setState({
+            video: { mode: 'video', primary: camA, pip: null, streams: [camA, camB, camC] },
+          });
+        });
+        expect(document.querySelector('#video-stream-slot-driveway video')).toBe(videoA);
+        expect(document.querySelector('#video-stream-slot-doorbell img')).toBe(imgB);
+        expect(document.getElementById('video-stream-slot-backyard')?.querySelector('.video-tile-badge')?.textContent).toBe('backyard');
+        expect(document.getElementById('video-stream-slot-backyard')?.parentElement).toBe(stage);
+
+        unmount();
+        expect(disconnectSpy).toHaveBeenCalledTimes(1);
+      } finally {
+        window.ResizeObserver = origRO;
+      }
+    });
+
+    it('focuses and unfocuses a tile while keeping other streams mounted/muted and scopes HUD dismiss', () => {
+      const fetchCalls: { url: string; body: string }[] = [];
+      window.fetch = vi.fn().mockImplementation(async (url: string, opts?: RequestInit) => {
+        fetchCalls.push({ url, body: String(opts?.body ?? '') });
+        return { ok: true, status: 200, text: async () => '{}' };
+      });
+
+      const cam1: VideoSource = { id: 'cam1', stream_url: 'http://cam/1.m3u8', type: 'hls', title: 'Driveway' };
+      const cam2: VideoSource = { id: 'cam2', stream_url: 'http://cam/2.m3u8', type: 'hls', title: 'Doorbell', muted: true };
+
+      render(<VideoStage />);
+      const stage = document.getElementById('video-stage')!;
+
+      act(() => {
+        useDisplayStore.setState({
+          video: { mode: 'video', primary: cam1, pip: null, streams: [cam1, cam2] },
+        });
+      });
+
+      const tile1 = document.getElementById('video-stream-slot-cam1')!;
+      const tile2 = document.getElementById('video-stream-slot-cam2')!;
+      const video1 = tile1.querySelector('video') as HTMLVideoElement;
+      const video2 = tile2.querySelector('video') as HTMLVideoElement;
+      expect(video1.muted).toBe(false);
+      expect(video2.muted).toBe(true);
+
+      // Unfocused dismiss sends id: "all"
+      act(() => {
+        window.videoHUD?.handleDismiss?.();
+      });
+      expect(fetchCalls.at(-1)?.body).toBe(JSON.stringify({ id: 'all' }));
+
+      // Wait out 300ms action cooldown
+      act(() => {
+        vi.advanceTimersByTime(350);
+      });
+
+      // Focus cam2 via semantic button
+      const focusBtn2 = tile2.querySelector('button.video-multicam-hit-target') as HTMLButtonElement;
+      expect(focusBtn2.type).toBe('button');
+      act(() => {
+        fireEvent.click(focusBtn2);
+      });
+
+      expect(stage.dataset.focusedStream).toBe('cam2');
+      expect(focusBtn2.getAttribute('aria-pressed')).toBe('true');
+      expect(tile2.style.width).toBe('100%');
+      expect(tile2.style.height).toBe('100%');
+      expect(tile1.style.opacity).toBe('0');
+      expect(tile1.style.pointerEvents).toBe('none');
+      expect(tile1.classList.contains('is-obscured')).toBe(true);
+      expect(video2.muted).toBe(false);
+      expect(video1.muted).toBe(true);
+      expect(tile2.querySelector('video')).toBe(video2);
+      expect(tile1.querySelector('video')).toBe(video1);
+      expect(window.videoHUD?.activeStream?.id).toBe('cam2');
+
+      // Focused dismiss sends id: "cam2"
+      act(() => {
+        window.videoHUD?.handleDismiss?.();
+      });
+      expect(fetchCalls.at(-1)?.body).toBe(JSON.stringify({ id: 'cam2' }));
+
+      // Tap again to exit focus
+      act(() => {
+        fireEvent.click(focusBtn2);
+      });
+      expect(stage.dataset.focusedStream).toBeUndefined();
+      expect(tile1.classList.contains('is-obscured')).toBe(false);
+      expect(video1.muted).toBe(false);
+      expect(video2.muted).toBe(true);
+    });
+
+    it('isolates per-tile failures in multi-cam mode and resets when last stream fails', () => {
+      const cam1: VideoSource = { id: 'fail1', stream_url: 'http://cam/1.mjpg', type: 'mjpeg', title: 'Cam 1' };
+      const cam2: VideoSource = { id: 'fail2', stream_url: 'http://cam/2.mjpg', type: 'mjpeg', title: 'Cam 2' };
+
+      render(<VideoStage />);
+
+      act(() => {
+        useDisplayStore.setState({
+          video: { mode: 'video', primary: cam1, pip: null, streams: [cam1, cam2] },
+        });
+      });
+
+      const img1 = document.querySelector('#video-stream-slot-fail1 img') as HTMLImageElement;
+      const btn1 = document.querySelector('#video-stream-slot-fail1 button.video-multicam-hit-target') as HTMLButtonElement;
+      act(() => {
+        fireEvent.click(btn1);
+      });
+      expect(document.getElementById('video-stage')?.dataset.focusedStream).toBe('fail1');
+
+      act(() => {
+        fireEvent.error(img1);
+      });
+
+      const afterFirstFail = useDisplayStore.getState().video;
+      expect(afterFirstFail.mode).toBe('video');
+      expect(afterFirstFail.streams?.map((s) => s.id)).toEqual(['fail2']);
+      expect(afterFirstFail.primary?.id).toBe('fail2');
+      expect(afterFirstFail.primary?.muted).toBe(false);
+      expect(document.getElementById('video-stage')?.dataset.focusedStream).toBeUndefined();
+
+      // Failing the last stream returns to widgets mode
+      const lastImg = document.querySelector('#video-primary-slot img') as HTMLImageElement;
+      act(() => {
+        fireEvent.error(lastImg);
+      });
+      expect(useDisplayStore.getState().video.mode).toBe('widgets');
+    });
+
+    it('handles multi-cam failure when all remaining streams are cleared and exits widgets mode', () => {
+      const cam1: VideoSource = { id: 'only1', stream_url: 'http://cam/1.mjpg', type: 'mjpeg' };
+      const cam2: VideoSource = { id: 'only2', stream_url: 'http://cam/2.mjpg', type: 'mjpeg' };
+
+      render(<VideoStage />);
+      act(() => {
+        useDisplayStore.setState({
+          video: { mode: 'video', primary: cam1, pip: null, streams: [cam1, cam2] },
+        });
+      });
+
+      const img2 = document.querySelector('#video-stream-slot-only2 img') as HTMLImageElement;
+      act(() => {
+        fireEvent.error(img2);
+      });
+      expect(useDisplayStore.getState().video.streams?.map((s) => s.id)).toEqual(['only1']);
+      expect(document.getElementById('video-stage')?.dataset.multicam).toBeUndefined();
+    });
+  });
 });
