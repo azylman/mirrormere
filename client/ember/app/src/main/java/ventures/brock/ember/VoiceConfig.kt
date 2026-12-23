@@ -6,6 +6,7 @@ import java.net.URI
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import java.util.Base64
+import java.util.Locale
 
 /**
  * Runtime voice configuration resolved from ADB intent extras, SharedPreferences,
@@ -17,7 +18,8 @@ data class VoiceConfig(
     val hubBaseUrl: String = DEFAULT_HUB_BASE_URL,
     val keywordsText: String? = null,
     val keywordsScore: Float = VoiceEarEngine.DEFAULT_KEYWORDS_SCORE,
-    val keywordsThreshold: Float = VoiceEarEngine.DEFAULT_KEYWORDS_THRESHOLD
+    val keywordsThreshold: Float = VoiceEarEngine.DEFAULT_KEYWORDS_THRESHOLD,
+    val audioSource: String = DEFAULT_AUDIO_SOURCE
 ) {
     companion object {
         const val EXTRA_VOICE_ENABLED = "voice_enabled"
@@ -26,6 +28,7 @@ data class VoiceConfig(
         const val EXTRA_VOICE_KEYWORDS_B64 = "voice_keywords_b64"
         const val EXTRA_VOICE_KEYWORDS_SCORE = "voice_keywords_score"
         const val EXTRA_VOICE_KEYWORDS_THRESHOLD = "voice_keywords_threshold"
+        const val EXTRA_VOICE_AUDIO_SOURCE = "voice_audio_source"
 
         const val KEY_VOICE_ENABLED = "voice_enabled"
         const val KEY_VOICE_NODE_ID = "voice_node_id"
@@ -33,10 +36,21 @@ data class VoiceConfig(
         const val KEY_VOICE_KEYWORDS_B64 = "voice_keywords_b64"
         const val KEY_VOICE_KEYWORDS_SCORE = "voice_keywords_score"
         const val KEY_VOICE_KEYWORDS_THRESHOLD = "voice_keywords_threshold"
+        const val KEY_VOICE_AUDIO_SOURCE = "voice_audio_source"
 
         const val DEFAULT_VOICE_ENABLED = true
         const val DEFAULT_NODE_ID = "ember"
         const val DEFAULT_HUB_BASE_URL = "https://hearth.local"
+        const val DEFAULT_AUDIO_SOURCE = "auto"
+
+        private val SUPPORTED_AUDIO_SOURCES = setOf(
+            "auto",
+            "voice_recognition",
+            "unprocessed",
+            "mic",
+            "camcorder",
+            "voice_communication"
+        )
 
         fun deriveHubBaseUrl(startUrl: String?): String? {
             return MainActivity.extractOrigin(startUrl)
@@ -91,6 +105,12 @@ data class VoiceConfig(
             return if (value != null && value.isFinite() && value > 0.0f) value else null
         }
 
+        fun normalizeAudioSource(raw: String?): String? {
+            if (raw.isNullOrBlank()) return null
+            val normalized = raw.trim().lowercase(Locale.ROOT)
+            return if (normalized in SUPPORTED_AUDIO_SOURCES) normalized else null
+        }
+
         fun resolve(
             startUrl: String?,
             intentEnabled: Boolean? = null,
@@ -104,7 +124,9 @@ data class VoiceConfig(
             intentKeywordsScore: Float? = null,
             intentKeywordsThreshold: Float? = null,
             savedKeywordsScore: Float? = null,
-            savedKeywordsThreshold: Float? = null
+            savedKeywordsThreshold: Float? = null,
+            intentAudioSource: String? = null,
+            savedAudioSource: String? = null
         ): VoiceConfig {
             val enabled = intentEnabled ?: savedEnabled ?: DEFAULT_VOICE_ENABLED
 
@@ -133,13 +155,18 @@ data class VoiceConfig(
                 ?: validatePositiveFloat(savedKeywordsThreshold)
                 ?: VoiceEarEngine.DEFAULT_KEYWORDS_THRESHOLD
 
+            val audioSource = normalizeAudioSource(intentAudioSource)
+                ?: normalizeAudioSource(savedAudioSource)
+                ?: DEFAULT_AUDIO_SOURCE
+
             return VoiceConfig(
                 enabled = enabled,
                 nodeId = nodeId,
                 hubBaseUrl = hubBaseUrl,
                 keywordsText = keywordsText,
                 keywordsScore = keywordsScore,
-                keywordsThreshold = keywordsThreshold
+                keywordsThreshold = keywordsThreshold,
+                audioSource = audioSource
             )
         }
 
@@ -203,6 +230,12 @@ data class VoiceConfig(
                 null
             }
 
+            val intentAudioSource = normalizeAudioSource(intent?.getStringExtra(EXTRA_VOICE_AUDIO_SOURCE))
+            if (intentAudioSource != null) {
+                editor.putString(KEY_VOICE_AUDIO_SOURCE, intentAudioSource)
+                dirty = true
+            }
+
             if (dirty) {
                 editor.apply()
             }
@@ -238,7 +271,9 @@ data class VoiceConfig(
                 intentKeywordsScore = intentKeywordsScore,
                 intentKeywordsThreshold = intentKeywordsThreshold,
                 savedKeywordsScore = savedKeywordsScore,
-                savedKeywordsThreshold = savedKeywordsThreshold
+                savedKeywordsThreshold = savedKeywordsThreshold,
+                intentAudioSource = intentAudioSource,
+                savedAudioSource = prefs.getString(KEY_VOICE_AUDIO_SOURCE, null)
             )
         }
     }
