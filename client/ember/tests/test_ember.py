@@ -1043,3 +1043,251 @@ def test_main_activity_test_suite_structure():
     assert "isBridgeOriginAllowed" in content
     assert "isOtaUrlAllowed" in content
     assert "computeFrameLumaAndDelta" in content
+
+
+def test_deploy_launch_kiosk_voice_flags(monkeypatch):
+    """Verify launch_kiosk appends voice intent extras matching the VoiceConfig contract."""
+    sys.path.insert(0, str(REPO_ROOT))
+    from tools import ember_deploy
+
+    recorded_cmds = []
+
+    def mock_run(cmd, capture_output=True, text=True, check=True):
+        recorded_cmds.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout="Starting", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", mock_run)
+
+    test_device = "198.51.100.10:5555"
+    test_url = "https://frame.example.com/display?node=kitchen"
+    keywords_b64 = "4paBIEhFWSAg4paBIEhFQVJUSAo="
+
+    ember_deploy.launch_kiosk(
+        "adb",
+        test_device,
+        start_url=test_url,
+        activity_name="ventures.brock.ember/.MainActivity",
+        voice_enabled=True,
+        voice_node_id="kitchen",
+        voice_hub_url="https://voice.example.com",
+        voice_keywords_b64=keywords_b64,
+    )
+    assert len(recorded_cmds) == 1
+    assert recorded_cmds[0] == [
+        "adb",
+        "-s",
+        test_device,
+        "shell",
+        "am",
+        "start",
+        "-n",
+        "ventures.brock.ember/.MainActivity",
+        "-e",
+        "start_url",
+        test_url,
+        "--ez",
+        "voice_enabled",
+        "true",
+        "-e",
+        "voice_node_id",
+        "kitchen",
+        "-e",
+        "voice_hub_url",
+        "https://voice.example.com",
+        "-e",
+        "voice_keywords_b64",
+        keywords_b64,
+    ]
+
+    recorded_cmds.clear()
+    ember_deploy.launch_kiosk(
+        "adb",
+        test_device,
+        start_url=test_url,
+        activity_name="ventures.brock.ember/.MainActivity",
+        voice_enabled=False,
+    )
+    assert recorded_cmds[0] == [
+        "adb",
+        "-s",
+        test_device,
+        "shell",
+        "am",
+        "start",
+        "-n",
+        "ventures.brock.ember/.MainActivity",
+        "-e",
+        "start_url",
+        test_url,
+        "--ez",
+        "voice_enabled",
+        "false",
+    ]
+
+
+def test_deploy_pipeline_with_voice_flags_and_keywords_file(monkeypatch, tmp_path):
+    """Verify deploy encodes UTF-8 ▁ keywords.txt without newlines and disconnects after launch."""
+    import base64
+
+    sys.path.insert(0, str(REPO_ROOT))
+    from tools import ember_deploy
+
+    recorded_cmds = []
+
+    def mock_run(cmd, capture_output=True, text=True, check=False):
+        recorded_cmds.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout="Success", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", mock_run)
+
+    test_device = "198.51.100.10:5555"
+    test_url = "https://frame.example.com/display"
+    fake_apk = tmp_path / "app-debug.apk"
+    fake_apk.write_bytes(b"fake_apk")
+
+    keywords_content = "▁HEY ▁EM BER :1.5 #0.25\n▁HEARTH :1.0\n"
+    keywords_file = tmp_path / "keywords.txt"
+    keywords_file.write_text(keywords_content, encoding="utf-8")
+    expected_b64 = base64.b64encode(keywords_content.encode("utf-8")).decode("ascii")
+    assert "\n" not in expected_b64
+    assert "\r" not in expected_b64
+
+    result_apk = ember_deploy.deploy(
+        device=test_device,
+        start_url=test_url,
+        apk_path=fake_apk,
+        adb_bin="adb",
+        voice_enabled=True,
+        voice_node_id="hallway",
+        voice_hub_url="https://hub.example.com",
+        voice_keywords_file=keywords_file,
+    )
+
+    assert result_apk == fake_apk
+    am_start_cmds = [cmd for cmd in recorded_cmds if "start" in cmd and "am" in cmd]
+    assert len(am_start_cmds) == 1
+    cmd = am_start_cmds[0]
+    assert cmd[cmd.index("voice_enabled") - 1] == "--ez"
+    assert cmd[cmd.index("voice_enabled") + 1] == "true"
+    assert cmd[cmd.index("voice_node_id") - 1] == "-e"
+    assert cmd[cmd.index("voice_node_id") + 1] == "hallway"
+    assert cmd[cmd.index("voice_hub_url") - 1] == "-e"
+    assert cmd[cmd.index("voice_hub_url") + 1] == "https://hub.example.com"
+    assert cmd[cmd.index("voice_keywords_b64") - 1] == "-e"
+    encoded_arg = cmd[cmd.index("voice_keywords_b64") + 1]
+    assert encoded_arg == expected_b64
+    assert "\n" not in encoded_arg
+    assert base64.b64decode(encoded_arg).decode("utf-8") == keywords_content
+    assert recorded_cmds[-1] == ["adb", "disconnect", test_device]
+
+
+def test_deploy_missing_keywords_file(monkeypatch, tmp_path, capsys):
+    """Verify missing --voice-keywords-file fails before touching ADB."""
+    sys.path.insert(0, str(REPO_ROOT))
+    from tools import ember_deploy
+
+    recorded_cmds = []
+
+    def mock_run(cmd, capture_output=True, text=True, check=False):
+        recorded_cmds.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout="Success", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", mock_run)
+
+    fake_apk = tmp_path / "app-debug.apk"
+    fake_apk.write_bytes(b"fake_apk")
+    missing_keywords = tmp_path / "does_not_exist.txt"
+
+    with pytest.raises(FileNotFoundError, match="Keywords file does not exist"):
+        ember_deploy.deploy(
+            device="198.51.100.10:5555",
+            apk_path=fake_apk,
+            adb_bin="adb",
+            voice_keywords_file=missing_keywords,
+        )
+    assert recorded_cmds == []
+
+    code = ember_deploy.main(
+        [
+            "--device",
+            "198.51.100.10:5555",
+            "--apk",
+            str(fake_apk),
+            "--voice-keywords-file",
+            str(missing_keywords),
+        ]
+    )
+    assert code == 1
+    captured = capsys.readouterr()
+    assert "Keywords file does not exist" in captured.err
+
+
+def test_deploy_cli_voice_flags(monkeypatch, tmp_path):
+    """Verify CLI parser parses and forwards all voice flags to deploy."""
+    sys.path.insert(0, str(REPO_ROOT))
+    from tools import ember_deploy
+
+    fake_apk = tmp_path / "app-debug.apk"
+    fake_apk.write_bytes(b"fake_apk")
+    keywords_file = tmp_path / "keywords.txt"
+    keywords_file.write_text("▁TEST\n", encoding="utf-8")
+    deployed_kwargs = {}
+
+    def mock_deploy(**kwargs):
+        deployed_kwargs.update(kwargs)
+        return Path(kwargs.get("apk_path", "test.apk"))
+
+    monkeypatch.setattr(ember_deploy, "deploy", mock_deploy)
+
+    test_device = "198.51.100.10:5555"
+
+    code = ember_deploy.main(
+        [
+            "--device",
+            test_device,
+            "--apk",
+            str(fake_apk),
+            "--voice-enabled",
+            "--voice-node-id",
+            "kitchen",
+            "--voice-hub-url",
+            "https://hub.example.com",
+            "--voice-keywords-file",
+            str(keywords_file),
+        ]
+    )
+    assert code == 0
+    assert deployed_kwargs["voice_enabled"] is True
+    assert deployed_kwargs["voice_node_id"] == "kitchen"
+    assert deployed_kwargs["voice_hub_url"] == "https://hub.example.com"
+    assert deployed_kwargs["voice_keywords_file"] == str(keywords_file)
+
+    deployed_kwargs.clear()
+    code = ember_deploy.main(
+        [
+            "--device",
+            test_device,
+            "--apk",
+            str(fake_apk),
+            "--no-voice-enabled",
+        ]
+    )
+    assert code == 0
+    assert deployed_kwargs["voice_enabled"] is False
+    assert "voice_node_id" not in deployed_kwargs
+    assert "voice_hub_url" not in deployed_kwargs
+    assert "voice_keywords_file" not in deployed_kwargs
+
+    deployed_kwargs.clear()
+    code = ember_deploy.main(
+        [
+            "--device",
+            test_device,
+            "--apk",
+            str(fake_apk),
+            "--voice-enabled",
+            "false",
+        ]
+    )
+    assert code == 0
+    assert deployed_kwargs["voice_enabled"] is False
