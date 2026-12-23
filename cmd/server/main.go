@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -51,15 +52,57 @@ func run(args []string) error {
 	return nil
 }
 
+const (
+	defaultConfigPollInterval = 5 * time.Second
+	reloadTriggerSIGHUP       = "SIGHUP"
+	reloadTriggerConfigPoll   = "config poll"
+)
+
 type (
 	// Option configures RunWithReady execution.
 	Option    func(*runConfig)
 	runConfig struct {
-		addrChan chan<- string
-		hupChan  <-chan os.Signal
-		onReload func()
+		addrChan           chan<- string
+		hupChan            <-chan os.Signal
+		onReload           func()
+		configPollInterval time.Duration
 	}
 )
+
+type configHashWatcher struct {
+	lastHash string
+}
+
+func newConfigHashWatcher(initialYAML []byte) *configHashWatcher {
+	return &configHashWatcher{lastHash: hashBytes(initialYAML)}
+}
+
+func (w *configHashWatcher) record(data []byte) {
+	if w == nil || data == nil {
+		return
+	}
+	w.lastHash = hashBytes(data)
+}
+
+func (w *configHashWatcher) check(configPath string) ([]byte, bool) {
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return nil, false
+	}
+	sum := hashBytes(data)
+	if sum == w.lastHash {
+		return nil, false
+	}
+	w.lastHash = sum
+	return data, true
+}
+
+func resolveConfigPollInterval(d time.Duration) time.Duration {
+	if d <= 0 {
+		return defaultConfigPollInterval
+	}
+	return d
+}
 
 func chatLogWidgetIDs(snap *config.Snapshot) (ids []string) {
 	if snap != nil && snap.Config != nil {
@@ -274,6 +317,37 @@ func checkBoundHostPort(cfg *config.Config, initialHost string, initialPort int,
 	}
 }
 
+func reloadConfigData(
+	trigger string,
+	data []byte,
+	configManager *config.Manager,
+	hub *events.Hub,
+	stateProvider *events.InMemoryStateProvider,
+	currentTheme func() string,
+	initialHost string,
+	initialPort int,
+	voiceHub *voice.Hub,
+	logger *slog.Logger,
+) {
+	snap, diff, err := configManager.Reload(data)
+	if err != nil {
+		logger.Error("failed to validate configuration on "+trigger+"; retaining LKGC", "error", err)
+		dispatchStatus(hub, configManager.Status(), logger)
+		return
+	}
+	if err := hub.DispatchConfigReload(snap, diff); err != nil {
+		logger.Error("failed to dispatch reload", "error", err)
+	}
+	dispatchStatus(hub, configManager.Status(), logger)
+	logger.Info("configuration reloaded successfully on "+trigger, "widgets", len(snap.Config.Display.Widgets))
+	evaluateThemeTransition(currentTheme, stateProvider, hub, logger)
+
+	if snap != nil && snap.Config != nil {
+		voiceHub.ReloadSpeakerID(snap.Config.VoiceHub)
+		checkBoundHostPort(snap.Config, initialHost, initialPort, logger)
+	}
+}
+
 func reloadConfigOnSIGHUP(
 	configPath string,
 	configManager *config.Manager,
@@ -284,33 +358,36 @@ func reloadConfigOnSIGHUP(
 	initialPort int,
 	voiceHub *voice.Hub,
 	logger *slog.Logger,
-) {
+) []byte {
 	if configPath == "" {
-		return
+		return nil
 	}
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		logger.Error("failed to read configuration file on SIGHUP", "path", configPath, "error", err)
 		configManager.SetErrorStatus(err)
 		dispatchStatus(hub, configManager.Status(), logger)
-		return
+		return nil
 	}
-	snap, diff, err := configManager.Reload(data)
-	if err != nil {
-		logger.Error("failed to validate configuration on SIGHUP; retaining LKGC", "error", err)
-		dispatchStatus(hub, configManager.Status(), logger)
-		return
-	}
-	if err := hub.DispatchConfigReload(snap, diff); err != nil {
-		logger.Error("failed to dispatch reload", "error", err)
-	}
-	dispatchStatus(hub, configManager.Status(), logger)
-	logger.Info("configuration reloaded successfully on SIGHUP", "widgets", len(snap.Config.Display.Widgets))
-	evaluateThemeTransition(currentTheme, stateProvider, hub, logger)
+	reloadConfigData(reloadTriggerSIGHUP, data, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, voiceHub, logger)
+	return data
+}
 
-	if snap != nil && snap.Config != nil {
-		voiceHub.ReloadSpeakerID(snap.Config.VoiceHub)
-		checkBoundHostPort(snap.Config, initialHost, initialPort, logger)
+func finishReload(
+	trigger string,
+	assetReloader *AssetReloader,
+	renderHandler *render.Handler,
+	onReload func(),
+	logger *slog.Logger,
+) {
+	if assetReloader != nil {
+		cssReloaded, widgetsReloaded := assetReloader.Reload()
+		webReloaded := assetReloader.ReloadWeb()
+		logger.Info("asset reload on "+trigger+" complete", "css_reloaded", cssReloaded, "widgets_reloaded", widgetsReloaded, "web_reloaded", webReloaded)
+		renderHandler.SetCSSPath(resolveCSSPath())
+	}
+	if onReload != nil {
+		onReload()
 	}
 }
 
@@ -319,18 +396,11 @@ func handleSIGHUP(
 	stateProvider *events.InMemoryStateProvider, currentTheme func() string,
 	initialHost string, initialPort int, assetReloader *AssetReloader,
 	renderHandler *render.Handler, voiceHub *voice.Hub, onReload func(), logger *slog.Logger,
-) {
+) []byte {
 	logger.Info("received SIGHUP, reloading configuration and assets", "path", configPath)
-	reloadConfigOnSIGHUP(configPath, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, voiceHub, logger)
-	if assetReloader != nil {
-		cssReloaded, widgetsReloaded := assetReloader.Reload()
-		webReloaded := assetReloader.ReloadWeb()
-		logger.Info("asset reload on SIGHUP complete", "css_reloaded", cssReloaded, "widgets_reloaded", widgetsReloaded, "web_reloaded", webReloaded)
-		renderHandler.SetCSSPath(resolveCSSPath())
-	}
-	if onReload != nil {
-		onReload()
-	}
+	data := reloadConfigOnSIGHUP(configPath, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, voiceHub, logger)
+	finishReload(reloadTriggerSIGHUP, assetReloader, renderHandler, onReload, logger)
+	return data
 }
 
 func dispatchStatus(hub *events.Hub, st config.Status, logger *slog.Logger) {
@@ -422,6 +492,27 @@ func loadInitialConfigAndAssets(configPath string, args []string) (initialAssets
 	}, nil
 }
 
+func pollAssets(
+	assetReloader *AssetReloader,
+	renderHandler *render.Handler,
+	onReload func(),
+	logger *slog.Logger,
+) {
+	if assetReloader == nil {
+		return
+	}
+	cssReloaded, widgetsReloaded := assetReloader.Reload()
+	webReloaded := assetReloader.ReloadWeb()
+	if !cssReloaded && !widgetsReloaded && !webReloaded {
+		return
+	}
+	logger.Info("asset reload on "+reloadTriggerConfigPoll+" complete", "css_reloaded", cssReloaded, "widgets_reloaded", widgetsReloaded, "web_reloaded", webReloaded)
+	renderHandler.SetCSSPath(resolveCSSPath())
+	if onReload != nil {
+		onReload()
+	}
+}
+
 func startReloadWatchers(
 	ctx context.Context,
 	configPath string,
@@ -436,11 +527,17 @@ func startReloadWatchers(
 	voiceHub *voice.Hub,
 	hupChan <-chan os.Signal,
 	onReload func(),
+	pollInterval time.Duration,
+	hashWatcher *configHashWatcher,
 	logger *slog.Logger,
 ) context.CancelFunc {
 	hupCtx, hupCancel := context.WithCancel(ctx)
+	var wg sync.WaitGroup
+	wg.Add(2)
+
 	themeTicker := time.NewTicker(30 * time.Second)
 	go func() {
+		defer wg.Done()
 		defer themeTicker.Stop()
 		for {
 			select {
@@ -453,6 +550,14 @@ func startReloadWatchers(
 	}()
 
 	go func() {
+		defer wg.Done()
+		var pollTicker *time.Ticker
+		var pollChan <-chan time.Time
+		if configPath != "" {
+			pollTicker = time.NewTicker(resolveConfigPollInterval(pollInterval))
+			defer pollTicker.Stop()
+			pollChan = pollTicker.C
+		}
 		for {
 			select {
 			case <-hupCtx.Done():
@@ -462,13 +567,25 @@ func startReloadWatchers(
 					return
 				}
 				if sig == syscall.SIGHUP {
-					handleSIGHUP(configPath, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, assetReloader, renderHandler, voiceHub, onReload, logger)
+					data := handleSIGHUP(configPath, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, assetReloader, renderHandler, voiceHub, onReload, logger)
+					hashWatcher.record(data)
 				}
+			case <-pollChan:
+				if data, changed := hashWatcher.check(configPath); changed {
+					logger.Info("configuration change detected on config poll, reloading configuration and assets", "path", configPath)
+					reloadConfigData(reloadTriggerConfigPoll, data, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, voiceHub, logger)
+					finishReload(reloadTriggerConfigPoll, assetReloader, renderHandler, onReload, logger)
+					continue
+				}
+				pollAssets(assetReloader, renderHandler, onReload, logger)
 			}
 		}
 	}()
 
-	return hupCancel
+	return func() {
+		hupCancel()
+		wg.Wait()
+	}
 }
 
 func resolveServerHostPort(snapshot *config.Snapshot) (string, int) {
@@ -586,7 +703,8 @@ func RunWithReady(ctx context.Context, args []string, stdout, stderr io.Writer, 
 		defer signal.Stop(ch)
 	}
 
-	hupCancel := startReloadWatchers(ctx, configPath, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, assetReloader, renderHandler, voiceHub, hupChan, rcfg.onReload, logger)
+	hashWatcher := newConfigHashWatcher(assets.initialYAML)
+	hupCancel := startReloadWatchers(ctx, configPath, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, assetReloader, renderHandler, voiceHub, hupChan, rcfg.onReload, rcfg.configPollInterval, hashWatcher, logger)
 	defer hupCancel()
 
 	portVal := initialPort

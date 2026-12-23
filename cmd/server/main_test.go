@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -30,6 +31,26 @@ type failWriter struct{}
 func WithAddrChan(ch chan<- string) Option   { return func(rc *runConfig) { rc.addrChan = ch } }
 func WithHupChan(ch <-chan os.Signal) Option { return func(rc *runConfig) { rc.hupChan = ch } }
 func WithOnReload(fn func()) Option          { return func(rc *runConfig) { rc.onReload = fn } }
+func WithConfigPollInterval(d time.Duration) Option {
+	return func(rc *runConfig) { rc.configPollInterval = d }
+}
+
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
 
 func (failWriter) Write(p []byte) (int, error) {
 	return 0, errors.New("simulated stdout write failure")
@@ -912,5 +933,373 @@ display:
 
 	if gotNil := newEmberOTAConfigProvider(events.NewInMemoryStateProvider(nil))(); gotNil != nil {
 		t.Fatalf("expected nil ember OTA config for empty snapshot, got %+v", gotNil)
+	}
+}
+
+func startDaemonAtConfigPath(t *testing.T, tmpDir, configPath string, extraOpts ...Option) (*testDaemon, *syncBuffer) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	readyChan := make(chan struct{}, 1)
+	addrChan := make(chan string, 1)
+	hupChan := make(chan os.Signal, 1)
+	reloadedChan := make(chan struct{}, 8)
+	var stdout bytes.Buffer
+	var stderr syncBuffer
+	errChan := make(chan error, 1)
+
+	opts := make([]Option, 0, 3+len(extraOpts))
+	opts = append(opts,
+		WithAddrChan(addrChan),
+		WithHupChan(hupChan),
+		WithOnReload(func() {
+			select {
+			case reloadedChan <- struct{}{}:
+			default:
+			}
+		}),
+	)
+	opts = append(opts, extraOpts...)
+
+	go func() {
+		errChan <- RunWithReady(ctx, []string{configPath}, &stdout, &stderr, readyChan, opts...)
+	}()
+
+	var baseURL string
+	select {
+	case <-readyChan:
+		baseURL = "http://" + <-addrChan
+	case err := <-errChan:
+		t.Fatalf("RunWithReady failed: %v", err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("timeout waiting ready")
+	}
+
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case <-errChan:
+		case <-time.After(3 * time.Second):
+			t.Error("timeout waiting for daemon shutdown")
+		}
+	})
+
+	return &testDaemon{
+		baseURL:      baseURL,
+		hupChan:      hupChan,
+		reloadedChan: reloadedChan,
+		stdout:       &stdout,
+		tmpDir:       tmpDir,
+		configPath:   configPath,
+		cancel:       cancel,
+	}, &stderr
+}
+
+func waitReload(t *testing.T, ch <-chan struct{}, timeout time.Duration) {
+	t.Helper()
+	select {
+	case <-ch:
+	case <-time.After(timeout):
+		t.Fatal("timeout waiting for reload")
+	}
+}
+
+func assertNoReload(t *testing.T, ch <-chan struct{}, wait time.Duration) {
+	t.Helper()
+	select {
+	case <-ch:
+		t.Fatal("unexpected reload occurred")
+	case <-time.After(wait):
+	}
+}
+
+func pollWidgetYAML(widgetID string) string {
+	return fmt.Sprintf("host: \"127.0.0.1\"\nport: 0\ntimezone: UTC\ndisplay:\n  widgets:\n    - id: %s\n      type: spacer\n      dimensions: [6, 2]\n", widgetID)
+}
+
+func firstScreenWidgetID(t *testing.T, baseURL string) string {
+	t.Helper()
+	var resp api.ScreensResponse
+	doDaemonJSONRequest(t, http.MethodGet, baseURL+"/api/screens", "", &resp)
+	if len(resp.Screens) == 0 || len(resp.Screens[0].Widgets) == 0 {
+		t.Fatalf("expected at least one widget in /api/screens, got %+v", resp)
+	}
+	return resp.Screens[0].Widgets[0].WidgetID
+}
+
+func TestConfigHashWatcher(t *testing.T) {
+	t.Parallel()
+	v1 := []byte("timezone: UTC\n")
+	v2 := []byte("timezone: America/Los_Angeles\n")
+	w := newConfigHashWatcher(v1)
+
+	cfgPath := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(cfgPath, v1, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, changed := w.check(cfgPath); changed {
+		t.Fatal("expected initial unchanged file not to trigger reload")
+	}
+
+	if err := os.WriteFile(cfgPath, v2, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, changed := w.check(cfgPath)
+	if !changed || !bytes.Equal(got, v2) {
+		t.Fatalf("expected change with v2 bytes, got changed=%v data=%q", changed, got)
+	}
+	if _, changed = w.check(cfgPath); changed {
+		t.Fatal("expected repeated read of v2 not to trigger reload")
+	}
+
+	if err := os.Remove(cfgPath); err != nil {
+		t.Fatal(err)
+	}
+	if _, changed = w.check(cfgPath); changed {
+		t.Fatal("expected missing file to be ignored")
+	}
+	// Restoring the last seen content must not trigger a spurious reload.
+	if err := os.WriteFile(cfgPath, v2, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, changed = w.check(cfgPath); changed {
+		t.Fatal("expected restored identical file not to trigger reload")
+	}
+
+	w.record(v1)
+	if got, changed = w.check(cfgPath); !changed || !bytes.Equal(got, v2) {
+		t.Fatalf("expected change after record(v1), got changed=%v data=%q", changed, got)
+	}
+}
+
+func prepareConfigPollPath(t *testing.T, tmpDir, v1YAML, v2YAML string, useSymlink bool) string {
+	t.Helper()
+	if !useSymlink {
+		configPath := filepath.Join(tmpDir, "config.yaml")
+		if err := os.WriteFile(configPath, []byte(v1YAML), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return configPath
+	}
+	v1Dir := filepath.Join(tmpDir, "v1")
+	v2Dir := filepath.Join(tmpDir, "v2")
+	for _, dir := range []string{v1Dir, v2Dir} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(v1Dir, "config.yaml"), []byte(v1YAML), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(v2Dir, "config.yaml"), []byte(v2YAML), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	linkPath := filepath.Join(tmpDir, "current")
+	if err := os.Symlink(v1Dir, linkPath); err != nil {
+		t.Fatal(err)
+	}
+	return filepath.Join(linkPath, "config.yaml")
+}
+
+func mutateConfigPollPath(t *testing.T, tmpDir, configPath, v2YAML string, useSymlink bool) {
+	t.Helper()
+	if !useSymlink {
+		if err := os.WriteFile(configPath, []byte(v2YAML), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	nextLink := filepath.Join(tmpDir, "current.next")
+	if err := os.Symlink(filepath.Join(tmpDir, "v2"), nextLink); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(nextLink, filepath.Join(tmpDir, "current")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRun_ConfigPollUpdatesAndNoOp(t *testing.T) {
+	tests := []struct {
+		name       string
+		useSymlink bool
+		mutate     bool
+		wantWidget string
+	}{
+		{name: "direct_file_edit", mutate: true, wantWidget: "spacer-v2"},
+		{name: "parent_symlink_swap", useSymlink: true, mutate: true, wantWidget: "spacer-v2"},
+		{name: "unchanged_file_noop", mutate: false, wantWidget: "spacer-v1"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			tmpDir := t.TempDir()
+			v1YAML := pollWidgetYAML("spacer-v1")
+			v2YAML := pollWidgetYAML("spacer-v2")
+			configPath := prepareConfigPollPath(t, tmpDir, v1YAML, v2YAML, tc.useSymlink)
+
+			d, stderr := startDaemonAtConfigPath(t, tmpDir, configPath, WithConfigPollInterval(25*time.Millisecond))
+			if got := firstScreenWidgetID(t, d.baseURL); got != "spacer-v1" {
+				t.Fatalf("initial widget = %q, want spacer-v1", got)
+			}
+
+			if !tc.mutate {
+				assertNoReload(t, d.reloadedChan, 120*time.Millisecond)
+				if got := firstScreenWidgetID(t, d.baseURL); got != tc.wantWidget {
+					t.Fatalf("widget = %q, want %q", got, tc.wantWidget)
+				}
+				if strings.Contains(stderr.String(), "level=ERROR") {
+					t.Fatalf("unexpected error log on unchanged file: %s", stderr.String())
+				}
+				return
+			}
+
+			mutateConfigPollPath(t, tmpDir, configPath, v2YAML, tc.useSymlink)
+
+			waitReload(t, d.reloadedChan, 2*time.Second)
+			if got := firstScreenWidgetID(t, d.baseURL); got != tc.wantWidget {
+				t.Fatalf("reloaded widget = %q, want %q", got, tc.wantWidget)
+			}
+			assertNoReload(t, d.reloadedChan, 100*time.Millisecond)
+			if strings.Contains(stderr.String(), "level=ERROR") {
+				t.Fatalf("unexpected error log during config poll reload: %s", stderr.String())
+			}
+		})
+	}
+}
+
+func TestRun_ConfigPollInvalidYAMLLKGCAndRecovery(t *testing.T) {
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.yaml")
+	if err := os.WriteFile(configPath, []byte(pollWidgetYAML("spacer-v1")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d, stderr := startDaemonAtConfigPath(t, tmpDir, configPath, WithConfigPollInterval(25*time.Millisecond))
+
+	if err := os.WriteFile(configPath, []byte("timezone: [invalid: -"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	waitReload(t, d.reloadedChan, 2*time.Second)
+	if got := firstScreenWidgetID(t, d.baseURL); got != "spacer-v1" {
+		t.Fatalf("expected LKGC spacer-v1, got %q", got)
+	}
+	const errLog = "failed to validate configuration on config poll; retaining LKGC"
+	if n := strings.Count(stderr.String(), errLog); n != 1 {
+		t.Fatalf("expected 1 validation error log, got %d: %s", n, stderr.String())
+	}
+
+	// Same invalid content must not re-trigger reloads or spam error logs.
+	assertNoReload(t, d.reloadedChan, 120*time.Millisecond)
+	if n := strings.Count(stderr.String(), errLog); n != 1 {
+		t.Fatalf("expected validation error log to stay at 1, got %d: %s", n, stderr.String())
+	}
+
+	if err := os.WriteFile(configPath, []byte(pollWidgetYAML("spacer-v2")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	waitReload(t, d.reloadedChan, 2*time.Second)
+	if got := firstScreenWidgetID(t, d.baseURL); got != "spacer-v2" {
+		t.Fatalf("expected recovered spacer-v2, got %q", got)
+	}
+}
+
+func TestRun_ConfigPollTransientMissingFile(t *testing.T) {
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.yaml")
+	if err := os.WriteFile(configPath, []byte(pollWidgetYAML("spacer-v1")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d, stderr := startDaemonAtConfigPath(t, tmpDir, configPath, WithConfigPollInterval(25*time.Millisecond))
+
+	if err := os.Remove(configPath); err != nil {
+		t.Fatal(err)
+	}
+	assertNoReload(t, d.reloadedChan, 120*time.Millisecond)
+	if got := firstScreenWidgetID(t, d.baseURL); got != "spacer-v1" {
+		t.Fatalf("expected LKGC spacer-v1 while missing, got %q", got)
+	}
+	if strings.Contains(stderr.String(), "level=ERROR") {
+		t.Fatalf("expected no error spam on transient missing file, got: %s", stderr.String())
+	}
+
+	if err := os.WriteFile(configPath, []byte(pollWidgetYAML("spacer-v2")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	waitReload(t, d.reloadedChan, 2*time.Second)
+	if got := firstScreenWidgetID(t, d.baseURL); got != "spacer-v2" {
+		t.Fatalf("expected restored spacer-v2, got %q", got)
+	}
+}
+
+func TestRun_ConfigPollDeduplicatedAfterSIGHUP(t *testing.T) {
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.yaml")
+	if err := os.WriteFile(configPath, []byte(pollWidgetYAML("spacer-v1")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d, stderr := startDaemonAtConfigPath(t, tmpDir, configPath, WithConfigPollInterval(100*time.Millisecond))
+
+	if err := os.WriteFile(configPath, []byte(pollWidgetYAML("spacer-v2")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d.hupChan <- syscall.SIGHUP
+	waitReload(t, d.reloadedChan, 2*time.Second)
+	if got := firstScreenWidgetID(t, d.baseURL); got != "spacer-v2" {
+		t.Fatalf("expected SIGHUP reload spacer-v2, got %q", got)
+	}
+	if !strings.Contains(stderr.String(), "configuration reloaded successfully on SIGHUP") {
+		t.Fatalf("expected SIGHUP reload log, got: %s", stderr.String())
+	}
+
+	// Next poll ticks must see the synced hash and not duplicate the reload.
+	assertNoReload(t, d.reloadedChan, 260*time.Millisecond)
+	if strings.Contains(stderr.String(), "configuration change detected on config poll") {
+		t.Fatalf("expected poll not to duplicate SIGHUP reload, got: %s", stderr.String())
+	}
+}
+
+func TestRun_ConfigPollSymlinkSwapCSSOnly(t *testing.T) {
+	tmpDir := t.TempDir()
+	sameYAML := pollWidgetYAML("spacer-v1")
+	v1Dir := filepath.Join(tmpDir, "v1")
+	v2Dir := filepath.Join(tmpDir, "v2")
+	for _, dir := range []string{v1Dir, v2Dir} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(sameYAML), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(v1Dir, "custom.css"), []byte("body { color: #111; }"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(v2Dir, "custom.css"), []byte("body { color: #222; }"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	linkPath := filepath.Join(tmpDir, "current")
+	if err := os.Symlink(v1Dir, linkPath); err != nil {
+		t.Fatal(err)
+	}
+	configPath := filepath.Join(linkPath, "config.yaml")
+
+	d, stderr := startDaemonAtConfigPath(t, tmpDir, configPath, WithConfigPollInterval(25*time.Millisecond))
+	sseEvents := listenSseEvents(t.Context(), t, d.baseURL)
+	assertDaemonHTTPResponse(t, d.baseURL, "/style.css", "body { color: #111; }")
+
+	nextLink := filepath.Join(tmpDir, "current.next")
+	if err := os.Symlink(v2Dir, nextLink); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(nextLink, linkPath); err != nil {
+		t.Fatal(err)
+	}
+
+	waitReload(t, d.reloadedChan, 2*time.Second)
+	waitSseEvent(t, sseEvents, events.EventStyleReload)
+	assertDaemonHTTPResponse(t, d.baseURL, "/style.css", "body { color: #222; }")
+	assertNoReload(t, d.reloadedChan, 120*time.Millisecond)
+	if strings.Contains(stderr.String(), "configuration change detected on config poll") {
+		t.Fatalf("expected asset-only reload without config reload log, got: %s", stderr.String())
+	}
+	if strings.Contains(stderr.String(), "level=ERROR") {
+		t.Fatalf("unexpected error log during CSS-only symlink swap: %s", stderr.String())
 	}
 }

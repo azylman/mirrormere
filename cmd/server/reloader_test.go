@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -420,5 +423,59 @@ func TestAssetReloader_ComputePackageHash(t *testing.T) {
 				t.Fatalf("computePackageHash() = %q, wantZero = %v", h, tc.wantZero)
 			}
 		})
+	}
+}
+
+func TestAssetReloader_DeduplicatesReadWarnings(t *testing.T) {
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	// Use a single path across directory -> file -> directory so recovery exercises the same warn key.
+	cssPath := filepath.Join(t.TempDir(), "custom.css")
+	if err := os.Mkdir(cssPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r := NewAssetReloader(cssPath, nil, "", "", nil, nil, nil, logger)
+	const wantWarn = "failed to read custom CSS file"
+	if n := strings.Count(logs.String(), wantWarn); n != 1 {
+		t.Fatalf("expected 1 warning after initial seed, got %d: %s", n, logs.String())
+	}
+	r.ReloadCSS()
+	r.ReloadCSS()
+	if n := strings.Count(logs.String(), wantWarn); n != 1 {
+		t.Fatalf("expected warning to stay deduplicated at 1, got %d: %s", n, logs.String())
+	}
+
+	if err := os.Remove(cssPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cssPath, []byte("body {}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !r.ReloadCSS() {
+		t.Fatal("expected ReloadCSS to report change after recovering to readable file")
+	}
+
+	// Re-introduce an unreadable path at the exact same key; the cleared warning state must emit again.
+	if err := os.Remove(cssPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(cssPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.ReloadCSS()
+	if n := strings.Count(logs.String(), wantWarn); n != 2 {
+		t.Fatalf("expected warning count 2 after recurrence at same path, got %d: %s", n, logs.String())
+	}
+}
+
+func TestAssetReloader_ReloadWidgetsUnchangedPreservesStatus(t *testing.T) {
+	env := setupReloaderTest(t, false)
+	before := env.configManager.Status()
+	if env.reloader.ReloadWidgets() {
+		t.Fatal("expected ReloadWidgets() = false for unchanged packages")
+	}
+	after := env.configManager.Status()
+	if !after.LastChecked.Equal(before.LastChecked) || !after.LastSuccess.Equal(before.LastSuccess) {
+		t.Fatalf("unchanged ReloadWidgets() mutated status timestamps: before=%+v after=%+v", before, after)
 	}
 }

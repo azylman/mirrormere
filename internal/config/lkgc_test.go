@@ -167,8 +167,15 @@ func verifyManagerPackageErrors(t *testing.T, m *config.Manager) {
 	m.SetPackageError("pkg-a", fmt.Errorf("manifest.yaml missing"))
 	checkStatus(config.ConfigStatusError, "manifest.yaml missing")
 	m.SetPackageError("pkg-b", fmt.Errorf("views/widget.html missing"))
-	if m.ClearPackageError("pkg-nonexistent") || !m.ClearPackageError("pkg-a") {
-		t.Error("unexpected ClearPackageError results")
+	beforeNoOp := m.Status()
+	if m.ClearPackageError("pkg-nonexistent") {
+		t.Error("expected false when clearing nonexistent package error")
+	}
+	if afterNoOp := m.Status(); !afterNoOp.LastChecked.Equal(beforeNoOp.LastChecked) || !afterNoOp.LastSuccess.Equal(beforeNoOp.LastSuccess) {
+		t.Errorf("ClearPackageError on nonexistent key mutated status timestamps: before=%+v after=%+v", beforeNoOp, afterNoOp)
+	}
+	if !m.ClearPackageError("pkg-a") {
+		t.Error("expected true when clearing pkg-a")
 	}
 	checkStatus(config.ConfigStatusError, "views/widget.html missing")
 	if !m.ClearPackageError("pkg-b") {

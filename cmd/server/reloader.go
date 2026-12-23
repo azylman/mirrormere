@@ -49,6 +49,7 @@ type AssetReloader struct {
 	lastWebHash    string
 	pkgHashes      map[string]string
 	incompletePkgs map[string]string
+	lastWarns      map[string]string
 }
 
 // NewAssetReloader constructs and seeds an AssetReloader instance.
@@ -71,6 +72,7 @@ func NewAssetReloader(
 		logger:         logger,
 		pkgHashes:      make(map[string]string),
 		incompletePkgs: make(map[string]string),
+		lastWarns:      make(map[string]string),
 	}
 	for _, opt := range opts {
 		if opt != nil {
@@ -81,17 +83,33 @@ func NewAssetReloader(
 	return ar
 }
 
+func (r *AssetReloader) warnOnceLocked(key, msg string, err error, attrs ...any) {
+	if r.lastWarns[key] == err.Error() {
+		return
+	}
+	r.lastWarns[key] = err.Error()
+	r.logger.Warn(msg, append(attrs, "error", err)...)
+}
+
+func (r *AssetReloader) clearWarnLocked(key string) {
+	delete(r.lastWarns, key)
+}
+
 func (r *AssetReloader) readCSSHash(warnLog string) (string, bool) {
 	if r.customCSSPath == "" {
 		return "", false
 	}
+	warnKey := "css:" + r.customCSSPath
 	data, err := os.ReadFile(r.customCSSPath)
 	if err != nil {
-		if !os.IsNotExist(err) {
-			r.logger.Warn(warnLog, "path", r.customCSSPath, "error", err)
+		if os.IsNotExist(err) {
+			r.clearWarnLocked(warnKey)
+		} else {
+			r.warnOnceLocked(warnKey, warnLog, err, "path", r.customCSSPath)
 		}
 		return "", true
 	}
+	r.clearWarnLocked(warnKey)
 	return hashBytes(data), true
 }
 
@@ -284,15 +302,20 @@ func (r *AssetReloader) discoverWidgetTypesLocked() []string {
 		if src.dir == "" {
 			continue
 		}
+		warnKey := "widgets:" + src.dir
 		entries, err := os.ReadDir(src.dir)
-		if err == nil {
+		switch {
+		case err == nil:
+			r.clearWarnLocked(warnKey)
 			for _, entry := range entries {
 				if entry.IsDir() && !strings.HasPrefix(entry.Name(), ".") {
 					typeSet[entry.Name()] = true
 				}
 			}
-		} else if !os.IsNotExist(err) {
-			r.logger.Warn("failed to read "+src.label+" widgets directory", "dir", src.dir, "error", err)
+		case os.IsNotExist(err):
+			r.clearWarnLocked(warnKey)
+		default:
+			r.warnOnceLocked(warnKey, "failed to read "+src.label+" widgets directory", err, "dir", src.dir)
 		}
 	}
 	for t := range r.pkgHashes {
@@ -315,17 +338,22 @@ func (r *AssetReloader) computePackageHash(pkg *domain.Package) string {
 	hasher.Write([]byte{0})
 
 	for _, f := range []struct{ path, desc string }{{pkg.ManifestPath, "manifest"}, {pkg.ViewPath, "view template"}} {
+		warnKey := "pkg:" + f.desc + ":" + f.path
 		if data, err := os.ReadFile(f.path); err != nil {
-			r.logger.Warn("failed to read package "+f.desc+" for hash", "path", f.path, "error", err)
+			r.warnOnceLocked(warnKey, "failed to read package "+f.desc+" for hash", err, "path", f.path)
 		} else {
+			r.clearWarnLocked(warnKey)
 			hasher.Write(data)
 		}
 		hasher.Write([]byte{0})
 	}
 
 	if pkg.AssetsDir != "" {
+		warnKey := "pkg:assets:" + pkg.AssetsDir
 		if walkErr := hashDirFiles(hasher, pkg.AssetsDir); walkErr != nil {
-			r.logger.Warn("failed to walk package assets for hash", "path", pkg.AssetsDir, "error", walkErr)
+			r.warnOnceLocked(warnKey, "failed to walk package assets for hash", walkErr, "path", pkg.AssetsDir)
+		} else {
+			r.clearWarnLocked(warnKey)
 		}
 	}
 	return hex.EncodeToString(hasher.Sum(nil))
