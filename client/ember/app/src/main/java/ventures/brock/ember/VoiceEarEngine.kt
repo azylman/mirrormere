@@ -5,6 +5,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import com.k2fsa.sherpa.onnx.FeatureConfig
@@ -391,6 +392,28 @@ class VoiceEarEngine(
             MediaRecorder.AudioSource.VOICE_RECOGNITION,
             MediaRecorder.AudioSource.VOICE_COMMUNICATION
         )
+
+        internal fun resolveAudioSourceCandidates(
+            configuredSource: String,
+            sdkInt: Int = Build.VERSION.SDK_INT
+        ): List<Int> {
+            val preferred = when (VoiceConfig.normalizeAudioSource(configuredSource)) {
+                "unprocessed" -> if (sdkInt >= Build.VERSION_CODES.N) {
+                    MediaRecorder.AudioSource.UNPROCESSED
+                } else {
+                    null
+                }
+                "mic" -> MediaRecorder.AudioSource.MIC
+                "camcorder" -> MediaRecorder.AudioSource.CAMCORDER
+                "voice_recognition" -> MediaRecorder.AudioSource.VOICE_RECOGNITION
+                "voice_communication" -> MediaRecorder.AudioSource.VOICE_COMMUNICATION
+                else -> null
+            }
+            if (preferred == null) {
+                return AUDIO_SOURCE_PREFERENCE
+            }
+            return (listOf(preferred) + AUDIO_SOURCE_PREFERENCE).distinct()
+        }
         private const val MAX_KWS_DECODE_STEPS = 10
         private const val MAX_READ_ERRORS = 10
         private const val STREAM_COMPARE_BUFFER_BYTES = 8_192
@@ -1259,7 +1282,7 @@ class VoiceEarEngine(
             return null
         }
         val bufferSizeBytes = maxOf(minBuffer * 2, FRAME_SAMPLES * 2 * 4)
-        for (source in AUDIO_SOURCE_PREFERENCE) {
+        for (source in resolveAudioSourceCandidates(voiceConfig.audioSource)) {
             try {
                 val record = AudioRecord(
                     source,
@@ -1269,7 +1292,10 @@ class VoiceEarEngine(
                     bufferSizeBytes
                 )
                 if (record.state == AudioRecord.STATE_INITIALIZED) {
-                    Log.i(TAG, "AudioRecord initialized (source=$source, bufferBytes=$bufferSizeBytes)")
+                    Log.i(
+                        TAG,
+                        "AudioRecord initialized (source=$source, configured=${voiceConfig.audioSource}, bufferBytes=$bufferSizeBytes)"
+                    )
                     return record
                 }
                 record.release()

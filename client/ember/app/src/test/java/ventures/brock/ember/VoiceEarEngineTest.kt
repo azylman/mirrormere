@@ -1,6 +1,8 @@
 package ventures.brock.ember
 
 import android.media.AudioFormat
+import android.media.MediaRecorder
+import android.os.Build
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -326,5 +328,59 @@ class VoiceEarEngineTest {
         assertEquals(-100.0, VoiceEarEngine.computePeakDbfs(ShortArray(16)), 0.0001)
         assertEquals(0.0, VoiceEarEngine.computePeakDbfs(shortArrayOf(0, Short.MIN_VALUE, 100)), 0.0001)
         assertEquals(-6.0206, VoiceEarEngine.computePeakDbfs(shortArrayOf(0, -16_384, 8_192)), 0.001)
+    }
+
+    @Test
+    fun testResolveAudioSourceCandidates() {
+        val defaultOrder = listOf(
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION
+        )
+
+        assertEquals(defaultOrder, VoiceEarEngine.resolveAudioSourceCandidates("auto"))
+        assertEquals(
+            listOf(
+                MediaRecorder.AudioSource.UNPROCESSED,
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION
+            ),
+            VoiceEarEngine.resolveAudioSourceCandidates("unprocessed", sdkInt = Build.VERSION_CODES.N)
+        )
+        assertEquals(
+            defaultOrder,
+            VoiceEarEngine.resolveAudioSourceCandidates("unprocessed", sdkInt = Build.VERSION_CODES.M)
+        )
+        assertEquals(
+            listOf(
+                MediaRecorder.AudioSource.MIC,
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION
+            ),
+            VoiceEarEngine.resolveAudioSourceCandidates("mic")
+        )
+        assertEquals(
+            listOf(
+                MediaRecorder.AudioSource.CAMCORDER,
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION
+            ),
+            VoiceEarEngine.resolveAudioSourceCandidates("camcorder")
+        )
+        assertEquals(
+            listOf(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION
+            ),
+            VoiceEarEngine.resolveAudioSourceCandidates("voice_recognition")
+        )
+        assertEquals(
+            listOf(
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+                MediaRecorder.AudioSource.VOICE_RECOGNITION
+            ),
+            VoiceEarEngine.resolveAudioSourceCandidates("voice_communication")
+        )
+        assertEquals(defaultOrder, VoiceEarEngine.resolveAudioSourceCandidates("UNPROCESSED_UNKNOWN"))
+        assertEquals(defaultOrder, VoiceEarEngine.resolveAudioSourceCandidates("   "))
     }
 }
