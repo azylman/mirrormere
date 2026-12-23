@@ -23,10 +23,13 @@ import java.io.InputStream
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.log10
+import kotlin.math.sqrt
 
 enum class VoiceTurnState {
     IDLE,
@@ -102,6 +105,21 @@ class VoiceTurnStateMachine(
                 out[i] = samples[i].toFloat() / 32_768.0f
             }
             return out
+        }
+
+        fun computeRmsDbfs(samples: ShortArray): Double {
+            if (samples.isEmpty()) return -100.0
+            var sumSq = 0.0
+            for (sample in samples) {
+                val value = sample.toDouble()
+                sumSq += value * value
+            }
+            val rms = sqrt(sumSq / samples.size.toDouble())
+            return if (rms > 0.0) {
+                20.0 * log10(rms / 32_768.0)
+            } else {
+                -100.0
+            }
         }
 
         internal fun concatFrames(frames: List<ShortArray>): ShortArray {
@@ -271,10 +289,10 @@ class VoiceTurnStateMachine(
  * On-device Sherpa-ONNX KWS + Silero VAD ear runtime for EMBER.
  *
  * Captures 16 kHz mono PCM16 audio on a dedicated background thread using
- * VOICE_COMMUNICATION (falling back to VOICE_RECOGNITION) with optional
+ * VOICE_RECOGNITION (falling back to VOICE_COMMUNICATION) with optional
  * AcousticEchoCanceler, spots wake words with single-thread INT8 Zipformer KWS,
- * frames utterances with single-thread Silero VAD, relays audio/state to
- * mirrormere-core via VoiceHubClient, and plays streamed TTS replies through
+ * frames utterances with single-thread Silero VAD, relays audio/state/heartbeats
+ * to mirrormere-core via VoiceHubClient, and plays streamed TTS replies through
  * VoiceAudioPlayer.
  */
 class VoiceEarEngine(
@@ -303,8 +321,14 @@ class VoiceEarEngine(
         const val SAMPLE_RATE = VoiceTurnStateMachine.DEFAULT_SAMPLE_RATE
         const val FRAME_SAMPLES = VoiceTurnStateMachine.DEFAULT_FRAME_SAMPLES
         const val DEFAULT_VAD_THRESHOLD = 0.5f
-        const val DEFAULT_KEYWORDS_SCORE = 1.0f
+        const val DEFAULT_KEYWORDS_SCORE = 1.5f
         const val DEFAULT_KEYWORDS_THRESHOLD = 0.25f
+        const val DEFAULT_NUM_TRAILING_BLANKS = 1
+        const val HEARTBEAT_INTERVAL_MS = 10_000L
+        val AUDIO_SOURCE_PREFERENCE: List<Int> = listOf(
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION
+        )
         private const val MAX_KWS_DECODE_STEPS = 10
         private const val MAX_READ_ERRORS = 10
         private const val STREAM_COMPARE_BUFFER_BYTES = 8_192
@@ -342,9 +366,15 @@ class VoiceEarEngine(
     private val stateLock = Any()
     private val recordLock = Any()
     private val lifecycleLock = Any()
+    private val telemetryLock = Any()
     private val stateMachine = VoiceTurnStateMachine()
     private val hubClient = VoiceHubClient(voiceConfig.hubBaseUrl)
     private val audioPlayer = VoiceAudioPlayer()
+
+    private var latestRmsDbfs: Double = -100.0
+    private var pendingFalseWakes: Int = 0
+    private var pendingLastPlaybackSec: Double = 0.0
+    private var lastHeartbeatMs: Long = 0L
 
     @Volatile
     private var ioExecutor: ExecutorService? = null
@@ -369,6 +399,12 @@ class VoiceEarEngine(
         }
         synchronized(stateLock) {
             stateMachine.reset()
+        }
+        synchronized(telemetryLock) {
+            latestRmsDbfs = -100.0
+            pendingFalseWakes = 0
+            pendingLastPlaybackSec = 0.0
+            lastHeartbeatMs = SystemClock.elapsedRealtime()
         }
         pendingSherpaReset.set(false)
         interactionInFlight.set(false)
@@ -490,6 +526,9 @@ class VoiceEarEngine(
             }
             echoCanceler = attachEchoCanceler(audioRecord.audioSessionId)
             audioRecord.startRecording()
+            synchronized(telemetryLock) {
+                lastHeartbeatMs = SystemClock.elapsedRealtime()
+            }
 
             val readBuffer = ShortArray(FRAME_SAMPLES)
             val frameBuffer = ShortArray(FRAME_SAMPLES)
@@ -582,6 +621,11 @@ class VoiceEarEngine(
             flushSherpaBuffers(kws, kwsStream, vad)
         }
 
+        val rmsDbfs = VoiceTurnStateMachine.computeRmsDbfs(frame)
+        synchronized(telemetryLock) {
+            latestRmsDbfs = rmsDbfs
+        }
+
         val currentState = synchronized(stateLock) { stateMachine.state }
         val floatSamples = if (currentState == VoiceTurnState.IDLE || currentState == VoiceTurnState.LISTENING) {
             VoiceTurnStateMachine.pcm16ToFloat32(frame)
@@ -639,6 +683,9 @@ class VoiceEarEngine(
             }
 
             is VoiceFrameAction.WakeAborted -> {
+                synchronized(telemetryLock) {
+                    pendingFalseWakes += 1
+                }
                 flushSherpaBuffers(kws, kwsStream, vad)
                 Log.i(TAG, "False wake aborted after no speech; returning to idle")
                 dispatchStateAsync("idle")
@@ -654,6 +701,53 @@ class VoiceEarEngine(
             }
 
             is VoiceFrameAction.None -> {}
+        }
+
+        maybeDispatchHeartbeat(nowMs)
+    }
+
+    private fun maybeDispatchHeartbeat(nowMs: Long) {
+        if (!running.get()) return
+        val rms: Double
+        val falseWakes: Int
+        val playbackSec: Double
+        synchronized(telemetryLock) {
+            if (nowMs - lastHeartbeatMs < HEARTBEAT_INTERVAL_MS) return
+            lastHeartbeatMs = nowMs
+            rms = latestRmsDbfs
+            falseWakes = pendingFalseWakes
+            playbackSec = pendingLastPlaybackSec
+            pendingFalseWakes = 0
+            pendingLastPlaybackSec = 0.0
+        }
+        Log.i(
+            TAG,
+            String.format(
+                Locale.US,
+                "Heartbeat: rms=%.1f dBFS, falseWakes=%d, lastPlayback=%.2fs",
+                rms,
+                falseWakes,
+                playbackSec
+            )
+        )
+        dispatchHeartbeatAsync(rms, falseWakes, playbackSec)
+    }
+
+    private fun dispatchHeartbeatAsync(rmsDbfs: Double, falseWakes: Int, lastPlaybackSec: Double) {
+        val executor = ioExecutor ?: return
+        if (!running.get() || executor.isShutdown) return
+        try {
+            executor.execute {
+                if (running.get()) {
+                    hubClient.postHeartbeat(
+                        nodeId = voiceConfig.nodeId,
+                        ambientRmsDbfs = rmsDbfs,
+                        falseWakes = falseWakes,
+                        lastPlaybackSec = lastPlaybackSec
+                    )
+                }
+            }
+        } catch (_: Exception) {
         }
     }
 
@@ -686,6 +780,8 @@ class VoiceEarEngine(
                 var lastTranscript: String? = null
                 var lastReply: String? = null
                 var lastTtsEngine: String? = null
+                var playbackStartNanos = 0L
+                var playbackEndNanos = 0L
 
                 try {
                     val wavBytes = WavEncoder.encodePcm16Mono(utterance.samples, SAMPLE_RATE)
@@ -717,7 +813,13 @@ class VoiceEarEngine(
 
                             override fun onAudioChunk(chunk: VoiceAudioChunk) {
                                 if (running.get()) {
+                                    if (chunk.pcmBytes.isNotEmpty() && playbackStartNanos == 0L) {
+                                        playbackStartNanos = System.nanoTime()
+                                    }
                                     audioPlayer.writeChunk(chunk)
+                                    if (chunk.isFinal && playbackStartNanos != 0L && playbackEndNanos == 0L) {
+                                        playbackEndNanos = System.nanoTime()
+                                    }
                                 }
                             }
 
@@ -728,6 +830,9 @@ class VoiceEarEngine(
                             override fun onDone(durationMs: Long) {
                                 if (running.get()) {
                                     audioPlayer.finish()
+                                    if (playbackStartNanos != 0L && playbackEndNanos == 0L) {
+                                        playbackEndNanos = System.nanoTime()
+                                    }
                                 }
                             }
                         }
@@ -737,6 +842,15 @@ class VoiceEarEngine(
                 } finally {
                     if (running.get()) {
                         audioPlayer.finish()
+                        if (playbackStartNanos != 0L && playbackEndNanos == 0L) {
+                            playbackEndNanos = System.nanoTime()
+                        }
+                        if (playbackStartNanos != 0L && playbackEndNanos >= playbackStartNanos) {
+                            val durationSec = (playbackEndNanos - playbackStartNanos) / 1_000_000_000.0
+                            synchronized(telemetryLock) {
+                                pendingLastPlaybackSec = durationSec
+                            }
+                        }
                     } else {
                         audioPlayer.stop()
                     }
@@ -920,9 +1034,9 @@ class VoiceEarEngine(
             ),
             maxActivePaths = 4,
             keywordsFile = File(modelDir, MODEL_KEYWORDS).absolutePath,
-            keywordsScore = DEFAULT_KEYWORDS_SCORE,
-            keywordsThreshold = DEFAULT_KEYWORDS_THRESHOLD,
-            numTrailingBlanks = 2
+            keywordsScore = voiceConfig.keywordsScore,
+            keywordsThreshold = voiceConfig.keywordsThreshold,
+            numTrailingBlanks = DEFAULT_NUM_TRAILING_BLANKS
         )
         return KeywordSpotter(assetManager = null, config = config)
     }
@@ -956,11 +1070,7 @@ class VoiceEarEngine(
             return null
         }
         val bufferSizeBytes = maxOf(minBuffer * 2, FRAME_SAMPLES * 2 * 4)
-        val sources = intArrayOf(
-            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
-            MediaRecorder.AudioSource.VOICE_RECOGNITION
-        )
-        for (source in sources) {
+        for (source in AUDIO_SOURCE_PREFERENCE) {
             try {
                 val record = AudioRecord(
                     source,
