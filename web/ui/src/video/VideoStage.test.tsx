@@ -1446,6 +1446,7 @@ describe('VideoStage Declarative Suite', () => {
       });
 
       const img1 = document.querySelector('#video-stream-slot-fail1 img') as HTMLImageElement;
+      const img2 = document.querySelector('#video-stream-slot-fail2 img') as HTMLImageElement;
       const btn1 = document.querySelector('#video-stream-slot-fail1 button.video-multicam-hit-target') as HTMLButtonElement;
       act(() => {
         fireEvent.click(btn1);
@@ -1457,37 +1458,27 @@ describe('VideoStage Declarative Suite', () => {
       });
 
       const afterFirstFail = useDisplayStore.getState().video;
+      const stage = document.getElementById('video-stage')!;
       expect(afterFirstFail.mode).toBe('video');
       expect(afterFirstFail.streams?.map((s) => s.id)).toEqual(['fail2']);
       expect(afterFirstFail.primary?.id).toBe('fail2');
       expect(afterFirstFail.primary?.muted).toBe(false);
-      expect(document.getElementById('video-stage')?.dataset.focusedStream).toBeUndefined();
+      expect(stage.dataset.focusedStream).toBeUndefined();
+      expect(stage.dataset.multicam).toBeUndefined();
+      // Surviving camera stays mounted in its keyed tile with no remount/reparenting.
+      const survivingSlot = document.getElementById('video-stream-slot-fail2')!;
+      expect(survivingSlot.parentElement).toBe(stage);
+      expect(survivingSlot.querySelector('img')).toBe(img2);
+      expect(survivingSlot.style.width).toBe('100%');
+      expect(survivingSlot.style.height).toBe('100%');
+      expect(survivingSlot.querySelector('button.video-multicam-hit-target')).toBeNull();
 
       // Failing the last stream returns to widgets mode
-      const lastImg = document.querySelector('#video-primary-slot img') as HTMLImageElement;
-      act(() => {
-        fireEvent.error(lastImg);
-      });
-      expect(useDisplayStore.getState().video.mode).toBe('widgets');
-    });
-
-    it('handles multi-cam failure when all remaining streams are cleared and exits widgets mode', () => {
-      const cam1: VideoSource = { id: 'only1', stream_url: 'http://cam/1.mjpg', type: 'mjpeg' };
-      const cam2: VideoSource = { id: 'only2', stream_url: 'http://cam/2.mjpg', type: 'mjpeg' };
-
-      render(<VideoStage />);
-      act(() => {
-        useDisplayStore.setState({
-          video: { mode: 'video', primary: cam1, pip: null, streams: [cam1, cam2] },
-        });
-      });
-
-      const img2 = document.querySelector('#video-stream-slot-only2 img') as HTMLImageElement;
       act(() => {
         fireEvent.error(img2);
       });
-      expect(useDisplayStore.getState().video.streams?.map((s) => s.id)).toEqual(['only1']);
-      expect(document.getElementById('video-stage')?.dataset.multicam).toBeUndefined();
+      expect(useDisplayStore.getState().video.mode).toBe('widgets');
+      expect(useDisplayStore.getState().video.streams).toBeUndefined();
     });
   });
 });

@@ -115,10 +115,11 @@ export function VideoStage(): React.JSX.Element {
 
   const mode = videoState.mode;
   const multiStreams = videoState.streams;
+  const isStreamStack = Boolean(multiStreams && multiStreams.length > 0);
   const isMultiCam = Boolean(multiStreams && multiStreams.length > 1);
   const isActive =
     mode === 'video' &&
-    Boolean(videoState.primary || videoState.pip || (multiStreams && multiStreams.length > 0));
+    Boolean(videoState.primary || videoState.pip || isStreamStack);
 
   const primaryStream = videoState.primary || null;
   const pipStream = videoState.pip || null;
@@ -128,7 +129,7 @@ export function VideoStage(): React.JSX.Element {
   const [aspectRatios, setAspectRatios] = useState<Record<string, number>>({});
   const [stageSize, setStageSize] = useState<{ width: number; height: number }>(readFallbackViewport);
 
-  const effectiveSwapped = !isMultiCam && Boolean(pipStream) && isSwapped;
+  const effectiveSwapped = !isStreamStack && Boolean(pipStream) && isSwapped;
   const effectiveFocusedStreamId =
     isMultiCam && focusedStreamId && multiStreams?.some((s) => s.id === focusedStreamId)
       ? focusedStreamId
@@ -328,7 +329,7 @@ export function VideoStage(): React.JSX.Element {
     }
   };
 
-  const multiCamRects = isMultiCam && multiStreams
+  const multiCamRects = isStreamStack && multiStreams
     ? solveMultiCamLayout(
         stageSize.width,
         stageSize.height,
@@ -340,7 +341,7 @@ export function VideoStage(): React.JSX.Element {
     : null;
 
   const hudPrimaryStream = resolveHudPrimaryStream(
-    isMultiCam,
+    isStreamStack,
     multiStreams,
     effectiveFocusedStreamId,
     primaryStream,
@@ -356,7 +357,8 @@ export function VideoStage(): React.JSX.Element {
       data-focused-stream={effectiveFocusedStreamId ?? undefined}
       style={{ display: isActive ? 'flex' : 'none' }}
     >
-      {isMultiCam && multiStreams ? (
+      {/* Keep keyed tile slots mounted for any non-empty streams stack so 1<->2 transitions never remount/reconnect live media. */}
+      {isStreamStack && multiStreams ? (
         multiStreams.map((stream, index) => {
           const isFocused = effectiveFocusedStreamId === stream.id;
           const isObscured = effectiveFocusedStreamId !== null && !isFocused;
@@ -385,9 +387,13 @@ export function VideoStage(): React.JSX.Element {
               onAspectRatio={handleAspectRatio}
               tileLabel={getTileLabel(stream)}
               isFocused={isFocused}
-              onTileFocusToggle={() => {
-                handleMultiCamFocusToggle(stream.id);
-              }}
+              onTileFocusToggle={
+                isMultiCam
+                  ? () => {
+                      handleMultiCamFocusToggle(stream.id);
+                    }
+                  : undefined
+              }
               style={tileStyle}
             />
           );
@@ -429,7 +435,7 @@ export function VideoStage(): React.JSX.Element {
         videoManager={{
           isSwapped: effectiveSwapped,
           serverPrimary: hudPrimaryStream,
-          serverPip: isMultiCam ? null : pipStream,
+          serverPip: isStreamStack ? null : pipStream,
           focusedStreamId: effectiveFocusedStreamId,
           remoteUrl: resolvedRemoteUrl,
         }}
