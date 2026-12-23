@@ -1,0 +1,262 @@
+package ventures.brock.ember
+
+import android.media.AudioFormat
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.nio.charset.StandardCharsets
+
+/**
+ * JUnit 4 unit tests for VoiceTurnStateMachine and pure VoiceAudioPlayer helpers.
+ */
+class VoiceEarEngineTest {
+
+    @Test
+    fun testPcm16ToFloat32Normalization() {
+        val pcm = shortArrayOf(0, 16_384, -16_384, Short.MAX_VALUE, Short.MIN_VALUE)
+        val floats = VoiceTurnStateMachine.pcm16ToFloat32(pcm)
+
+        assertEquals(pcm.size, floats.size)
+        assertEquals(0.0f, floats[0], 0.0001f)
+        assertEquals(0.5f, floats[1], 0.0001f)
+        assertEquals(-0.5f, floats[2], 0.0001f)
+        assertEquals(32_767.0f / 32_768.0f, floats[3], 0.0001f)
+        assertEquals(-1.0f, floats[4], 0.0001f)
+    }
+
+    @Test
+    fun testPreRollRingBufferRetainsLatestFramesAndSeedsUtterance() {
+        val sm = VoiceTurnStateMachine(
+            sampleRate = 16_000,
+            preRollFrames = 3,
+            silenceCutoffMs = 400L,
+            maxRecordMs = 10_000L
+        )
+
+        val f1 = shortArrayOf(1, 1)
+        val f2 = shortArrayOf(2, 2)
+        val f3 = shortArrayOf(3, 3)
+        val f4 = shortArrayOf(4, 4)
+        val f5 = shortArrayOf(5, 5)
+        val f6 = shortArrayOf(6, 6)
+
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(f1, false, null, 0L))
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(f2, false, null, 80L))
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(f3, false, null, 160L))
+        assertEquals(3, sm.preRollCount())
+
+        // Pushing f4 evicts f1; wake triggers on f4 so utterance starts with [f2, f3, f4]
+        val wake = sm.onAudioFrame(f4, false, "@hello_world", 240L)
+        assertTrue(wake is VoiceFrameAction.WakeDetected)
+        assertEquals("@hello_world", (wake as VoiceFrameAction.WakeDetected).keyword)
+        assertEquals(VoiceTurnState.LISTENING, sm.state)
+        assertEquals(0, sm.preRollCount())
+
+        // Speech then 400 ms trailing silence
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(f5, true, null, 320L))
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(f6, false, null, 400L))
+        val complete = sm.onAudioFrame(f6, false, null, 800L)
+        assertTrue(complete is VoiceFrameAction.UtteranceComplete)
+
+        val utterance = (complete as VoiceFrameAction.UtteranceComplete).utterance
+        assertFalse(utterance.timedOut)
+        assertEquals(400L, utterance.silenceDurationMs)
+        assertArrayEquals(shortArrayOf(2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 6), utterance.samples)
+    }
+
+    @Test
+    fun testTrailingSilenceCutoffAndSpeechResumeReset() {
+        val sm = VoiceTurnStateMachine(
+            sampleRate = 16_000,
+            preRollFrames = 2,
+            silenceCutoffMs = 400L,
+            maxRecordMs = 10_000L
+        )
+        val frame = ShortArray(1_280) { 100 }
+
+        val wake = sm.onAudioFrame(frame, false, "@hey_google", 1_000L)
+        assertTrue(wake is VoiceFrameAction.WakeDetected)
+        assertFalse(sm.shouldEvaluateWakeWord())
+        assertTrue(sm.shouldEvaluateVad())
+
+        // Initial speech
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, true, null, 1_100L))
+
+        // Silence starts at 1200ms, reaches 399ms at 1599ms (must NOT cut off)
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, false, null, 1_200L))
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, false, null, 1_599L))
+
+        // Speech resumes at 1650ms -> resets silence timer
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, true, null, 1_650L))
+
+        // Silence restarts at 1800ms, still active at 2199ms, cuts off at 2200ms
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, false, null, 1_800L))
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, false, null, 2_199L))
+        val done = sm.onAudioFrame(frame, false, null, 2_200L)
+        assertTrue(done is VoiceFrameAction.UtteranceComplete)
+        assertEquals(VoiceTurnState.PROCESSING, sm.state)
+
+        val utterance = (done as VoiceFrameAction.UtteranceComplete).utterance
+        assertFalse(utterance.timedOut)
+        assertEquals(400L, utterance.silenceDurationMs)
+        // Elapsed = 1200ms, pre-roll = 1 frame (80ms) -> total 1280ms, speech = 880ms
+        assertEquals(880L, utterance.speechDurationMs)
+    }
+
+    @Test
+    fun testMaxDurationCapEndsUtteranceAsTimedOut() {
+        val sm = VoiceTurnStateMachine(
+            sampleRate = 16_000,
+            preRollFrames = 1,
+            silenceCutoffMs = 400L,
+            maxRecordMs = 10_000L
+        )
+        val frame = ShortArray(1_280) { 25 }
+
+        assertTrue(sm.onAudioFrame(frame, false, "@hello_world", 0L) is VoiceFrameAction.WakeDetected)
+
+        // Continuous speech up to 9999ms stays in LISTENING
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, true, null, 5_000L))
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, true, null, 9_999L))
+        assertEquals(VoiceTurnState.LISTENING, sm.state)
+
+        // Reaching 10000ms forces completion with timedOut = true
+        val capped = sm.onAudioFrame(frame, true, null, 10_000L)
+        assertTrue(capped is VoiceFrameAction.UtteranceComplete)
+        assertEquals(VoiceTurnState.PROCESSING, sm.state)
+        val utterance = (capped as VoiceFrameAction.UtteranceComplete).utterance
+        assertTrue(utterance.timedOut)
+        assertEquals(0L, utterance.silenceDurationMs)
+        // Elapsed 10000ms + 80ms pre-roll
+        assertEquals(10_080L, utterance.speechDurationMs)
+    }
+
+    @Test
+    fun testFalseWakeAbortEntersShortCooldownThenReturnsIdle() {
+        val sm = VoiceTurnStateMachine(
+            silenceCutoffMs = 400L,
+            maxRecordMs = 10_000L,
+            falseWakeAbortMs = 3_000L,
+            falseWakeCooldownMs = 1_000L
+        )
+        val frame = ShortArray(1_280)
+
+        assertTrue(sm.onAudioFrame(frame, false, "@hey_siri", 0L) is VoiceFrameAction.WakeDetected)
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, false, null, 2_999L))
+        assertEquals(VoiceTurnState.LISTENING, sm.state)
+
+        val aborted = sm.onAudioFrame(frame, false, null, 3_000L)
+        assertEquals(VoiceFrameAction.WakeAborted, aborted)
+        assertEquals(VoiceTurnState.COOLDOWN, sm.state)
+
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, false, "@hey_siri", 3_999L))
+        assertEquals(VoiceFrameAction.CooldownEnded, sm.onAudioFrame(frame, false, null, 4_000L))
+        assertEquals(VoiceTurnState.IDLE, sm.state)
+    }
+
+    @Test
+    fun testPostPlaybackCooldownSuppressesReTriggersFor2500Ms() {
+        val sm = VoiceTurnStateMachine(
+            silenceCutoffMs = 400L,
+            maxRecordMs = 10_000L,
+            cooldownMs = 2_500L
+        )
+        val frame = ShortArray(1_280) { 10 }
+
+        assertTrue(sm.onAudioFrame(frame, false, "@hello_world", 100L) is VoiceFrameAction.WakeDetected)
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, true, null, 200L))
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, false, null, 300L))
+        assertTrue(sm.onAudioFrame(frame, false, null, 700L) is VoiceFrameAction.UtteranceComplete)
+        assertEquals(VoiceTurnState.PROCESSING, sm.state)
+
+        // Frames during PROCESSING are ignored
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, true, "@hello_world", 1_500L))
+        assertEquals(VoiceTurnState.PROCESSING, sm.state)
+
+        // Playback finishes at 2000ms -> refractory cooldown until 4500ms
+        sm.finishProcessing(2_000L)
+        assertEquals(VoiceTurnState.COOLDOWN, sm.state)
+        assertFalse(sm.shouldEvaluateWakeWord())
+        assertFalse(sm.shouldEvaluateVad())
+
+        assertEquals(VoiceFrameAction.None, sm.onAudioFrame(frame, false, "@hello_world", 4_499L))
+        assertEquals(VoiceTurnState.COOLDOWN, sm.state)
+
+        assertEquals(VoiceFrameAction.CooldownEnded, sm.onAudioFrame(frame, false, null, 4_500L))
+        assertEquals(VoiceTurnState.IDLE, sm.state)
+        assertTrue(sm.shouldEvaluateWakeWord())
+        assertEquals(0, sm.preRollCount())
+
+        // Fresh wake works cleanly after cooldown expires
+        val nextWake = sm.onAudioFrame(frame, false, "@hello_world", 4_580L)
+        assertTrue(nextWake is VoiceFrameAction.WakeDetected)
+        assertEquals(VoiceTurnState.LISTENING, sm.state)
+    }
+
+    @Test
+    fun testResetClearsAllState() {
+        val sm = VoiceTurnStateMachine()
+        val frame = ShortArray(1_280) { 5 }
+
+        sm.onAudioFrame(frame, false, null, 0L)
+        sm.onAudioFrame(frame, false, "@hello_world", 80L)
+        assertEquals(VoiceTurnState.LISTENING, sm.state)
+
+        sm.reset()
+        assertEquals(VoiceTurnState.IDLE, sm.state)
+        assertEquals(0, sm.preRollCount())
+        assertTrue(sm.shouldEvaluateWakeWord())
+    }
+
+    @Test
+    fun testVoiceAudioPlayerPureHelpers() {
+        assertEquals(AudioFormat.CHANNEL_OUT_MONO, VoiceAudioPlayer.resolveChannelMask(1))
+        assertEquals(AudioFormat.CHANNEL_OUT_STEREO, VoiceAudioPlayer.resolveChannelMask(2))
+
+        // 24 kHz mono 16-bit PCM = 48,000 bytes/sec
+        assertEquals(1_000L, VoiceAudioPlayer.estimateDurationMs(48_000L, 24_000, 1))
+        assertEquals(500L, VoiceAudioPlayer.estimateDurationMs(48_000L, 24_000, 2))
+        assertEquals(0L, VoiceAudioPlayer.estimateDurationMs(0L, 24_000, 1))
+        assertEquals(0L, VoiceAudioPlayer.estimateDurationMs(48_000L, 0, 1))
+
+        assertEquals(24_000L, VoiceAudioPlayer.bytesToFrames(48_000L, 1))
+        assertEquals(12_000L, VoiceAudioPlayer.bytesToFrames(48_000L, 2))
+        assertEquals(0L, VoiceAudioPlayer.bytesToFrames(0L, 1))
+    }
+
+    @Test
+    fun testStreamsMatchDetectsCompressedAndSameSizeChanges() {
+        val original = "▁HE LL O ▁WORLD @hello_world\n".toByteArray(StandardCharsets.UTF_8)
+        val sameSizeDifferent = "▁HE LL O ▁FRAME @hello_frame\n".toByteArray(StandardCharsets.UTF_8)
+        val differentSize = "▁HE LL O ▁WORLD @hello_world\n▁O K @ok\n".toByteArray(StandardCharsets.UTF_8)
+
+        assertTrue(
+            VoiceEarEngine.streamsMatch(
+                ByteArrayInputStream(original),
+                ByteArrayInputStream(original.copyOf())
+            )
+        )
+        assertFalse(
+            VoiceEarEngine.streamsMatch(
+                ByteArrayInputStream(original),
+                ByteArrayInputStream(sameSizeDifferent)
+            )
+        )
+        assertFalse(
+            VoiceEarEngine.streamsMatch(
+                ByteArrayInputStream(original),
+                ByteArrayInputStream(differentSize)
+            )
+        )
+
+        // Larger than the 8 KiB streaming buffer
+        val largeA = ByteArray(20_000) { (it % 127).toByte() }
+        val largeB = largeA.copyOf()
+        assertTrue(VoiceEarEngine.streamsMatch(ByteArrayInputStream(largeA), ByteArrayInputStream(largeB)))
+        largeB[19_999] = (largeB[19_999].toInt() xor 1).toByte()
+        assertFalse(VoiceEarEngine.streamsMatch(ByteArrayInputStream(largeA), ByteArrayInputStream(largeB)))
+    }
+}

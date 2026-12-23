@@ -327,6 +327,15 @@ class MainActivity : Activity() {
     lateinit var motionLumaMonitor: MotionLumaMonitor
         private set
 
+    var voiceEarEngine: VoiceEarEngine? = null
+        private set
+
+    var activeVoiceConfig: VoiceConfig = VoiceConfig()
+        private set
+
+    private var pendingVoiceStops: Int = 0
+    private var startVoiceWhenStopped: Boolean = false
+
     val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
@@ -415,6 +424,7 @@ class MainActivity : Activity() {
         configureWebView()
 
         val initialUrl = resolveStartUrl(intent)
+        activeVoiceConfig = resolveVoiceConfig(intent, initialUrl)
         loadTargetUrl(initialUrl)
 
         checkAndRequestPermissions()
@@ -435,9 +445,20 @@ class MainActivity : Activity() {
             }
         }
         val newUrl = intent?.getStringExtra(EXTRA_START_URL)
-        if (!newUrl.isNullOrBlank()) {
+        val effectiveUrl = if (!newUrl.isNullOrBlank()) {
             saveStartUrl(newUrl)
             loadTargetUrl(newUrl)
+            newUrl
+        } else {
+            resolveStartUrl(intent)
+        }
+        val previousVoiceConfig = activeVoiceConfig
+        val updatedVoiceConfig = resolveVoiceConfig(intent, effectiveUrl)
+        activeVoiceConfig = updatedVoiceConfig
+        if (previousVoiceConfig != updatedVoiceConfig) {
+            restartVoiceEngine()
+        } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            startVoiceEngine()
         }
     }
 
@@ -452,18 +473,23 @@ class MainActivity : Activity() {
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             startMotionMonitor()
         }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            startVoiceEngine()
+        }
     }
 
     override fun onPause() {
         super.onPause()
         webView.onPause()
         stopMotionMonitor()
+        stopVoiceEngine()
         stopNightScheduleCheck()
     }
 
     override fun onDestroy() {
         super.onDestroy()
         stopMotionMonitor()
+        stopVoiceEngine()
         stopNightScheduleCheck()
         cleanupPhotosSync()
         mainHandler.removeCallbacksAndMessages(null)
@@ -1004,6 +1030,11 @@ class MainActivity : Activity() {
         return resolvedUrl
     }
 
+    fun resolveVoiceConfig(intent: Intent?, startUrl: String = resolveStartUrl(intent)): VoiceConfig {
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return VoiceConfig.resolveAndPersist(intent, prefs, startUrl)
+    }
+
     fun saveStartUrl(url: String) {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putString(KEY_START_URL, url).apply()
@@ -1102,6 +1133,81 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to stop MotionLumaMonitor", e)
         }
+    }
+
+    fun startVoiceEngine() {
+        val hasAudioPermission =
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (!activeVoiceConfig.enabled || !hasAudioPermission) {
+            startVoiceWhenStopped = false
+            return
+        }
+        if (pendingVoiceStops > 0) {
+            startVoiceWhenStopped = true
+            return
+        }
+        try {
+            val existing = voiceEarEngine
+            if (existing != null && existing.isRunning) {
+                return
+            }
+            if (existing != null) {
+                stopVoiceEngine(restartAfterStop = true)
+                return
+            }
+            val engine = VoiceEarEngine(
+                context = applicationContext,
+                voiceConfig = activeVoiceConfig,
+                onWakeWordDetected = { keyword ->
+                    Log.i(TAG, "Voice wake detected ($keyword) - waking display")
+                    wake()
+                }
+            )
+            voiceEarEngine = engine
+            engine.start()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start VoiceEarEngine", e)
+        }
+    }
+
+    fun stopVoiceEngine(restartAfterStop: Boolean = false) {
+        val engine = voiceEarEngine
+        voiceEarEngine = null
+        startVoiceWhenStopped = restartAfterStop
+        if (engine == null) {
+            if (pendingVoiceStops == 0 && restartAfterStop && !isFinishing && !isDestroyed) {
+                startVoiceWhenStopped = false
+                startVoiceEngine()
+            }
+            return
+        }
+        pendingVoiceStops += 1
+        try {
+            engine.stop {
+                mainHandler.post {
+                    pendingVoiceStops = (pendingVoiceStops - 1).coerceAtLeast(0)
+                    if (pendingVoiceStops > 0) {
+                        return@post
+                    }
+                    val shouldStart = startVoiceWhenStopped
+                    startVoiceWhenStopped = false
+                    if (shouldStart && !isFinishing && !isDestroyed) {
+                        startVoiceEngine()
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            pendingVoiceStops = (pendingVoiceStops - 1).coerceAtLeast(0)
+            Log.e(TAG, "Failed to stop VoiceEarEngine", e)
+            if (pendingVoiceStops == 0 && startVoiceWhenStopped && !isFinishing && !isDestroyed) {
+                startVoiceWhenStopped = false
+                startVoiceEngine()
+            }
+        }
+    }
+
+    fun restartVoiceEngine() {
+        stopVoiceEngine(restartAfterStop = true)
     }
 
     private fun setupViews() {
@@ -1244,16 +1350,22 @@ class MainActivity : Activity() {
 
     private fun checkAndRequestPermissions() {
         val needed = mutableListOf<String>()
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+        val hasCamera = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        val hasAudio = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (!hasCamera) {
             needed.add(Manifest.permission.CAMERA)
         }
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        if (!hasAudio) {
             needed.add(Manifest.permission.RECORD_AUDIO)
+        }
+        if (hasCamera) {
+            startMotionMonitor()
+        }
+        if (hasAudio) {
+            startVoiceEngine()
         }
         if (needed.isNotEmpty()) {
             requestPermissions(needed.toTypedArray(), PERMISSION_REQUEST_CODE)
-        } else {
-            startMotionMonitor()
         }
     }
 
@@ -1266,6 +1378,9 @@ class MainActivity : Activity() {
         if (requestCode == PERMISSION_REQUEST_CODE) {
             if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                 startMotionMonitor()
+            }
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                startVoiceEngine()
             }
         }
     }
