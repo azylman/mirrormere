@@ -83,6 +83,10 @@ func WithPowerForNodeProvider(provider func(nodeID string) *config.DisplayPowerC
 	return func(h *Handler) { h.powerForNodeProvider = provider }
 }
 
+func WithEmberOTAProvider(provider func() bool) HandlerOption {
+	return func(h *Handler) { h.emberOTAProvider = provider }
+}
+
 // Handler serves the web display HUD shell and static web runtime assets.
 type Handler struct {
 	templatePath               string
@@ -102,6 +106,7 @@ type Handler struct {
 	gridProvider               func() string
 	gridForNodeProvider        func(nodeID string) string
 	powerForNodeProvider       func(nodeID string) *config.DisplayPowerConfig
+	emberOTAProvider           func() bool
 }
 
 func (h *Handler) Timezone() string {
@@ -232,6 +237,14 @@ func (h *Handler) powerPolicyJSONForNode(nodeID string) string {
 	return string(raw)
 }
 
+// EmberOTAEnabled reports whether same-origin EMBER OTA updates are enabled.
+func (h *Handler) EmberOTAEnabled() bool {
+	if h.emberOTAProvider != nil {
+		return h.emberOTAProvider()
+	}
+	return false
+}
+
 // HeaderVideoTemplateData holds parameters for the fullscreen video TV button in the header.
 type HeaderVideoTemplateData struct {
 	Enabled    bool
@@ -259,6 +272,7 @@ type DisplayTemplateData struct {
 	Grid            string
 	NodeID          string
 	PowerPolicyJSON string
+	EmberOTAEnabled bool
 	// Perf loads the client-side performance instrumentation (static/js/perf.js) when enabled by config or ?perf=1 (?perf=0 disables it).
 	Perf bool
 }
@@ -319,6 +333,7 @@ func (h *Handler) buildTemplateData(r *http.Request) DisplayTemplateData {
 		Grid:            h.gridForNode(nodeID),
 		NodeID:          nodeID,
 		PowerPolicyJSON: h.powerPolicyJSONForNode(nodeID),
+		EmberOTAEnabled: h.EmberOTAEnabled(),
 		Perf:            queryBoolOverride(q.Get("perf"), "1", "0", h.perfForNode(nodeID)),
 	}
 }

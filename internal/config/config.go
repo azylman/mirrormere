@@ -19,6 +19,7 @@ const (
 	// DefaultConfigPath is the canonical container filesystem path to the user configuration.
 	DefaultConfigPath = "/config/config.yaml"
 	keyHeader         = "header"
+	keyEnabled        = "enabled"
 )
 
 var (
@@ -160,6 +161,7 @@ type DisplayConfig struct {
 	Theme              *ThemeConfig                 `yaml:"theme,omitempty"`
 	Voice              *DisplayVoiceConfig          `yaml:"voice,omitempty"`
 	Power              *DisplayPowerConfig          `yaml:"power,omitempty"`
+	EmberOTA           *EmberOTAConfig              `yaml:"ember_ota,omitempty"`
 }
 
 // ResolvePowerForNode returns the effective display power configuration for nodeID.
@@ -712,7 +714,7 @@ func validateVoiceKeys(voiceNode *yaml.Node) error {
 		for j := 0; j+1 < len(valNode.Content); j += 2 {
 			wk := valNode.Content[j]
 			switch wk.Value {
-			case "enabled", "levels_url", "gain":
+			case keyEnabled, "levels_url", "gain":
 			default:
 				return fmt.Errorf("line %d: unknown key '%s' under display.voice.waveform", wk.Line, wk.Value)
 			}
@@ -856,6 +858,10 @@ func validateDisplayKeys(displayNode *yaml.Node) error {
 			}
 		case "power":
 			if err := validatePowerKeys(displayNode.Content[i+1], "display.power"); err != nil {
+				return err
+			}
+		case "ember_ota":
+			if err := validateMappingKeys(displayNode.Content[i+1], "display.ember_ota", emberOTAAllowedKeys); err != nil {
 				return err
 			}
 		case "nodes":
@@ -1125,7 +1131,10 @@ func (c *Config) validateDisplayAndHeader() error {
 	if err := c.validateDisplayVoice(); err != nil {
 		return err
 	}
-	return validateDisplayPowerConfig(c.Display.Power, "")
+	if err := validateDisplayPowerConfig(c.Display.Power, ""); err != nil {
+		return err
+	}
+	return validateDisplayEmberOTA(c.Display.EmberOTA)
 }
 
 func (c *Config) validateWidgets() error {
