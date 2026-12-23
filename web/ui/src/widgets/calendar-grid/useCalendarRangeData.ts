@@ -47,6 +47,12 @@ export function useCalendarRangeData({
     if (activeView === 'day') {
       return Math.round((currentDate.getTime() - baseDate.getTime()) / 86400000);
     }
+    if (activeView === '5day') {
+      const diffMs = currentDate.getTime() - baseDate.getTime();
+      if (diffMs === 0) return 0;
+      const step = Math.round(diffMs / (5 * 86400000));
+      return step === 0 ? (diffMs > 0 ? 1 : -1) : step;
+    }
     if (activeView === 'month') {
       return (currentDate.getFullYear() - baseDate.getFullYear()) * 12 + (currentDate.getMonth() - baseDate.getMonth());
     }
@@ -198,6 +204,24 @@ export function useCalendarRangeData({
       setPagedDate(target);
       // Fire and forget: loadDateView handles its own errors and rolls back on failure.
       void loadDateView(target, 'day', rollbackFn);
+    } else if (activeView === '5day') {
+      const stepDays = 5;
+      const target = addDays(currentDate, direction * stepDays);
+      const checkStr = direction > 0 ? toISODate(target) : toISODate(addDays(target, stepDays - 1));
+      if (direction > 0 ? checkStr > cached.end : checkStr < cached.start) {
+        showSyncIndicator('Not synced yet');
+        return;
+      }
+      if (toISODate(target) === toISODate(baseDate) && entryViewModel) {
+        abortInFlight();
+        setPagedDate(null);
+        setPagedWeekStart(null);
+        setCurrentViewModel(entryViewModel);
+        return;
+      }
+      setPagedDate(target);
+      // Fire and forget: loadDateView handles its own errors and rolls back on failure.
+      void loadDateView(target, '5day', rollbackFn);
     } else if (activeView === 'week') {
       const targetStart = addDays(currentWeekStart, direction * weekStep);
       const checkStr = direction > 0 ? toISODate(targetStart) : toISODate(addDays(targetStart, weekStep - 1));
@@ -271,7 +295,7 @@ export function useCalendarRangeData({
     const isTargetAtBase =
       targetView === 'day'
         ? currentISO === baseDateISO
-        : targetView === 'week'
+        : targetView === 'week' || targetView === '5day'
         ? currentISO >= baseWeekStartISO && currentISO <= baseWeekEndISO
         : currentDate.getFullYear() === baseDate.getFullYear() &&
           currentDate.getMonth() === baseDate.getMonth();
@@ -282,7 +306,7 @@ export function useCalendarRangeData({
       const hasWeek = Boolean(baseVM?.week);
       if (
         (targetView === 'month' && hasMonth) ||
-        ((targetView === 'week' || targetView === 'day') && hasWeek)
+        ((targetView === 'week' || targetView === '5day' || targetView === 'day') && hasWeek)
       ) {
         abortInFlight();
         setPagedDate(null);

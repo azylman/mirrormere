@@ -134,8 +134,8 @@ func parseWidgetOverrides(query url.Values) (map[string]any, error) {
 	}
 	if viewParam := strings.TrimSpace(query.Get("view")); viewParam != "" {
 		lowerView := strings.ToLower(viewParam)
-		if lowerView != calendarViewDay && lowerView != calendarViewWeek && lowerView != calendarViewMonth {
-			return nil, errors.New("invalid view parameter: must be day, week, or month")
+		if lowerView != calendarViewDay && lowerView != calendarView5Day && lowerView != calendarViewWeek && lowerView != calendarViewMonth {
+			return nil, errors.New("invalid view parameter: must be day, 5day, week, or month")
 		}
 		overrides["default_view"] = lowerView
 	}
@@ -205,8 +205,13 @@ func (h *Handler) calendarViewModel(ctx Context) (map[string]any, error) {
 		return nil, err
 	}
 	activeView := calendarViewWeek
-	if strings.EqualFold(stringOr(ctx.Config, "default_view", "week"), "month") {
+	switch strings.ToLower(stringOr(ctx.Config, "default_view", calendarViewWeek)) {
+	case calendarViewMonth:
 		activeView = calendarViewMonth
+	case calendarView5Day:
+		activeView = calendarView5Day
+	case calendarViewDay:
+		activeView = calendarViewDay
 	}
 	return map[string]any{calendarViewWeek: week, calendarViewMonth: month, "active_view": activeView}, nil
 }

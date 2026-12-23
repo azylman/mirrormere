@@ -22,6 +22,7 @@ const busyTitle = "Busy"
 // Calendar views selectable via default_view and ?view=.
 const (
 	calendarViewDay   = "day"
+	calendarView5Day  = "5day"
 	calendarViewWeek  = "week"
 	calendarViewMonth = "month"
 )
@@ -32,6 +33,25 @@ func formatTimeLabel(h, m int, timeFormat string) string {
 		period := "am"
 		if hMod >= 12 {
 			period = "pm"
+		}
+		h12 := hMod % 12
+		if h12 == 0 {
+			h12 = 12
+		}
+		if m == 0 {
+			return fmt.Sprintf("%d%s", h12, period)
+		}
+		return fmt.Sprintf("%d:%02d%s", h12, m, period)
+	}
+	return fmt.Sprintf("%02d:%02d", h, m)
+}
+
+func formatCompactTimeLabel(h, m int, timeFormat string) string {
+	if strings.EqualFold(timeFormat, timeFormat12h) {
+		hMod := (h%24 + 24) % 24
+		period := "a"
+		if hMod >= 12 {
+			period = "p"
 		}
 		h12 := hMod % 12
 		if h12 == 0 {
@@ -288,8 +308,8 @@ func buildCollapsedHourGaps(occupied map[int]bool, minOccupied, maxOccupied int,
 			continue
 		}
 		if runStart != -1 && h-runStart >= minCollapsedGapHours {
-			startLbl := formatTimeLabel(runStart, 0, timeFormat)
-			endLbl := formatTimeLabel(h, 0, timeFormat)
+			startLbl := formatCompactTimeLabel(runStart, 0, timeFormat)
+			endLbl := formatCompactTimeLabel(h, 0, timeFormat)
 			gaps = append(gaps, CollapsedHoursGap{
 				StartHour: runStart,
 				EndHour:   h,
@@ -379,7 +399,7 @@ func generateTimelineMarkersWithGaps(hours HoursBand, timeFormat string) []Timel
 
 	markers := make([]TimelineMarker, 0, (hEnd-hStart)+2)
 	markers = append(markers, TimelineMarker{
-		Label:   formatTimeLabel(hStart, mStart, timeFormat),
+		Label:   formatCompactTimeLabel(hStart, mStart, timeFormat),
 		TopPct:  0.0,
 		IsStart: true,
 	})
@@ -391,7 +411,7 @@ func generateTimelineMarkersWithGaps(hours HoursBand, timeFormat string) []Timel
 		}
 		pct := mapMinutesToCanvasPct(float64(h*60), hours)
 		markers = append(markers, TimelineMarker{
-			Label:  formatTimeLabel(h, 0, timeFormat),
+			Label:  formatCompactTimeLabel(h, 0, timeFormat),
 			TopPct: roundToTwoDecimals(pct),
 		})
 	}
@@ -399,13 +419,13 @@ func generateTimelineMarkersWithGaps(hours HoursBand, timeFormat string) []Timel
 	if mEnd > 0 && hEnd*60 > startTotal && !isInteriorGapHour(hEnd) {
 		pct := mapMinutesToCanvasPct(float64(hEnd*60), hours)
 		markers = append(markers, TimelineMarker{
-			Label:  formatTimeLabel(hEnd, 0, timeFormat),
+			Label:  formatCompactTimeLabel(hEnd, 0, timeFormat),
 			TopPct: roundToTwoDecimals(pct),
 		})
 	}
 
 	markers = append(markers, TimelineMarker{
-		Label:  formatTimeLabel(hEnd, mEnd, timeFormat),
+		Label:  formatCompactTimeLabel(hEnd, mEnd, timeFormat),
 		TopPct: 100.0,
 		IsEnd:  true,
 	})
@@ -427,7 +447,7 @@ func generateTimelineMarkers(hStart, mStart, hEnd, mEnd int, timeFormat ...strin
 
 	markers := make([]TimelineMarker, 0, (hEnd-hStart)+2)
 	markers = append(markers, TimelineMarker{
-		Label:   formatTimeLabel(hStart, mStart, tf),
+		Label:   formatCompactTimeLabel(hStart, mStart, tf),
 		TopPct:  0.0,
 		IsStart: true,
 	})
@@ -436,7 +456,7 @@ func generateTimelineMarkers(hStart, mStart, hEnd, mEnd int, timeFormat ...strin
 	for h := firstHour; h < hEnd; h++ {
 		pct := float64(h*60-startTotal) / duration * 100.0
 		markers = append(markers, TimelineMarker{
-			Label:  formatTimeLabel(h, 0, tf),
+			Label:  formatCompactTimeLabel(h, 0, tf),
 			TopPct: roundToTwoDecimals(pct),
 		})
 	}
@@ -444,13 +464,13 @@ func generateTimelineMarkers(hStart, mStart, hEnd, mEnd int, timeFormat ...strin
 	if mEnd > 0 && hEnd*60 > startTotal {
 		pct := float64(hEnd*60-startTotal) / duration * 100.0
 		markers = append(markers, TimelineMarker{
-			Label:  formatTimeLabel(hEnd, 0, tf),
+			Label:  formatCompactTimeLabel(hEnd, 0, tf),
 			TopPct: roundToTwoDecimals(pct),
 		})
 	}
 
 	markers = append(markers, TimelineMarker{
-		Label:  formatTimeLabel(hEnd, mEnd, tf),
+		Label:  formatCompactTimeLabel(hEnd, mEnd, tf),
 		TopPct: 100.0,
 		IsEnd:  true,
 	})
@@ -466,15 +486,15 @@ func generateHourMarkers(hStart, mStart, hEnd, mEnd int, timeFormat ...string) [
 	var markers []string
 	firstHour := hStart
 	if mStart > 0 {
-		markers = append(markers, formatTimeLabel(hStart, mStart, tf))
+		markers = append(markers, formatCompactTimeLabel(hStart, mStart, tf))
 		firstHour = hStart + 1
 	}
 	for h := firstHour; h <= hEnd; h++ {
 		if h == hEnd && mEnd > 0 {
-			markers = append(markers, formatTimeLabel(h, 0, tf), formatTimeLabel(hEnd, mEnd, tf))
+			markers = append(markers, formatCompactTimeLabel(h, 0, tf), formatCompactTimeLabel(hEnd, mEnd, tf))
 			break
 		}
-		markers = append(markers, formatTimeLabel(h, 0, tf))
+		markers = append(markers, formatCompactTimeLabel(h, 0, tf))
 	}
 	return markers
 }

@@ -184,14 +184,19 @@ describe('CalendarHeader', () => {
     };
     const { container, rerender } = render(<CalendarHeader {...props} />);
 
+    const fiveDayBtn = container.querySelector('button[data-view="5day"]')!;
     const weekBtn = container.querySelector('button[data-view="week"]')!;
     const monthBtn = container.querySelector('button[data-view="month"]')!;
+    expect(fiveDayBtn.getAttribute('aria-selected')).toBe('false');
     expect(weekBtn.getAttribute('aria-selected')).toBe('true');
     expect(monthBtn.getAttribute('aria-selected')).toBe('false');
 
     // Exercise React compiler memoization hit by changing one prop while keeping rest identical
     rerender(<CalendarHeader {...props} customTitle="Updated Family Calendar" />);
     expect(weekBtn.getAttribute('aria-selected')).toBe('true');
+
+    fireEvent.click(fiveDayBtn);
+    expect(onViewSwitch).toHaveBeenCalledWith('5day');
 
     fireEvent.click(monthBtn);
     expect(onViewSwitch).toHaveBeenCalledWith('month');
@@ -316,61 +321,50 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(() => { batchFitDayColumnEvents(div); }).not.toThrow();
     });
 
-    it('toggles cf-event-compact based on height and width overflow', () => {
+    it('toggles cf-event-compact on headerless cards based on location and vertical overflow', () => {
       const column = document.createElement('div');
       const ev1 = document.createElement('div');
       ev1.className = 'cf-day-event';
-      const time1 = document.createElement('div');
-      time1.className = 'cf-event-time';
       const title1 = document.createElement('div');
       title1.className = 'cf-event-title';
-      ev1.appendChild(time1);
+      const loc1 = document.createElement('div');
+      loc1.className = 'cf-event-location';
       ev1.appendChild(title1);
+      ev1.appendChild(loc1);
       column.appendChild(ev1);
 
-      // Height overflow
+      // Height overflow with location -> compacts (hides location, never title)
       Object.defineProperty(ev1, 'clientHeight', { value: 30, configurable: true });
-      Object.defineProperty(time1, 'offsetHeight', { value: 20, configurable: true });
       Object.defineProperty(title1, 'offsetHeight', { value: 20, configurable: true });
-      Object.defineProperty(ev1, 'clientWidth', { value: 100, configurable: true });
-      Object.defineProperty(time1, 'offsetWidth', { value: 30, configurable: true });
-      Object.defineProperty(title1, 'scrollWidth', { value: 30, configurable: true });
+      Object.defineProperty(loc1, 'offsetHeight', { value: 16, configurable: true });
+      Object.defineProperty(ev1, 'scrollHeight', { value: 30, configurable: true });
 
       batchFitDayColumnEvents(column);
       expect(ev1.classList.contains('cf-event-compact')).toBe(true);
 
-      // Fits vertically and horizontally
-      Object.defineProperty(ev1, 'clientHeight', { value: 80, configurable: true });
+      // Tall enough for title + location -> uncompacts
+      Object.defineProperty(ev1, 'clientHeight', { value: 60, configurable: true });
       batchFitDayColumnEvents(column);
       expect(ev1.classList.contains('cf-event-compact')).toBe(false);
 
-      // Width overflow
-      Object.defineProperty(time1, 'offsetTop', { value: 10, configurable: true });
-      Object.defineProperty(title1, 'offsetTop', { value: 10, configurable: true });
-      Object.defineProperty(ev1, 'clientWidth', { value: 50, configurable: true });
-      Object.defineProperty(time1, 'offsetWidth', { value: 30, configurable: true });
-      Object.defineProperty(title1, 'scrollWidth', { value: 30, configurable: true });
-
-      batchFitDayColumnEvents(column);
-      expect(ev1.classList.contains('cf-event-compact')).toBe(true);
-
-      // scrollHeight overflow when headerH is 0: without .cf-event-location -> compacts
-      Object.defineProperty(ev1, 'clientWidth', { value: 200, configurable: true });
-      Object.defineProperty(time1, 'offsetWidth', { value: 10, configurable: true });
-      Object.defineProperty(title1, 'scrollWidth', { value: 10, configurable: true });
-      Object.defineProperty(time1, 'offsetHeight', { value: 0, configurable: true });
+      // scrollHeight overflow even when offsetHeights are zero -> compacts
       Object.defineProperty(title1, 'offsetHeight', { value: 0, configurable: true });
+      Object.defineProperty(loc1, 'offsetHeight', { value: 0, configurable: true });
       Object.defineProperty(ev1, 'clientHeight', { value: 30, configurable: true });
-      Object.defineProperty(ev1, 'scrollHeight', { value: 60, configurable: true });
+      Object.defineProperty(ev1, 'scrollHeight', { value: 48, configurable: true });
       batchFitDayColumnEvents(column);
       expect(ev1.classList.contains('cf-event-compact')).toBe(true);
 
-      // With .cf-event-location present -> does not compact
-      const loc = document.createElement('div');
-      loc.className = 'cf-event-location';
-      ev1.appendChild(loc);
+      // Title-only card that fits -> not compact
+      ev1.removeChild(loc1);
+      Object.defineProperty(ev1, 'scrollHeight', { value: 28, configurable: true });
       batchFitDayColumnEvents(column);
       expect(ev1.classList.contains('cf-event-compact')).toBe(false);
+
+      // Title-only card overflowing vertically -> compacts to tighten padding
+      Object.defineProperty(ev1, 'scrollHeight', { value: 42, configurable: true });
+      batchFitDayColumnEvents(column);
+      expect(ev1.classList.contains('cf-event-compact')).toBe(true);
     });
   });
 
@@ -677,6 +671,132 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       markers = container.querySelectorAll('.cf-hour-marker');
       expect(markers.length).toBe(3);
       expect(itemAt(markers, 0).textContent).toBe('08:00');
+      expect((container.querySelector('.cf-timeline-axis') as HTMLElement).style.width).toBe('38px');
+
+      const weekVM12h: FamilyViewModel = {
+        range_start: '2026-10-25',
+        range_end: '2026-10-31',
+        range_label: 'Oct 25 – 31',
+        today: '2026-10-27',
+        time_format: '12h',
+        timeline_markers: [
+          { label: '9am', top_pct: 0, is_start: true },
+          { label: '12pm', top_pct: 25 },
+          { label: '8pm', top_pct: 100, is_end: true },
+        ],
+      };
+
+      rerender(
+        <CalendarWeekView activeView="week" weekVM={weekVM12h} daysToRender={daysToRender} visibleAllDayEvents={[]} members={members} currentDateISO="2026-10-27" onOpenModal={vi.fn()}/>
+      );
+
+      markers = container.querySelectorAll('.cf-hour-marker');
+      expect(markers.length).toBe(3);
+      expect(itemAt(markers, 0).textContent).toBe('9a');
+      expect(itemAt(markers, 1).textContent).toBe('12p');
+      expect(itemAt(markers, 2).textContent).toBe('8p');
+      expect((container.querySelector('.cf-timeline-axis') as HTMLElement).style.width).toBe('28px');
+    });
+
+    it('renders headerless event cards with off-hour minute badges and multi-owner dots only', () => {
+      const daysToRender: FamilyDay[] = [
+        {
+          date: '2026-10-27',
+          day_of_month: 27,
+          is_today: true,
+          is_weekend: false,
+          events: [
+            {
+              id: 'ev-on-hour-single',
+              title: 'Standup',
+              start: '09:00',
+              end: '09:30',
+              top_pct: 10,
+              height_pct: 10,
+              left_pct: 0,
+              width_pct: 100,
+              owners: ['Alpha'],
+              initials: ['A'],
+              colors: ['#ff6f59'],
+              color: '#ff6f59',
+              text_color: '#ffffff',
+            },
+            {
+              id: 'ev-off-hour-multi',
+              title: 'Family Dinner',
+              start: '18:30',
+              end: '20:00',
+              location: 'Home',
+              top_pct: 60,
+              height_pct: 20,
+              left_pct: 0,
+              width_pct: 100,
+              owners: ['Alpha', 'Sam'],
+              initials: ['A', 'S'],
+              colors: ['#ff6f59', '#8b60ed'],
+              color: '#ff6f59',
+              text_color: '#ffffff',
+            },
+            {
+              id: 'ev-initials-fallback',
+              title: 'Soccer Pickup',
+              start: '16:15',
+              end: '17:00',
+              top_pct: 40,
+              height_pct: 10,
+              left_pct: 0,
+              width_pct: 100,
+              initials: ['A', 'S'],
+              color: '#ff6f59',
+              text_color: '#ffffff',
+            },
+          ],
+        },
+      ];
+
+      const { container } = render(
+        <CalendarWeekView
+          activeView="week"
+          weekVM={{ range_start: '2026-10-25', range_end: '2026-10-31', range_label: 'Oct 25 – 31', today: '2026-10-27', time_format: '12h' }}
+          daysToRender={daysToRender}
+          visibleAllDayEvents={[]}
+          members={members}
+          currentDateISO="2026-10-27"
+          onOpenModal={vi.fn()}
+        />
+      );
+
+      // Header row, time element, and initials text are removed globally
+      expect(container.querySelector('.cf-event-header')).toBeNull();
+      expect(container.querySelector('.cf-event-time')).toBeNull();
+      expect(container.querySelector('.cf-event-initials')).toBeNull();
+
+      // Single-owner on-the-hour card: no minute badge, no owner dots, full accessibility attrs preserved
+      const singleCard = container.querySelector('[data-event-id="ev-on-hour-single"]')!;
+      expect(singleCard.querySelector('.cf-event-min-badge')).toBeNull();
+      expect(singleCard.querySelector('.cf-event-owner-dots')).toBeNull();
+      expect(singleCard.getAttribute('data-event-start')).toBe('09:00');
+      expect(singleCard.getAttribute('data-event-end')).toBe('09:30');
+      expect(singleCard.getAttribute('data-event-title')).toBe('Standup');
+      expect(singleCard.getAttribute('aria-label')).toContain('9am to 9:30am');
+      expect(singleCard.getAttribute('title')).toContain('9am–9:30am: Standup');
+
+      // Multi-owner off-hour card: :30 badge and 2 colored dots
+      const multiCard = container.querySelector('[data-event-id="ev-off-hour-multi"]')!;
+      expect(multiCard.querySelector('.cf-event-min-badge')?.textContent).toBe(':30');
+      const dots = multiCard.querySelectorAll('.cf-event-owner-dot');
+      expect(dots.length).toBe(2);
+      expect((itemAt(dots, 0) as HTMLElement).style.backgroundColor).toBe('rgb(255, 111, 89)');
+      expect((itemAt(dots, 1) as HTMLElement).style.backgroundColor).toBe('rgb(139, 96, 237)');
+      expect(multiCard.getAttribute('aria-label')).toContain('Family Dinner, 6:30pm to 8pm, Home');
+
+      // Multi-owner fallback via initials -> resolves member colors
+      const fallbackCard = container.querySelector('[data-event-id="ev-initials-fallback"]')!;
+      expect(fallbackCard.querySelector('.cf-event-min-badge')?.textContent).toBe(':15');
+      const fallbackDots = fallbackCard.querySelectorAll('.cf-event-owner-dot');
+      expect(fallbackDots.length).toBe(2);
+      expect((itemAt(fallbackDots, 0) as HTMLElement).style.backgroundColor).toBe('rgb(255, 111, 89)');
+      expect((itemAt(fallbackDots, 1) as HTMLElement).style.backgroundColor).toBe('rgb(139, 96, 237)');
     });
 
     it('renders column all_day events when visibleAllDayEvents is empty', () => {
@@ -893,6 +1013,8 @@ describe('useCalendarRangeData & useInactivityReset', () => {
     it.each([
       { view: 'day' as ViewMode, action: 'pageNext' as const, cachedStart: '2026-10-25', cachedEnd: '2026-10-27' },
       { view: 'day' as ViewMode, action: 'pagePrev' as const, cachedStart: '2026-10-27', cachedEnd: '2026-10-31' },
+      { view: '5day' as ViewMode, action: 'pageNext' as const, cachedStart: '2026-10-25', cachedEnd: '2026-10-31' },
+      { view: '5day' as ViewMode, action: 'pagePrev' as const, cachedStart: '2026-10-27', cachedEnd: '2026-10-31' },
       { view: 'week' as ViewMode, action: 'pageNext' as const, cachedStart: '2026-10-25', cachedEnd: '2026-10-31' },
       { view: 'week' as ViewMode, action: 'pagePrev' as const, cachedStart: '2026-10-25', cachedEnd: '2026-10-31' },
       { view: 'month' as ViewMode, action: 'pageNext' as const, cachedStart: '2026-10-01', cachedEnd: '2026-10-31' },

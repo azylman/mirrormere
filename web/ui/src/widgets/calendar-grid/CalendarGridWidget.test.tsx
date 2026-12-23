@@ -177,6 +177,35 @@ describe('CalendarGridWidget', () => {
     expect(container.querySelector('.cf-range-label.cf-label-day')?.textContent).toBe('Tuesday, Oct 27');
   });
 
+  it('renders 5-day rolling view via default_view=5day and switches between 5-day and week without refetch at baseline', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    setGridState({ config: { default_view: '5day' } });
+    const { container } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
+
+    expect(container.querySelector('.widget-calendar-grid')?.classList.contains('cf-view-5day')).toBe(true);
+    expect(container.querySelector('.cf-view-btn[data-view="5day"]')?.classList.contains('active')).toBe(true);
+    const days = container.querySelectorAll('.cf-day');
+    expect(days.length).toBe(5);
+    expect(itemAt(days, 0).getAttribute('data-date')).toBe('2026-10-27');
+    expect(itemAt(days, 4).getAttribute('data-date')).toBe('2026-10-31');
+    expect((container.querySelector('.cf-range-label.cf-label-5day') as HTMLElement).style.display).toBe('');
+    expect(container.querySelector('.cf-range-label.cf-label-5day')?.textContent).toBe('Oct 27 – 31, 2026');
+
+    fireEvent.click(container.querySelector('.cf-view-btn[data-view="week"]')!);
+    expect(container.querySelectorAll('.cf-day').length).toBe(7);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(container.querySelector('.cf-view-btn[data-view="5day"]')!);
+    expect(container.querySelectorAll('.cf-day').length).toBe(5);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Clicking a day header in 5day view drills down into day view
+    fireEvent.click(container.querySelector('.cf-day[data-date="2026-10-28"] .cf-day-header')!);
+    expect(container.querySelector('.widget-calendar-grid')?.getAttribute('data-active-view')).toBe('day');
+    expect(container.querySelector('.widget-calendar-grid')?.getAttribute('data-current-date')).toBe('2026-10-28');
+  });
+
   it('opens event modal on event click, displays details/Mealie hero image, and closes via close button, backdrop click, or Escape', () => {
     setGridState();
     const { container } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);

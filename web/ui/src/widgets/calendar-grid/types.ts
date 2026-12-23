@@ -150,4 +150,4 @@ export interface CalendarGridViewModel {
   cached_range_end?: string;
 }
 
-export type ViewMode = 'day' | 'week' | 'month';
+export type ViewMode = 'day' | '5day' | 'week' | 'month';

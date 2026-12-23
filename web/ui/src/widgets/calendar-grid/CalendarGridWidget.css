@@ -214,14 +214,15 @@
 .cf-view-btn {
   background: transparent;
   border: none;
-  color: rgba(42, 35, 56, 0.62);
+  color: rgba(42, 35, 56, 0.72);
   font-size: 0.72rem;
   font-weight: 500;
-  padding: 3px 11px;
+  padding: 3px 9px;
   border-radius: 8px;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
+  white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -274,27 +275,53 @@
 
 .cf-day-event .cf-event-title {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.15;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.cf-event-min-badge {
+  font-family: var(--mm-font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.56rem;
+  font-weight: 700;
+  opacity: 0.82;
+  margin-right: 2px;
+}
+
+.cf-event-owner-dots {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cf-event-owner-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.75);
 }
 
 .cf-day-event.cf-event-compact {
   padding-top: 1px !important;
   padding-bottom: 1px !important;
-  justify-content: center;
 }
 
-.cf-day-event.cf-event-compact .cf-event-header,
-.cf-day-event.cf-event-compact .cf-event-time,
 .cf-day-event.cf-event-compact .cf-event-location {
   display: none !important;
 }
 
 .cf-collapsed-gap {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   border-top: 1px dashed var(--mm-divider, rgba(90, 60, 30, 0.14));
   border-bottom: 1px dashed var(--mm-divider, rgba(90, 60, 30, 0.14));
   background: repeating-linear-gradient(
@@ -314,29 +341,43 @@
 .cf-collapsed-gap::before {
   content: '';
   position: absolute;
-  left: 4px;
-  right: 4px;
+  left: 0;
+  right: 0;
   top: 50%;
   border-top: 1.5px dashed var(--mm-divider-strong, rgba(90, 60, 30, 0.35));
   pointer-events: none;
 }
 
+.cf-collapsed-gap-overlay {
+  pointer-events: none;
+  user-select: none;
+}
+
+.cf-hour-marker {
+  color: var(--mm-text-secondary, #4e465f);
+}
+
 .cf-collapsed-gap-label {
-  position: relative;
-  z-index: 1;
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--mm-card-bg, #faf6f0);
   border: 1px solid var(--mm-divider-strong, rgba(90, 60, 30, 0.25));
   font-family: var(--mm-font-mono, monospace);
+  font-variant-numeric: tabular-nums;
   font-size: 0.56rem;
   font-weight: 700;
-  color: var(--mm-text-dim, #8b819f);
-  opacity: 0.92;
+  color: var(--mm-text-secondary, #4e465f);
   line-height: 1;
   white-space: nowrap;
   letter-spacing: 0.02em;
   pointer-events: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="night"] .cf-collapsed-gap-label {
+  background: var(--mm-card-bg, #1f1b2e);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--mm-text-secondary, #d6cde8);
 }
 
 /* Special Day Highlights (Subtle Apple-style wash without harsh top borders) */

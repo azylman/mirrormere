@@ -284,23 +284,23 @@ func buildFamilyViewAdvancedCases(pdtLoc *time.Location) []buildFamilyViewTestCa
 			cfg:  withFamilyCfg(map[string]any{"time_format": "12h"}),
 			exp: buildFamilyViewExpectations{
 				daysCount:   7,
-				hourMarkers: []string{"7am", "8am", "9am", "10am", "11am", "12pm", "1pm", "2pm", "3pm", "4pm", "5pm", "6pm", "7pm", "8pm", "9pm"},
+				hourMarkers: []string{"7a", "8a", "9a", "10a", "11a", "12p", "1p", "2p", "3p", "4p", "5p", "6p", "7p", "8p", "9p"},
 				timelineMarkers: []TimelineMarker{
-					{Label: "7am", TopPct: 0, IsStart: true},
-					{Label: "8am", TopPct: 7.14},
-					{Label: "9am", TopPct: 14.29},
-					{Label: "10am", TopPct: 21.43},
-					{Label: "11am", TopPct: 28.57},
-					{Label: "12pm", TopPct: 35.71},
-					{Label: "1pm", TopPct: 42.86},
-					{Label: "2pm", TopPct: 50},
-					{Label: "3pm", TopPct: 57.14},
-					{Label: "4pm", TopPct: 64.29},
-					{Label: "5pm", TopPct: 71.43},
-					{Label: "6pm", TopPct: 78.57},
-					{Label: "7pm", TopPct: 85.71},
-					{Label: "8pm", TopPct: 92.86},
-					{Label: "9pm", TopPct: 100, IsEnd: true},
+					{Label: "7a", TopPct: 0, IsStart: true},
+					{Label: "8a", TopPct: 7.14},
+					{Label: "9a", TopPct: 14.29},
+					{Label: "10a", TopPct: 21.43},
+					{Label: "11a", TopPct: 28.57},
+					{Label: "12p", TopPct: 35.71},
+					{Label: "1p", TopPct: 42.86},
+					{Label: "2p", TopPct: 50},
+					{Label: "3p", TopPct: 57.14},
+					{Label: "4p", TopPct: 64.29},
+					{Label: "5p", TopPct: 71.43},
+					{Label: "6p", TopPct: 78.57},
+					{Label: "7p", TopPct: 85.71},
+					{Label: "8p", TopPct: 92.86},
+					{Label: "9p", TopPct: 100, IsEnd: true},
 				},
 			},
 		},
@@ -312,13 +312,13 @@ func buildFamilyViewAdvancedCases(pdtLoc *time.Location) []buildFamilyViewTestCa
 			}),
 			exp: buildFamilyViewExpectations{
 				daysCount:   7,
-				hourMarkers: []string{"8:30am", "9am", "10am", "11am", "12pm"},
+				hourMarkers: []string{"8:30a", "9a", "10a", "11a", "12p"},
 				timelineMarkers: []TimelineMarker{
-					{Label: "8:30am", TopPct: 0, IsStart: true},
-					{Label: "9am", TopPct: 14.29},
-					{Label: "10am", TopPct: 42.86},
-					{Label: "11am", TopPct: 71.43},
-					{Label: "12pm", TopPct: 100, IsEnd: true},
+					{Label: "8:30a", TopPct: 0, IsStart: true},
+					{Label: "9a", TopPct: 14.29},
+					{Label: "10a", TopPct: 42.86},
+					{Label: "11a", TopPct: 71.43},
+					{Label: "12p", TopPct: 100, IsEnd: true},
 				},
 			},
 		},
@@ -709,6 +709,24 @@ func assertTimeLabelAndMinutesHelpers(t *testing.T) {
 	if got := formatTimeLabel(7, 0, "24h"); got != "07:00" {
 		t.Errorf("formatTimeLabel(7, 0, 24h) = %q, want 07:00", got)
 	}
+	if got := formatCompactTimeLabel(0, 0, "12h"); got != "12a" {
+		t.Errorf("formatCompactTimeLabel(0, 0, 12h) = %q, want 12a", got)
+	}
+	if got := formatCompactTimeLabel(9, 0, "12h"); got != "9a" {
+		t.Errorf("formatCompactTimeLabel(9, 0, 12h) = %q, want 9a", got)
+	}
+	if got := formatCompactTimeLabel(9, 30, "12h"); got != "9:30a" {
+		t.Errorf("formatCompactTimeLabel(9, 30, 12h) = %q, want 9:30a", got)
+	}
+	if got := formatCompactTimeLabel(12, 0, "12h"); got != "12p" {
+		t.Errorf("formatCompactTimeLabel(12, 0, 12h) = %q, want 12p", got)
+	}
+	if got := formatCompactTimeLabel(20, 0, "12h"); got != "8p" {
+		t.Errorf("formatCompactTimeLabel(20, 0, 12h) = %q, want 8p", got)
+	}
+	if got := formatCompactTimeLabel(9, 0, "24h"); got != "09:00" {
+		t.Errorf("formatCompactTimeLabel(9, 0, 24h) = %q, want 09:00", got)
+	}
 	if eventMinutesForSort("9am") != 540 || eventMinutesForSort("12pm") != 720 || eventMinutesForSort("12am") != 0 || eventMinutesForSort("2:30pm") != 870 || eventMinutesForSort("invalid") != 0 {
 		t.Errorf("eventMinutesForSort branches failed")
 	}
@@ -736,12 +754,12 @@ func assertGapHelpers(t *testing.T) {
 	for _, m := range mks {
 		mkLabels[m.Label] = true
 	}
-	for _, omitted := range []string{"11am", "12pm", "1pm"} {
+	for _, omitted := range []string{"11a", "12p", "1p"} {
 		if mkLabels[omitted] {
 			t.Errorf("expected interior gap marker %q to be omitted, got markers %+v", omitted, mks)
 		}
 	}
-	for _, retained := range []string{"10am", "2pm", "6pm", "6:30pm"} {
+	for _, retained := range []string{"10a", "2p", "6p", "6:30p"} {
 		if !mkLabels[retained] {
 			t.Errorf("expected boundary marker %q to be retained, got markers %+v", retained, mks)
 		}
@@ -751,14 +769,14 @@ func assertGapHelpers(t *testing.T) {
 		{ID: "e1", Start: "2026-09-28T08:00:00Z", End: "2026-09-28T08:00:00Z"},
 		{ID: "e2", Start: "2026-09-28T17:00:00Z", End: "2026-09-28T18:00:00Z"},
 	}, dayIdx, nil, "12h")
-	if len(resBand.CollapsedGaps) != 1 || resBand.CollapsedGaps[0].StartHour != 9 || resBand.CollapsedGaps[0].EndHour != 17 || resBand.CollapsedGaps[0].Label != "9am – 5pm" || resBand.CollapsedGaps[0].TopPct <= 0 || resBand.CollapsedGaps[0].HeightPct <= 0 {
+	if len(resBand.CollapsedGaps) != 1 || resBand.CollapsedGaps[0].StartHour != 9 || resBand.CollapsedGaps[0].EndHour != 17 || resBand.CollapsedGaps[0].Label != "9a – 5p" || resBand.CollapsedGaps[0].TopPct <= 0 || resBand.CollapsedGaps[0].HeightPct <= 0 {
 		t.Errorf("unexpected collapsed midday gaps: %+v", resBand.CollapsedGaps)
 	}
 	partialBand := applyCollapsedMiddayGaps(HoursBand{StartHour: 7, StartMinute: 30, EndHour: 18, EndMinute: 30}, []provider.CalendarEvent{
 		{ID: "e_early_half", Start: "2026-09-28T07:30:00Z", End: "2026-09-28T08:00:00Z"},
 		{ID: "e_late_half", Start: "2026-09-28T18:00:00Z", End: "2026-09-28T18:30:00Z"},
 	}, dayIdx, time.UTC, "12h")
-	if len(partialBand.CollapsedGaps) != 1 || partialBand.CollapsedGaps[0].StartHour != 8 || partialBand.CollapsedGaps[0].EndHour != 18 || partialBand.CollapsedGaps[0].Label != "8am – 6pm" {
+	if len(partialBand.CollapsedGaps) != 1 || partialBand.CollapsedGaps[0].StartHour != 8 || partialBand.CollapsedGaps[0].EndHour != 18 || partialBand.CollapsedGaps[0].Label != "8a – 6p" {
 		t.Errorf("expected partial-hour boundary events to anchor full-hour gap 8–18, got %+v", partialBand.CollapsedGaps)
 	}
 }
@@ -803,8 +821,8 @@ func TestParseHoursBand(t *testing.T) {
 		{name: "equal hours", cfg: map[string]any{"hours": []any{"10:00", "10:00"}}, wantStart: "07:00", wantEnd: "21:00"},
 		{name: "non string types", cfg: map[string]any{"hours": []any{123, 456}}, wantStart: "07:00", wantEnd: "21:00"},
 		{name: "fractional markers", cfg: map[string]any{"hours": []any{"07:30", "10:15"}}, wantStart: "07:30", wantEnd: "10:15", wantMarkers: []string{"07:30", "08:00", "09:00", "10:00", "10:15"}},
-		{name: "12h time_format explicit hours", cfg: map[string]any{"hours": []any{"07:00", "21:00"}, "time_format": "12h"}, wantStart: "07:00", wantEnd: "21:00", wantStartH: 7, wantEndH: 21, wantMarkers: []string{"7am", "8am", "9am", "10am", "11am", "12pm", "1pm", "2pm", "3pm", "4pm", "5pm", "6pm", "7pm", "8pm", "9pm"}},
-		{name: "12h time_format fractional markers", cfg: map[string]any{"hours": []any{"07:30", "10:15"}, "time_format": "12h"}, wantStart: "07:30", wantEnd: "10:15", wantMarkers: []string{"7:30am", "8am", "9am", "10am", "10:15am"}},
+		{name: "12h time_format explicit hours", cfg: map[string]any{"hours": []any{"07:00", "21:00"}, "time_format": "12h"}, wantStart: "07:00", wantEnd: "21:00", wantStartH: 7, wantEndH: 21, wantMarkers: []string{"7a", "8a", "9a", "10a", "11a", "12p", "1p", "2p", "3p", "4p", "5p", "6p", "7p", "8p", "9p"}},
+		{name: "12h time_format fractional markers", cfg: map[string]any{"hours": []any{"07:30", "10:15"}, "time_format": "12h"}, wantStart: "07:30", wantEnd: "10:15", wantMarkers: []string{"7:30a", "8a", "9a", "10a", "10:15a"}},
 	}
 
 	for _, tc := range tests {
@@ -894,8 +912,8 @@ func TestGenerateTimelineMarkers(t *testing.T) {
 		{name: "half-hour start 09:30 to 21:00", hStart: 9, mStart: 30, hEnd: 21, wantLen: 13, wantFirst: TimelineMarker{Label: "09:30", TopPct: 0, IsStart: true}, wantSecond: TimelineMarker{Label: "10:00", TopPct: 4.35}, wantLast: TimelineMarker{Label: "21:00", TopPct: 100, IsEnd: true}},
 		{name: "non-zero end minute 08:30 to 19:45", hStart: 8, mStart: 30, hEnd: 19, mEnd: 45, wantFirst: TimelineMarker{Label: "08:30", TopPct: 0, IsStart: true}, wantLast: TimelineMarker{Label: "19:45", TopPct: 100, IsEnd: true}, wantSecondLastLbl: "19:00"},
 		{name: "invalid duration returns nil", hStart: 21, hEnd: 7, wantNil: true},
-		{name: "12h standard 07:00 to 21:00", hStart: 7, hEnd: 21, timeFormat: "12h", wantLen: 15, wantFirst: TimelineMarker{Label: "7am", TopPct: 0, IsStart: true}, wantSecond: TimelineMarker{Label: "8am", TopPct: 7.14}, wantLast: TimelineMarker{Label: "9pm", TopPct: 100, IsEnd: true}},
-		{name: "12h half-hour start 09:30 to 21:00", hStart: 9, mStart: 30, hEnd: 21, timeFormat: "12h", wantLen: 13, wantFirst: TimelineMarker{Label: "9:30am", TopPct: 0, IsStart: true}, wantSecond: TimelineMarker{Label: "10am", TopPct: 4.35}, wantLast: TimelineMarker{Label: "9pm", TopPct: 100, IsEnd: true}},
+		{name: "12h standard 07:00 to 21:00", hStart: 7, hEnd: 21, timeFormat: "12h", wantLen: 15, wantFirst: TimelineMarker{Label: "7a", TopPct: 0, IsStart: true}, wantSecond: TimelineMarker{Label: "8a", TopPct: 7.14}, wantLast: TimelineMarker{Label: "9p", TopPct: 100, IsEnd: true}},
+		{name: "12h half-hour start 09:30 to 21:00", hStart: 9, mStart: 30, hEnd: 21, timeFormat: "12h", wantLen: 13, wantFirst: TimelineMarker{Label: "9:30a", TopPct: 0, IsStart: true}, wantSecond: TimelineMarker{Label: "10a", TopPct: 4.35}, wantLast: TimelineMarker{Label: "9p", TopPct: 100, IsEnd: true}},
 	}
 
 	for _, tc := range tests {
