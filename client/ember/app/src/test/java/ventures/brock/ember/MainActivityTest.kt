@@ -1,7 +1,10 @@
 package ventures.brock.ember
 
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInstaller
+import android.os.Build
 import android.view.MotionEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -1016,6 +1019,20 @@ class MainActivityTest {
         assertEquals("1.0.42", MainActivity.resolveVersionName(originAllowed = true, rawVersionName = "1.0.42"))
         assertEquals("", MainActivity.resolveVersionName(originAllowed = true, rawVersionName = null))
         assertEquals("", MainActivity.resolveVersionName(originAllowed = false, rawVersionName = "1.0.42"))
+    }
+
+    @Test
+    fun testOtaSilentUpdateSessionConfig() {
+        assertFalse(MainActivity.shouldRequestSilentOtaUpdate(Build.VERSION_CODES.Q))
+        assertFalse(MainActivity.shouldRequestSilentOtaUpdate(Build.VERSION_CODES.R))
+        assertTrue(MainActivity.shouldRequestSilentOtaUpdate(Build.VERSION_CODES.S))
+        assertTrue(MainActivity.shouldRequestSilentOtaUpdate(Build.VERSION_CODES.UPSIDE_DOWN_CAKE))
+
+        val preSParams = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        MainActivity.configureOtaSessionParams(preSParams, "ventures.brock.ember", Build.VERSION_CODES.R)
+
+        val postSParams = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        MainActivity.configureOtaSessionParams(postSParams, "ventures.brock.ember", Build.VERSION_CODES.S)
     }
 
     private class InMemorySharedPreferences : SharedPreferences {

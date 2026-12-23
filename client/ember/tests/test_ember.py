@@ -32,6 +32,7 @@ def test_android_manifest_structure():
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.REQUEST_INSTALL_PACKAGES",
+        "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION",
     }
     assert permissions == expected_permissions, f"Unexpected permissions: {permissions}"
 
@@ -103,6 +104,7 @@ def test_android_manifest_structure():
         for a in ifilter.findall("action")
     }
     assert "android.intent.action.BOOT_COMPLETED" in boot_actions
+    assert "android.intent.action.MY_PACKAGE_REPLACED" in boot_actions
 
 
 def test_gradle_build_config():
@@ -149,6 +151,7 @@ def test_boot_receiver_structure():
     assert "package ventures.brock.ember" in content
     assert "class BootReceiver : BroadcastReceiver()" in content
     assert "Intent.ACTION_BOOT_COMPLETED" in content
+    assert "Intent.ACTION_MY_PACKAGE_REPLACED" in content
     assert "Intent.FLAG_ACTIVITY_NEW_TASK" in content
     assert "MainActivity" in content
 
@@ -811,6 +814,13 @@ def test_ember_ota_package_installer_implementation():
         in content
     )
     assert "packageInstaller.createSession(params)" in content
+    assert "configureOtaSessionParams(params, packageName)" in content
+    assert "params.setAppPackageName(targetPackageName)" in content
+    assert (
+        "params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)"
+        in content
+    )
+    assert "Build.VERSION_CODES.S" in content
     assert "packageInstaller.openSession(sessionId)" in content
     assert 's.openWrite("ember-ota", 0, apkFile.length())' in content
     assert "s.fsync(out)" in content
