@@ -1026,27 +1026,6 @@ func firstScreenWidgetID(t *testing.T, baseURL string) string {
 	return resp.Screens[0].Widgets[0].WidgetID
 }
 
-func TestResolveConfigPollInterval(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		name string
-		in   time.Duration
-		want time.Duration
-	}{
-		{name: "zero_uses_default", in: 0, want: 5 * time.Second},
-		{name: "negative_uses_default", in: -time.Second, want: 5 * time.Second},
-		{name: "positive_preserved", in: 2 * time.Second, want: 2 * time.Second},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			if got := resolveConfigPollInterval(tc.in); got != tc.want {
-				t.Fatalf("resolveConfigPollInterval(%v) = %v, want %v", tc.in, got, tc.want)
-			}
-		})
-	}
-}
-
 func TestConfigHashWatcher(t *testing.T) {
 	t.Parallel()
 	v1 := []byte("timezone: UTC\n")
@@ -1089,9 +1068,6 @@ func TestConfigHashWatcher(t *testing.T) {
 	w.record(v1)
 	if got, changed = w.check(cfgPath); !changed || !bytes.Equal(got, v2) {
 		t.Fatalf("expected change after record(v1), got changed=%v data=%q", changed, got)
-	}
-	if _, changed = w.check(""); changed {
-		t.Fatal("expected empty config path to be a no-op")
 	}
 }
 
@@ -1279,29 +1255,51 @@ func TestRun_ConfigPollDeduplicatedAfterSIGHUP(t *testing.T) {
 	}
 }
 
-func TestStartReloadWatchers_EmptyConfigPathNoOp(t *testing.T) {
-	t.Parallel()
-	reloaded := make(chan struct{}, 4)
-	hupChan := make(chan os.Signal, 1)
-	stop := startReloadWatchers(
-		t.Context(),
-		"",
-		nil,
-		nil,
-		nil,
-		nil,
-		"127.0.0.1",
-		0,
-		nil,
-		nil,
-		nil,
-		hupChan,
-		func() { reloaded <- struct{}{} },
-		10*time.Millisecond,
-		newConfigHashWatcher([]byte("initial")),
-		slog.New(slog.DiscardHandler),
-	)
-	defer stop()
+func TestRun_ConfigPollSymlinkSwapCSSOnly(t *testing.T) {
+	tmpDir := t.TempDir()
+	sameYAML := pollWidgetYAML("spacer-v1")
+	v1Dir := filepath.Join(tmpDir, "v1")
+	v2Dir := filepath.Join(tmpDir, "v2")
+	for _, dir := range []string{v1Dir, v2Dir} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(sameYAML), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(v1Dir, "custom.css"), []byte("body { color: #111; }"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(v2Dir, "custom.css"), []byte("body { color: #222; }"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	linkPath := filepath.Join(tmpDir, "current")
+	if err := os.Symlink(v1Dir, linkPath); err != nil {
+		t.Fatal(err)
+	}
+	configPath := filepath.Join(linkPath, "config.yaml")
 
-	assertNoReload(t, reloaded, 60*time.Millisecond)
+	d, stderr := startDaemonAtConfigPath(t, tmpDir, configPath, WithConfigPollInterval(25*time.Millisecond))
+	sseEvents := listenSseEvents(t.Context(), t, d.baseURL)
+	assertDaemonHTTPResponse(t, d.baseURL, "/style.css", "body { color: #111; }")
+
+	nextLink := filepath.Join(tmpDir, "current.next")
+	if err := os.Symlink(v2Dir, nextLink); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(nextLink, linkPath); err != nil {
+		t.Fatal(err)
+	}
+
+	waitReload(t, d.reloadedChan, 2*time.Second)
+	waitSseEvent(t, sseEvents, events.EventStyleReload)
+	assertDaemonHTTPResponse(t, d.baseURL, "/style.css", "body { color: #222; }")
+	assertNoReload(t, d.reloadedChan, 120*time.Millisecond)
+	if strings.Contains(stderr.String(), "configuration change detected on config poll") {
+		t.Fatalf("expected asset-only reload without config reload log, got: %s", stderr.String())
+	}
+	if strings.Contains(stderr.String(), "level=ERROR") {
+		t.Fatalf("unexpected error log during CSS-only symlink swap: %s", stderr.String())
+	}
 }

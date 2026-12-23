@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -420,5 +423,31 @@ func TestAssetReloader_ComputePackageHash(t *testing.T) {
 				t.Fatalf("computePackageHash() = %q, wantZero = %v", h, tc.wantZero)
 			}
 		})
+	}
+}
+
+func TestAssetReloader_DeduplicatesReadWarnings(t *testing.T) {
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	// Point customCSSPath at a directory so os.ReadFile consistently returns a non-ENOENT error.
+	cssDir := t.TempDir()
+	r := NewAssetReloader(cssDir, nil, "", "", nil, nil, nil, logger)
+	const wantWarn = "failed to read custom CSS file"
+	if n := strings.Count(logs.String(), wantWarn); n != 1 {
+		t.Fatalf("expected 1 warning after initial seed, got %d: %s", n, logs.String())
+	}
+	r.ReloadCSS()
+	r.ReloadCSS()
+	if n := strings.Count(logs.String(), wantWarn); n != 1 {
+		t.Fatalf("expected warning to stay deduplicated at 1, got %d: %s", n, logs.String())
+	}
+	// Replace with a readable file path to verify the warning state clears cleanly.
+	cssFile := filepath.Join(cssDir, "custom.css")
+	if err := os.WriteFile(cssFile, []byte("body {}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r.customCSSPath = cssFile
+	if !r.ReloadCSS() {
+		t.Fatal("expected ReloadCSS to report change after switching to readable file")
 	}
 }

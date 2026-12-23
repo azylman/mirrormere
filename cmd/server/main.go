@@ -85,9 +85,6 @@ func (w *configHashWatcher) record(data []byte) {
 }
 
 func (w *configHashWatcher) check(configPath string) ([]byte, bool) {
-	if w == nil || configPath == "" {
-		return nil, false
-	}
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		return nil, false
@@ -495,6 +492,27 @@ func loadInitialConfigAndAssets(configPath string, args []string) (initialAssets
 	}, nil
 }
 
+func pollAssets(
+	assetReloader *AssetReloader,
+	renderHandler *render.Handler,
+	onReload func(),
+	logger *slog.Logger,
+) {
+	if assetReloader == nil {
+		return
+	}
+	cssReloaded, widgetsReloaded := assetReloader.Reload()
+	webReloaded := assetReloader.ReloadWeb()
+	if !cssReloaded && !widgetsReloaded && !webReloaded {
+		return
+	}
+	logger.Info("asset reload on "+reloadTriggerConfigPoll+" complete", "css_reloaded", cssReloaded, "widgets_reloaded", widgetsReloaded, "web_reloaded", webReloaded)
+	renderHandler.SetCSSPath(resolveCSSPath())
+	if onReload != nil {
+		onReload()
+	}
+}
+
 func startReloadWatchers(
 	ctx context.Context,
 	configPath string,
@@ -557,7 +575,9 @@ func startReloadWatchers(
 					logger.Info("configuration change detected on config poll, reloading configuration and assets", "path", configPath)
 					reloadConfigData(reloadTriggerConfigPoll, data, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, voiceHub, logger)
 					finishReload(reloadTriggerConfigPoll, assetReloader, renderHandler, onReload, logger)
+					continue
 				}
+				pollAssets(assetReloader, renderHandler, onReload, logger)
 			}
 		}
 	}()

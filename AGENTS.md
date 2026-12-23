@@ -29,7 +29,7 @@ See `README.md` for the product overview.
 
 ## Where things live
 
-- `cmd/server/` - the server entrypoint (config load, SIGHUP reload).
+- `cmd/server/` - the server entrypoint (config load, 5s content-hash polling, and SIGHUP reload).
 - `internal/` - the core packages: `config`, `voice` (hub, coordinator, metrics),
   `server` (HTTP handlers), `api` (HTTP DTO types), `widget`, `render`, `layout`,
   `rotation`, `provider`, `display`, `kiosk`, `events`, `chatlog`, `tasks`, `video`, `audio`, `domain`.
@@ -61,7 +61,7 @@ hand-edit `web/static/ui/`.
 - Configuration is one YAML file (`config.yaml`). There are no command-line flags and
   no environment-variable overrides; the only environment variables are secrets,
   referenced from the YAML through explicit `*_env` keys (`docs/decisions.md` section 3).
-- Config reloads on `SIGHUP`. A config that fails validation is rejected and the
+- Config and assets (`custom.css`, widget packages, and runtime web assets) auto-reload via a 5-second SHA-256 content-hash poll (supporting direct edits and atomic parent-directory symlink swaps) as well as on `SIGHUP`. A config that fails validation is rejected and the
   last-known-good config stays active (`internal/config/lkgc.go`), so add validation in
   `internal/config/config.go` for any new key, give it a getter with a default, and
   document it in `deploy/examples/config.yaml`.
