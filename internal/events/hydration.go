@@ -513,10 +513,125 @@ func BuildHydrationBatchForNode(provider StateProvider, idGen *IDGenerator, now 
 	st := resolveSubsystemHydrationState(provider, snap)
 
 	events = appendHydrationEvent(events, idGen, now, EventHeaderUpdate, HeaderUpdateData{Timestamp: nowStr, Timezone: st.timezone, Weather: st.weather})
-	events = appendHydrationEvent(events, idGen, now, EventVideoState, st.video)
+	events = appendHydrationEvent(events, idGen, now, EventVideoState, filterVideoStateForNode(st.video, nodeID, snap))
 	events = appendHydrationEvent(events, idGen, now, EventAudioState, st.audio)
 	events = appendHydrationEvent(events, idGen, now, EventVoiceState, st.voice)
 	events = appendHydrationEvent(events, idGen, now, EventSystemStatus, buildSystemStatusData(provider, st.status, nowStr))
 	events = appendHydrationEvent(events, idGen, now, EventThemeUpdate, ThemeUpdateData{Theme: st.theme})
 	return events
+}
+
+func resolveVideoPolicyForNode(snap *config.Snapshot, nodeID string) *config.DisplayVideoConfig {
+	if snap == nil || snap.Config == nil {
+		return nil
+	}
+	return snap.Config.Display.ResolveVideoForNode(nodeID)
+}
+
+func streamAllowedByPolicy(stream any, allowTemp, allowPersist bool) bool {
+	if stream == nil {
+		return false
+	}
+	priority := "persistent"
+	if m, ok := stream.(map[string]any); ok {
+		if p, ok := m["priority"].(string); ok && p != "" {
+			priority = p
+		}
+	}
+	if priority == "temporary" {
+		return allowTemp
+	}
+	return allowPersist
+}
+
+func filterDecodedVideoState(state *VideoStateData, allowTemp, allowPersist bool) {
+	if !streamAllowedByPolicy(state.Primary, allowTemp, allowPersist) {
+		state.Primary = nil
+	}
+	if !streamAllowedByPolicy(state.Pip, allowTemp, allowPersist) {
+		state.Pip = nil
+	}
+	if rawStreams, ok := state.Streams.([]any); ok {
+		kept := make([]any, 0, len(rawStreams))
+		for _, s := range rawStreams {
+			if streamAllowedByPolicy(s, allowTemp, allowPersist) {
+				kept = append(kept, s)
+			}
+		}
+		if len(kept) > 0 {
+			state.Streams = kept
+		} else {
+			state.Streams = nil
+		}
+	} else {
+		state.Streams = nil
+	}
+
+	if state.Primary == nil && state.Pip != nil {
+		state.Primary = state.Pip
+		state.Pip = nil
+	}
+	var streamsLen int
+	if kept, ok := state.Streams.([]any); ok {
+		streamsLen = len(kept)
+		if state.Primary == nil && streamsLen > 0 {
+			state.Primary = kept[0]
+		}
+	}
+	if state.Primary == nil && state.Pip == nil && streamsLen == 0 {
+		state.Mode = defaultVideoMode
+		state.Streams = nil
+	} else {
+		state.Mode = "video"
+	}
+}
+
+func filterVideoStateForNode(state *VideoStateData, nodeID string, snap *config.Snapshot) *VideoStateData {
+	if state == nil {
+		return nil
+	}
+	policy := resolveVideoPolicyForNode(snap, nodeID)
+	allowTemp := policy.AllowsTemporaryStreams()
+	allowPersist := policy.AllowsPersistentStreams()
+	if allowTemp && allowPersist {
+		return state
+	}
+	raw, err := json.Marshal(state)
+	if err != nil {
+		return state
+	}
+	var decoded VideoStateData
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		return state
+	}
+	filterDecodedVideoState(&decoded, allowTemp, allowPersist)
+	return &decoded
+}
+
+func filterVideoStateEventForNode(evt *Event, nodeID string, snap *config.Snapshot) *Event {
+	if evt == nil || evt.Type != EventVideoState {
+		return evt
+	}
+	policy := resolveVideoPolicyForNode(snap, nodeID)
+	allowTemp := policy.AllowsTemporaryStreams()
+	allowPersist := policy.AllowsPersistentStreams()
+	if allowTemp && allowPersist {
+		return evt
+	}
+	var state VideoStateData
+	if err := json.Unmarshal(evt.Data, &state); err != nil {
+		return evt
+	}
+	filterDecodedVideoState(&state, allowTemp, allowPersist)
+	data, err := json.Marshal(state)
+	if err != nil {
+		return evt
+	}
+	return &Event{
+		ID:        evt.ID,
+		Type:      evt.Type,
+		Data:      data,
+		Timestamp: evt.Timestamp,
+		NodeID:    evt.NodeID,
+	}
 }

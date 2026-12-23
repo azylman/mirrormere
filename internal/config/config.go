@@ -143,6 +143,7 @@ type NodeDisplayConfig struct {
 	Header             *HeaderConfig        `yaml:"header,omitempty"`
 	Rotation           *RotationConfig      `yaml:"rotation,omitempty"`
 	Power              *DisplayPowerConfig  `yaml:"power,omitempty"`
+	Video              *DisplayVideoConfig  `yaml:"video,omitempty"`
 	Widgets            []NodeWidgetOverride `yaml:"widgets,omitempty"`
 }
 
@@ -161,6 +162,7 @@ type DisplayConfig struct {
 	Theme              *ThemeConfig                 `yaml:"theme,omitempty"`
 	Voice              *DisplayVoiceConfig          `yaml:"voice,omitempty"`
 	Power              *DisplayPowerConfig          `yaml:"power,omitempty"`
+	Video              *DisplayVideoConfig          `yaml:"video,omitempty"`
 	EmberOTA           *EmberOTAConfig              `yaml:"ember_ota,omitempty"`
 }
 
@@ -820,6 +822,10 @@ func validateSingleNodeKeys(nodeID string, nodeCfg *yaml.Node) error {
 			if err := validatePowerKeys(valNode, "display.nodes."+nodeID+".power"); err != nil {
 				return err
 			}
+		case "video":
+			if err := validateMappingKeys(valNode, "display.nodes."+nodeID+".video", displayVideoAllowedKeys); err != nil {
+				return err
+			}
 		case "widgets":
 			if err := validateNodeWidgetsKeys(nodeID, valNode); err != nil {
 				return err
@@ -858,6 +864,10 @@ func validateDisplayKeys(displayNode *yaml.Node) error {
 			}
 		case "power":
 			if err := validatePowerKeys(displayNode.Content[i+1], "display.power"); err != nil {
+				return err
+			}
+		case "video":
+			if err := validateMappingKeys(displayNode.Content[i+1], "display.video", displayVideoAllowedKeys); err != nil {
 				return err
 			}
 		case "ember_ota":

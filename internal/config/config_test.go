@@ -899,3 +899,84 @@ func TestEmberOTAConfig_ValidationAndAccessors(t *testing.T) {
 		})
 	}
 }
+
+func TestDisplayVideoConfig_ValidationAndResolve(t *testing.T) {
+	t.Parallel()
+	var nilVideo *config.DisplayVideoConfig
+	assertEq(t, "nil allows temp", nilVideo.AllowsTemporaryStreams(), true)
+	assertEq(t, "nil allows persist", nilVideo.AllowsPersistentStreams(), true)
+	zeroVideo := &config.DisplayVideoConfig{}
+	assertEq(t, "zero allows temp", zeroVideo.AllowsTemporaryStreams(), true)
+	assertEq(t, "zero allows persist", zeroVideo.AllowsPersistentStreams(), true)
+
+	for _, tc := range []struct{ name, yaml, wantErr string }{
+		{"unknown display video key", withBaseYAML("  video:\n    bogus: true\n"), "unknown key 'bogus' under display.video"},
+		{"unknown node video key", withBaseYAML("  nodes:\n    apolosign:\n      video:\n        bogus: false\n"), "unknown key 'bogus' under display.nodes.apolosign.video"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := parseConfig(tc.yaml, mockGetenv(nil))
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("parseConfig() err = %v, want substring %q", err, tc.wantErr)
+			}
+		})
+	}
+
+	var emptyDisplay config.DisplayConfig
+	if emptyDisplay.ResolveVideoForNode("any") != nil {
+		t.Fatal("expected nil video policy when neither display nor node sets video")
+	}
+
+	baseOnlyYAML := withBaseYAML("  video:\n    temporary_streams: false\n    persistent_streams: false\n")
+	baseCfg, err := parseConfig(baseOnlyYAML, mockGetenv(nil))
+	if err != nil {
+		t.Fatalf("parseConfig baseOnly failed: %v", err)
+	}
+	basePolicy := baseCfg.Display.ResolveVideoForNode("cockpit")
+	assertEq(t, "base-only temp", basePolicy.AllowsTemporaryStreams(), false)
+	assertEq(t, "base-only persist", basePolicy.AllowsPersistentStreams(), false)
+
+	nodeOnlyYAML := withBaseYAML("  nodes:\n    apolosign:\n      video:\n        temporary_streams: false\n")
+	nodeOnlyCfg, err := parseConfig(nodeOnlyYAML, mockGetenv(nil))
+	if err != nil {
+		t.Fatalf("parseConfig nodeOnly failed: %v", err)
+	}
+	if nodeOnlyCfg.Display.ResolveVideoForNode("other") != nil {
+		t.Fatal("expected nil for node without video override when base is nil")
+	}
+	assertEq(t, "node-only temp", nodeOnlyCfg.Display.ResolveVideoForNode("apolosign").AllowsTemporaryStreams(), false)
+	assertEq(t, "node-only persist default", nodeOnlyCfg.Display.ResolveVideoForNode("apolosign").AllowsPersistentStreams(), true)
+
+	mergedYAML := withBaseYAML(`  video:
+    temporary_streams: false
+    persistent_streams: false
+  nodes:
+    apolosign:
+      video:
+        temporary_streams: true
+    cockpit:
+      video:
+        persistent_streams: true
+    inherit:
+      hide_cursor: true
+`)
+	mergedCfg, err := parseConfig(mergedYAML, mockGetenv(nil))
+	if err != nil {
+		t.Fatalf("parseConfig merged failed: %v", err)
+	}
+	for _, tc := range []struct {
+		nodeID      string
+		wantTemp    bool
+		wantPersist bool
+	}{
+		{"", false, false},
+		{"unknown", false, false},
+		{"inherit", false, false},
+		{"apolosign", true, false},
+		{"cockpit", false, true},
+	} {
+		got := mergedCfg.Display.ResolveVideoForNode(tc.nodeID)
+		assertEq(t, tc.nodeID+" temp", got.AllowsTemporaryStreams(), tc.wantTemp)
+		assertEq(t, tc.nodeID+" persist", got.AllowsPersistentStreams(), tc.wantPersist)
+	}
+}

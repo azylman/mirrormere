@@ -183,3 +183,62 @@ func TestHub_EventMatchesNode(t *testing.T) {
 		})
 	}
 }
+
+func TestHub_PublishVideoStateFiltersPerNodeWithoutMutation(t *testing.T) {
+	t.Parallel()
+	falseVal, trueVal := false, true
+	provider := NewInMemoryStateProvider(nil)
+	provider.SetSnapshot(&config.Snapshot{
+		Config: &config.Config{
+			Display: config.DisplayConfig{
+				Video: &config.DisplayVideoConfig{TemporaryStreams: &falseVal},
+				Nodes: map[string]config.NodeDisplayConfig{
+					"apolosign": {Video: &config.DisplayVideoConfig{TemporaryStreams: &trueVal}},
+				},
+			},
+		},
+	})
+	hub := NewHub(HubConfig{SubscriberBuffer: 4}, provider, nil)
+	defer hub.Close()
+
+	cockpitCh, unsubCockpit := hub.SubscribeForNode(t.Context(), "touch-kiosk-kitchen")
+	defer unsubCockpit()
+	apoloCh, unsubApolo := hub.SubscribeForNode(t.Context(), "apolosign")
+	defer unsubApolo()
+
+	rawTemp := `{"mode":"video","primary":{"id":"front_door","stream_url":"http://cam","type":"webrtc","priority":"temporary"},"pip":null,"streams":[{"id":"front_door","stream_url":"http://cam","type":"webrtc","priority":"temporary"}]}`
+	evt := hub.Publish(EventVideoState, []byte(rawTemp))
+
+	cockpitEvt := <-cockpitCh
+	apoloEvt := <-apoloCh
+	if cockpitEvt.ID != evt.ID || cockpitEvt.Type != EventVideoState || !cockpitEvt.Timestamp.Equal(evt.Timestamp) {
+		t.Fatalf("expected filtered event to preserve envelope, got %+v vs %+v", cockpitEvt, evt)
+	}
+	if got := string(cockpitEvt.Data); got != `{"mode":"widgets","primary":null,"pip":null}` {
+		t.Fatalf("cockpit got %s, want widgets mode", got)
+	}
+	if got := string(apoloEvt.Data); got != rawTemp {
+		t.Fatalf("apolosign got %s, want original %s", got, rawTemp)
+	}
+	if got := string(evt.Data); got != rawTemp {
+		t.Fatalf("shared event mutated: %s", got)
+	}
+	if provider.GetVideoState().Mode != "video" {
+		t.Fatalf("state provider videoState mutated: %+v", provider.GetVideoState())
+	}
+	replayed, ok := hub.ReplaySince("evt_0_000000")
+	if ok || len(replayed) != 0 {
+		t.Fatalf("expected miss for bogus anchor")
+	}
+
+	rawCastWithPip := `{"mode":"video","primary":{"id":"chromecast","stream_url":"http://cast","type":"webrtc","priority":"persistent"},"pip":{"id":"front_door","stream_url":"http://cam","type":"webrtc","priority":"temporary"}}`
+	hub.Publish(EventVideoState, []byte(rawCastWithPip))
+	cockpitPip := <-cockpitCh
+	apoloPip := <-apoloCh
+	if got := string(cockpitPip.Data); !strings.Contains(got, `"mode":"video"`) || !strings.Contains(got, `"id":"chromecast"`) || !strings.Contains(got, `"pip":null`) {
+		t.Fatalf("cockpit cast+pip got %s", got)
+	}
+	if got := string(apoloPip.Data); got != rawCastWithPip {
+		t.Fatalf("apolosign cast+pip got %s, want %s", got, rawCastWithPip)
+	}
+}
