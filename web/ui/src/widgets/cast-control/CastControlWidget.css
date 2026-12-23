@@ -1,0 +1,541 @@
+/* Cast Control Multi-Device Widget */
+.widget-card[data-widget-type="cast-control"] {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.widget-cast-control {
+  --cast-bg: transparent;
+  --cast-text: var(--mm-text-title, #2a2338);
+  --cast-text-sub: var(--mm-text-body, #4e465f);
+  --cast-pill-bg: #eae5f0;
+  --cast-pill-border: rgba(42, 35, 56, 0.14);
+  --cast-pill-selected-bg: #fde8e4;
+  --cast-pill-selected-fg: #9b2c1d;
+  --cast-pill-selected-border: rgba(155, 44, 29, 0.35);
+  --cast-btn-bg: rgba(42, 35, 56, 0.08);
+  --cast-btn-bg-hover: rgba(42, 35, 56, 0.14);
+  --cast-primary-bg: #2a2338;
+  --cast-primary-fg: #ffffff;
+  --cast-art-bg: rgba(42, 35, 56, 0.08);
+  --cast-track-bg: rgba(42, 35, 56, 0.16);
+  --cast-track-fill: #9b2c1d;
+  --cast-badge-bg: rgba(42, 35, 56, 0.08);
+  --cast-badge-fg: #4e465f;
+  --cast-dot-playing: #15803d;
+  --cast-dot-paused: #b45309;
+  --cast-dot-idle: #4e465f;
+  --cast-dot-off: #6b7280;
+  --cast-dot-unavailable: #991b1b;
+  --cast-state-playing-bg: #dcfce7;
+  --cast-state-playing-fg: #166534;
+  --cast-state-paused-bg: #fef3c7;
+  --cast-state-paused-fg: #92400e;
+  --cast-error-bg: #fef2f2;
+  --cast-error-fg: #991b1b;
+  --cast-error-border: rgba(153, 27, 27, 0.32);
+
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  gap: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: var(--cast-text);
+  background: var(--cast-bg);
+  font-family: inherit;
+  user-select: none;
+}
+
+[data-theme="night"] .widget-cast-control {
+  --cast-text: var(--mm-text-title, #f8f8f2);
+  --cast-text-sub: #d4cde6;
+  --cast-pill-bg: #433c5d;
+  --cast-pill-border: rgba(255, 255, 255, 0.16);
+  --cast-pill-selected-bg: #563e56;
+  --cast-pill-selected-fg: #ffc0bc;
+  --cast-pill-selected-border: rgba(255, 192, 188, 0.42);
+  --cast-btn-bg: rgba(255, 255, 255, 0.10);
+  --cast-btn-bg-hover: rgba(255, 255, 255, 0.18);
+  --cast-primary-bg: #c5a3ff;
+  --cast-primary-fg: #211c30;
+  --cast-art-bg: rgba(255, 255, 255, 0.08);
+  --cast-track-bg: rgba(255, 255, 255, 0.20);
+  --cast-track-fill: #c5a3ff;
+  --cast-badge-bg: rgba(255, 255, 255, 0.12);
+  --cast-badge-fg: #e2dcf2;
+  --cast-dot-playing: #86efac;
+  --cast-dot-paused: #fcd34d;
+  --cast-dot-idle: #d4cde6;
+  --cast-dot-off: #a39bb8;
+  --cast-dot-unavailable: #fca5a5;
+  --cast-state-playing-bg: #2c3d46;
+  --cast-state-playing-fg: #86efac;
+  --cast-state-paused-bg: #443a3c;
+  --cast-state-paused-fg: #fcd34d;
+  --cast-error-bg: #552b4b;
+  --cast-error-fg: #ffd6e3;
+  --cast-error-border: rgba(255, 214, 227, 0.35);
+}
+
+.cast-state-view {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.cast-state-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--cast-text);
+}
+
+.cast-state-sub {
+  font-size: 0.82rem;
+  color: var(--cast-text-sub);
+}
+
+/* Top bar & horizontally scrollable device pill strip */
+.cast-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.cast-pill-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  touch-action: pan-x;
+  padding: 2px 0;
+}
+
+.cast-pill-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.cast-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--cast-pill-border);
+  background: var(--cast-pill-bg);
+  color: var(--cast-text);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition-property: background-color, border-color, color, transform;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
+}
+
+.cast-pill:active {
+  transform: scale(0.96);
+}
+
+.cast-pill.is-selected {
+  background: var(--cast-pill-selected-bg);
+  color: var(--cast-pill-selected-fg);
+  border-color: var(--cast-pill-selected-border);
+}
+
+.cast-pill-label {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cast-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--cast-dot-idle);
+}
+
+.cast-status-dot.is-playing {
+  background: var(--cast-dot-playing);
+  animation: cast-pulse 2s ease-in-out infinite;
+}
+
+.cast-status-dot.is-paused {
+  background: var(--cast-dot-paused);
+}
+
+.cast-status-dot.is-off {
+  background: var(--cast-dot-off);
+}
+
+.cast-status-dot.is-unavailable {
+  background: var(--cast-dot-unavailable);
+}
+
+html[data-visible="false"] .widget-cast-control .cast-status-dot.is-playing {
+  animation-play-state: paused;
+}
+
+@keyframes cast-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.cast-offline-badge {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--cast-state-paused-bg);
+  color: var(--cast-state-paused-fg);
+}
+
+/* Action error banner */
+.cast-action-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--cast-error-bg);
+  border: 1px solid var(--cast-error-border);
+  color: var(--cast-error-fg);
+  font-size: 0.78rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.cast-action-error-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cast-action-error-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cast-error-fg);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Now-playing hero */
+.cast-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cast-art-wrap {
+  width: 76px;
+  height: 76px;
+  border-radius: 14px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--cast-art-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cast-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cast-art-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--cast-text-sub);
+}
+
+.cast-meta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cast-title-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.cast-track-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--cast-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cast-track-artist {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cast-text-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cast-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+}
+
+.cast-app-badge,
+.cast-state-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+  background: var(--cast-badge-bg);
+  color: var(--cast-badge-fg);
+}
+
+.cast-state-badge.is-playing {
+  background: var(--cast-state-playing-bg);
+  color: var(--cast-state-playing-fg);
+}
+
+.cast-state-badge.is-paused {
+  background: var(--cast-state-paused-bg);
+  color: var(--cast-state-paused-fg);
+}
+
+/* Progress bar */
+.cast-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  min-width: 0;
+}
+
+.cast-progress-track {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--cast-track-bg);
+  overflow: hidden;
+}
+
+.cast-progress-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cast-track-fill);
+  transform-origin: left center;
+  transition-property: transform;
+  transition-duration: 0.25s;
+  transition-timing-function: linear;
+}
+
+.cast-progress-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--cast-text-sub);
+}
+
+.cast-progress-time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Playback & volume controls */
+.cast-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cast-transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.cast-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cast-btn-bg);
+  color: var(--cast-text);
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  transition-property: background-color, color, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
+}
+
+.cast-btn:hover:not(:disabled) {
+  background: var(--cast-btn-bg-hover);
+}
+
+.cast-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.cast-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.cast-btn-primary {
+  width: 50px;
+  height: 50px;
+  background: var(--cast-primary-bg);
+  color: var(--cast-primary-fg);
+}
+
+.cast-btn-primary:hover:not(:disabled) {
+  background: var(--cast-primary-bg);
+  opacity: 0.92;
+}
+
+.cast-btn-mute {
+  width: 38px;
+  height: 38px;
+}
+
+.cast-btn-mute.is-muted {
+  background: var(--cast-pill-selected-bg);
+  color: var(--cast-pill-selected-fg);
+}
+
+.cast-volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cast-volume-slider {
+  flex: 1;
+  min-width: 80px;
+  height: 28px;
+  accent-color: var(--cast-track-fill);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.cast-volume-value {
+  min-width: 36px;
+  text-align: right;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--cast-text-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.cast-volume-unavailable {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--cast-text-sub);
+}
+
+/* Container queries: adapt cleanly from [2, 2] to [3, 2] slots */
+@container (min-width: 480px) {
+  .widget-cast-control {
+    padding: 16px 20px;
+    gap: 14px;
+  }
+
+  .cast-art-wrap {
+    width: 104px;
+    height: 104px;
+    border-radius: 16px;
+  }
+
+  .cast-track-title {
+    font-size: 1.24rem;
+  }
+
+  .cast-track-artist {
+    font-size: 0.94rem;
+  }
+
+  .cast-controls {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .cast-volume {
+    flex: 1;
+    max-width: 240px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget-cast-control,
+  .widget-cast-control * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
