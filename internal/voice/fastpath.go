@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -20,6 +21,64 @@ const (
 	fastPathMiss  = "miss"
 	fastPathError = "error"
 )
+
+var (
+	wakeWordPrefixRe = regexp.MustCompile(`(?i)^\s*(?:hey[\s,]+)?(?:aerial|ariel)(?:[\s,.:;!?—–-]+|$)`)
+
+	localTimeQueries = map[string]struct{}{
+		"what time is it":             {},
+		"what time is it now":         {},
+		"what's the time":             {},
+		"what is the time":            {},
+		"what's the current time":     {},
+		"what is the current time":    {},
+		"tell me the time":            {},
+		"current time":                {},
+		"do you know what time it is": {},
+	}
+
+	localDateQueries = map[string]struct{}{
+		"what day is it":         {},
+		"what day is it today":   {},
+		"what's the day":         {},
+		"what is the day":        {},
+		"what's today":           {},
+		"what is today":          {},
+		"what's today's date":    {},
+		"what is today's date":   {},
+		"what's the date":        {},
+		"what is the date":       {},
+		"what's the date today":  {},
+		"what is the date today": {},
+		"what date is it":        {},
+		"what date is it today":  {},
+		"today's date":           {},
+	}
+)
+
+// stripWakeWordPrefix removes a leading wake-word address prefix (such as
+// "Hey Aerial," or "Ariel.") and surrounding whitespace from a transcript.
+func stripWakeWordPrefix(text string) string {
+	return strings.TrimSpace(wakeWordPrefixRe.ReplaceAllString(text, ""))
+}
+
+func normalizeFastPathQuery(text string) string {
+	s := strings.ToLower(strings.TrimSpace(text))
+	s = strings.ReplaceAll(s, "\u2019", "'")
+	s = strings.TrimRight(s, ".?!,;: ")
+	return strings.Join(strings.Fields(s), " ")
+}
+
+func tryLocalFastPath(text string, now time.Time) (string, bool) {
+	q := normalizeFastPathQuery(text)
+	if _, ok := localTimeQueries[q]; ok {
+		return "It's " + now.Format("3:04 PM") + ".", true
+	}
+	if _, ok := localDateQueries[q]; ok {
+		return "Today is " + now.Format("Monday, January 2, 2006") + ".", true
+	}
+	return "", false
+}
 
 // FastPathResult is what one fast-path attempt produced.
 type FastPathResult struct {
@@ -68,8 +127,13 @@ func NewDefaultFastPathClient(url string, timeout time.Duration) *DefaultFastPat
 // Try posts the transcript. Any outcome other than a 200 event stream is
 // reported as a miss or error so the caller falls through to the brain.
 func (c *DefaultFastPathClient) Try(ctx context.Context, ask AskRequest, onAudio func(chunk BrainAudioChunk)) FastPathResult {
+	text := stripWakeWordPrefix(ask.Prompt)
+	if text == "" {
+		return FastPathResult{Outcome: fastPathMiss, Reason: "empty_prompt"}
+	}
+
 	body, err := json.Marshal(map[string]string{
-		"text":       ask.Prompt,
+		"text":       text,
 		speakerField: ask.Speaker,
 		"node":       ask.NodeID,
 		"turn_id":    ask.SessionID,
@@ -147,6 +211,7 @@ type fastPathBrain struct {
 	fp      FastPathClient
 	metrics *Metrics
 	nodeID  string
+	now     func() time.Time
 
 	// handled and elapsed are set by AskStreaming so the hub can keep the
 	// fast path out of its "brain" stage metric (one wrapper per turn).
@@ -169,10 +234,7 @@ func brainStageSeconds(b BrainClient, total time.Duration) (float64, bool) {
 	return d.Seconds(), true
 }
 
-func (b *fastPathBrain) AskStreaming(ctx context.Context, req AskRequest, onStatus func(status string), onAudio func(chunk BrainAudioChunk)) (string, error) {
-	start := time.Now()
-	res := b.fp.Try(ctx, req, onAudio)
-	elapsed := time.Since(start)
+func (b *fastPathBrain) recordResult(req AskRequest, res FastPathResult, elapsed time.Duration) {
 	b.metrics.RecordStageDuration(b.nodeID, "fast_path", res.Outcome, elapsed.Seconds())
 	attrs := []any{"outcome", res.Outcome, "latency_ms", elapsed.Milliseconds(), "node", b.nodeID, "turn_id", req.SessionID}
 	if res.Reason != "" {
@@ -181,6 +243,30 @@ func (b *fastPathBrain) AskStreaming(ctx context.Context, req AskRequest, onStat
 	slog.Info("voice fast path", attrs...)
 	b.handled = res.Handled
 	b.elapsed = elapsed
+}
+
+func (b *fastPathBrain) AskStreaming(ctx context.Context, req AskRequest, onStatus func(status string), onAudio func(chunk BrainAudioChunk)) (string, error) {
+	start := time.Now()
+	cleaned := stripWakeWordPrefix(req.Prompt)
+
+	var res FastPathResult
+	var matched bool
+	if cleaned == "" {
+		res, matched = FastPathResult{Outcome: fastPathMiss, Reason: "empty_prompt"}, true
+	} else if b.now != nil {
+		if reply, ok := tryLocalFastPath(cleaned, b.now()); ok {
+			if onAudio != nil {
+				onAudio(BrainAudioChunk{Text: reply})
+			}
+			res, matched = FastPathResult{Handled: true, Outcome: fastPathHit, Reason: "local", Reply: reply}, true
+		}
+	}
+	if !matched {
+		fpReq := req
+		fpReq.Prompt = cleaned
+		res = b.fp.Try(ctx, fpReq, onAudio)
+	}
+	b.recordResult(req, res, time.Since(start))
 	if res.Handled {
 		return res.Reply, nil
 	}
