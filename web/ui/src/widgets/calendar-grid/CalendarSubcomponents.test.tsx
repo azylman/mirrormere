@@ -781,9 +781,9 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(singleCard.getAttribute('aria-label')).toContain('9am to 9:30am');
       expect(singleCard.getAttribute('title')).toContain('9am–9:30am: Standup');
 
-      // Multi-owner off-hour card: :30 badge and 2 colored dots
+      // Multi-owner half-hour card: no :30 badge and 2 colored dots
       const multiCard = container.querySelector('[data-event-id="ev-off-hour-multi"]')!;
-      expect(multiCard.querySelector('.cf-event-min-badge')?.textContent).toBe(':30');
+      expect(multiCard.querySelector('.cf-event-min-badge')).toBeNull();
       const dots = multiCard.querySelectorAll('.cf-event-owner-dot');
       expect(dots.length).toBe(2);
       expect((itemAt(dots, 0) as HTMLElement).style.backgroundColor).toBe('rgb(255, 111, 89)');
