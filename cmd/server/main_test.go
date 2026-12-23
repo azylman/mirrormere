@@ -874,3 +874,43 @@ display:
 		t.Fatalf("default layout editor affected by node override: %+v", defaultEditorResp)
 	}
 }
+
+func TestRun_EmberOTAEndToEnd(t *testing.T) {
+	t.Parallel()
+	manifestSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if _, err := w.Write([]byte(`{"version_code":9,"version_name":"1.9.0","sha256":"abc","apk_url":"https://releases.example.com/ember.apk"}`)); err != nil {
+			t.Errorf("write manifest: %v", err)
+		}
+	}))
+	t.Cleanup(manifestSrv.Close)
+
+	yamlContent := fmt.Sprintf(`host: "127.0.0.1"
+port: 0
+timezone: UTC
+display:
+  ember_ota:
+    enabled: true
+    manifest_url: %q
+  widgets:
+    - id: spacer
+      type: spacer
+      dimensions: [6, 2]
+`, manifestSrv.URL)
+	d := startDaemon(t, yamlContent, "", nil)
+
+	assertDisplayNodeShell(t, d.baseURL+"/display", []string{`data-ember-ota="true"`}, nil)
+
+	var got struct {
+		VersionCode int    `json:"version_code"`
+		APKURL      string `json:"apk_url"`
+	}
+	doDaemonJSONRequest(t, http.MethodGet, d.baseURL+"/ember/latest.json", "", &got)
+	if got.VersionCode != 9 || got.APKURL != "/ember/ember.apk" {
+		t.Fatalf("unexpected /ember/latest.json payload: %+v", got)
+	}
+
+	if gotNil := newEmberOTAConfigProvider(events.NewInMemoryStateProvider(nil))(); gotNil != nil {
+		t.Fatalf("expected nil ember OTA config for empty snapshot, got %+v", gotNil)
+	}
+}

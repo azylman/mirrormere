@@ -22,7 +22,10 @@ describe('startRuntime', () => {
     window.history.replaceState({}, '', '/');
     delete document.body.dataset.node;
     delete document.body.dataset.powerPolicy;
+    delete document.body.dataset.emberOta;
+    window.sessionStorage.clear();
     delete (window as unknown as { EmberBridge?: unknown }).EmberBridge;
+    vi.restoreAllMocks();
   });
 
   it('opens exactly one EventSource, even when called twice', () => {
@@ -80,6 +83,27 @@ describe('startRuntime', () => {
 
     runtime = startRuntime({ createEventSource: (url) => new FakeEventSource(url) });
     expect(setDisplayPolicy).toHaveBeenCalledWith(policy);
+  });
+
+  it('triggers EMBER OTA check on start when enabled', async () => {
+    document.body.dataset.emberOta = 'true';
+    const installOta = vi.fn();
+    (window as unknown as { EmberBridge?: { getVersionCode: () => number; installOta: (u: string) => void } }).EmberBridge = {
+      getVersionCode: () => 3,
+      installOta,
+    };
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input) === '/ember/latest.json') {
+        return { ok: true, json: async () => ({ version_code: 4 }) } as unknown as Response;
+      }
+      return { ok: true, json: async () => ({ screens: [] }) } as unknown as Response;
+    });
+
+    runtime = startRuntime({ createEventSource: (url) => new FakeEventSource(url) });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(fetchSpy).toHaveBeenCalledWith('/ember/latest.json', { cache: 'no-store' });
+    expect(installOta).toHaveBeenCalledWith(new URL('/ember/ember.apk', window.location.origin).toString());
   });
 
   it('dispose closes the stream and stops store updates', () => {

@@ -173,8 +173,17 @@ func (m *mockAll) PostWidgetPush(w http.ResponseWriter, _ *http.Request, id stri
 func (m *mockAll) PostWidgetPhotos(w http.ResponseWriter, _ *http.Request, id string) {
 	m.w(w, "photos:"+id)
 }
-func (m *mockAll) GetDisplay(w http.ResponseWriter, _ *http.Request)          { m.w(w, "display") }
-func (m *mockAll) GetStatic(w http.ResponseWriter, _ *http.Request, p string) { m.w(w, "static:"+p) }
+func (m *mockAll) GetDisplay(w http.ResponseWriter, _ *http.Request) { m.w(w, "display") }
+
+func (m *mockAll) GetStatic(w http.ResponseWriter, _ *http.Request, p string) {
+	m.w(w, "static:"+p)
+}
+
+func (m *mockAll) GetEmberLatestJSON(w http.ResponseWriter, _ *http.Request) {
+	m.w(w, "ember_latest")
+}
+
+func (m *mockAll) GetEmberAPK(w http.ResponseWriter, _ *http.Request) { m.w(w, "ember_apk") }
 
 func (m *mockAll) CompleteListItem(w http.ResponseWriter, _ *http.Request, l, i string) {
 	m.w(w, "complete:"+l+":"+i)
@@ -220,6 +229,8 @@ func testHandlerFamily(fam string, m1 *mockAll) *server.Server {
 		c.RenderHandler = m1
 	case "display":
 		c.DisplayHandler = m1
+	case "ember_ota":
+		c.EmberOTAHandler = m1
 	case "push":
 		c.PushHandler = m1
 	case "lists":
@@ -257,6 +268,8 @@ func TestServer_HandlerDelegation(t *testing.T) {
 		{name: "render_style", family: "render", method: http.MethodGet, path: "/style.css", wantBody: "style"},
 		{name: "display_main", family: "display", method: http.MethodGet, path: "/display", wantBody: "display"},
 		{name: "display_static", family: "display", method: http.MethodGet, path: "/static/bundle.js", wantBody: "static:bundle.js"},
+		{name: "ember_latest_json", family: "ember_ota", method: http.MethodGet, path: "/ember/latest.json", wantBody: "ember_latest"},
+		{name: "ember_apk", family: "ember_ota", method: http.MethodGet, path: "/ember/ember.apk", wantBody: "ember_apk"},
 		{name: "push_webhook", family: "push", method: http.MethodPost, path: "/api/widgets/weather/push", wantBody: "push:weather"},
 		{name: "photos_webhook", family: "push", method: http.MethodPost, path: "/api/widgets/family-photos/photos", wantBody: "photos:family-photos"},
 		{name: "lists_complete", family: "lists", method: http.MethodPost, path: "/api/lists/groceries/items/i42/complete", wantBody: "complete:groceries:i42"},

@@ -837,3 +837,65 @@ func assertDimPowerOverride(t *testing.T, dim *config.DisplayPowerConfig) {
 	assertEq(t, "ambient bright_lux", *dim.AmbientLight.BrightLux, 100.0)
 	assertEq(t, "ambient debounce_seconds", *dim.AmbientLight.DebounceSeconds, 15)
 }
+
+func TestEmberOTAConfig_ValidationAndAccessors(t *testing.T) {
+	t.Parallel()
+	var nilOTA *config.EmberOTAConfig
+	assertEq(t, "nil enabled", nilOTA.IsEnabled(), false)
+	assertEq(t, "nil interval default", nilOTA.GetCheckIntervalSeconds(), 300)
+	zeroOTA := &config.EmberOTAConfig{}
+	assertEq(t, "zero enabled", zeroOTA.IsEnabled(), false)
+	assertEq(t, "zero interval default", zeroOTA.GetCheckIntervalSeconds(), 300)
+	explicitZero := 0
+	assertEq(t, "explicit zero interval", (&config.EmberOTAConfig{CheckIntervalSeconds: &explicitZero}).GetCheckIntervalSeconds(), 0)
+	custom := 600
+	enabled := true
+	popOTA := &config.EmberOTAConfig{Enabled: &enabled, CheckIntervalSeconds: &custom}
+	assertEq(t, "pop enabled", popOTA.IsEnabled(), true)
+	assertEq(t, "pop interval", popOTA.GetCheckIntervalSeconds(), 600)
+
+	invalidCases := []struct {
+		name, yaml, wantErr string
+	}{
+		{"unknown key", withBaseYAML("  ember_ota:\n    bogus: true\n"), "unknown key 'bogus' under display.ember_ota"},
+		{"negative check interval", withBaseYAML("  ember_ota:\n    check_interval_seconds: -1\n"), "display ember_ota check_interval_seconds must be non-negative"},
+		{"enabled missing manifest_url", withBaseYAML("  ember_ota:\n    enabled: true\n"), "manifest_url must be an http(s) URL when enabled"},
+		{"enabled invalid manifest_url", withBaseYAML("  ember_ota:\n    enabled: true\n    manifest_url: ftp://example.com/latest.json\n"), "manifest_url must be an http(s) URL when enabled"},
+		{"disabled invalid manifest_url", withBaseYAML("  ember_ota:\n    enabled: false\n    manifest_url: not-a-url\n"), "manifest_url must be an http(s) URL"},
+	}
+	for _, tc := range invalidCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := parseConfig(tc.yaml, mockGetenv(nil))
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("parseConfig() err = %v, want substring %q", err, tc.wantErr)
+			}
+		})
+	}
+
+	validCases := []struct {
+		name, yaml   string
+		wantEnabled  bool
+		wantInterval int
+		wantURL      string
+	}{
+		{"omitted defaults disabled", withBaseYAML(""), false, 300, ""},
+		{"disabled empty url", withBaseYAML("  ember_ota:\n    enabled: false\n"), false, 300, ""},
+		{"enabled https url", withBaseYAML("  ember_ota:\n    enabled: true\n    manifest_url: https://example.com/ember/latest.json\n    check_interval_seconds: 120\n"), true, 120, "https://example.com/ember/latest.json"},
+		{"enabled http url zero ttl", withBaseYAML("  ember_ota:\n    enabled: true\n    manifest_url: http://127.0.0.1:9000/latest.json\n    check_interval_seconds: 0\n"), true, 0, "http://127.0.0.1:9000/latest.json"},
+	}
+	for _, tc := range validCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			cfg, err := parseConfig(tc.yaml, mockGetenv(nil))
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			assertEq(t, "enabled", cfg.Display.EmberOTA.IsEnabled(), tc.wantEnabled)
+			assertEq(t, "interval", cfg.Display.EmberOTA.GetCheckIntervalSeconds(), tc.wantInterval)
+			if tc.wantURL != "" {
+				assertEq(t, "manifest_url", cfg.Display.EmberOTA.ManifestURL, tc.wantURL)
+			}
+		})
+	}
+}

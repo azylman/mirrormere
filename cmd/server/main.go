@@ -162,6 +162,15 @@ func evaluateThemeTransition(currentTheme func() string, sp interface {
 	return false
 }
 
+func newEmberOTAConfigProvider(sp render.StateSnapshotProvider) func() *config.EmberOTAConfig {
+	return func() *config.EmberOTAConfig {
+		if snap := sp.CurrentSnapshot(); snap != nil && snap.Config != nil {
+			return snap.Config.Display.EmberOTA
+		}
+		return nil
+	}
+}
+
 func buildDisplayHandler(stateProvider render.StateSnapshotProvider, currentTheme func() string) *display.Handler {
 	cfg := func() *config.Config {
 		if snap := stateProvider.CurrentSnapshot(); snap != nil {
@@ -225,6 +234,12 @@ func buildDisplayHandler(stateProvider render.StateSnapshotProvider, currentThem
 		display.WithPerfProvider(func() bool { return perfForNode("") }),
 		display.WithPerfForNodeProvider(perfForNode),
 		display.WithPowerForNodeProvider(powerForNode),
+		display.WithEmberOTAProvider(func() bool {
+			if c := cfg(); c != nil {
+				return c.Display.EmberOTA.IsEnabled()
+			}
+			return false
+		}),
 		display.WithRemoteURLProvider(func() string {
 			if c := cfg(); c != nil {
 				return c.Display.RemoteURL
@@ -578,17 +593,14 @@ func RunWithReady(ctx context.Context, args []string, stdout, stderr io.Writer, 
 	if portVal == 0 {
 		portVal = -1
 	}
-	haActionHandler := server.NewDefaultWidgetActionHandler(
-		server.WithHAActionClient(http.DefaultClient, "", ""),
-		server.WithWidgetActionCaller(providerCoord),
-		server.WithWidgetActionLogger(logger),
-	)
+	haActionHandler := server.NewDefaultWidgetActionHandler(server.WithHAActionClient(http.DefaultClient, "", ""), server.WithWidgetActionCaller(providerCoord), server.WithWidgetActionLogger(logger))
 
 	cfg := server.Config{
 		Host:                 initialHost,
 		Port:                 portVal,
 		AudioHandler:         server.NewDefaultAudioHandler(audio.NewCoordinator(hub, stateProvider)),
 		DisplayHandler:       buildDisplayHandler(stateProvider, currentTheme),
+		EmberOTAHandler:      server.NewDefaultEmberOTAHandler(newEmberOTAConfigProvider(stateProvider)),
 		EventsHandler:        events.Handler(hub),
 		LayoutEditorHandler:  server.NewDefaultLayoutEditorHandler(configManager, hub, loader, logger),
 		ListsHandler:         listsHandler,
