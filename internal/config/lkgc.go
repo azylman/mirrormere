@@ -58,6 +58,7 @@ type (
 		Perf        bool
 		Header      HeaderConfig
 		Rotation    RotationConfig
+		Power       *DisplayPowerConfig
 		Widgets     []WidgetConfig
 		Layout      *layout.Layout
 		HasOverride bool
@@ -329,6 +330,7 @@ func (s *Snapshot) ResolveNode(nodeID string) *NodeSnapshot {
 		Perf:        s.Config.Display.Perf,
 		Header:      s.Config.Display.Header,
 		Rotation:    s.Config.Display.Rotation,
+		Power:       s.Config.Display.Power,
 		Widgets:     s.Config.Display.Widgets,
 		Layout:      s.Layout,
 		HasOverride: s.HasOverride,
@@ -464,6 +466,7 @@ func solveNodeSnapshots(cfg *Config, pkgs map[string]*domain.Package) (map[strin
 			Perf:       derefOr(nodeCfg.Perf, cfg.Display.Perf),
 			Header:     resolveNodeHeader(cfg.Display.Header, nodeCfg.Header),
 			Rotation:   resolveNodeRotation(cfg.Display.Rotation, nodeCfg.Rotation),
+			Power:      cfg.Display.ResolvePowerForNode(nodeID),
 			Widgets:    widgets,
 			Layout:     l,
 		}
@@ -776,6 +779,7 @@ func shellConfigChanged(oldCfg, newCfg *Config) bool {
 		oldCfg.Display.Perf != newCfg.Display.Perf ||
 		oldCfg.Display.RemoteURL != newCfg.Display.RemoteURL ||
 		!reflect.DeepEqual(oldCfg.Display.Voice, newCfg.Display.Voice) ||
+		!reflect.DeepEqual(oldCfg.Display.Power, newCfg.Display.Power) ||
 		!reflect.DeepEqual(oldCfg.Display.Nodes, newCfg.Display.Nodes)
 }
 
