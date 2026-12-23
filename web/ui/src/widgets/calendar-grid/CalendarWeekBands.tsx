@@ -312,7 +312,7 @@ function getStartMinuteBadge(start?: string): string | null {
   const mins = parseTimeMinutes(start);
   if (mins === null) return null;
   const m = mins % 60;
-  if (m === 0) return null;
+  if (m === 0 || m === 30) return null;
   return `:${String(m).padStart(2, '0')}`;
 }
 
