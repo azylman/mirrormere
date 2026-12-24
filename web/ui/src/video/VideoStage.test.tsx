@@ -1503,7 +1503,6 @@ describe('VideoStage Declarative Suite', () => {
 
       render(<VideoStage />);
       const audioManager = window.audioManager!;
-      const unregisterSpy = vi.spyOn(audioManager, 'unregisterMediaElement');
 
       act(() => {
         useDisplayStore.setState({
@@ -1530,7 +1529,8 @@ describe('VideoStage Declarative Suite', () => {
       act(() => {
         fireEvent.click(focusBtn);
       });
-      expect(unregisterSpy).toHaveBeenCalledWith(scaledVideo);
+      expect(audioManager.mediaElements.has(scaledVideo)).toBe(false);
+      expect(audioManager.mediaElements.has(fullVideo)).toBe(true);
       expect(fullVideo.volume).toBe(0.6);
       expect(scaledVideo.muted).toBe(true);
     });
