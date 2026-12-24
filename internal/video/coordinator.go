@@ -170,6 +170,8 @@ func (c *Coordinator) promotePipOrResetLocked() {
 func normalizeAndValidateStream(stream *VideoStream) error {
 	stream.ID, stream.StreamURL = strings.TrimSpace(stream.ID), strings.TrimSpace(stream.StreamURL)
 	stream.PosterURL = strings.TrimSpace(stream.PosterURL)
+	// volume_scale is strictly a server-side per-node SSE projection field.
+	stream.VolumeScale = nil
 	if stream.ID == "" || stream.StreamURL == "" || stream.ID == "all" || stream.ID == "*" {
 		return ErrInvalidStream
 	}

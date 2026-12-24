@@ -694,10 +694,7 @@ func TestHydrationAndBroadcast_VolumeScaling(t *testing.T) {
 	// 4. Priority filtering + volume scaling combined (persistent dropped, temporary promoted and scaled).
 	combinedRaw := decodeVideoStateMap(t, []byte(extractVideoStateEvent(t, BuildHydrationBatchForNode(p, idGen, now, "temp-only-scaled"))))
 	assertStreamVolumeScale(t, combinedRaw["primary"], true, 0.5)
-	if combinedRaw["pip"] != nil {
-		// front_door is temporary so it is kept and scaled to 0.5 (no override on temp-only-scaled).
-		assertStreamVolumeScale(t, combinedRaw["pip"], true, 0.5)
-	}
+	assertStreamVolumeScale(t, combinedRaw["pip"], true, 0.5)
 	cStreams, ok := combinedRaw["streams"].([]any)
 	if !ok || len(cStreams) != 3 {
 		t.Fatalf("expected 3 temporary streams after dropping persistent cast, got %v", combinedRaw["streams"])
@@ -716,11 +713,25 @@ func TestHydrationAndBroadcast_VolumeScaling(t *testing.T) {
 	}
 }
 
-func TestStampStreamVolumeScale_NonMapNoOp(t *testing.T) {
+func TestFilterVideoStateEventForNode_NonMapStreamPreserved(t *testing.T) {
 	t.Parallel()
-	half := 0.5
-	policy := &config.DisplayVideoConfig{TemporaryVolumeScale: &half}
-	stampStreamVolumeScale(nil, policy)
-	stampStreamVolumeScale("not-a-map", policy)
-	stampStreamVolumeScale(map[string]any{"id": "cam", "priority": "temporary"}, nil)
+	snap := makeVolumeScaleSnapshot()
+	evt := &Event{
+		ID:   "evt-nonmap",
+		Type: EventVideoState,
+		Data: []byte(`{"mode":"video","primary":"non-map-primary","streams":[{"id":"yard_cam","stream_url":"http://yard","type":"webrtc","priority":"temporary"}]}`),
+	}
+	got := filterVideoStateEventForNode(evt, "scaled-kiosk", snap)
+	if got == evt {
+		t.Fatal("expected scaled-kiosk projection to return a newly marshaled event")
+	}
+	decoded := decodeVideoStateMap(t, got.Data)
+	if decoded["primary"] != "non-map-primary" {
+		t.Fatalf("expected non-map primary preserved unchanged, got %v (%T)", decoded["primary"], decoded["primary"])
+	}
+	streams, ok := decoded["streams"].([]any)
+	if !ok || len(streams) != 1 {
+		t.Fatalf("expected 1 sibling stream, got %v", decoded["streams"])
+	}
+	assertStreamVolumeScale(t, streams[0], true, 0.5)
 }

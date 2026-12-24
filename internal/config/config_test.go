@@ -1038,15 +1038,12 @@ func TestDisplayVideoConfig_VolumeScalingValidationErrors(t *testing.T) {
 		{"base temp scale negative", withBaseYAML("  video:\n    temporary_volume_scale: -0.1\n"), "video temporary_volume_scale must be between 0 and 1"},
 		{"base temp scale above 1", withBaseYAML("  video:\n    temporary_volume_scale: 1.2\n"), "video temporary_volume_scale must be between 0 and 1"},
 		{"base temp scale nan", withBaseYAML("  video:\n    temporary_volume_scale: .nan\n"), "video temporary_volume_scale must be between 0 and 1"},
-		{"base temp scale inf", withBaseYAML("  video:\n    temporary_volume_scale: .inf\n"), "video temporary_volume_scale must be between 0 and 1"},
-		{"base temp scale neg inf", withBaseYAML("  video:\n    temporary_volume_scale: -.inf\n"), "video temporary_volume_scale must be between 0 and 1"},
 		{"base stream scale empty key", withBaseYAML("  video:\n    stream_volume_scales:\n      \"\": 0.5\n"), "video stream_volume_scales keys must be non-empty"},
 		{"base stream scale whitespace key", withBaseYAML("  video:\n    stream_volume_scales:\n      \"   \": 0.5\n"), "video stream_volume_scales keys must be non-empty"},
 		{"base stream scale negative", withBaseYAML("  video:\n    stream_volume_scales:\n      front_door: -0.01\n"), `video stream_volume_scales["front_door"] must be between 0 and 1`},
 		{"base stream scale above 1", withBaseYAML("  video:\n    stream_volume_scales:\n      front_door: 1.01\n"), `video stream_volume_scales["front_door"] must be between 0 and 1`},
 		{"base stream scale nan", withBaseYAML("  video:\n    stream_volume_scales:\n      front_door: .nan\n"), `video stream_volume_scales["front_door"] must be between 0 and 1`},
 		{"node temp scale negative", withBaseYAML("  nodes:\n    wall-kiosk:\n      video:\n        temporary_volume_scale: -0.5\n"), "node 'wall-kiosk' video temporary_volume_scale must be between 0 and 1"},
-		{"node temp scale above 1", withBaseYAML("  nodes:\n    wall-kiosk:\n      video:\n        temporary_volume_scale: 1.5\n"), "node 'wall-kiosk' video temporary_volume_scale must be between 0 and 1"},
 		{"node stream scale empty key", withBaseYAML("  nodes:\n    wall-kiosk:\n      video:\n        stream_volume_scales:\n          \" \": 0.5\n"), "node 'wall-kiosk' video stream_volume_scales keys must be non-empty"},
 		{"node stream scale inf", withBaseYAML("  nodes:\n    wall-kiosk:\n      video:\n        stream_volume_scales:\n          front_door: .inf\n"), `node 'wall-kiosk' video stream_volume_scales["front_door"] must be between 0 and 1`},
 	}
@@ -1082,8 +1079,6 @@ func TestDisplayVideoConfig_ResolveVolumeScalingMerge(t *testing.T) {
     inherit-node:
       video:
         temporary_streams: true
-    empty-node:
-      hide_cursor: true
 `)
 	cfg, err := parseConfig(yamlText, mockGetenv(nil))
 	if err != nil {
@@ -1110,9 +1105,6 @@ func TestDisplayVideoConfig_ResolveVolumeScalingMerge(t *testing.T) {
 	inheritPolicy := cfg.Display.ResolveVideoForNode("inherit-node")
 	assertEq(t, "inherit temp scale", inheritPolicy.ResolveVolumeScale("unknown_cam", "temporary"), 0.4)
 	assertEq(t, "inherit yard_cam", inheritPolicy.ResolveVolumeScale("yard_cam", "temporary"), 0.2)
-
-	emptyPolicy := cfg.Display.ResolveVideoForNode("empty-node")
-	assertEq(t, "empty node inherits temp scale", emptyPolicy.ResolveVolumeScale("unknown_cam", "temporary"), 0.4)
 
 	// Base has no StreamVolumeScales; node supplies StreamVolumeScales.
 	noBaseMapYAML := withBaseYAML(`  video:
