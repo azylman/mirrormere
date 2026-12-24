@@ -18,8 +18,15 @@ describe('useAudio & AudioController', () => {
   });
 
   describe('computeEffectiveVolume', () => {
-    // Effective volume = clamp(volume, 0, 100) / 100 * 0.80, * 0.20 when ducked, 0 when muted, rounded to 4 places.
-    const tests: { name: string; volume: number; muted?: boolean; ducked?: boolean; want: number }[] = [
+    // Effective volume = clamp(volume, 0, 100) / 100 * 0.80, * 0.20 when ducked, 0 when muted, * clamp(scale, 0, 1), rounded to 4 places.
+    const tests: {
+      name: string;
+      volume: number;
+      muted?: boolean;
+      ducked?: boolean;
+      scale?: number;
+      want: number;
+    }[] = [
       { name: 'normal: 75%', volume: 75, want: 0.6 },
       { name: 'normal: 100%', volume: 100, want: 0.8 },
       { name: 'normal: 50%', volume: 50, want: 0.4 },
@@ -33,10 +40,19 @@ describe('useAudio & AudioController', () => {
       { name: 'ducked: 100% attenuated to 20%', volume: 100, muted: false, ducked: true, want: 0.16 },
       { name: 'ducked and muted', volume: 75, muted: true, ducked: true, want: 0 },
       { name: 'rounds to 4 decimal places', volume: 33, want: 0.264 },
+      { name: 'scaled: 75% at 0.5 scale', volume: 75, scale: 0.5, want: 0.3 },
+      { name: 'scaled: 0 scale mutes output', volume: 75, scale: 0, want: 0 },
+      { name: 'scaled: clamps negative scale to 0', volume: 75, scale: -0.5, want: 0 },
+      { name: 'scaled: clamps scale above 1 to 1', volume: 75, scale: 2.5, want: 0.6 },
+      { name: 'scaled: NaN falls back to 1.0', volume: 75, scale: Number.NaN, want: 0.6 },
+      { name: 'scaled: Infinity falls back to 1.0', volume: 75, scale: Number.POSITIVE_INFINITY, want: 0.6 },
+      { name: 'scaled: -Infinity falls back to 1.0', volume: 75, scale: Number.NEGATIVE_INFINITY, want: 0.6 },
+      { name: 'scaled and ducked: 75% at 0.5 scale', volume: 75, ducked: true, scale: 0.5, want: 0.06 },
+      { name: 'scaled and muted: 75% at 0.5 scale', volume: 75, muted: true, scale: 0.5, want: 0 },
     ];
     for (const tc of tests) {
       it(tc.name, () => {
-        expect(computeEffectiveVolume(tc.volume, tc.muted, tc.ducked)).toBe(tc.want);
+        expect(computeEffectiveVolume(tc.volume, tc.muted, tc.ducked, tc.scale)).toBe(tc.want);
       });
     }
   });
@@ -149,6 +165,64 @@ describe('useAudio & AudioController', () => {
       ctrl.mediaElements.add(el);
       ctrl.destroy();
       expect(ctrl.mediaElements.size).toBe(0);
+    });
+
+    it('applies per-element volume scale, interacts with ducking and master volume, and updates on re-registration', () => {
+      const ctrl = new AudioController({ initialVolume: 75 });
+      const scaledEl = document.createElement('video');
+      const fullEl = document.createElement('video');
+      document.body.appendChild(scaledEl);
+      document.body.appendChild(fullEl);
+
+      ctrl.registerMediaElement(scaledEl, 0.5);
+      ctrl.registerMediaElement(fullEl, 1.0);
+      expect(scaledEl.volume).toBe(0.3);
+      expect(scaledEl.muted).toBe(false);
+      expect(fullEl.volume).toBe(0.6);
+
+      // Master volume update preserves per-element scales
+      ctrl.handleAudioState({ volume: 100, muted: false });
+      expect(scaledEl.volume).toBe(0.4);
+      expect(fullEl.volume).toBe(0.8);
+
+      // Voice ducking multiplies with per-element scale
+      ctrl.setDucked(true);
+      expect(scaledEl.volume).toBe(0.08);
+      expect(fullEl.volume).toBe(0.16);
+
+      ctrl.setDucked(false);
+      expect(scaledEl.volume).toBe(0.4);
+
+      // Scale 0 mutes the element even when master volume is non-zero
+      ctrl.registerMediaElement(scaledEl, 0);
+      expect(scaledEl.volume).toBe(0);
+      expect(scaledEl.muted).toBe(true);
+
+      // Re-registering with a non-zero scale restores audio immediately
+      ctrl.registerMediaElement(scaledEl, 0.25);
+      expect(scaledEl.volume).toBe(0.2);
+      expect(scaledEl.muted).toBe(false);
+
+      // Out-of-range and NaN scales normalize cleanly
+      ctrl.registerMediaElement(scaledEl, 2.0);
+      expect(scaledEl.volume).toBe(0.8);
+      ctrl.registerMediaElement(scaledEl, Number.NaN);
+      expect(scaledEl.volume).toBe(0.8);
+
+      // Disconnected element pruning cleans up scale tracking
+      ctrl.registerMediaElement(scaledEl, 0.5);
+      document.body.removeChild(scaledEl);
+      ctrl.applyVolumeToAll();
+      expect(ctrl.mediaElements.has(scaledEl)).toBe(false);
+
+      // Re-registering after destroy defaults to 1.0 for unscaled registrations
+      ctrl.destroy();
+      document.body.appendChild(scaledEl);
+      ctrl.registerMediaElement(scaledEl);
+      expect(scaledEl.volume).toBe(0.8);
+
+      document.body.removeChild(scaledEl);
+      document.body.removeChild(fullEl);
     });
   });
 

@@ -24,24 +24,36 @@ const DUCK_VOICE_STATES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Normalizes a per-stream volume scale multiplier to [0.0, 1.0].
+ * Non-finite values (NaN, Infinity, -Infinity) fall back to 1.0.
+ */
+function normalizeVolumeScale(scale = 1.0): number {
+  if (!Number.isFinite(scale)) return 1.0;
+  return Math.max(0.0, Math.min(1.0, scale));
+}
+
+/**
  * Pure software volume calculation formula enforcing 80% maximum ceiling:
- * effective = (volume / 100) * 0.80 * (isDucked ? 0.20 : 1.0) * (isMuted ? 0.0 : 1.0)
+ * effective = (volume / 100) * 0.80 * (isDucked ? 0.20 : 1.0) * (isMuted ? 0.0 : 1.0) * scale
  *
  * @param volume - Volume percentage between 0 and 100.
  * @param isMuted - Whether master mute is active.
  * @param isDucked - Whether ducking attenuation is active.
+ * @param scale - Optional per-stream volume scale multiplier clamped to [0.0, 1.0] (non-finite defaults to 1.0).
  * @returns Effective volume clamped to [0.0, 0.80] and rounded to 4 decimals.
  */
 export function computeEffectiveVolume(
   volume: number,
   isMuted = false,
   isDucked = false,
+  scale = 1.0,
 ): number {
   const vol = Number.isNaN(volume) ? 0 : Math.max(0, Math.min(100, volume));
   const muteMultiplier = isMuted ? 0.0 : 1.0;
   const duckMultiplier = isDucked ? DUCK_MULTIPLIER : 1.0;
+  const clampedScale = normalizeVolumeScale(scale);
 
-  const raw = (vol / 100.0) * MAX_GAIN * duckMultiplier * muteMultiplier;
+  const raw = (vol / 100.0) * MAX_GAIN * duckMultiplier * muteMultiplier * clampedScale;
   const clamped = Math.max(0.0, Math.min(MAX_GAIN, raw));
   return Math.round(clamped * 10000) / 10000;
 }
@@ -61,6 +73,7 @@ export class AudioController {
   public isMuted: boolean;
   public isDucked: boolean;
   public mediaElements: Set<HTMLMediaElement>;
+  private mediaElementScales: Map<HTMLMediaElement, number>;
 
   constructor(options: AudioControllerOptions = {}) {
     const rawVol = options.initialVolume ?? 75;
@@ -68,6 +81,7 @@ export class AudioController {
     this.isMuted = Boolean(options.initialMuted);
     this.isDucked = false;
     this.mediaElements = new Set<HTMLMediaElement>();
+    this.mediaElementScales = new Map<HTMLMediaElement, number>();
 
     if (Array.isArray(options.mediaElements)) {
       for (const el of options.mediaElements) {
@@ -125,17 +139,18 @@ export class AudioController {
   }
 
   /**
-   * Calculates current effective volume based on volume, mute, and ducking.
+   * Calculates current effective volume based on volume, mute, ducking, and optional per-stream scale.
    */
-  getEffectiveVolume(): number {
-    return computeEffectiveVolume(this.volume, this.isMuted, this.isDucked);
+  getEffectiveVolume(scale = 1.0): number {
+    return computeEffectiveVolume(this.volume, this.isMuted, this.isDucked, scale);
   }
 
   /**
-   * Registers an HTMLMediaElement and immediately applies current effective volume.
+   * Registers an HTMLMediaElement with an optional per-stream volume scale and immediately applies effective volume.
    */
-  registerMediaElement(element: HTMLMediaElement): void {
+  registerMediaElement(element: HTMLMediaElement, volumeScale = 1.0): void {
     this.mediaElements.add(element);
+    this.mediaElementScales.set(element, normalizeVolumeScale(volumeScale));
     this.applyVolumeToElement(element);
   }
 
@@ -144,6 +159,7 @@ export class AudioController {
    */
   unregisterMediaElement(element: HTMLMediaElement): void {
     this.mediaElements.delete(element);
+    this.mediaElementScales.delete(element);
   }
 
   /**
@@ -151,7 +167,8 @@ export class AudioController {
    */
   applyVolumeToElement(element: HTMLMediaElement): void {
     try {
-      const effective = this.getEffectiveVolume();
+      const scale = this.mediaElementScales.get(element) ?? 1.0;
+      const effective = this.getEffectiveVolume(scale);
       element.volume = effective;
       element.muted = this.isMuted || effective === 0;
     } catch {
@@ -167,6 +184,7 @@ export class AudioController {
     for (const element of this.mediaElements) {
       if (!element.isConnected) {
         this.mediaElements.delete(element);
+        this.mediaElementScales.delete(element);
         continue;
       }
       this.applyVolumeToElement(element);
@@ -178,6 +196,7 @@ export class AudioController {
    */
   destroy(): void {
     this.mediaElements.clear();
+    this.mediaElementScales.clear();
   }
 }
 
