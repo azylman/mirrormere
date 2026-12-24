@@ -830,3 +830,28 @@ func TestCoordinator_PersistentArrivalDuringTempStack(t *testing.T) {
 	assertTimerStoppedState(t, tf, 13*time.Second, true)
 	assertTimerStoppedState(t, tf, 14*time.Second, true)
 }
+
+func TestCoordinator_TriggerClearsClientVolumeScale(t *testing.T) {
+	t.Parallel()
+	coord := NewCoordinator(nil)
+	t.Cleanup(coord.Close)
+
+	outOfRange := 5.0
+	st := mustTrigger(t, coord, VideoStream{
+		ID:          "cam1",
+		StreamURL:   "http://cam1",
+		Type:        TypeWebRTC,
+		Priority:    PriorityTemporary,
+		VolumeScale: &outOfRange,
+	})
+	if st.Primary == nil || st.Primary.VolumeScale != nil {
+		t.Fatalf("expected Trigger to clear client-supplied VolumeScale, got: %+v", st.Primary)
+	}
+	primary, ok := decodeVideoStateMap(t, st)["primary"].(map[string]any)
+	if !ok {
+		t.Fatalf("expected primary object map in JSON")
+	}
+	if _, hasScale := primary["volume_scale"]; hasScale {
+		t.Fatalf("expected volume_scale omitted from Trigger JSON output, got: %+v", primary)
+	}
+}
