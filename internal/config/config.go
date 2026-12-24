@@ -1048,12 +1048,12 @@ func (c *Config) validateDisplayVoice() error {
 	return nil
 }
 
-func checkFloatRange(p *float64, minVal, maxVal float64, label string) error {
+func checkUnitFloat(p *float64, minVal float64, label string) error {
 	if p == nil {
 		return nil
 	}
-	if math.IsNaN(*p) || math.IsInf(*p, 0) || *p < minVal || *p > maxVal {
-		return fmt.Errorf("%s must be between %v and %v (got %v)", label, minVal, maxVal, *p)
+	if math.IsNaN(*p) || math.IsInf(*p, 0) || *p < minVal || *p > 1.0 {
+		return fmt.Errorf("%s must be between %v and 1 (got %v)", label, minVal, *p)
 	}
 	return nil
 }
@@ -1100,10 +1100,10 @@ func validateDisplayPowerConfig(p *DisplayPowerConfig, labelPrefix string) error
 	default:
 		return fmt.Errorf("%spower mode must be one of none, dim, sleep (got %q)", labelPrefix, p.Mode)
 	}
-	if err := checkFloatRange(p.DimBrightness, 0.01, 1.0, labelPrefix+"power dim_brightness"); err != nil {
+	if err := checkUnitFloat(p.DimBrightness, 0.01, labelPrefix+"power dim_brightness"); err != nil {
 		return err
 	}
-	if err := checkFloatRange(p.OverlayOpacity, 0.0, 1.0, labelPrefix+"power overlay_opacity"); err != nil {
+	if err := checkUnitFloat(p.OverlayOpacity, 0.0, labelPrefix+"power overlay_opacity"); err != nil {
 		return err
 	}
 	if err := checkNonNegativeInt(p.IdleTimeoutSeconds, labelPrefix+"power idle_timeout_seconds"); err != nil {
@@ -1142,6 +1142,9 @@ func (c *Config) validateDisplayAndHeader() error {
 		return err
 	}
 	if err := validateDisplayPowerConfig(c.Display.Power, ""); err != nil {
+		return err
+	}
+	if err := validateDisplayVideoConfig(c.Display.Video, ""); err != nil {
 		return err
 	}
 	return validateDisplayEmberOTA(c.Display.EmberOTA)
@@ -1259,6 +1262,9 @@ func validateNodeConfig(nodeID string, node NodeDisplayConfig, baseGrid GridConf
 		}
 	}
 	if err := validateDisplayPowerConfig(node.Power, fmt.Sprintf("node '%s' ", nodeID)); err != nil {
+		return err
+	}
+	if err := validateDisplayVideoConfig(node.Video, fmt.Sprintf("node '%s' ", nodeID)); err != nil {
 		return err
 	}
 	seen := make(map[string]bool, len(node.Widgets))
