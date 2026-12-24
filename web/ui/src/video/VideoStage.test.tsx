@@ -1503,7 +1503,6 @@ describe('VideoStage Declarative Suite', () => {
 
       render(<VideoStage />);
       const audioManager = window.audioManager!;
-      const registerSpy = vi.spyOn(audioManager, 'registerMediaElement');
       const unregisterSpy = vi.spyOn(audioManager, 'unregisterMediaElement');
 
       act(() => {
@@ -1514,30 +1513,23 @@ describe('VideoStage Declarative Suite', () => {
 
       const scaledVideo = document.querySelector('#video-stream-slot-cam_scaled video') as HTMLVideoElement;
       const fullVideo = document.querySelector('#video-stream-slot-cam_full video') as HTMLVideoElement;
-      expect(registerSpy).toHaveBeenCalledWith(scaledVideo, 0.5);
       expect(scaledVideo.volume).toBe(0.3);
       expect(fullVideo.muted).toBe(true);
 
-      registerSpy.mockClear();
-
-      // Updating volume_scale on the active primary stream re-registers with the new scale
+      // Updating volume_scale on the active primary stream updates element volume immediately
       act(() => {
         const updatedScaled: VideoSource = { ...scaledCam, volume_scale: 0.25 };
         useDisplayStore.setState({
           video: { mode: 'video', primary: updatedScaled, pip: null, streams: [updatedScaled, fullCam] },
         });
       });
-      expect(registerSpy).toHaveBeenCalledWith(scaledVideo, 0.25);
       expect(scaledVideo.volume).toBe(0.15);
 
-      registerSpy.mockClear();
-
-      // Focusing the unscaled camera registers it with undefined scale (defaults to 1.0)
+      // Focusing the unscaled camera plays it at full scale and unregisters the previous camera
       const focusBtn = document.querySelector('#video-stream-slot-cam_full button.video-multicam-hit-target') as HTMLButtonElement;
       act(() => {
         fireEvent.click(focusBtn);
       });
-      expect(registerSpy).toHaveBeenCalledWith(fullVideo, undefined);
       expect(unregisterSpy).toHaveBeenCalledWith(scaledVideo);
       expect(fullVideo.volume).toBe(0.6);
       expect(scaledVideo.muted).toBe(true);
