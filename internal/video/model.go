@@ -76,23 +76,24 @@ var (
 
 // VideoStream defines an active video stream within the priority stack.
 type VideoStream struct {
-	ID                string  `json:"id"`
-	StreamURL         string  `json:"stream_url"`
-	PosterURL         string  `json:"poster_url,omitempty"`
-	Type              string  `json:"type"`
-	Priority          string  `json:"priority,omitempty"`
-	TimeoutSeconds    int     `json:"timeout_seconds,omitempty"`
-	Controllable      bool    `json:"controllable,omitempty"`
-	ControlURL        string  `json:"control_url,omitempty"`
-	PlayerState       string  `json:"player_state,omitempty"`
-	Muted             bool    `json:"muted,omitempty"`
-	Title             string  `json:"title,omitempty"`
-	Series            string  `json:"series,omitempty"`
-	Season            string  `json:"season,omitempty"`
-	Episode           string  `json:"episode,omitempty"`
-	Position          float64 `json:"position,omitempty"`
-	Duration          float64 `json:"duration,omitempty"`
-	PositionUpdatedAt int64   `json:"position_updated_at,omitempty"`
+	ID                string   `json:"id"`
+	StreamURL         string   `json:"stream_url"`
+	PosterURL         string   `json:"poster_url,omitempty"`
+	Type              string   `json:"type"`
+	Priority          string   `json:"priority,omitempty"`
+	TimeoutSeconds    int      `json:"timeout_seconds,omitempty"`
+	Controllable      bool     `json:"controllable,omitempty"`
+	ControlURL        string   `json:"control_url,omitempty"`
+	PlayerState       string   `json:"player_state,omitempty"`
+	Muted             bool     `json:"muted,omitempty"`
+	VolumeScale       *float64 `json:"volume_scale,omitempty"`
+	Title             string   `json:"title,omitempty"`
+	Series            string   `json:"series,omitempty"`
+	Season            string   `json:"season,omitempty"`
+	Episode           string   `json:"episode,omitempty"`
+	Position          float64  `json:"position,omitempty"`
+	Duration          float64  `json:"duration,omitempty"`
+	PositionUpdatedAt int64    `json:"position_updated_at,omitempty"`
 }
 
 // VideoState defines the authoritative video presentation snapshot matching .E and .

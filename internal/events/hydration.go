@@ -528,33 +528,61 @@ func resolveVideoPolicyForNode(snap *config.Snapshot, nodeID string) *config.Dis
 	return snap.Config.Display.ResolveVideoForNode(nodeID)
 }
 
+func streamPriority(stream any) string {
+	if m, ok := stream.(map[string]any); ok {
+		if p, pOK := m["priority"].(string); pOK && p != "" {
+			return p
+		}
+	}
+	return "persistent"
+}
+
 func streamAllowedByPolicy(stream any, allowTemp, allowPersist bool) bool {
 	if stream == nil {
 		return false
 	}
-	priority := "persistent"
-	if m, ok := stream.(map[string]any); ok {
-		if p, ok := m["priority"].(string); ok && p != "" {
-			priority = p
-		}
-	}
-	if priority == "temporary" {
+	if streamPriority(stream) == "temporary" {
 		return allowTemp
 	}
 	return allowPersist
 }
 
-func filterDecodedVideoState(state *VideoStateData, allowTemp, allowPersist bool) {
+func stampStreamVolumeScale(stream any, policy *config.DisplayVideoConfig) {
+	if !policy.HasVolumeScaling() {
+		return
+	}
+	m, ok := stream.(map[string]any)
+	if !ok || m == nil {
+		return
+	}
+	var id string
+	if s, idOK := m["id"].(string); idOK {
+		id = s
+	}
+	scale := policy.ResolveVolumeScale(id, streamPriority(m))
+	if scale != 1.0 {
+		m["volume_scale"] = scale
+	} else {
+		delete(m, "volume_scale")
+	}
+}
+
+func filterDecodedVideoState(state *VideoStateData, allowTemp, allowPersist bool, policy *config.DisplayVideoConfig) {
 	if !streamAllowedByPolicy(state.Primary, allowTemp, allowPersist) {
 		state.Primary = nil
+	} else {
+		stampStreamVolumeScale(state.Primary, policy)
 	}
 	if !streamAllowedByPolicy(state.Pip, allowTemp, allowPersist) {
 		state.Pip = nil
+	} else {
+		stampStreamVolumeScale(state.Pip, policy)
 	}
 	if rawStreams, ok := state.Streams.([]any); ok {
 		kept := make([]any, 0, len(rawStreams))
 		for _, s := range rawStreams {
 			if streamAllowedByPolicy(s, allowTemp, allowPersist) {
+				stampStreamVolumeScale(s, policy)
 				kept = append(kept, s)
 			}
 		}
@@ -590,7 +618,7 @@ func filterVideoStateForNode(state *VideoStateData, nodeID string, snap *config.
 	policy := resolveVideoPolicyForNode(snap, nodeID)
 	allowTemp := policy.AllowsTemporaryStreams()
 	allowPersist := policy.AllowsPersistentStreams()
-	if allowTemp && allowPersist {
+	if allowTemp && allowPersist && !policy.HasVolumeScaling() {
 		return state
 	}
 	raw, err := json.Marshal(state)
@@ -601,7 +629,7 @@ func filterVideoStateForNode(state *VideoStateData, nodeID string, snap *config.
 	if err := json.Unmarshal(raw, &decoded); err != nil {
 		return state
 	}
-	filterDecodedVideoState(&decoded, allowTemp, allowPersist)
+	filterDecodedVideoState(&decoded, allowTemp, allowPersist, policy)
 	return &decoded
 }
 
@@ -612,14 +640,14 @@ func filterVideoStateEventForNode(evt *Event, nodeID string, snap *config.Snapsh
 	policy := resolveVideoPolicyForNode(snap, nodeID)
 	allowTemp := policy.AllowsTemporaryStreams()
 	allowPersist := policy.AllowsPersistentStreams()
-	if allowTemp && allowPersist {
+	if allowTemp && allowPersist && !policy.HasVolumeScaling() {
 		return evt
 	}
 	var state VideoStateData
 	if err := json.Unmarshal(evt.Data, &state); err != nil {
 		return evt
 	}
-	filterDecodedVideoState(&state, allowTemp, allowPersist)
+	filterDecodedVideoState(&state, allowTemp, allowPersist, policy)
 	data, err := json.Marshal(state)
 	if err != nil {
 		return evt

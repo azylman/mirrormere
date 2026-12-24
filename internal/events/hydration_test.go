@@ -518,3 +518,220 @@ func TestFilterVideoHelpers_PreservesInvalidOrUnfilteredInputs(t *testing.T) {
 		t.Fatal("expected nil snapshot fast-path to return original event pointer")
 	}
 }
+
+func TestVideoStateData_VolumeScaleJSONSchema(t *testing.T) {
+	t.Parallel()
+	schema := compileVideoStateSchema(t)
+	stream := func(id string, scale float64) map[string]any {
+		return map[string]any{
+			"id": id, "stream_url": "http://" + id, "type": "webrtc",
+			"priority": "temporary", "volume_scale": scale,
+		}
+	}
+
+	for _, tc := range []struct {
+		name      string
+		state     VideoStateData
+		wantValid bool
+	}{
+		{"valid_zero_half_one", VideoStateData{Mode: "video", Primary: stream("cam1", 0), Pip: stream("cam2", 0.5), Streams: []any{stream("cam3", 1)}}, true},
+		{"primary_negative_rejected", VideoStateData{Mode: "video", Primary: stream("cam1", -0.1)}, false},
+		{"pip_above_one_rejected", VideoStateData{Mode: "video", Primary: stream("cam1", 0.5), Pip: stream("cam2", 1.1)}, false},
+		{"streams_item_above_one_rejected", VideoStateData{Mode: "video", Primary: stream("cam1", 0.5), Streams: []any{stream("cam2", 1.5)}}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			payload, err := json.Marshal(tc.state)
+			if err != nil {
+				t.Fatalf("json.Marshal error: %v", err)
+			}
+			valDoc, err := jsonschema.UnmarshalJSON(bytes.NewReader(payload))
+			if err != nil {
+				t.Fatalf("unmarshal payload: %v", err)
+			}
+			err = schema.Validate(valDoc)
+			if (err == nil) != tc.wantValid {
+				t.Fatalf("schema.Validate() err=%v, wantValid=%v (payload=%s)", err, tc.wantValid, string(payload))
+			}
+		})
+	}
+}
+
+func makeVolumeScaleSnapshot() *config.Snapshot {
+	half := 0.5
+	falseVal, trueVal := false, true
+	return &config.Snapshot{
+		Config: &config.Config{
+			Timezone: "America/Los_Angeles",
+			Display: config.DisplayConfig{
+				Nodes: map[string]config.NodeDisplayConfig{
+					"scaled-kiosk": {
+						Video: &config.DisplayVideoConfig{
+							TemporaryStreams:     &trueVal,
+							PersistentStreams:    &trueVal,
+							TemporaryVolumeScale: &half,
+							StreamVolumeScales: map[string]float64{
+								"front_door": 1.0,
+								"quiet_cam":  0.0,
+								"cast_quiet": 0.25,
+							},
+						},
+					},
+					"temp-only-scaled": {
+						Video: &config.DisplayVideoConfig{
+							TemporaryStreams:     &trueVal,
+							PersistentStreams:    &falseVal,
+							TemporaryVolumeScale: &half,
+						},
+					},
+					"unscaled-kiosk": {
+						Video: &config.DisplayVideoConfig{
+							TemporaryStreams:  &trueVal,
+							PersistentStreams: &trueVal,
+						},
+					},
+				},
+			},
+		},
+	}
+}
+
+func decodeVideoStateMap(t *testing.T, raw []byte) map[string]any {
+	t.Helper()
+	var out map[string]any
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatalf("unmarshal video.state %s: %v", string(raw), err)
+	}
+	return out
+}
+
+func assertStreamVolumeScale(t *testing.T, obj any, wantPresent bool, wantScale float64) {
+	t.Helper()
+	m, ok := obj.(map[string]any)
+	if !ok {
+		t.Fatalf("expected stream object map, got %T (%v)", obj, obj)
+	}
+	val, present := m["volume_scale"]
+	if present != wantPresent {
+		t.Fatalf("stream %v volume_scale present=%v (val=%v), want %v", m["id"], present, val, wantPresent)
+	}
+	if wantPresent && val != wantScale {
+		t.Fatalf("stream %v volume_scale=%v, want %v", m["id"], val, wantScale)
+	}
+}
+
+func TestHydrationAndBroadcast_VolumeScaling(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 9, 25, 20, 0, 0, 0, time.UTC)
+	idGen := NewIDGenerator()
+	snap := makeVolumeScaleSnapshot()
+
+	state := &VideoStateData{
+		Mode:    "video",
+		Primary: map[string]any{"id": "yard_cam", "stream_url": "http://yard", "type": "webrtc", "priority": "temporary"},
+		Pip:     map[string]any{"id": "front_door", "stream_url": "http://door", "type": "webrtc", "priority": "temporary", "volume_scale": 0.3},
+		Streams: []any{
+			map[string]any{"id": "yard_cam", "stream_url": "http://yard", "type": "webrtc", "priority": "temporary"},
+			map[string]any{"id": "front_door", "stream_url": "http://door", "type": "webrtc", "priority": "temporary", "volume_scale": 0.3},
+			map[string]any{"id": "quiet_cam", "stream_url": "http://quiet", "type": "webrtc", "priority": "temporary"},
+			map[string]any{"id": "cast", "stream_url": "http://cast", "type": "webrtc", "priority": "persistent", "volume_scale": 0.4},
+		},
+	}
+
+	p := NewInMemoryStateProvider(nil)
+	p.SetSnapshot(snap)
+	p.SetVideoState(state)
+
+	// 1. Initial hydration for scaled node (allowTemp && allowPersist && HasVolumeScaling).
+	hydrated := decodeVideoStateMap(t, []byte(extractVideoStateEvent(t, BuildHydrationBatchForNode(p, idGen, now, "scaled-kiosk"))))
+	assertStreamVolumeScale(t, hydrated["primary"], true, 0.5)
+	assertStreamVolumeScale(t, hydrated["pip"], false, 0)
+	streams, ok := hydrated["streams"].([]any)
+	if !ok || len(streams) != 4 {
+		t.Fatalf("expected 4 streams, got %v", hydrated["streams"])
+	}
+	assertStreamVolumeScale(t, streams[0], true, 0.5)
+	assertStreamVolumeScale(t, streams[1], false, 0)
+	assertStreamVolumeScale(t, streams[2], true, 0.0)
+	assertStreamVolumeScale(t, streams[3], false, 0)
+
+	// 2. Live SSE broadcast event for scaled node with explicit persistent stream override.
+	rawEvtData, err := json.Marshal(&VideoStateData{
+		Mode:    "video",
+		Primary: map[string]any{"id": "cast_quiet", "stream_url": "http://cast2", "type": "webrtc", "priority": "persistent"},
+		Pip:     map[string]any{"id": "side_cam", "stream_url": "http://side", "type": "webrtc", "priority": "temporary"},
+		Streams: []any{
+			map[string]any{"id": "cast_quiet", "stream_url": "http://cast2", "type": "webrtc", "priority": "persistent"},
+			map[string]any{"id": "side_cam", "stream_url": "http://side", "type": "webrtc", "priority": "temporary"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("marshal event: %v", err)
+	}
+	liveEvt := &Event{ID: "evt-1", Type: EventVideoState, Data: rawEvtData, Timestamp: now}
+	broadcastScaled := filterVideoStateEventForNode(liveEvt, "scaled-kiosk", snap)
+	if broadcastScaled == liveEvt {
+		t.Fatal("expected scaled node broadcast to return a newly projected event")
+	}
+	bMap := decodeVideoStateMap(t, broadcastScaled.Data)
+	assertStreamVolumeScale(t, bMap["primary"], true, 0.25)
+	assertStreamVolumeScale(t, bMap["pip"], true, 0.5)
+	bStreams, ok := bMap["streams"].([]any)
+	if !ok || len(bStreams) != 2 {
+		t.Fatalf("expected 2 streams in broadcast, got %v", bMap["streams"])
+	}
+	assertStreamVolumeScale(t, bStreams[0], true, 0.25)
+	assertStreamVolumeScale(t, bStreams[1], true, 0.5)
+
+	// 3. Node without volume scaling returns original event pointer untouched.
+	if filterVideoStateEventForNode(liveEvt, "unscaled-kiosk", snap) != liveEvt {
+		t.Fatal("expected unscaled node fast-path to return original event pointer")
+	}
+	if filterVideoStateForNode(state, "unscaled-kiosk", snap) != state {
+		t.Fatal("expected unscaled node hydration fast-path to return original state pointer")
+	}
+
+	// 4. Priority filtering + volume scaling combined (persistent dropped, temporary promoted and scaled).
+	combinedRaw := decodeVideoStateMap(t, []byte(extractVideoStateEvent(t, BuildHydrationBatchForNode(p, idGen, now, "temp-only-scaled"))))
+	assertStreamVolumeScale(t, combinedRaw["primary"], true, 0.5)
+	assertStreamVolumeScale(t, combinedRaw["pip"], true, 0.5)
+	cStreams, ok := combinedRaw["streams"].([]any)
+	if !ok || len(cStreams) != 3 {
+		t.Fatalf("expected 3 temporary streams after dropping persistent cast, got %v", combinedRaw["streams"])
+	}
+	for _, s := range cStreams {
+		assertStreamVolumeScale(t, s, true, 0.5)
+	}
+
+	// 5. Original state map must not be mutated.
+	origPrimary, ok := state.Primary.(map[string]any)
+	if !ok {
+		t.Fatalf("expected source primary to be map[string]any, got %T", state.Primary)
+	}
+	if _, mutated := origPrimary["volume_scale"]; mutated {
+		t.Fatal("expected source VideoStateData.Primary not to be mutated")
+	}
+}
+
+func TestFilterVideoStateEventForNode_NonMapStreamPreserved(t *testing.T) {
+	t.Parallel()
+	snap := makeVolumeScaleSnapshot()
+	evt := &Event{
+		ID:   "evt-nonmap",
+		Type: EventVideoState,
+		Data: []byte(`{"mode":"video","primary":"non-map-primary","streams":[{"id":"yard_cam","stream_url":"http://yard","type":"webrtc","priority":"temporary"}]}`),
+	}
+	got := filterVideoStateEventForNode(evt, "scaled-kiosk", snap)
+	if got == evt {
+		t.Fatal("expected scaled-kiosk projection to return a newly marshaled event")
+	}
+	decoded := decodeVideoStateMap(t, got.Data)
+	if decoded["primary"] != "non-map-primary" {
+		t.Fatalf("expected non-map primary preserved unchanged, got %v (%T)", decoded["primary"], decoded["primary"])
+	}
+	streams, ok := decoded["streams"].([]any)
+	if !ok || len(streams) != 1 {
+		t.Fatalf("expected 1 sibling stream, got %v", decoded["streams"])
+	}
+	assertStreamVolumeScale(t, streams[0], true, 0.5)
+}

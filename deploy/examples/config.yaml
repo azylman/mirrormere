@@ -26,9 +26,16 @@ display:
   # Both keys default to true when omitted. Node-level display.nodes.<id>.video
   # fields override these defaults field-by-field. Streams with no priority
   # count as persistent.
+  # Optional volume scaling fields (values in [0.0, 1.0]; default 1.0):
+  #   temporary_volume_scale: multiplier applied to temporary streams
+  #   stream_volume_scales: per-stream overrides keyed by stream ID
+  #     (takes precedence over temporary_volume_scale; merged onto base map)
   # video:
   #   temporary_streams: false
   #   persistent_streams: true
+  #   temporary_volume_scale: 0.5
+  #   stream_volume_scales:
+  #     front_door: 1.0
 
   # Visual theme mode: "auto" (switches at local sunrise/sunset, or between night_start and night_end when set), "day", or "night" (Sailor HG Fairyfloss)
   theme:
@@ -199,10 +206,14 @@ display:
   #       rows: 6
   #     hide_cursor: true
   #     perf: false
-  #     # Optional per-node video priority overrides (merged field-by-field with display.video; defaults to true).
+  #     # Optional per-node video priority and volume scaling overrides
+  #     # (merged field-by-field with display.video; stream_volume_scales overlays base entries).
   #     video:
   #       temporary_streams: true
   #       # persistent_streams: true
+  #       # temporary_volume_scale: 0.5
+  #       # stream_volume_scales:
+  #       #   front_door: 1.0
 
 # In-memory chat-log store (all optional; nothing is written to disk and a
 # restart starts empty). Defaults shown.

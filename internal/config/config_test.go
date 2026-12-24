@@ -980,3 +980,146 @@ func TestDisplayVideoConfig_ValidationAndResolve(t *testing.T) {
 		assertEq(t, tc.nodeID+" persist", got.AllowsPersistentStreams(), tc.wantPersist)
 	}
 }
+
+func TestDisplayVideoConfig_VolumeScalingDefaultsAndPrecedence(t *testing.T) {
+	t.Parallel()
+	var nilVideo *config.DisplayVideoConfig
+	assertEq(t, "nil HasVolumeScaling", nilVideo.HasVolumeScaling(), false)
+	assertEq(t, "nil ResolveVolumeScale", nilVideo.ResolveVolumeScale("front_door", "temporary"), 1.0)
+
+	zeroVideo := &config.DisplayVideoConfig{}
+	assertEq(t, "zero HasVolumeScaling", zeroVideo.HasVolumeScaling(), false)
+	assertEq(t, "zero ResolveVolumeScale", zeroVideo.ResolveVolumeScale("front_door", "temporary"), 1.0)
+
+	half := 0.5
+	scaled := &config.DisplayVideoConfig{
+		TemporaryVolumeScale: &half,
+		StreamVolumeScales: map[string]float64{
+			"front_door": 1.0,
+			"quiet_cam":  0.0,
+			"cast_media": 0.25,
+		},
+	}
+	assertEq(t, "scaled HasVolumeScaling", scaled.HasVolumeScaling(), true)
+
+	mapOnly := &config.DisplayVideoConfig{
+		StreamVolumeScales: map[string]float64{"front_door": 0.8},
+	}
+	assertEq(t, "map-only HasVolumeScaling", mapOnly.HasVolumeScaling(), true)
+
+	for _, tc := range []struct {
+		name     string
+		cfg      *config.DisplayVideoConfig
+		streamID string
+		priority string
+		want     float64
+	}{
+		{"temp uses temporary_volume_scale", scaled, "yard_cam", "temporary", 0.5},
+		{"persistent defaults to 1.0", scaled, "other_cast", "persistent", 1.0},
+		{"empty priority defaults to 1.0", scaled, "other_cast", "", 1.0},
+		{"explicit 1.0 overrides temporary_volume_scale", scaled, "front_door", "temporary", 1.0},
+		{"explicit 0.0 overrides temporary_volume_scale", scaled, "quiet_cam", "temporary", 0.0},
+		{"explicit override applies to persistent stream", scaled, "cast_media", "persistent", 0.25},
+		{"map-only unmapped temp defaults to 1.0", mapOnly, "yard_cam", "temporary", 1.0},
+		{"map-only mapped temp uses override", mapOnly, "front_door", "temporary", 0.8},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			assertEq(t, tc.name, tc.cfg.ResolveVolumeScale(tc.streamID, tc.priority), tc.want)
+		})
+	}
+}
+
+func TestDisplayVideoConfig_VolumeScalingValidationErrors(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name, yaml, wantErr string
+	}{
+		{"base temp scale negative", withBaseYAML("  video:\n    temporary_volume_scale: -0.1\n"), "video temporary_volume_scale must be between 0 and 1"},
+		{"base temp scale above 1", withBaseYAML("  video:\n    temporary_volume_scale: 1.2\n"), "video temporary_volume_scale must be between 0 and 1"},
+		{"base temp scale nan", withBaseYAML("  video:\n    temporary_volume_scale: .nan\n"), "video temporary_volume_scale must be between 0 and 1"},
+		{"base stream scale empty key", withBaseYAML("  video:\n    stream_volume_scales:\n      \"\": 0.5\n"), "video stream_volume_scales keys must be non-empty"},
+		{"base stream scale whitespace key", withBaseYAML("  video:\n    stream_volume_scales:\n      \"   \": 0.5\n"), "video stream_volume_scales keys must be non-empty"},
+		{"base stream scale negative", withBaseYAML("  video:\n    stream_volume_scales:\n      front_door: -0.01\n"), `video stream_volume_scales["front_door"] must be between 0 and 1`},
+		{"base stream scale above 1", withBaseYAML("  video:\n    stream_volume_scales:\n      front_door: 1.01\n"), `video stream_volume_scales["front_door"] must be between 0 and 1`},
+		{"base stream scale nan", withBaseYAML("  video:\n    stream_volume_scales:\n      front_door: .nan\n"), `video stream_volume_scales["front_door"] must be between 0 and 1`},
+		{"node temp scale negative", withBaseYAML("  nodes:\n    wall-kiosk:\n      video:\n        temporary_volume_scale: -0.5\n"), "node 'wall-kiosk' video temporary_volume_scale must be between 0 and 1"},
+		{"node stream scale empty key", withBaseYAML("  nodes:\n    wall-kiosk:\n      video:\n        stream_volume_scales:\n          \" \": 0.5\n"), "node 'wall-kiosk' video stream_volume_scales keys must be non-empty"},
+		{"node stream scale inf", withBaseYAML("  nodes:\n    wall-kiosk:\n      video:\n        stream_volume_scales:\n          front_door: .inf\n"), `node 'wall-kiosk' video stream_volume_scales["front_door"] must be between 0 and 1`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := parseConfig(tc.yaml, mockGetenv(nil))
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("parseConfig() err = %v, want substring %q", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestDisplayVideoConfig_ResolveVolumeScalingMerge(t *testing.T) {
+	t.Parallel()
+	yamlText := withBaseYAML(`  video:
+    temporary_volume_scale: 0.4
+    stream_volume_scales:
+      front_door: 0.9
+      yard_cam: 0.2
+  nodes:
+    override-node:
+      video:
+        temporary_volume_scale: 0.6
+        stream_volume_scales:
+          front_door: 1.0
+          side_cam: 0.0
+    map-only-node:
+      video:
+        stream_volume_scales:
+          yard_cam: 0.8
+    inherit-node:
+      video:
+        temporary_streams: true
+`)
+	cfg, err := parseConfig(yamlText, mockGetenv(nil))
+	if err != nil {
+		t.Fatalf("parseConfig failed: %v", err)
+	}
+
+	overridePolicy := cfg.Display.ResolveVideoForNode("override-node")
+	assertEq(t, "override temp scale", overridePolicy.ResolveVolumeScale("unknown_cam", "temporary"), 0.6)
+	assertEq(t, "override front_door", overridePolicy.ResolveVolumeScale("front_door", "temporary"), 1.0)
+	assertEq(t, "override inherits yard_cam", overridePolicy.ResolveVolumeScale("yard_cam", "temporary"), 0.2)
+	assertEq(t, "override adds side_cam", overridePolicy.ResolveVolumeScale("side_cam", "temporary"), 0.0)
+
+	// Base map must remain untouched after node merge.
+	assertEq(t, "base front_door unchanged", cfg.Display.Video.StreamVolumeScales["front_door"], 0.9)
+	if _, leaked := cfg.Display.Video.StreamVolumeScales["side_cam"]; leaked {
+		t.Fatal("expected node stream_volume_scales entry not to mutate base map")
+	}
+
+	mapOnlyPolicy := cfg.Display.ResolveVideoForNode("map-only-node")
+	assertEq(t, "map-only inherits temp scale", mapOnlyPolicy.ResolveVolumeScale("unknown_cam", "temporary"), 0.4)
+	assertEq(t, "map-only overrides yard_cam", mapOnlyPolicy.ResolveVolumeScale("yard_cam", "temporary"), 0.8)
+	assertEq(t, "map-only inherits front_door", mapOnlyPolicy.ResolveVolumeScale("front_door", "temporary"), 0.9)
+
+	inheritPolicy := cfg.Display.ResolveVideoForNode("inherit-node")
+	assertEq(t, "inherit temp scale", inheritPolicy.ResolveVolumeScale("unknown_cam", "temporary"), 0.4)
+	assertEq(t, "inherit yard_cam", inheritPolicy.ResolveVolumeScale("yard_cam", "temporary"), 0.2)
+
+	// Base has no StreamVolumeScales; node supplies StreamVolumeScales.
+	noBaseMapYAML := withBaseYAML(`  video:
+    temporary_volume_scale: 0.5
+  nodes:
+    kiosk:
+      video:
+        stream_volume_scales:
+          front_door: 1.0
+`)
+	noBaseMapCfg, err := parseConfig(noBaseMapYAML, mockGetenv(nil))
+	if err != nil {
+		t.Fatalf("parseConfig noBaseMap failed: %v", err)
+	}
+	kioskPolicy := noBaseMapCfg.Display.ResolveVideoForNode("kiosk")
+	assertEq(t, "kiosk temp scale", kioskPolicy.ResolveVolumeScale("yard_cam", "temporary"), 0.5)
+	assertEq(t, "kiosk front_door", kioskPolicy.ResolveVolumeScale("front_door", "temporary"), 1.0)
+}
