@@ -7,7 +7,7 @@ import { useVerifiedVideoReady } from './frameGuard';
 import { defaultSnapshotCache } from './snapshotCache';
 
 interface AudioManagerLike {
-  registerMediaElement?: (el: HTMLMediaElement) => void;
+  registerMediaElement?: (el: HTMLMediaElement, volumeScale?: number) => void;
   unregisterMediaElement?: (el: HTMLMediaElement) => void;
 }
 
@@ -63,6 +63,34 @@ function reportElementAspectRatio(
 
 function getAccessibleTileName(tileLabel: string | undefined, stream: VideoSource | null, id: string): string {
   return tileLabel || stream?.id || id;
+}
+
+function useSlotAudioFocus(
+  videoRef: React.RefObject<HTMLVideoElement | null>,
+  protocol: 'webrtc' | 'hls' | 'mjpeg',
+  isPresentationPrimary: boolean,
+  audioController: AudioManagerLike | null | undefined,
+  stream: VideoSource | null,
+): void {
+  const streamId = stream?.id;
+  const volumeScale = stream?.volume_scale;
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || protocol === 'mjpeg') return;
+
+    if (isPresentationPrimary) {
+      el.muted = false;
+      audioController?.registerMediaElement?.(el, volumeScale);
+    } else {
+      el.muted = true;
+      el.volume = 0;
+      audioController?.unregisterMediaElement?.(el);
+    }
+
+    return () => {
+      audioController?.unregisterMediaElement?.(el);
+    };
+  }, [videoRef, isPresentationPrimary, audioController, protocol, streamId, volumeScale]);
 }
 
 interface TileOverlayProps {
@@ -203,23 +231,7 @@ export function VideoSlot({
   }, [showSpinner, isLoaded]);
 
   // Audio focus registration on active full-screen video only
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el || protocol === 'mjpeg') return;
-
-    if (isPresentationPrimary) {
-      el.muted = false;
-      audioController?.registerMediaElement?.(el);
-    } else {
-      el.muted = true;
-      el.volume = 0;
-      audioController?.unregisterMediaElement?.(el);
-    }
-
-    return () => {
-      audioController?.unregisterMediaElement?.(el);
-    };
-  }, [isPresentationPrimary, audioController, protocol, stream?.id]);
+  useSlotAudioFocus(videoRef, protocol, isPresentationPrimary, audioController, stream);
 
   const handleWebRTCFallback = () => {
     if (allowProtocolFallback) {

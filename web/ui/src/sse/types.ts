@@ -80,6 +80,7 @@ export interface VideoSource {
   control_url?: string;
   player_state?: VideoPlayerState;
   muted?: boolean;
+  volume_scale?: number;
   title?: string;
   series?: string;
   season?: string | number | null;

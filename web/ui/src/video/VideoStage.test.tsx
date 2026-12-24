@@ -1480,5 +1480,59 @@ describe('VideoStage Declarative Suite', () => {
       expect(useDisplayStore.getState().video.mode).toBe('widgets');
       expect(useDisplayStore.getState().video.streams).toBeUndefined();
     });
+
+    it('passes stream volume_scale to audio registration and updates on multi-cam focus switches', () => {
+      const scaledCam: VideoSource = {
+        id: 'cam_scaled',
+        stream_url: 'http://cam/scaled.m3u8',
+        type: 'hls',
+        title: 'Scaled Cam',
+        volume_scale: 0.5,
+      };
+      const fullCam: VideoSource = {
+        id: 'cam_full',
+        stream_url: 'http://cam/full.m3u8',
+        type: 'hls',
+        title: 'Full Cam',
+        muted: true,
+      };
+
+      act(() => {
+        useDisplayStore.setState({ audio: { volume: 75, muted: false } });
+      });
+
+      render(<VideoStage />);
+      const audioManager = window.audioManager!;
+
+      act(() => {
+        useDisplayStore.setState({
+          video: { mode: 'video', primary: scaledCam, pip: null, streams: [scaledCam, fullCam] },
+        });
+      });
+
+      const scaledVideo = document.querySelector('#video-stream-slot-cam_scaled video') as HTMLVideoElement;
+      const fullVideo = document.querySelector('#video-stream-slot-cam_full video') as HTMLVideoElement;
+      expect(scaledVideo.volume).toBe(0.3);
+      expect(fullVideo.muted).toBe(true);
+
+      // Updating volume_scale on the active primary stream updates element volume immediately
+      act(() => {
+        const updatedScaled: VideoSource = { ...scaledCam, volume_scale: 0.25 };
+        useDisplayStore.setState({
+          video: { mode: 'video', primary: updatedScaled, pip: null, streams: [updatedScaled, fullCam] },
+        });
+      });
+      expect(scaledVideo.volume).toBe(0.15);
+
+      // Focusing the unscaled camera plays it at full scale and unregisters the previous camera
+      const focusBtn = document.querySelector('#video-stream-slot-cam_full button.video-multicam-hit-target') as HTMLButtonElement;
+      act(() => {
+        fireEvent.click(focusBtn);
+      });
+      expect(audioManager.mediaElements.has(scaledVideo)).toBe(false);
+      expect(audioManager.mediaElements.has(fullVideo)).toBe(true);
+      expect(fullVideo.volume).toBe(0.6);
+      expect(scaledVideo.muted).toBe(true);
+    });
   });
 });
