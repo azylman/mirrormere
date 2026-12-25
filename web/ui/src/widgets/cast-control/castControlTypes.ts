@@ -51,6 +51,63 @@ const STATE_PRIORITY: Readonly<Record<string, number>> = {
 
 const VOLUME_STEP = 0.05;
 
+/** Home Assistant MediaPlayerEntityFeature bitmask flags used to gate controls. */
+export const MediaPlayerEntityFeature = {
+  PAUSE: 1,
+  VOLUME_SET: 4,
+  VOLUME_MUTE: 8,
+  PREVIOUS_TRACK: 16,
+  NEXT_TRACK: 32,
+  STOP: 4096,
+  PLAY: 16384,
+} as const;
+
+/** Return whether a device supports a MediaPlayerEntityFeature bit (permissive if omitted). */
+export function supportsCastFeature(device: CastDevice, featureBit: number): boolean {
+  if (device.supported_features === undefined) return true;
+  return (device.supported_features & featureBit) !== 0;
+}
+
+function tryParseJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+function extractEmbeddedMessage(text: string): string | undefined {
+  const end = text.lastIndexOf('}');
+  if (end === -1) return undefined;
+  let start = text.indexOf('{');
+  while (start !== -1 && start < end) {
+    const parsed = tryParseJson(text.slice(start, end + 1));
+    if (isRecord(parsed)) {
+      const message = readOptionalString(parsed, 'message');
+      if (message !== undefined) return message;
+    }
+    start = text.indexOf('{', start + 1);
+  }
+  return undefined;
+}
+
+/** Format a failed widget action response into a clean, user-facing error message. */
+export function formatCastActionError(status: number, bodyText: string): string {
+  const trimmed = bodyText.trim();
+  if (trimmed === '') return `Action failed (HTTP ${status})`;
+
+  const parsed = tryParseJson(trimmed);
+  if (isRecord(parsed)) {
+    const envelope = readOptionalString(parsed, 'error') ?? readOptionalString(parsed, 'message');
+    if (envelope === undefined) return `Action failed (HTTP ${status})`;
+    const detail = extractEmbeddedMessage(envelope) ?? envelope;
+    return `Action failed (HTTP ${status}): ${detail}`;
+  }
+
+  const embedded = extractEmbeddedMessage(trimmed);
+  return `Action failed (HTTP ${status}): ${embedded ?? trimmed}`;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -228,8 +285,8 @@ export async function dispatchCastAction(
   });
 
   if (!res.ok) {
-    const detail = (await res.text().catch(() => '')).trim();
-    throw new Error(detail !== '' ? `Action failed (HTTP ${res.status}): ${detail}` : `Action failed (HTTP ${res.status})`);
+    const bodyText = await res.text().catch(() => '');
+    throw new Error(formatCastActionError(res.status, bodyText));
   }
 }
 

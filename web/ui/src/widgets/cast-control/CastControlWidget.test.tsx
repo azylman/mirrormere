@@ -7,13 +7,16 @@ import { renderWidget, seedWidget, widgetMeta } from '../../test-utils/widget';
 import { CastControlWidget } from './CastControlWidget';
 import { CastProgressBar } from './CastProgressBar';
 import {
+  MediaPlayerEntityFeature,
   applyOptimisticCastAction,
   dispatchCastAction,
+  formatCastActionError,
   parseCastControlSnapshot,
   resolveActiveEntity,
   sortDevicesActiveFirst,
   stateDisplayLabel,
   statusDotClass,
+  supportsCastFeature,
   type CastControlSnapshot,
   type CastDevice,
 } from './castControlTypes';
@@ -40,7 +43,7 @@ const BASE_DEVICES: CastDevice[] = [
     media_duration: 200,
     media_position: 50,
     media_position_updated_at: '2026-12-22T17:19:50Z',
-    supported_features: 152499,
+    supported_features: 152511,
   },
   {
     entity_id: 'media_player.speaker_c',
@@ -231,6 +234,69 @@ describe('castControlTypes helpers', () => {
     await expect(dispatchCastAction('cast-1', 'media_player.x', 'media_stop', undefined, fetchErrEmpty)).rejects.toThrow(
       'Action failed (HTTP 500)',
     );
+
+    const haNestedBody = JSON.stringify({
+      status: 'error',
+      error:
+        'upstream error status: service call returned status 400: {"message":"Entity media_player.chromecast does not support action media_player.volume_set"}',
+    });
+    const fetchHaErr = vi.fn(async () => new Response(haNestedBody, { status: 502 }));
+    await expect(dispatchCastAction('cast-1', 'media_player.chromecast', 'volume_set', { volume_level: 0.5 }, fetchHaErr)).rejects.toThrow(
+      'Action failed (HTTP 502): Entity media_player.chromecast does not support action media_player.volume_set',
+    );
+  });
+
+  it('checks MediaPlayerEntityFeature support with permissive undefined fallback', () => {
+    const unknownFeatures: CastDevice = { entity_id: 'media_player.a', label: 'A', state: 'playing' };
+    expect(supportsCastFeature(unknownFeatures, MediaPlayerEntityFeature.VOLUME_SET)).toBe(true);
+    expect(supportsCastFeature(unknownFeatures, MediaPlayerEntityFeature.PAUSE)).toBe(true);
+
+    const fixedVolume: CastDevice = {
+      entity_id: 'media_player.chromecast',
+      label: 'Chromecast',
+      state: 'playing',
+      supported_features: 152499,
+    };
+    expect(supportsCastFeature(fixedVolume, MediaPlayerEntityFeature.PAUSE)).toBe(true);
+    expect(supportsCastFeature(fixedVolume, MediaPlayerEntityFeature.PREVIOUS_TRACK)).toBe(true);
+    expect(supportsCastFeature(fixedVolume, MediaPlayerEntityFeature.NEXT_TRACK)).toBe(true);
+    expect(supportsCastFeature(fixedVolume, MediaPlayerEntityFeature.STOP)).toBe(true);
+    expect(supportsCastFeature(fixedVolume, MediaPlayerEntityFeature.PLAY)).toBe(true);
+    expect(supportsCastFeature(fixedVolume, MediaPlayerEntityFeature.VOLUME_SET)).toBe(false);
+    expect(supportsCastFeature(fixedVolume, MediaPlayerEntityFeature.VOLUME_MUTE)).toBe(false);
+
+    const zeroFeatures: CastDevice = { entity_id: 'media_player.z', label: 'Z', state: 'idle', supported_features: 0 };
+    expect(supportsCastFeature(zeroFeatures, MediaPlayerEntityFeature.PLAY)).toBe(false);
+    expect(supportsCastFeature(zeroFeatures, MediaPlayerEntityFeature.VOLUME_MUTE)).toBe(false);
+  });
+
+  it('formats JSON error envelopes, nested HA messages, plain text, and empty bodies cleanly', () => {
+    const nested = JSON.stringify({
+      status: 'error',
+      error:
+        'upstream error status: service call returned status 400: {"message":"Entity media_player.chromecast does not support action media_player.volume_set"}',
+    });
+    expect(formatCastActionError(502, nested)).toBe(
+      'Action failed (HTTP 502): Entity media_player.chromecast does not support action media_player.volume_set',
+    );
+    expect(formatCastActionError(400, JSON.stringify({ status: 'error', error: 'bad request' }))).toBe(
+      'Action failed (HTTP 400): bad request',
+    );
+    expect(formatCastActionError(422, JSON.stringify({ error: '   ', message: 'invalid payload' }))).toBe(
+      'Action failed (HTTP 422): invalid payload',
+    );
+    expect(formatCastActionError(502, JSON.stringify({ status: 'error' }))).toBe('Action failed (HTTP 502)');
+    expect(formatCastActionError(502, 'upstream failed: {"message":"inner detail"}')).toBe(
+      'Action failed (HTTP 502): inner detail',
+    );
+    expect(formatCastActionError(502, '{"error":"prefix {bad} {\\"message\\":\\"ok\\"}"}')).toBe(
+      'Action failed (HTTP 502): ok',
+    );
+    expect(formatCastActionError(502, JSON.stringify({ error: 'outer {"message":"   "}' }))).toBe(
+      'Action failed (HTTP 502): outer {"message":"   "}',
+    );
+    expect(formatCastActionError(403, '  forbidden entity  ')).toBe('Action failed (HTTP 403): forbidden entity');
+    expect(formatCastActionError(500, '   ')).toBe('Action failed (HTTP 500)');
   });
 
   it('maps status dot classes and display labels across known and unknown states', () => {
@@ -492,6 +558,109 @@ describe('CastControlWidget', () => {
     await waitFor(() => {
       expect(getByRole('alert').textContent).toContain('Unable to control device.');
     });
+  });
+
+  it('auto-dismisses actionError after 8 seconds and clears it immediately on device switch', async () => {
+    vi.useFakeTimers();
+    try {
+      const haErrBody = JSON.stringify({
+        status: 'error',
+        error: 'upstream error status: service call returned status 400: {"message":"Action unsupported"}',
+      });
+      const fetchMock = vi.fn(async () => new Response(haErrBody, { status: 502 }));
+      vi.stubGlobal('fetch', fetchMock);
+      seedWidget('cast-1', widgetMeta('cast-control'), makeSnapshot());
+      const { container, getByRole, queryByRole } = renderWidget(CastControlWidget, 'cast-1', 'cast-control');
+
+      fireEvent.click(getByRole('button', { name: 'Pause' }));
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(getByRole('alert').textContent).toContain('Action failed (HTTP 502): Action unsupported');
+
+      // Still visible before 8 seconds
+      act(() => {
+        vi.advanceTimersByTime(7999);
+      });
+      expect(queryByRole('alert')).not.toBeNull();
+
+      // Auto-dismisses at 8 seconds
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(queryByRole('alert')).toBeNull();
+
+      // Trigger another error, then switch device pill -> clears immediately
+      fireEvent.click(getByRole('button', { name: 'Stop' }));
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(queryByRole('alert')).not.toBeNull();
+
+      const otherPill = container.querySelector('.cast-pill[data-entity-id="media_player.speaker_c"]') as HTMLButtonElement;
+      fireEvent.click(otherPill);
+      expect(queryByRole('alert')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('hides unsupported volume controls and disables unsupported transport buttons', () => {
+    const fixedVolume: CastDevice = {
+      entity_id: 'media_player.chromecast',
+      label: 'Living Room TV',
+      state: 'playing',
+      media_title: 'Movie',
+      volume_level: 0.5,
+      is_volume_muted: false,
+      supported_features: 152499,
+    };
+    const muteOnly: CastDevice = {
+      entity_id: 'media_player.mute_only',
+      label: 'Mute Only',
+      state: 'paused',
+      volume_level: 0.4,
+      supported_features: MediaPlayerEntityFeature.VOLUME_MUTE | MediaPlayerEntityFeature.PLAY,
+    };
+    const sliderOnly: CastDevice = {
+      entity_id: 'media_player.slider_only',
+      label: 'Slider Only',
+      state: 'playing',
+      volume_level: 0.7,
+      supported_features: MediaPlayerEntityFeature.VOLUME_SET | MediaPlayerEntityFeature.PAUSE,
+    };
+
+    seedWidget('cast-1', widgetMeta('cast-control'), makeSnapshot({ devices: [fixedVolume, muteOnly, sliderOnly] }));
+    const { container, getByRole, queryByRole } = renderWidget(CastControlWidget, 'cast-1', 'cast-control');
+
+    // Fixed-volume device (152499) hides .cast-volume completely while keeping supported transport enabled
+    expect(container.querySelector('.cast-volume')).toBeNull();
+    expect((getByRole('button', { name: 'Previous track' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((getByRole('button', { name: 'Pause' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((getByRole('button', { name: 'Next track' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((getByRole('button', { name: 'Stop' }) as HTMLButtonElement).disabled).toBe(false);
+
+    // Mute-only device renders only mute button and disables unsupported transport buttons
+    fireEvent.click(container.querySelector('.cast-pill[data-entity-id="media_player.mute_only"]') as HTMLButtonElement);
+    expect(container.querySelector('.cast-volume')).not.toBeNull();
+    expect(queryByRole('button', { name: 'Mute' })).not.toBeNull();
+    expect(container.querySelector('.cast-volume-slider')).toBeNull();
+    expect(container.querySelector('.cast-volume-unavailable')).toBeNull();
+    expect((getByRole('button', { name: 'Play' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((getByRole('button', { name: 'Previous track' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((getByRole('button', { name: 'Next track' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((getByRole('button', { name: 'Stop' }) as HTMLButtonElement).disabled).toBe(true);
+
+    // Slider-only device renders slider + percentage without mute button
+    fireEvent.click(container.querySelector('.cast-pill[data-entity-id="media_player.slider_only"]') as HTMLButtonElement);
+    expect(container.querySelector('.cast-volume')).not.toBeNull();
+    expect(queryByRole('button', { name: 'Mute' })).toBeNull();
+    expect(container.querySelector('.cast-volume-slider')).not.toBeNull();
+    expect(container.querySelector('.cast-volume-value')?.textContent).toBe('70%');
+    expect((getByRole('button', { name: 'Pause' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((getByRole('button', { name: 'Previous track' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('isolates sibling widgets from cast-control updates and 1Hz progress ticks', () => {
