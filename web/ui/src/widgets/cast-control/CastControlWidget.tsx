@@ -4,6 +4,7 @@ import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
 import { CastProgressBar } from './CastProgressBar';
 import {
+  MediaPlayerEntityFeature,
   applyOptimisticCastAction,
   dispatchCastAction,
   parseCastControlSnapshot,
@@ -11,11 +12,13 @@ import {
   sortDevicesActiveFirst,
   stateDisplayLabel,
   statusDotClass,
+  supportsCastFeature,
   type CastControlService,
   type CastDevice,
 } from './castControlTypes';
 
 const VOLUME_DEBOUNCE_MS = 150;
+const ACTION_ERROR_TIMEOUT_MS = 8000;
 
 function CastPrevIcon() {
   return (
@@ -173,6 +176,12 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
     };
   }, []);
 
+  useEffect(() => {
+    if (actionError === null) return;
+    const timerId = window.setTimeout(() => { setActionError(null); }, ACTION_ERROR_TIMEOUT_MS);
+    return () => { window.clearTimeout(timerId); };
+  }, [actionError]);
+
   const effectiveDevices = useMemo(() => {
     if (snapshot === null) return [];
     return snapshot.devices.map((device) => overrides[device.entity_id] ?? device);
@@ -268,6 +277,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
 
   const handleSelectDevice = useCallback((entityId: string) => {
     setPinnedEntityId(entityId);
+    setActionError(null);
   }, []);
 
   const handleArtworkError = useCallback((url: string) => {
@@ -311,6 +321,12 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
   const hasVolumeLevel = activeDevice.volume_level !== undefined;
   const volumeValue = volumeDrafts[activeDevice.entity_id] ?? activeDevice.volume_level ?? 0;
   const volumePercent = Math.round(volumeValue * 100);
+  const supportsPrev = supportsCastFeature(activeDevice, MediaPlayerEntityFeature.PREVIOUS_TRACK);
+  const supportsPlayPause = supportsCastFeature(activeDevice, isPlaying ? MediaPlayerEntityFeature.PAUSE : MediaPlayerEntityFeature.PLAY);
+  const supportsNext = supportsCastFeature(activeDevice, MediaPlayerEntityFeature.NEXT_TRACK);
+  const supportsStop = supportsCastFeature(activeDevice, MediaPlayerEntityFeature.STOP);
+  const supportsVolumeSet = supportsCastFeature(activeDevice, MediaPlayerEntityFeature.VOLUME_SET);
+  const supportsVolumeMute = supportsCastFeature(activeDevice, MediaPlayerEntityFeature.VOLUME_MUTE);
 
   return (
     <div className="widget-cast-control" data-widget-id={id}>
@@ -390,7 +406,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
             type="button"
             className="cast-btn"
             aria-label="Previous track"
-            disabled={isBusy}
+            disabled={isBusy || !supportsPrev}
             onClick={() => { void sendAction(activeDevice, 'media_previous_track'); }}
           >
             <CastPrevIcon />
@@ -399,7 +415,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
             type="button"
             className="cast-btn cast-btn-primary"
             aria-label={isPlaying ? 'Pause' : 'Play'}
-            disabled={isBusy}
+            disabled={isBusy || !supportsPlayPause}
             onClick={() => { void sendAction(activeDevice, 'media_play_pause'); }}
           >
             {isPlaying ? <CastPauseIcon /> : <CastPlayIcon />}
@@ -408,7 +424,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
             type="button"
             className="cast-btn"
             aria-label="Next track"
-            disabled={isBusy}
+            disabled={isBusy || !supportsNext}
             onClick={() => { void sendAction(activeDevice, 'media_next_track'); }}
           >
             <CastNextIcon />
@@ -417,45 +433,51 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
             type="button"
             className="cast-btn"
             aria-label="Stop"
-            disabled={isBusy}
+            disabled={isBusy || !supportsStop}
             onClick={() => { void sendAction(activeDevice, 'media_stop'); }}
           >
             <CastStopIcon />
           </button>
         </div>
 
-        <div className="cast-volume" data-prevent-screen-swipe="">
-          <button
-            type="button"
-            className={`cast-btn cast-btn-mute${isMuted ? ' is-muted' : ''}`}
-            aria-label={isMuted ? 'Unmute' : 'Mute'}
-            aria-pressed={isMuted}
-            disabled={isBusy}
-            onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}
-          >
-            {isMuted ? <CastMutedIcon /> : <CastVolumeIcon />}
-          </button>
-          {hasVolumeLevel ? (
-            <>
-              <input
-                type="range"
-                className="cast-volume-slider"
-                min={0}
-                max={1}
-                step={0.01}
-                value={volumeValue}
-                aria-label="Volume"
-                data-prevent-screen-swipe=""
-                onChange={(event) => { handleVolumeChange(activeDevice, event); }}
-                onPointerUp={() => { handleVolumeRelease(activeDevice); }}
-                onKeyUp={() => { handleVolumeRelease(activeDevice); }}
-              />
-              <span className="cast-volume-value">{volumePercent}%</span>
-            </>
-          ) : (
-            <span className="cast-volume-unavailable">Vol —</span>
-          )}
-        </div>
+        {supportsVolumeSet || supportsVolumeMute ? (
+          <div className="cast-volume" data-prevent-screen-swipe="">
+            {supportsVolumeMute ? (
+              <button
+                type="button"
+                className={`cast-btn cast-btn-mute${isMuted ? ' is-muted' : ''}`}
+                aria-label={isMuted ? 'Unmute' : 'Mute'}
+                aria-pressed={isMuted}
+                disabled={isBusy}
+                onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}
+              >
+                {isMuted ? <CastMutedIcon /> : <CastVolumeIcon />}
+              </button>
+            ) : null}
+            {supportsVolumeSet ? (
+              hasVolumeLevel ? (
+                <>
+                  <input
+                    type="range"
+                    className="cast-volume-slider"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={volumeValue}
+                    aria-label="Volume"
+                    data-prevent-screen-swipe=""
+                    onChange={(event) => { handleVolumeChange(activeDevice, event); }}
+                    onPointerUp={() => { handleVolumeRelease(activeDevice); }}
+                    onKeyUp={() => { handleVolumeRelease(activeDevice); }}
+                  />
+                  <span className="cast-volume-value">{volumePercent}%</span>
+                </>
+              ) : (
+                <span className="cast-volume-unavailable">Vol —</span>
+              )
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );
