@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # sidecars/eink-renderer/Dockerfile - Headless E-Ink Snapshot Sidecar
 
-FROM node:22-alpine
+FROM node:26-alpine
 
 # Install headless Chromium, fonts (Noto for typography & icons), and CA certificates
 RUN --mount=type=cache,target=/etc/apk/cache,sharing=locked \
