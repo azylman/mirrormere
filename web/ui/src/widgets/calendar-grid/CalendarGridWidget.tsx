@@ -1,11 +1,14 @@
 import './CalendarGridWidget.css';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
-import { CalendarEventModal } from './CalendarEventModal';
 import { CalendarHeader } from './CalendarHeader';
 import { CalendarMonthView } from './CalendarMonthView';
 import { CalendarWeekView } from './CalendarWeekView';
+
+const LazyCalendarEventModal = lazy(() =>
+  import('./CalendarEventModal').then((m) => ({ default: m.CalendarEventModal })),
+);
 import {
   addDays,
   computeDayLayout,
@@ -388,12 +391,16 @@ export function CalendarGridWidget({
         specialDays={specialDaysConfig}
       />
 
-      <CalendarEventModal
-        event={activeModalEvent}
-        dateLabel={activeModalDateLabel}
-        onClose={closeModal}
-        eventFlair={eventFlair}
-      />
+      {activeModalEvent ? (
+        <Suspense fallback={null}>
+          <LazyCalendarEventModal
+            event={activeModalEvent}
+            dateLabel={activeModalDateLabel}
+            onClose={closeModal}
+            eventFlair={eventFlair}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

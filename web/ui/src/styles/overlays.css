@@ -506,6 +506,10 @@ html.dark .cf-modal-popup,
 }
 
 .layout-editor-pin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
   border: 1.5px solid var(--mm-card-border);
   background: var(--mm-bg-card);
   color: var(--mm-text-body);

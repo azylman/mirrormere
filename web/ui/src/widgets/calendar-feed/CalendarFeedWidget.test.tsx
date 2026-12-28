@@ -221,7 +221,7 @@ describe('CalendarFeedWidget', () => {
     expect(container.querySelector('.event-title')?.textContent).toBe('Pascal Meeting');
   });
 
-  it('opens timed and all-day event modals on click and keyboard, and closes via close button, backdrop click, or Escape', () => {
+  it('opens timed and all-day event modals on click and keyboard, and closes via close button, backdrop click, or Escape', async () => {
     setUtcHeader('2026-10-31T08:00:00Z');
     const container = renderCalendarFeed(
       'cal-modal-test',
@@ -260,7 +260,7 @@ describe('CalendarFeedWidget', () => {
     // 1. Open timed event modal via click
     fireEvent.click(timedEvent);
 
-    expect(screen.getByRole('dialog', { name: 'Team Sync' })).not.toBeNull();
+    expect(await screen.findByRole('dialog', { name: 'Team Sync' })).not.toBeNull();
     expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Team Sync');
     const modalTime = document.body.querySelector('.cf-modal-time');
     expect(modalTime?.textContent).toBe('Sat, Oct 31 • 2:30 PM – 3:30 PM');
@@ -275,6 +275,7 @@ describe('CalendarFeedWidget', () => {
 
     // 3. Re-open and close via backdrop click
     fireEvent.click(timedEvent);
+    await screen.findByRole('dialog', { name: 'Team Sync' });
     const backdrop = document.body.querySelector('.cf-modal-backdrop')!;
     expect(backdrop).not.toBeNull();
     fireEvent.pointerDown(backdrop);
@@ -283,7 +284,7 @@ describe('CalendarFeedWidget', () => {
 
     // 4. Re-open and close via Escape
     fireEvent.click(timedEvent);
-    let dialog = screen.getByRole('dialog', { name: 'Team Sync' });
+    let dialog = await screen.findByRole('dialog', { name: 'Team Sync' });
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
 
@@ -292,7 +293,7 @@ describe('CalendarFeedWidget', () => {
     expect(allDayEvent).not.toBeNull();
     fireEvent.keyDown(allDayEvent, { key: 'Enter' });
 
-    dialog = screen.getByRole('dialog', { name: 'All Day Hackathon' });
+    dialog = await screen.findByRole('dialog', { name: 'All Day Hackathon' });
     expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('All Day Hackathon');
     expect(document.body.querySelector('.cf-modal-time')?.textContent).toBe('Sat, Oct 31 • All Day');
     expect(document.body.querySelector('.cf-modal-owner-chip')?.textContent).toContain('Events');
@@ -303,13 +304,13 @@ describe('CalendarFeedWidget', () => {
 
     // 6. Open all-day event modal via Space key
     fireEvent.keyDown(allDayEvent, { key: ' ' });
-    dialog = screen.getByRole('dialog', { name: 'All Day Hackathon' });
+    dialog = await screen.findByRole('dialog', { name: 'All Day Hackathon' });
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
 
     // 7. Open via Spacebar key and ignore non-activation keys
     fireEvent.keyDown(allDayEvent, { key: 'Spacebar' });
-    dialog = screen.getByRole('dialog', { name: 'All Day Hackathon' });
+    dialog = await screen.findByRole('dialog', { name: 'All Day Hackathon' });
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
 
@@ -318,7 +319,7 @@ describe('CalendarFeedWidget', () => {
   });
 
 
-  it('handles event without end timestamp in modal correctly', () => {
+  it('handles event without end timestamp in modal correctly', async () => {
     const container = renderCalendarFeed(
       'cal-no-end',
       { events: [{ id: 'ev-no-end', title: 'Quick Call', start: '2026-10-31T10:00:00Z', all_day: false }] },
@@ -326,11 +327,11 @@ describe('CalendarFeedWidget', () => {
     );
     const noEndEvent = container.querySelector('[data-event-id="ev-no-end"]')!;
     fireEvent.click(noEndEvent);
-    expect(screen.getByRole('dialog', { name: 'Quick Call' })).not.toBeNull();
+    expect(await screen.findByRole('dialog', { name: 'Quick Call' })).not.toBeNull();
     expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Quick Call');
   });
 
-  it('auto-closes event modal and resumes store after 60s inactivity timer', () => {
+  it('auto-closes event modal and resumes store after 60s inactivity timer', async () => {
     vi.useFakeTimers();
     setUtcHeader('2026-10-31T08:00:00Z');
     seedWidget(
@@ -346,6 +347,9 @@ describe('CalendarFeedWidget', () => {
 
     const timedEvent = container.querySelector('[data-event-id="ev-timed"]')!;
     fireEvent.click(timedEvent);
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
 
     expect(screen.getByRole('dialog', { name: 'Team Sync' })).not.toBeNull();
     expect(pauseSpy).toHaveBeenCalledTimes(1);
@@ -366,7 +370,7 @@ describe('CalendarFeedWidget', () => {
     expect(resumeSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('covers keyboard navigation (Space, Spacebar), fallback event ID, camelCase fields, and tomorrow/future groups', () => {
+  it('covers keyboard navigation (Space, Spacebar), fallback event ID, camelCase fields, and tomorrow/future groups', async () => {
     setUtcHeader('2026-10-31T08:00:00Z');
     const container = renderCalendarFeed(
       'cal-coverage',
@@ -386,14 +390,14 @@ describe('CalendarFeedWidget', () => {
     expect(items.length).toBe(2);
 
     fireEvent.keyDown(itemAt(items, 0), { key: ' ' });
-    expect(screen.getByRole('dialog', { name: 'Tomorrow Standup' })).not.toBeNull();
+    expect(await screen.findByRole('dialog', { name: 'Tomorrow Standup' })).not.toBeNull();
     expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Tomorrow Standup');
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
 
     fireEvent.keyDown(itemAt(items, 1), { key: 'Spacebar' });
-    expect(screen.getByRole('dialog', { name: 'Future Workshop' })).not.toBeNull();
+    expect(await screen.findByRole('dialog', { name: 'Future Workshop' })).not.toBeNull();
     expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Future Workshop');
 
     fireEvent.keyDown(itemAt(items, 1), { key: 'Tab' });

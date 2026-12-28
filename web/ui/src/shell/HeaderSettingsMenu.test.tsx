@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../store';
 import { HeaderSettingsMenu } from './HeaderSettingsMenu';
@@ -46,8 +46,11 @@ describe('HeaderSettingsMenu component', () => {
     fireEvent.click(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(trigger.dataset.open).toBe('true');
-    const menu = document.querySelector('#header-settings-menu') as HTMLDivElement;
-    expect(menu).not.toBeNull();
+    const menu = await waitFor(() => {
+      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+      expect(el).not.toBeNull();
+      return el!;
+    });
     expect(menu.dataset.preventScreenSwipe).toBe('true');
     expect(document.querySelector('#settings-theme-status')?.textContent).toBe('Auto · Day');
     expect(document.querySelector('#header-layout-btn')).toBeNull();
@@ -86,8 +89,11 @@ describe('HeaderSettingsMenu component', () => {
     const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
     fireEvent.click(trigger);
 
-    const layoutBtn = document.querySelector('#header-layout-btn') as HTMLButtonElement;
-    expect(layoutBtn).not.toBeNull();
+    const layoutBtn = await waitFor(() => {
+      const el = document.querySelector<HTMLButtonElement>('#header-layout-btn');
+      expect(el).not.toBeNull();
+      return el!;
+    });
 
     fireEvent.click(layoutBtn);
     expect(useDisplayStore.getState().layoutEditorOpen).toBe(true);
@@ -107,22 +113,31 @@ describe('HeaderSettingsMenu component', () => {
 
     // Open and close via outside dismiss (Base UI dismisses on intentional outside click)
     fireEvent.click(trigger);
-    expect(document.querySelector('#header-settings-menu')).not.toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).not.toBeNull();
+    });
     fireEvent.pointerDown(document.body);
     fireEvent.mouseDown(document.body);
     fireEvent.pointerUp(document.body);
     fireEvent.mouseUp(document.body);
     fireEvent.click(document.body);
-    expect(document.querySelector('#header-settings-menu')).toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).toBeNull();
+    });
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(trigger.dataset.open).toBe('false');
 
     // Open and close via Escape
     fireEvent.click(trigger);
-    const menu = document.querySelector('#header-settings-menu') as HTMLDivElement;
-    expect(menu).not.toBeNull();
+    const menu = await waitFor(() => {
+      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+      expect(el).not.toBeNull();
+      return el!;
+    });
     fireEvent.keyDown(menu, { key: 'Escape' });
-    expect(document.querySelector('#header-settings-menu')).toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).toBeNull();
+    });
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(trigger.dataset.open).toBe('false');
   });
@@ -138,15 +153,20 @@ describe('HeaderSettingsMenu component', () => {
     const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
     fireEvent.click(trigger);
 
-    const menu = document.querySelector('#header-settings-menu') as HTMLDivElement;
-    expect(menu).not.toBeNull();
+    const menu = await waitFor(() => {
+      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+      expect(el).not.toBeNull();
+      return el!;
+    });
     expect(menu.getAttribute('role')).toBe('dialog');
     expect(menu.getAttribute('aria-label')).toBe('Display Settings');
     expect(document.querySelector('#header-layout-btn')).toBeNull();
 
     // Clicking trigger again closes the popover
     fireEvent.click(trigger);
-    expect(document.querySelector('#header-settings-menu')).toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).toBeNull();
+    });
     expect(warnSpy).toHaveBeenCalledTimes(1);
     warnSpy.mockRestore();
   });

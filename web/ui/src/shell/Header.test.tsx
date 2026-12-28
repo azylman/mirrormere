@@ -270,6 +270,9 @@ describe('Header component', () => {
     act(() => {
       fireEvent.click(settingsBtn);
     });
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
 
     const layoutBtn = document.querySelector('#header-layout-btn') as HTMLButtonElement;
     expect(layoutBtn).not.toBeNull();
@@ -298,7 +301,11 @@ describe('Header component', () => {
     act(() => {
       fireEvent.click(settingsBtn);
     });
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
 
+    expect(document.querySelector('#header-settings-menu')).not.toBeNull();
     expect(document.querySelector('#header-layout-btn')).toBeNull();
   });
 
@@ -314,7 +321,11 @@ describe('Header component', () => {
     act(() => {
       fireEvent.click(settingsBtn);
     });
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
 
+    expect(document.querySelector('#header-settings-menu')).not.toBeNull();
     expect(document.querySelector('#header-layout-btn')).toBeNull();
   });
 });
