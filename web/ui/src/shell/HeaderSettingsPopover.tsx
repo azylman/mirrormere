@@ -5,6 +5,7 @@ import type { ThemeMode } from './theme';
 export interface HeaderSettingsPopoverProps {
   anchorRef: RefObject<HTMLButtonElement | null>;
   open: boolean;
+  openedByKeyboard: boolean;
   onOpenChange: (open: boolean) => void;
   override: ThemeMode | null;
   themeStatusText: string;
@@ -114,6 +115,7 @@ const CHEVRON_ICON = (
 export function HeaderSettingsPopover({
   anchorRef,
   open,
+  openedByKeyboard,
   onOpenChange,
   override,
   themeStatusText,
@@ -152,8 +154,8 @@ export function HeaderSettingsPopover({
             className="header-settings-popover"
             aria-label="Display Settings"
             data-prevent-screen-swipe="true"
-            initialFocus={(openType) => openType === 'keyboard'}
-            finalFocus={(closeType) => (closeType === 'keyboard' ? anchorRef.current : false)}
+            initialFocus={openedByKeyboard}
+            finalFocus={openedByKeyboard ? anchorRef : false}
           >
             <div className="settings-section">
               <div className="settings-section-header">

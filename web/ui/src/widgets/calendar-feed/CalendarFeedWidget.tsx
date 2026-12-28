@@ -1,7 +1,5 @@
 import './CalendarFeedWidget.css';
 import {
-  lazy,
-  Suspense,
   useState,
   type CSSProperties,
 } from 'react';
@@ -16,12 +14,9 @@ import {
   type CalendarFeedEvent,
 } from '../format';
 import { formatModalDateRange } from '../calendar-grid/dateUtils';
+import { LazyCalendarEventModalSlot } from '../calendar-grid/LazyCalendarEventModalSlot';
 import { useInactivityReset } from '../calendar-grid/useInactivityReset';
 import type { FamilyEvent } from '../calendar-grid/types';
-
-const LazyCalendarEventModal = lazy(() =>
-  import('../calendar-grid/CalendarEventModal').then((m) => ({ default: m.CalendarEventModal })),
-);
 
 /**
  * Native React widget component for upcoming calendar feed agendas.
@@ -334,15 +329,11 @@ export function CalendarFeedWidget({
         </div>
       )}
 
-      {activeModalEvent ? (
-        <Suspense fallback={null}>
-          <LazyCalendarEventModal
-            event={activeModalEvent}
-            dateLabel={activeModalDateLabel}
-            onClose={closeModal}
-          />
-        </Suspense>
-      ) : null}
+      <LazyCalendarEventModalSlot
+        event={activeModalEvent}
+        dateLabel={activeModalDateLabel}
+        onClose={closeModal}
+      />
     </div>
   );
 }

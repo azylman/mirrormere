@@ -7,6 +7,8 @@ interface ChunkErrorBoundaryProps {
   fallback: ReactNode;
   /** Changing this value clears the error state so a new lazy component can mount. */
   resetKey?: string | number | boolean | undefined;
+  /** Optional callback invoked when an error is caught so callers can clear open state and schedule a retry. */
+  onError?: ((error: Error) => void) | undefined;
   children: ReactNode;
 }
 
@@ -27,6 +29,7 @@ export class ChunkErrorBoundary extends Component<ChunkErrorBoundaryProps, Chunk
 
   override componentDidCatch(error: Error, _info: ErrorInfo): void {
     console.warn(`[mirrormere] lazy chunk "${this.props.label}" failed to load:`, error);
+    this.props.onError?.(error);
   }
 
   override componentDidUpdate(prevProps: ChunkErrorBoundaryProps): void {

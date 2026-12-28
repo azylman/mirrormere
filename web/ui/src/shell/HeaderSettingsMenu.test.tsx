@@ -170,4 +170,110 @@ describe('HeaderSettingsMenu component', () => {
     expect(warnSpy).toHaveBeenCalledTimes(1);
     warnSpy.mockRestore();
   });
+
+  it('moves focus into the popover on keyboard open and avoids stealing focus on pointer open', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ allow_layout_edit: false }), { status: 200 }),
+    );
+    const { container } = render(<HeaderSettingsMenu fetchImpl={fetchMock} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
+    trigger.focus();
+
+    // Keyboard open (Enter) moves focus inside #header-settings-menu
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    fireEvent.click(trigger);
+    const menuKb = await waitFor(() => {
+      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    await waitFor(() => {
+      expect(menuKb.contains(document.activeElement)).toBe(true);
+    });
+
+    // Close via Escape
+    fireEvent.keyDown(menuKb, { key: 'Escape' });
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).toBeNull();
+    });
+
+    // Pointer open does not move focus inside #header-settings-menu
+    fireEvent.pointerDown(trigger);
+    fireEvent.click(trigger);
+    const menuPtr = await waitFor(() => {
+      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(menuPtr.contains(document.activeElement)).toBe(false);
+  });
+
+  it('contains popover chunk load errors, swallows preload rejections, and retries on next tap', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ allow_layout_edit: false }), { status: 200 }),
+    );
+
+    vi.resetModules();
+    let shouldFail = true;
+    vi.doMock('./HeaderSettingsPopover', () => {
+      const mod: Record<string, unknown> = {};
+      Object.defineProperty(mod, 'HeaderSettingsPopover', {
+        enumerable: true,
+        get() {
+          if (shouldFail) {
+            throw new Error('chunk boom');
+          }
+          return ({ open }: { open: boolean }) =>
+            open ? <div id="header-settings-menu-recovered">Recovered</div> : null;
+        },
+      });
+      return mod;
+    });
+
+    try {
+      const { HeaderSettingsMenu: IsolatedMenu } = await import('./HeaderSettingsMenu');
+      const { container } = render(<IsolatedMenu fetchImpl={fetchMock} />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
+      expect(trigger).not.toBeNull();
+
+      // Trigger preload rejection path (must not cause unhandled rejection)
+      fireEvent.pointerEnter(trigger);
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      // Click fails gracefully and keeps trigger mounted
+      fireEvent.click(trigger);
+      await waitFor(() => {
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      });
+      expect(container.querySelector('#header-settings-btn')).not.toBeNull();
+      expect(warnSpy).toHaveBeenCalledWith(
+        '[mirrormere] lazy chunk "header-settings-popover" failed to load:',
+        expect.any(Error),
+      );
+
+      // Next click retries and succeeds once chunk recovers
+      shouldFail = false;
+      fireEvent.click(trigger);
+      await waitFor(() => {
+        expect(document.querySelector('#header-settings-menu-recovered')).not.toBeNull();
+      });
+    } finally {
+      vi.doUnmock('./HeaderSettingsPopover');
+      vi.resetModules();
+      warnSpy.mockRestore();
+      consoleErrorSpy.mockRestore();
+    }
+  });
 });

@@ -2,12 +2,16 @@ import './HeaderSettingsMenu.css';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { fetchLayoutEditor } from '../editor/api';
 import { useDisplayStore } from '../store';
+import { ChunkErrorBoundary } from './ChunkErrorBoundary';
 import { useTheme } from './theme';
 
 const loadHeaderSettingsPopover = () => import('./HeaderSettingsPopover');
-const LazyHeaderSettingsPopover = lazy(() =>
-  loadHeaderSettingsPopover().then((mod) => ({ default: mod.HeaderSettingsPopover })),
-);
+
+function createLazyPopover() {
+  return lazy(() =>
+    loadHeaderSettingsPopover().then((mod) => ({ default: mod.HeaderSettingsPopover })),
+  );
+}
 
 export interface HeaderSettingsMenuProps {
   fetchImpl?: typeof fetch;
@@ -34,9 +38,13 @@ const GEAR_ICON = (
 export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) {
   const { activeTheme, serverTheme, override, setManualTheme, resetToAuto } = useTheme();
   const [open, setOpen] = useState(false);
+  const [openedByKeyboard, setOpenedByKeyboard] = useState(false);
   const [popoverLoaded, setPopoverLoaded] = useState(false);
+  const [retryAttempt, setRetryAttempt] = useState(0);
+  const [PopoverComponent, setPopoverComponent] = useState(() => createLazyPopover());
   const [allowLayoutEdit, setAllowLayoutEdit] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const lastInputWasKeyboardRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -58,7 +66,16 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
   }, [fetchImpl]);
 
   const preloadPopover = () => {
-    void loadHeaderSettingsPopover();
+    loadHeaderSettingsPopover().catch(() => {
+      // Errors are handled and retried by ChunkErrorBoundary when the user opens the menu.
+    });
+  };
+
+  const handlePopoverError = () => {
+    setOpen(false);
+    setPopoverLoaded(false);
+    setPopoverComponent(() => createLazyPopover());
+    setRetryAttempt((n) => n + 1);
   };
 
   const handleOpenLayoutEditor = () => {
@@ -87,10 +104,21 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
         data-theme={activeTheme}
         data-theme-mode={themeMode}
         onPointerEnter={preloadPopover}
-        onPointerDown={preloadPopover}
+        onPointerDown={() => {
+          lastInputWasKeyboardRef.current = false;
+          preloadPopover();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            lastInputWasKeyboardRef.current = true;
+          }
+        }}
         onFocus={preloadPopover}
         onClick={(e) => {
           e.stopPropagation();
+          const byKeyboard = lastInputWasKeyboardRef.current;
+          lastInputWasKeyboardRef.current = false;
+          setOpenedByKeyboard(byKeyboard);
           setPopoverLoaded(true);
           setOpen((prev) => !prev);
         }}
@@ -98,19 +126,27 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
         {GEAR_ICON}
       </button>
       {popoverLoaded ? (
-        <Suspense fallback={null}>
-          <LazyHeaderSettingsPopover
-            anchorRef={triggerRef}
-            open={open}
-            onOpenChange={setOpen}
-            override={override}
-            themeStatusText={themeStatusText}
-            allowLayoutEdit={allowLayoutEdit}
-            onSelectTheme={setManualTheme}
-            onResetAuto={resetToAuto}
-            onOpenLayoutEditor={handleOpenLayoutEditor}
-          />
-        </Suspense>
+        <ChunkErrorBoundary
+          label="header-settings-popover"
+          fallback={null}
+          resetKey={retryAttempt}
+          onError={handlePopoverError}
+        >
+          <Suspense fallback={null}>
+            <PopoverComponent
+              anchorRef={triggerRef}
+              open={open}
+              openedByKeyboard={openedByKeyboard}
+              onOpenChange={setOpen}
+              override={override}
+              themeStatusText={themeStatusText}
+              allowLayoutEdit={allowLayoutEdit}
+              onSelectTheme={setManualTheme}
+              onResetAuto={resetToAuto}
+              onOpenLayoutEditor={handleOpenLayoutEditor}
+            />
+          </Suspense>
+        </ChunkErrorBoundary>
       ) : null}
     </div>
   );

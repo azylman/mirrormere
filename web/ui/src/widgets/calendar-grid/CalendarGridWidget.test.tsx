@@ -961,7 +961,7 @@ describe('CalendarGridWidget', () => {
       }
     });
 
-    it('renders error banner when widget state is error and opens event modal from month view', () => {
+    it('renders error banner when widget state is error and opens event modal from month view', async () => {
       setGridState({ state: 'error' });
       const { container } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
       expect(container.querySelector('.widget-error-banner')).not.toBeNull();
@@ -975,6 +975,7 @@ describe('CalendarGridWidget', () => {
       expect(dayCell).not.toBeNull();
       fireEvent.click(dayCell);
 
+      expect(await screen.findByRole('dialog')).not.toBeNull();
       expect(document.body.querySelector('.cf-modal-backdrop')).not.toBeNull();
       expect(document.body.querySelector('.cf-modal-popup')).not.toBeNull();
     });
@@ -1077,7 +1078,7 @@ describe('CalendarGridWidget', () => {
       expect(container.textContent).toContain('Alex Event');
     });
 
-    it('covers default_view month, missing range_label fallbacks, and ISO date modal parsing', () => {
+    it('covers default_view month, missing range_label fallbacks, and ISO date modal parsing', async () => {
       // 1. default_view month
       setGridState({
         config: { default_view: 'month' },
@@ -1105,6 +1106,7 @@ describe('CalendarGridWidget', () => {
 
       const evEl = container.querySelector('[data-event-id="ev-timed-1"]')!;
       fireEvent.click(evEl);
+      expect(await screen.findByRole('dialog')).not.toBeNull();
       expect(document.body.querySelector('.cf-modal-popup')).not.toBeNull();
 
       // 2. data.today and config.days with missing viewModel
