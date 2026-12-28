@@ -342,26 +342,24 @@ export function CalendarGridWidget({
     if (!isDocVisible) return;
 
     const activeTz = tz || undefined;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const schedule = (delay: number) => {
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(checkRollover, delay);
+    };
     const checkRollover = () => {
       if (formatZonedISODate(new Date(), activeTz) > renderedToday) {
         useDisplayStore.getState().hydrateWidget(id, { fresh: true }).catch((err: unknown) => {
           console.warn(`[mirrormere] widget ${id} midnight rollover hydrate failed:`, err);
         });
+        schedule(60_000);
+        return;
       }
+      schedule(msUntilNextLocalMidnight(new Date(), activeTz));
     };
 
-    if (restoredVisible) {
-      checkRollover();
-    }
-
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const scheduleNext = () => {
-      timer = setTimeout(() => {
-        checkRollover();
-        scheduleNext();
-      }, msUntilNextLocalMidnight(new Date(), activeTz));
-    };
-    scheduleNext();
+    if (restoredVisible) checkRollover();
+    else schedule(msUntilNextLocalMidnight(new Date(), activeTz));
 
     return () => {
       if (timer !== null) clearTimeout(timer);

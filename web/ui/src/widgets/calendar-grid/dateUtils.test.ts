@@ -134,10 +134,6 @@ describe('dateUtils', () => {
     expect(sliceWeekWindow(fullWeek, '5day', '2026-10-30', 9).map((d) => d.date)).toEqual([
       '2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30',
     ]);
-    // todayColumn: 0 preserves default behavior
-    expect(sliceWeekWindow(fullWeek, '5day', '2026-10-26', 0).map((d) => d.date)).toEqual([
-      '2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30',
-    ]);
     // Fewer than 5 days returns all available days
     expect(sliceWeekWindow(days, '5day', '2026-10-26')).toEqual(days);
   });

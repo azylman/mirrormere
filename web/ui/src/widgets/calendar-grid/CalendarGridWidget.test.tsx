@@ -1189,5 +1189,167 @@ describe('CalendarGridWidget', () => {
       expect(hydrateSpy).toHaveBeenCalledWith('cal-grid', { fresh: true });
       hydrateSpy.mockRestore();
     });
+
+    it('retries midnight rollover every minute while local date remains ahead of rendered today', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-10-27T23:59:30Z'));
+      useDisplayStore.setState({
+        header: { timestamp: '2026-10-27T23:59:30Z', timezone: 'UTC', weather: null },
+        visibility: { visible: true },
+      });
+      const hydrateSpy = vi
+        .spyOn(useDisplayStore.getState(), 'hydrateWidget')
+        .mockRejectedValueOnce(new Error('network blip'))
+        .mockResolvedValue(undefined);
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      setGridState({ config: { today_column: 2 } });
+      const { unmount } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
+
+      await act(async () => {
+        vi.advanceTimersByTime(31_000);
+      });
+      expect(hydrateSpy).toHaveBeenCalledTimes(1);
+
+      // Still stale after rejection: retries after 60s
+      await act(async () => {
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(hydrateSpy).toHaveBeenCalledTimes(2);
+
+      // Cleanup stops further retries
+      unmount();
+      await act(async () => {
+        vi.advanceTimersByTime(120_000);
+      });
+      expect(hydrateSpy).toHaveBeenCalledTimes(2);
+
+      warnSpy.mockRestore();
+      hydrateSpy.mockRestore();
+    });
+
+    it('invalidates cached paged views when baseline today changes with the same timestamp', async () => {
+      const fetchMock = vi.fn().mockImplementation((url: string) =>
+        Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              view_model: {
+                ...mockViewModel,
+                week: {
+                  ...mockViewModel.week!,
+                  range_start: '2026-11-01',
+                  range_end: '2026-11-07',
+                  range_label: url.includes('2026-11-01') ? 'Nov 1 – 7, 2026' : 'Oct 25 – 31, 2026',
+                },
+              },
+            }),
+        }),
+      );
+      vi.stubGlobal('fetch', fetchMock);
+
+      setGridState({ timestamp: '2026-10-27T10:00:00Z' });
+      const { container, rerender } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
+
+      // Page forward -> back -> forward within same day: second forward hits LRU cache
+      await act(async () => { fireEvent.click(container.querySelector('.cf-next-btn')!); });
+      await act(async () => { fireEvent.click(container.querySelector('.cf-prev-btn')!); });
+      await act(async () => { fireEvent.click(container.querySelector('.cf-next-btn')!); });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      // Rollover updates today with the exact same timestamp -> clears cache
+      setGridState({
+        timestamp: '2026-10-27T10:00:00Z',
+        viewModel: {
+          ...mockViewModel,
+          week: {
+            ...mockViewModel.week!,
+            today: '2026-10-28',
+            range_start: '2026-10-25',
+            range_end: '2026-10-31',
+          },
+        },
+      });
+      rerender(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
+
+      await act(async () => { fireEvent.click(container.querySelector('.cf-prev-btn')!); });
+      await act(async () => { fireEvent.click(container.querySelector('.cf-next-btn')!); });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('pages 5day rolling view contiguously Next x2 and Prev x2 with today_column 2', async () => {
+      const makeDays = (startISO: string, todayISO: string) => {
+        const start = new Date(`${startISO}T12:00:00Z`);
+        return Array.from({ length: 7 }, (_, i) => {
+          const d = new Date(start.getTime() + i * 86_400_000);
+          const iso = d.toISOString().slice(0, 10);
+          return {
+            date: iso,
+            weekday_abbr: 'Day',
+            day_of_month: d.getUTCDate(),
+            is_today: iso === todayISO,
+            is_weekend: false,
+            events: [],
+          };
+        });
+      };
+      const baseStart = '2026-10-26';
+      const todayISO = '2026-10-27';
+      const baseVM: CalendarGridViewModel = {
+        ...mockViewModel,
+        week: {
+          ...mockViewModel.week!,
+          today: todayISO,
+          range_start: baseStart,
+          range_end: '2026-11-01',
+          days: makeDays(baseStart, todayISO),
+        },
+      };
+      // Mirror server rollingWindowStart(today, anchor, pageCol=2, pageStep=5)
+      const fetchMock = vi.fn().mockImplementation((url: string) => {
+        const dateParam = new URLSearchParams(url.split('?')[1]).get('date')!;
+        const delta = Math.round(
+          (new Date(`${dateParam}T12:00:00Z`).getTime() - new Date(`${baseStart}T12:00:00Z`).getTime()) / 86_400_000,
+        );
+        const page = Math.floor(delta / 5);
+        const winStart = new Date(new Date(`${baseStart}T12:00:00Z`).getTime() + page * 5 * 86_400_000)
+          .toISOString()
+          .slice(0, 10);
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              view_model: {
+                ...baseVM,
+                week: { ...baseVM.week!, range_start: winStart, days: makeDays(winStart, todayISO) },
+              },
+            }),
+        });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      setGridState({ config: { default_view: '5day', today_column: 2 }, viewModel: baseVM });
+      const { container } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
+
+      const visibleDates = () => Array.from(container.querySelectorAll('.cf-day')).map((el) => el.getAttribute('data-date'));
+      expect(visibleDates()).toEqual(['2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30']);
+
+      await act(async () => { fireEvent.click(container.querySelector('.cf-next-btn')!); });
+      expect(visibleDates()).toEqual(['2026-10-31', '2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04']);
+
+      await act(async () => { fireEvent.click(container.querySelector('.cf-next-btn')!); });
+      expect(visibleDates()).toEqual(['2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08', '2026-11-09']);
+
+      await act(async () => { fireEvent.click(container.querySelector('.cf-prev-btn')!); });
+      expect(visibleDates()).toEqual(['2026-10-31', '2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04']);
+
+      await act(async () => { fireEvent.click(container.querySelector('.cf-prev-btn')!); });
+      expect(visibleDates()).toEqual(['2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30']);
+
+      await act(async () => { fireEvent.click(container.querySelector('.cf-prev-btn')!); });
+      expect(visibleDates()).toEqual(['2026-10-21', '2026-10-22', '2026-10-23', '2026-10-24', '2026-10-25']);
+
+      await act(async () => { fireEvent.click(container.querySelector('.cf-prev-btn')!); });
+      expect(visibleDates()).toEqual(['2026-10-16', '2026-10-17', '2026-10-18', '2026-10-19', '2026-10-20']);
+    });
   });
 });

@@ -410,7 +410,11 @@ func BuildFamilyView(data any, cfg map[string]any, dims domain.Dimension, now ti
 	}
 	var rangeStart time.Time
 	if todayCol, ok := resolveTodayColumn(cfg, numDays); ok {
-		rangeStart = rollingWindowStart(today, anchor, todayCol, numDays)
+		pageStep, pageCol := numDays, todayCol
+		if numDays > 5 && strings.EqualFold(stringOr(cfg, "default_view", ""), calendarView5Day) {
+			pageStep, pageCol = 5, min(todayCol, 5)
+		}
+		rangeStart = rollingWindowStart(today, anchor, pageCol, pageStep)
 	} else if numDays >= 7 {
 		rangeStart = startOfWeek(anchor, weekStartsMonday)
 	} else {
@@ -834,15 +838,10 @@ func startOfWeek(day time.Time, mondayStart bool) time.Time {
 }
 
 func resolveTodayColumn(cfg map[string]any, numDays int) (int, bool) {
-	if cfg == nil || numDays <= 0 {
-		return 0, false
-	}
 	col := 0
 	switch v := cfg["today_column"].(type) {
 	case int:
 		col = v
-	case int64:
-		col = int(v)
 	case float64:
 		if !math.IsNaN(v) && !math.IsInf(v, 0) {
 			col = int(v)
@@ -856,9 +855,6 @@ func resolveTodayColumn(cfg map[string]any, numDays int) (int, bool) {
 
 func rollingWindowStart(today, anchor time.Time, todayCol, numDays int) time.Time {
 	baseStart := today.AddDate(0, 0, -(todayCol - 1))
-	if numDays <= 0 {
-		return baseStart
-	}
 	// Convert civil dates to UTC midnight so DST transitions never skew dayDelta by ±1h.
 	baseUTC := time.Date(baseStart.Year(), baseStart.Month(), baseStart.Day(), 0, 0, 0, 0, time.UTC)
 	anchorUTC := time.Date(anchor.Year(), anchor.Month(), anchor.Day(), 0, 0, 0, 0, time.UTC)
