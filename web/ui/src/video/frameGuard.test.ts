@@ -407,4 +407,86 @@ describe('useVerifiedVideoReady', () => {
     });
     expect(result.current).toBe(true);
   });
+
+  it('skips canvas reads and stays false until readyState >= 2 and video dimensions are positive', () => {
+    vi.useFakeTimers();
+
+    const drawImage = vi.fn();
+    const getImageData = vi.fn(
+      () => ({ data: makeVariedRgba(), width: 16, height: 16, colorSpace: 'srgb' }) as ImageData,
+    );
+    const ctx = { drawImage, getImageData } as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ctx);
+
+    const video = createMockVideo({ readyState: 1, videoWidth: 640, videoHeight: 480 });
+    const videoRef = { current: video };
+    const { result } = renderHook(() =>
+      useVerifiedVideoReady(videoRef, { enabled: true, streamKey: 'dims-cam', pollIntervalMs: 80 }),
+    );
+
+    expect(result.current).toBe(false);
+    expect(drawImage).not.toHaveBeenCalled();
+    expect(getImageData).not.toHaveBeenCalled();
+
+    Object.defineProperty(video, 'readyState', { configurable: true, value: 2 });
+    Object.defineProperty(video, 'videoWidth', { configurable: true, value: 0 });
+    act(() => { vi.advanceTimersByTime(80); });
+    expect(result.current).toBe(false);
+    expect(drawImage).not.toHaveBeenCalled();
+    expect(getImageData).not.toHaveBeenCalled();
+
+    Object.defineProperty(video, 'videoWidth', { configurable: true, value: 640 });
+    Object.defineProperty(video, 'videoHeight', { configurable: true, value: 0 });
+    act(() => { vi.advanceTimersByTime(80); });
+    expect(result.current).toBe(false);
+    expect(drawImage).not.toHaveBeenCalled();
+    expect(getImageData).not.toHaveBeenCalled();
+
+    Object.defineProperty(video, 'videoHeight', { configurable: true, value: 480 });
+    act(() => { vi.advanceTimersByTime(80); });
+    expect(result.current).toBe(true);
+    expect(drawImage).toHaveBeenCalledOnce();
+    expect(getImageData).toHaveBeenCalledOnce();
+  });
+
+  it('does not run redundant canvas reads after streamKey is verified ready', () => {
+    const drawImage = vi.fn();
+    const getImageData = vi.fn(
+      () => ({ data: makeVariedRgba(), width: 16, height: 16, colorSpace: 'srgb' }) as ImageData,
+    );
+    const ctx = { drawImage, getImageData } as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ctx);
+
+    const videoRef = { current: createMockVideo({ readyState: 2 }) };
+    const { result, rerender } = renderHook(
+      ({ streamKey, pollIntervalMs, timeoutMs }: {
+        streamKey: string;
+        pollIntervalMs: number;
+        timeoutMs: number;
+      }) =>
+        useVerifiedVideoReady(videoRef, {
+          enabled: true,
+          streamKey,
+          pollIntervalMs,
+          timeoutMs,
+        }),
+      { initialProps: { streamKey: 'verified-cam', pollIntervalMs: 80, timeoutMs: 2500 } },
+    );
+
+    expect(result.current).toBe(true);
+    expect(drawImage).toHaveBeenCalledTimes(1);
+    expect(getImageData).toHaveBeenCalledTimes(1);
+
+    // Changing timer options for the already-verified streamKey must not re-sample canvas.
+    rerender({ streamKey: 'verified-cam', pollIntervalMs: 120, timeoutMs: 3000 });
+    expect(result.current).toBe(true);
+    expect(drawImage).toHaveBeenCalledTimes(1);
+    expect(getImageData).toHaveBeenCalledTimes(1);
+
+    // Switching streamKey re-runs verification for the new stream.
+    rerender({ streamKey: 'next-cam', pollIntervalMs: 120, timeoutMs: 3000 });
+    expect(result.current).toBe(true);
+    expect(drawImage).toHaveBeenCalledTimes(2);
+    expect(getImageData).toHaveBeenCalledTimes(2);
+  });
 });

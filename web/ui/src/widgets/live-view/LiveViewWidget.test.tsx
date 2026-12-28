@@ -453,18 +453,32 @@ describe('LiveViewWidget component', () => {
       });
 
       const { container } = renderWidget(LiveViewWidget, widgetId, 'live-view');
+      const root = container.querySelector('.widget-live-view')!;
+
+      // Wait for idle window before intersection: WebRTC must NOT start yet.
+      await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+      expect(lastPeerConnection).toBeNull();
+
+      // Report intersecting: WebRTC starts after idle deferral.
+      act(() => {
+        intersectionCb?.([
+          {
+            target: root,
+            isIntersecting: true,
+          } as unknown as IntersectionObserverEntry,
+        ]);
+      });
 
       await vi.waitFor(() => {
         expect(lastPeerConnection).not.toBeNull();
       });
       const activePc = lastPeerConnection;
 
-      const root = container.querySelector('.widget-live-view');
       // Trigger non-intersecting entry
       act(() => {
         intersectionCb?.([
           {
-            target: root!,
+            target: root,
             isIntersecting: false,
           } as unknown as IntersectionObserverEntry,
         ]);
@@ -722,6 +736,47 @@ describe('LiveViewWidget component', () => {
     });
   });
 
+  it('defers WebRTC startup via requestIdleCallback with 250ms timeout and cancels cleanly on unmount', async () => {
+    const callbacks = new Map<number, IdleRequestCallback>();
+    let nextId = 1;
+    const ric = vi.fn((cb: IdleRequestCallback, _opts?: IdleRequestOptions) => { const id = nextId++; callbacks.set(id, cb); return id; });
+    const cic = vi.fn((id: number) => { callbacks.delete(id); });
+    vi.stubGlobal('requestIdleCallback', ric);
+    vi.stubGlobal('cancelIdleCallback', cic);
+
+    seedLiveView({ stream_url: 'https://cam.example.com/webrtc', stream_type: 'webrtc' });
+    const first = renderWidget(LiveViewWidget, widgetId, 'live-view');
+    expect(ric).toHaveBeenCalledWith(expect.any(Function), { timeout: 250 });
+    expect(lastPeerConnection).toBeNull();
+    const staleCb = [...callbacks.values()][0]!;
+    first.unmount();
+    expect(cic).toHaveBeenCalledWith(1);
+    act(() => { staleCb({ didTimeout: false, timeRemaining: () => 50 }); });
+    expect(lastPeerConnection).toBeNull();
+
+    renderWidget(LiveViewWidget, widgetId, 'live-view');
+    act(() => { [...callbacks.values()][0]!({ didTimeout: false, timeRemaining: () => 50 }); });
+    await vi.waitFor(() => { expect(lastPeerConnection).not.toBeNull(); });
+  });
+
+  it('cancels pending setTimeout WebRTC deferral on unmount when requestIdleCallback is absent', async () => {
+    const setTimeoutSpy = vi.spyOn(window, 'setTimeout');
+    const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout');
+    seedLiveView({ stream_url: 'https://cam.example.com/webrtc', stream_type: 'webrtc' });
+
+    const { unmount } = renderWidget(LiveViewWidget, widgetId, 'live-view');
+    expect(lastPeerConnection).toBeNull();
+    const idx = setTimeoutSpy.mock.calls.findIndex(([, delay]) => delay === 16);
+    expect(idx).toBeGreaterThanOrEqual(0);
+    const timerId = setTimeoutSpy.mock.results[idx]?.value;
+    expect(timerId).toBeDefined();
+
+    unmount();
+    expect(clearTimeoutSpy).toHaveBeenCalledWith(timerId);
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(lastPeerConnection).toBeNull();
+  });
+
   it('proceeds after 500ms ICE gathering timeout if complete event does not fire', async () => {
     let peerInstance: FakeRTCPeerConnection | null = null;
     // @ts-expect-error mock RTCPeerConnection
@@ -739,8 +794,10 @@ describe('LiveViewWidget component', () => {
     });
 
     renderWidget(LiveViewWidget, widgetId, 'live-view');
-    await act(async () => { await vi.advanceTimersByTimeAsync(499); });
+    // Idle fallback yields 16ms before starting WebRTC negotiation.
+    await act(async () => { await vi.advanceTimersByTimeAsync(16); });
     expect(peerInstance).not.toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(499); });
     expect(globalThis.fetch).not.toHaveBeenCalledWith('https://cam.example.com/webrtc', expect.anything());
 
     // The 500ms ICE gathering timeout fires and the offer is posted.
