@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../../store';
 import { CalendarEventModal } from './CalendarEventModal';
@@ -34,104 +34,103 @@ describe('CalendarEventModal', () => {
       <CalendarEventModal event={null} dateLabel="Today" onClose={vi.fn()} />
     );
     expect(container.firstChild).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('closes on Escape key press and cleans up event listener', () => {
+  it('closes on Escape key press and exposes swipe-prevention attribute', () => {
     const onClose = vi.fn();
     const event: FamilyEvent = { id: 'ev-1', title: 'Planning Meeting' };
-    const { unmount } = render(
+    render(
       <CalendarEventModal event={event} dateLabel="Oct 27" onClose={onClose} />
     );
 
-    fireEvent.keyDown(window, { key: 'Enter' });
-    expect(onClose).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog', { name: 'Planning Meeting' });
+    expect(dialog.getAttribute('data-prevent-screen-swipe')).toBe('true');
 
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledTimes(1);
-
-    unmount();
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('closes on overlay backdrop click but stops propagation on card click', () => {
+  it('closes on backdrop click and close button click without closing on popup content click', () => {
     const onClose = vi.fn();
     const event: FamilyEvent = { id: 'ev-1', title: 'Coffee' };
     const props = { event, dateLabel: 'Oct 27', onClose };
-    const { container, rerender } = render(<CalendarEventModal {...props} />);
+    const { rerender } = render(<CalendarEventModal {...props} />);
 
-    const overlay = container.querySelector('.cf-modal-overlay')!;
-    const card = container.querySelector('.cf-modal-card')!;
-    const closeBtn = container.querySelector('.cf-modal-close')!;
+    const backdrop = document.body.querySelector('.cf-modal-backdrop')!;
+    const popup = screen.getByRole('dialog', { name: 'Coffee' });
+    const closeBtn = screen.getByRole('button', { name: 'Close' });
 
     // Exercise compiler memo hit by changing dateLabel while keeping event identical
     rerender(<CalendarEventModal {...props} dateLabel="Oct 28" />);
-    expect(container.querySelector('.cf-modal-card')).not.toBeNull();
+    expect(document.body.querySelector('.cf-modal-popup')).not.toBeNull();
 
-    fireEvent.click(card);
+    fireEvent.pointerDown(popup);
+    fireEvent.click(popup);
     expect(onClose).not.toHaveBeenCalled();
 
     fireEvent.click(closeBtn);
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(overlay);
+    fireEvent.pointerDown(backdrop);
+    fireEvent.click(backdrop);
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it('renders Mealie hero image when location or image_url has a supported Mealie image source', () => {
     const mealieEvent: FamilyEvent = { id: 'mealie-1', title: '🍽️ Pasta Carbonara', location: '/hearth-api/mealie/image/carbonara.jpg' };
-    const { container, rerender } = render(
+    const { rerender } = render(
       <CalendarEventModal event={mealieEvent} dateLabel="Oct 27" onClose={vi.fn()} />
     );
 
-    let img = container.querySelector('img');
+    let img = document.body.querySelector('img');
     expect(img).not.toBeNull();
     expect(img?.getAttribute('src')).toBe('/hearth-api/mealie/image/carbonara.jpg');
-    expect(container.querySelector('.cf-modal-location')).toBeNull();
+    expect(document.body.querySelector('.cf-modal-location')).toBeNull();
 
     // Also supports image_url with /api/media/recipes/... while suppressing non-image location when hero image renders
     const mediaEvent: FamilyEvent = { id: 'mealie-2', title: 'Salmon Bowl', location: 'Kitchen', image_url: '/api/media/recipes/salmon/images/min-original.webp', description: 'B'.repeat(320) };
     rerender(<CalendarEventModal event={mediaEvent} dateLabel="Oct 27" onClose={vi.fn()} />);
-    img = container.querySelector('img');
+    img = document.body.querySelector('img');
     expect(img).not.toBeNull();
     expect(img?.getAttribute('src')).toBe('/api/media/recipes/salmon/images/min-original.webp');
-    expect(container.querySelector('.cf-modal-location')).toBeNull();
+    expect(document.body.querySelector('.cf-modal-location')).toBeNull();
     // Description is treated as Mealie recipe (not truncated to 280 chars) even without plate emoji in title
-    const descEl = container.querySelector('.cf-modal-description');
+    const descEl = document.body.querySelector('.cf-modal-description');
     expect(descEl?.textContent.length).toBe(320);
 
     // Also supports data:image/... in location without rendering location pin
     const dataImgEvent: FamilyEvent = { id: 'mealie-3', title: 'Tacos', location: 'data:image/webp;base64,UklGRg==' };
     rerender(<CalendarEventModal event={dataImgEvent} dateLabel="Oct 27" onClose={vi.fn()} />);
-    img = container.querySelector('img');
+    img = document.body.querySelector('img');
     expect(img?.getAttribute('src')).toBe('data:image/webp;base64,UklGRg==');
-    expect(container.querySelector('.cf-modal-location')).toBeNull();
+    expect(document.body.querySelector('.cf-modal-location')).toBeNull();
   });
 
   it('renders standard location icon for normal locations', () => {
     const event: FamilyEvent = { id: 'loc-1', title: 'Doctor Appointment', location: 'Medical Center Suite 400' };
-    const { container } = render(
+    render(
       <CalendarEventModal event={event} dateLabel="Oct 27" onClose={vi.fn()} />
     );
 
-    const locEl = container.querySelector('.cf-modal-location');
+    const locEl = document.body.querySelector('.cf-modal-location');
     expect(locEl).not.toBeNull();
     expect(locEl?.textContent).toContain('Medical Center Suite 400');
-    expect(container.querySelector('img')).toBeNull();
+    expect(document.body.querySelector('img')).toBeNull();
   });
 
   it('renders owner chips with initials, colors, and pattern classes', () => {
     const event: FamilyEvent = { id: 'chip-1', title: 'Family Dinner', owners: ['Alpha', 'Sam'], initials: ['A', 'S'], colors: ['#ff6f59', '#8b60ed'], patterns: ['solid', 'striped'] };
-    const { container } = render(
+    render(
       <CalendarEventModal event={event} dateLabel="Oct 27" onClose={vi.fn()} />
     );
 
-    const chips = container.querySelectorAll('.cf-modal-owner-chip');
+    const chips = document.body.querySelectorAll('.cf-modal-owner-chip');
     expect(chips.length).toBe(2);
     expect(itemAt(chips, 0).classList.contains('cf-pattern-solid')).toBe(true);
     expect(itemAt(chips, 1).classList.contains('cf-pattern-striped')).toBe(true);
 
-    const badges = container.querySelectorAll('.cf-modal-owner-badge');
+    const badges = document.body.querySelectorAll('.cf-modal-owner-badge');
     expect(itemAt(badges, 0).textContent).toBe('A');
     expect(itemAt(badges, 1).textContent).toBe('S');
   });
@@ -139,11 +138,11 @@ describe('CalendarEventModal', () => {
   it('handles Mealie emoji description stripping and preserves long text without truncation', () => {
     const longDesc = '🍽️ '.repeat(5) + 'A'.repeat(300);
     const mealieEvent: FamilyEvent = { id: 'm-desc', title: '🍽️ Stew', location: '/hearth-api/mealie/image/stew.jpg', description: longDesc };
-    const { container } = render(
+    render(
       <CalendarEventModal event={mealieEvent} dateLabel="Oct 27" onClose={vi.fn()} />
     );
 
-    const descEl = container.querySelector('.cf-modal-description');
+    const descEl = document.body.querySelector('.cf-modal-description');
     expect(descEl).not.toBeNull();
     expect(descEl?.textContent).not.toContain('🍽️');
     expect(descEl?.textContent.endsWith('...')).toBe(false);
@@ -153,11 +152,11 @@ describe('CalendarEventModal', () => {
   it('truncates standard event description exceeding 280 chars to 277 chars + ellipsis', () => {
     const longDesc = 'B'.repeat(320);
     const event: FamilyEvent = { id: 'norm-desc', title: 'Conference', description: longDesc };
-    const { container } = render(
+    render(
       <CalendarEventModal event={event} dateLabel="Oct 27" onClose={vi.fn()} />
     );
 
-    const descEl = container.querySelector('.cf-modal-description');
+    const descEl = document.body.querySelector('.cf-modal-description');
     expect(descEl).not.toBeNull();
     expect(descEl?.textContent.endsWith('...')).toBe(true);
     expect(descEl?.textContent.length).toBe(280);
@@ -1481,28 +1480,28 @@ describe('useCalendarRangeData & useInactivityReset', () => {
         { flair: 'holiday', title: 'Thanksgiving Day' },
       ])('renders illustrated flair banner for $flair theme', ({ flair, title }) => {
         const ev: FamilyEvent = { id: `flair-${flair}`, title };
-        const { container } = render(
+        render(
           <CalendarEventModal event={ev} dateLabel="Oct 27" onClose={vi.fn()} eventFlair={true} />
         );
         expect(
-          container.querySelector(`.cf-modal-flair-banner.cf-modal-flair-${flair}`)
+          document.body.querySelector(`.cf-modal-flair-banner.cf-modal-flair-${flair}`)
         ).not.toBeNull();
       });
 
       it('respects eventFlair={false} and Mealie hero suppression', () => {
         const bdayEv: FamilyEvent = { id: 'bday-1', title: "Alpha's Birthday Party" };
-        const { container, rerender } = render(
+        const { rerender } = render(
           <CalendarEventModal event={bdayEv} dateLabel="Oct 27" onClose={vi.fn()} eventFlair={false} />
         );
-        expect(container.querySelector('.cf-modal-flair-banner')).toBeNull();
+        expect(document.body.querySelector('.cf-modal-flair-banner')).toBeNull();
 
         // Mealie hero suppresses flair banner
         const mealieEv: FamilyEvent = { id: 'mealie-flair', title: 'Birthday Cake', location: '/hearth-api/mealie/image/cake.jpg' };
         rerender(
           <CalendarEventModal event={mealieEv} dateLabel="Oct 27" onClose={vi.fn()} eventFlair={true} />
         );
-        expect(container.querySelector('.cf-modal-flair-banner')).toBeNull();
-        expect(container.querySelector('img')).not.toBeNull();
+        expect(document.body.querySelector('.cf-modal-flair-banner')).toBeNull();
+        expect(document.body.querySelector('img')).not.toBeNull();
       });
     });
 
