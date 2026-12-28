@@ -2,6 +2,7 @@ import './HeaderSettingsMenu.css';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { fetchLayoutEditor } from '../editor/api';
 import { useDisplayStore } from '../store';
+import { useLayoutEditorOpen } from '../store/hooks';
 import { ChunkErrorBoundary } from './ChunkErrorBoundary';
 import { useTheme } from './theme';
 
@@ -37,6 +38,7 @@ const GEAR_ICON = (
 
 export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) {
   const { activeTheme, serverTheme, override, setManualTheme, resetToAuto } = useTheme();
+  const isLayoutEditorOpen = useLayoutEditorOpen();
   const [open, setOpen] = useState(false);
   const [openedByKeyboard, setOpenedByKeyboard] = useState(false);
   const [popoverLoaded, setPopoverLoaded] = useState(false);
@@ -45,6 +47,15 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
   const [allowLayoutEdit, setAllowLayoutEdit] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const lastInputWasKeyboardRef = useRef(false);
+
+  const [prevLayoutEditorOpen, setPrevLayoutEditorOpen] = useState(isLayoutEditorOpen);
+  if (isLayoutEditorOpen !== prevLayoutEditorOpen) {
+    setPrevLayoutEditorOpen(isLayoutEditorOpen);
+    if (isLayoutEditorOpen) {
+      setOpen(false);
+      setPopoverLoaded(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -80,9 +91,11 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
 
   const handleOpenLayoutEditor = () => {
     setOpen(false);
+    setPopoverLoaded(false);
     useDisplayStore.getState().setLayoutEditorOpen(true);
   };
 
+  const menuOpen = open && !isLayoutEditorOpen;
   const themeMode = override ? 'manual' : 'auto';
   const themeStatusText = override
     ? (override === 'night' ? 'Night' : 'Day')
@@ -97,10 +110,10 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
         className="header-settings-btn"
         aria-label="Display Settings"
         aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? 'header-settings-menu' : undefined}
+        aria-expanded={menuOpen}
+        aria-controls={menuOpen ? 'header-settings-menu' : undefined}
         title="Display Settings"
-        data-open={open ? 'true' : 'false'}
+        data-open={menuOpen ? 'true' : 'false'}
         data-theme={activeTheme}
         data-theme-mode={themeMode}
         onPointerEnter={preloadPopover}
@@ -125,7 +138,7 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
       >
         {GEAR_ICON}
       </button>
-      {popoverLoaded ? (
+      {popoverLoaded && !isLayoutEditorOpen ? (
         <ChunkErrorBoundary
           label="header-settings-popover"
           fallback={null}
@@ -135,7 +148,7 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
           <Suspense fallback={null}>
             <PopoverComponent
               anchorRef={triggerRef}
-              open={open}
+              open={menuOpen}
               openedByKeyboard={openedByKeyboard}
               onOpenChange={setOpen}
               override={override}
