@@ -50,17 +50,12 @@ export const CastProgressBar = memo(function CastProgressBar({
   const hasDuration = mediaDuration !== undefined && Number.isFinite(mediaDuration) && mediaDuration > 0;
   const updatedAtMs = parseTimestampMs(mediaPositionUpdatedAt);
   const shouldTick = isVisible && isCurrentPane && state === 'playing' && hasDuration && updatedAtMs !== null;
-  const [prevShouldTick, setPrevShouldTick] = useState(shouldTick);
-
-  if (shouldTick !== prevShouldTick) {
-    setPrevShouldTick(shouldTick);
-    if (shouldTick) {
-      setNowMs(Date.now());
-    }
-  }
 
   useEffect(() => {
     if (!shouldTick) return;
+    const syncTimerId = window.setTimeout(() => {
+      setNowMs(Date.now());
+    }, 0);
     const intervalId = window.setInterval(() => {
       if (typeof document !== 'undefined' && document.body.dataset.animating === '1') {
         return;
@@ -68,6 +63,7 @@ export const CastProgressBar = memo(function CastProgressBar({
       setNowMs(Date.now());
     }, 1000);
     return () => {
+      window.clearTimeout(syncTimerId);
       window.clearInterval(intervalId);
     };
   }, [shouldTick]);

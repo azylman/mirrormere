@@ -421,6 +421,9 @@ describe('CastProgressBar', () => {
         </Profiler>
       </PaneContext.Provider>,
     );
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
     expect(readTimes()).toEqual(['0:15', '3:20']);
     commits.mockClear();
 
