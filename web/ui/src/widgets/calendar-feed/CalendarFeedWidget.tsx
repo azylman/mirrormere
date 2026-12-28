@@ -13,8 +13,8 @@ import {
   formatTime,
   type CalendarFeedEvent,
 } from '../format';
-import { CalendarEventModal } from '../calendar-grid/CalendarEventModal';
 import { formatModalDateRange } from '../calendar-grid/dateUtils';
+import { LazyCalendarEventModalSlot } from '../calendar-grid/LazyCalendarEventModalSlot';
 import { useInactivityReset } from '../calendar-grid/useInactivityReset';
 import type { FamilyEvent } from '../calendar-grid/types';
 
@@ -329,7 +329,7 @@ export function CalendarFeedWidget({
         </div>
       )}
 
-      <CalendarEventModal
+      <LazyCalendarEventModalSlot
         event={activeModalEvent}
         dateLabel={activeModalDateLabel}
         onClose={closeModal}

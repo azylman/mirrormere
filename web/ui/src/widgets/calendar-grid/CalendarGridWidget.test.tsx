@@ -206,7 +206,7 @@ describe('CalendarGridWidget', () => {
     expect(container.querySelector('.widget-calendar-grid')?.getAttribute('data-current-date')).toBe('2026-10-28');
   });
 
-  it('opens event modal on event click, displays details/Mealie hero image, and closes via close button, backdrop click, or Escape', () => {
+  it('opens event modal on event click, displays details/Mealie hero image, and closes via close button, backdrop click, or Escape', async () => {
     setGridState();
     const { container } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
 
@@ -214,7 +214,7 @@ describe('CalendarGridWidget', () => {
     const timedEl = container.querySelector('[data-event-id="ev-timed-1"]');
     expect(timedEl).not.toBeNull();
     fireEvent.click(timedEl!);
-    expect(screen.getByRole('dialog', { name: 'Morning Standup' })).not.toBeNull();
+    expect(await screen.findByRole('dialog', { name: 'Morning Standup' })).not.toBeNull();
     expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Morning Standup');
     expect(document.body.querySelector('.cf-modal-time')?.textContent).toBe('Mon, Oct 26 • 09:00 – 09:30');
     expect(document.body.querySelector('.cf-modal-location')?.textContent).toBe('Room 101');
@@ -229,7 +229,7 @@ describe('CalendarGridWidget', () => {
     const mealieEl = container.querySelector('[data-event-id="ev-mealie-1"]');
     expect(mealieEl).not.toBeNull();
     fireEvent.click(mealieEl!);
-    expect(screen.getByRole('dialog', { name: 'Tacos Dinner' })).not.toBeNull();
+    expect(await screen.findByRole('dialog', { name: 'Tacos Dinner' })).not.toBeNull();
     expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Tacos Dinner');
     expect(document.body.querySelector('.cf-modal-time')?.textContent).toBe('Tue, Oct 27 • All Day');
     const heroImg = document.body.querySelector('.cf-modal-popup img');
@@ -244,7 +244,7 @@ describe('CalendarGridWidget', () => {
     const allDayEl = container.querySelector('[data-event-id="ev-allday-1"]');
     expect(allDayEl).not.toBeNull();
     fireEvent.click(allDayEl!);
-    const allDayDialog = screen.getByRole('dialog', { name: 'Conference Day' });
+    const allDayDialog = await screen.findByRole('dialog', { name: 'Conference Day' });
     expect(document.body.querySelector('.cf-modal-time')?.textContent).toBe('Mon, Oct 26 – Tue, Oct 27 • All Day');
 
     fireEvent.keyDown(allDayDialog, { key: 'Escape' });
@@ -961,7 +961,7 @@ describe('CalendarGridWidget', () => {
       }
     });
 
-    it('renders error banner when widget state is error and opens event modal from month view', () => {
+    it('renders error banner when widget state is error and opens event modal from month view', async () => {
       setGridState({ state: 'error' });
       const { container } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
       expect(container.querySelector('.widget-error-banner')).not.toBeNull();
@@ -975,6 +975,7 @@ describe('CalendarGridWidget', () => {
       expect(dayCell).not.toBeNull();
       fireEvent.click(dayCell);
 
+      expect(await screen.findByRole('dialog')).not.toBeNull();
       expect(document.body.querySelector('.cf-modal-backdrop')).not.toBeNull();
       expect(document.body.querySelector('.cf-modal-popup')).not.toBeNull();
     });
@@ -1077,7 +1078,7 @@ describe('CalendarGridWidget', () => {
       expect(container.textContent).toContain('Alex Event');
     });
 
-    it('covers default_view month, missing range_label fallbacks, and ISO date modal parsing', () => {
+    it('covers default_view month, missing range_label fallbacks, and ISO date modal parsing', async () => {
       // 1. default_view month
       setGridState({
         config: { default_view: 'month' },
@@ -1105,6 +1106,7 @@ describe('CalendarGridWidget', () => {
 
       const evEl = container.querySelector('[data-event-id="ev-timed-1"]')!;
       fireEvent.click(evEl);
+      expect(await screen.findByRole('dialog')).not.toBeNull();
       expect(document.body.querySelector('.cf-modal-popup')).not.toBeNull();
 
       // 2. data.today and config.days with missing viewModel

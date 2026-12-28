@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../store';
 import { HeaderSettingsMenu } from './HeaderSettingsMenu';
@@ -46,8 +46,11 @@ describe('HeaderSettingsMenu component', () => {
     fireEvent.click(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(trigger.dataset.open).toBe('true');
-    const menu = document.querySelector('#header-settings-menu') as HTMLDivElement;
-    expect(menu).not.toBeNull();
+    const menu = await waitFor(() => {
+      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+      expect(el).not.toBeNull();
+      return el!;
+    });
     expect(menu.dataset.preventScreenSwipe).toBe('true');
     expect(document.querySelector('#settings-theme-status')?.textContent).toBe('Auto · Day');
     expect(document.querySelector('#header-layout-btn')).toBeNull();
@@ -86,8 +89,11 @@ describe('HeaderSettingsMenu component', () => {
     const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
     fireEvent.click(trigger);
 
-    const layoutBtn = document.querySelector('#header-layout-btn') as HTMLButtonElement;
-    expect(layoutBtn).not.toBeNull();
+    const layoutBtn = await waitFor(() => {
+      const el = document.querySelector<HTMLButtonElement>('#header-layout-btn');
+      expect(el).not.toBeNull();
+      return el!;
+    });
 
     fireEvent.click(layoutBtn);
     expect(useDisplayStore.getState().layoutEditorOpen).toBe(true);
@@ -107,22 +113,31 @@ describe('HeaderSettingsMenu component', () => {
 
     // Open and close via outside dismiss (Base UI dismisses on intentional outside click)
     fireEvent.click(trigger);
-    expect(document.querySelector('#header-settings-menu')).not.toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).not.toBeNull();
+    });
     fireEvent.pointerDown(document.body);
     fireEvent.mouseDown(document.body);
     fireEvent.pointerUp(document.body);
     fireEvent.mouseUp(document.body);
     fireEvent.click(document.body);
-    expect(document.querySelector('#header-settings-menu')).toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).toBeNull();
+    });
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(trigger.dataset.open).toBe('false');
 
     // Open and close via Escape
     fireEvent.click(trigger);
-    const menu = document.querySelector('#header-settings-menu') as HTMLDivElement;
-    expect(menu).not.toBeNull();
+    const menu = await waitFor(() => {
+      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+      expect(el).not.toBeNull();
+      return el!;
+    });
     fireEvent.keyDown(menu, { key: 'Escape' });
-    expect(document.querySelector('#header-settings-menu')).toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).toBeNull();
+    });
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(trigger.dataset.open).toBe('false');
   });
@@ -138,16 +153,173 @@ describe('HeaderSettingsMenu component', () => {
     const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
     fireEvent.click(trigger);
 
-    const menu = document.querySelector('#header-settings-menu') as HTMLDivElement;
-    expect(menu).not.toBeNull();
+    const menu = await waitFor(() => {
+      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+      expect(el).not.toBeNull();
+      return el!;
+    });
     expect(menu.getAttribute('role')).toBe('dialog');
     expect(menu.getAttribute('aria-label')).toBe('Display Settings');
     expect(document.querySelector('#header-layout-btn')).toBeNull();
 
     // Clicking trigger again closes the popover
     fireEvent.click(trigger);
-    expect(document.querySelector('#header-settings-menu')).toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).toBeNull();
+    });
     expect(warnSpy).toHaveBeenCalledTimes(1);
     warnSpy.mockRestore();
+  });
+
+  it('moves focus into the popover on keyboard open and avoids stealing focus on pointer open', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ allow_layout_edit: false }), { status: 200 }),
+    );
+    const { container } = render(<HeaderSettingsMenu fetchImpl={fetchMock} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
+    trigger.focus();
+
+    // Keyboard open (Enter) moves focus inside #header-settings-menu
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    fireEvent.click(trigger);
+    const menuKb = await waitFor(() => {
+      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    await waitFor(() => {
+      expect(menuKb.contains(document.activeElement)).toBe(true);
+    });
+
+    // Close via Escape
+    fireEvent.keyDown(menuKb, { key: 'Escape' });
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).toBeNull();
+    });
+
+    // Pointer open does not move focus inside #header-settings-menu even after deferred rAF focus runs
+    fireEvent.pointerDown(trigger);
+    fireEvent.click(trigger);
+    const menuPtr = await waitFor(() => {
+      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    await act(async () => {
+      for (let i = 0; i < 3; i += 1) {
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            resolve();
+          });
+        });
+      }
+      await Promise.resolve();
+    });
+    expect(menuPtr.contains(document.activeElement)).toBe(false);
+  });
+
+  it('swallows preload rejections on pointerEnter without raising an unhandled rejection', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ allow_layout_edit: false }), { status: 200 }),
+    );
+    const nodeProcess = (
+      globalThis as unknown as {
+        process: {
+          on: (event: 'unhandledRejection', handler: (reason: unknown) => void) => void;
+          off: (event: 'unhandledRejection', handler: (reason: unknown) => void) => void;
+        };
+      }
+    ).process;
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => {
+      unhandled.push(reason);
+    };
+    nodeProcess.on('unhandledRejection', onUnhandled);
+
+    vi.resetModules();
+    vi.doMock('./HeaderSettingsPopover', () => Promise.reject(new Error('preload boom')));
+
+    try {
+      const { HeaderSettingsMenu: IsolatedMenu } = await import('./HeaderSettingsMenu');
+      const { container } = render(<IsolatedMenu fetchImpl={fetchMock} />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
+      fireEvent.pointerEnter(trigger);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+
+      expect(unhandled).toHaveLength(0);
+    } finally {
+      nodeProcess.off('unhandledRejection', onUnhandled);
+      vi.doUnmock('./HeaderSettingsPopover');
+      vi.resetModules();
+    }
+  });
+
+  it('contains popover chunk load errors and retries on next tap', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ allow_layout_edit: false }), { status: 200 }),
+    );
+
+    vi.resetModules();
+    let shouldFail = true;
+    vi.doMock('./HeaderSettingsPopover', () => {
+      const mod: Record<string, unknown> = {};
+      Object.defineProperty(mod, 'HeaderSettingsPopover', {
+        enumerable: true,
+        get() {
+          if (shouldFail) {
+            throw new Error('chunk boom');
+          }
+          return ({ open }: { open: boolean }) =>
+            open ? <div id="header-settings-menu-recovered">Recovered</div> : null;
+        },
+      });
+      return mod;
+    });
+
+    try {
+      const { HeaderSettingsMenu: IsolatedMenu } = await import('./HeaderSettingsMenu');
+      const { container } = render(<IsolatedMenu fetchImpl={fetchMock} />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
+      expect(trigger).not.toBeNull();
+
+      // Click fails gracefully and keeps trigger mounted
+      fireEvent.click(trigger);
+      await waitFor(() => {
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      });
+      expect(container.querySelector('#header-settings-btn')).not.toBeNull();
+      expect(warnSpy).toHaveBeenCalledWith(
+        '[mirrormere] lazy chunk "header-settings-popover" failed to load:',
+        expect.any(Error),
+      );
+
+      // Next click retries and succeeds once chunk recovers
+      shouldFail = false;
+      fireEvent.click(trigger);
+      await waitFor(() => {
+        expect(document.querySelector('#header-settings-menu-recovered')).not.toBeNull();
+      });
+    } finally {
+      vi.doUnmock('./HeaderSettingsPopover');
+      vi.resetModules();
+      warnSpy.mockRestore();
+      consoleErrorSpy.mockRestore();
+    }
   });
 });

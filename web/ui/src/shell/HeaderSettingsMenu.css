@@ -48,6 +48,23 @@
   transform: scale(0.92);
 }
 
+.header-settings-btn:focus:not(:focus-visible),
+.settings-theme-option:focus:not(:focus-visible),
+.settings-action-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.header-settings-btn:focus-visible,
+.settings-theme-option:focus-visible,
+.settings-action-btn:focus-visible {
+  outline: 2px solid var(--mm-lavender, #8b60ed);
+  outline-offset: 2px;
+}
+
+.header-settings-popover:focus {
+  outline: none;
+}
+
 .header-settings-btn[data-theme-mode="manual"]::after {
   content: "";
   position: absolute;

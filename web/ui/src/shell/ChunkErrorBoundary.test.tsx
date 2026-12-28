@@ -19,18 +19,25 @@ describe('ChunkErrorBoundary', () => {
     expect(getByTestId('ok').textContent).toBe('loaded');
   });
 
-  it('catches render errors, logs a warning, renders fallback, and resets when resetKey changes', () => {
+  it('catches render errors, logs a warning, calls onError, renders fallback, and resets when resetKey changes', () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onError = vi.fn();
 
     const { queryByTestId, getByTestId, rerender } = render(
-      <ChunkErrorBoundary label="widget:demo" fallback={<div data-testid="fb">fallback</div>} resetKey="demo">
+      <ChunkErrorBoundary
+        label="widget:demo"
+        fallback={<div data-testid="fb">fallback</div>}
+        resetKey="demo"
+        onError={onError}
+      >
         <Boom shouldThrow={true} />
       </ChunkErrorBoundary>,
     );
 
     expect(getByTestId('fb').textContent).toBe('fallback');
     expect(queryByTestId('ok')).toBeNull();
+    expect(onError).toHaveBeenCalledWith(expect.any(Error));
     expect(warnSpy).toHaveBeenCalledWith(
       '[mirrormere] lazy chunk "widget:demo" failed to load:',
       expect.any(Error),

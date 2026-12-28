@@ -2,10 +2,10 @@ import './CalendarGridWidget.css';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
-import { CalendarEventModal } from './CalendarEventModal';
 import { CalendarHeader } from './CalendarHeader';
 import { CalendarMonthView } from './CalendarMonthView';
 import { CalendarWeekView } from './CalendarWeekView';
+import { LazyCalendarEventModalSlot } from './LazyCalendarEventModalSlot';
 import {
   addDays,
   computeDayLayout,
@@ -388,7 +388,7 @@ export function CalendarGridWidget({
         specialDays={specialDaysConfig}
       />
 
-      <CalendarEventModal
+      <LazyCalendarEventModalSlot
         event={activeModalEvent}
         dateLabel={activeModalDateLabel}
         onClose={closeModal}
