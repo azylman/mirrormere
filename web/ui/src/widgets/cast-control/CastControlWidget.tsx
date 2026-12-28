@@ -361,6 +361,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
             <img
               className="cast-art-img"
               src={artUrl}
+              decoding="async"
               alt=""
               onError={() => { handleArtworkError(artUrl); }}
             />

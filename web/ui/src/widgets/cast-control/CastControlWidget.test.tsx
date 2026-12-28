@@ -1,6 +1,7 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PaneContext } from '../../carousel/PaneContext';
 import { useDisplayStore } from '../../store';
 import { useWidget } from '../../store/hooks';
 import { renderWidget, seedWidget, widgetMeta } from '../../test-utils/widget';
@@ -329,6 +330,7 @@ describe('CastProgressBar', () => {
   });
 
   afterEach(() => {
+    delete document.body.dataset.animating;
     vi.useRealTimers();
   });
 
@@ -381,6 +383,60 @@ describe('CastProgressBar', () => {
     rerender(<CastProgressBar state="idle" mediaDuration={100} />);
     expect(readTimes()).toEqual(['0:00', '1:40']);
   });
+
+  it('pauses ticking and commits zero re-renders while off-pane or during animations', () => {
+    const commits = vi.fn();
+    const { container, rerender } = render(
+      <PaneContext.Provider value={{ isCurrentPane: false, paneIndex: 1 }}>
+        <Profiler id="cast-bar" onRender={commits}>
+          <CastProgressBar
+            state="playing"
+            mediaDuration={200}
+            mediaPosition={10}
+            mediaPositionUpdatedAt="2026-12-22T17:20:00Z"
+          />
+        </Profiler>
+      </PaneContext.Provider>,
+    );
+    const readTimes = () => Array.from(container.querySelectorAll('.cast-progress-time')).map((el) => el.textContent);
+    commits.mockClear();
+
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(readTimes()).toEqual(['0:10', '3:20']);
+    expect(commits).toHaveBeenCalledTimes(0);
+
+    // Move to active pane while animating -> interval runs but skips state updates
+    document.body.dataset.animating = '1';
+    rerender(
+      <PaneContext.Provider value={{ isCurrentPane: true, paneIndex: 0 }}>
+        <Profiler id="cast-bar" onRender={commits}>
+          <CastProgressBar
+            state="playing"
+            mediaDuration={200}
+            mediaPosition={10}
+            mediaPositionUpdatedAt="2026-12-22T17:20:00Z"
+          />
+        </Profiler>
+      </PaneContext.Provider>,
+    );
+    commits.mockClear();
+
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(readTimes()).toEqual(['0:10', '3:20']);
+    expect(commits).toHaveBeenCalledTimes(0);
+
+    // Animation ends -> next tick resumes updates (5s off-pane + 4s animating + 1s resumed = 10s elapsed)
+    document.body.dataset.animating = '0';
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(readTimes()).toEqual(['0:20', '3:20']);
+    expect(commits).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('CastControlWidget', () => {
@@ -428,6 +484,7 @@ describe('CastControlWidget', () => {
 
     // Trigger image error -> falls back to inline SVG
     const art = container.querySelector('.cast-art-img') as HTMLImageElement;
+    expect(art.getAttribute('decoding')).toBe('async');
     fireEvent.error(art);
     expect(container.querySelector('.cast-art-fallback')).not.toBeNull();
 
