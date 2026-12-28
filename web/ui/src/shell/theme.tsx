@@ -52,6 +52,8 @@ export function applyThemeToDOM(activeTheme: ThemeMode, doc?: Document): void {
   if (!d) return;
   const normalized = normalizeTheme(activeTheme);
   d.documentElement.dataset.theme = normalized;
+  d.documentElement.classList.toggle('dark', normalized === 'night');
+  d.documentElement.classList.toggle('light', normalized === 'day');
   d.body.dataset.theme = normalized;
   const appEl = d.getElementById('mirrormere-app');
   if (appEl?.dataset) {

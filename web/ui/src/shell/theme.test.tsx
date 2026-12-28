@@ -102,18 +102,23 @@ describe('applyThemeToDOM', () => {
     if (meta.parentNode) meta.parentNode.removeChild(meta);
     if (appEl.parentNode) appEl.parentNode.removeChild(appEl);
     delete document.documentElement.dataset.theme;
+    document.documentElement.classList.remove('dark', 'light');
     delete document.body.dataset.theme;
   });
 
-  it('sets data-theme on html, body, and app, and updates meta theme-color', () => {
+  it('sets data-theme and dark/light classes on html, body, and app, and updates meta theme-color', () => {
     applyThemeToDOM('night', document);
     expect(document.documentElement.dataset.theme).toBe('night');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.classList.contains('light')).toBe(false);
     expect(document.body.dataset.theme).toBe('night');
     expect(appEl.dataset.theme).toBe('night');
     expect(meta.getAttribute('content')).toBe('#3b364c');
 
     applyThemeToDOM('day', document);
     expect(document.documentElement.dataset.theme).toBe('day');
+    expect(document.documentElement.classList.contains('light')).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(document.body.dataset.theme).toBe('day');
     expect(appEl.dataset.theme).toBe('day');
     expect(meta.getAttribute('content')).toBe('#f8f5ee');
@@ -145,6 +150,7 @@ describe('useTheme hook', () => {
     window.localStorage.removeItem(STORAGE_KEY_THEME_OVERRIDE);
     if (appEl.parentNode) appEl.parentNode.removeChild(appEl);
     delete document.documentElement.dataset.theme;
+    document.documentElement.classList.remove('dark', 'light');
     delete document.body.dataset.theme;
   });
 
@@ -154,6 +160,8 @@ describe('useTheme hook', () => {
     expect(harness.dataset.active).toBe('day');
     expect(harness.dataset.override).toBe('none');
     expect(document.documentElement.dataset.theme).toBe('day');
+    expect(document.documentElement.classList.contains('light')).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
 
     act(() => {
       (container.querySelector('#set-night') as HTMLButtonElement).click();
@@ -162,12 +170,15 @@ describe('useTheme hook', () => {
     expect(harness.dataset.override).toBe('night');
     expect(window.localStorage.getItem(STORAGE_KEY_THEME_OVERRIDE)).toBe('night');
     expect(document.documentElement.dataset.theme).toBe('night');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.classList.contains('light')).toBe(false);
 
     // Server theme updates do not clobber manual override
     act(() => {
       useDisplayStore.setState({ theme: { theme: 'day' } });
     });
     expect(harness.dataset.active).toBe('night');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
 
     // Reset to auto restores server theme
     act(() => {
@@ -176,5 +187,7 @@ describe('useTheme hook', () => {
     expect(harness.dataset.active).toBe('day');
     expect(harness.dataset.override).toBe('none');
     expect(window.localStorage.getItem(STORAGE_KEY_THEME_OVERRIDE)).toBeNull();
+    expect(document.documentElement.classList.contains('light')).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 });

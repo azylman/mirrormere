@@ -1,5 +1,19 @@
 @import './styles/overlays.css';
 
+/* Guard against @azylman/aerial-ui's @layer base (Tailwind Preflight + Aerial theme defaults).
+   Unlayered rules outrank @layer base while :where() keeps specificity (0,0,0) so hud.css and
+   /config/custom.css overrides always win. */
+:where(html, body) {
+  font-family: var(--mm-font-family);
+  letter-spacing: normal;
+  line-height: normal;
+}
+
+:where(body) {
+  background-image: none;
+  background-attachment: scroll;
+}
+
 :root,
 :root[data-theme="day"] {
   color-scheme: light;
