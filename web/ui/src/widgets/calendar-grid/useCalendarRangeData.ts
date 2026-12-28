@@ -64,9 +64,12 @@ export function useCalendarRangeData({
 
   const isAtBaseDate = pageOffset === 0;
 
+  const baselineTodayISO = toISODate(baseDate);
   const [prevTimestamp, setPrevTimestamp] = useState(entryTimestamp);
-  if (entryTimestamp !== prevTimestamp) {
+  const [prevBaseDateISO, setPrevBaseDateISO] = useState(baselineTodayISO);
+  if (entryTimestamp !== prevTimestamp || baselineTodayISO !== prevBaseDateISO) {
     setPrevTimestamp(entryTimestamp);
+    setPrevBaseDateISO(baselineTodayISO);
     if (isAtBaseDate) {
       setFetchedViewModel(undefined);
     }
@@ -93,7 +96,7 @@ export function useCalendarRangeData({
 
   useEffect(() => {
     lruCacheRef.current.clear();
-  }, [entryTimestamp]);
+  }, [entryTimestamp, baselineTodayISO]);
 
   const resolveCachedRange = () => {
     const vm = currentViewModel;
