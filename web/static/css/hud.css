@@ -6,15 +6,15 @@
 
 :root {
   /* Surface & Canvas Palette (Apple-Style Pastel Bento) */
-  --mm-bg-canvas: #ebe5da;
+  --mm-bg-canvas: var(--ae-canvas, #ebe5da);
   --mm-bg-ambient:
     radial-gradient(ellipse 85% 55% at 15% 8%, rgba(255, 138, 118, 0.22), transparent 60%),
     radial-gradient(ellipse 75% 50% at 88% 12%, rgba(155, 120, 245, 0.18), transparent 58%),
     radial-gradient(ellipse 80% 55% at 50% 92%, rgba(86, 198, 165, 0.14), transparent 62%);
-  --mm-bg-surface: rgba(255, 255, 255, 0.88);
-  --mm-bg-card: rgba(255, 255, 255, 0.88);
-  --mm-bg-card-hover: rgba(255, 255, 255, 0.94);
-  --mm-bg-glass: rgba(255, 255, 255, 0.86);
+  --mm-bg-surface: rgb(var(--ae-surface-rgb, 255 255 255) / 0.88);
+  --mm-bg-card: rgb(var(--ae-surface-rgb, 255 255 255) / 0.88);
+  --mm-bg-card-hover: rgb(var(--ae-surface-rgb, 255 255 255) / 0.94);
+  --mm-bg-glass: rgb(var(--ae-surface-rgb, 255 255 255) / 0.86);
   --mm-glass-blur: none;
   --mm-pill-blur: none;
 
@@ -54,7 +54,7 @@
   --mm-cal-today-badge-text: #ffffff;
 
   /* Ink & Typography */
-  --mm-text-title: #2a2338;
+  --mm-text-title: var(--ae-ink, #2a2338);
   --mm-text-body: #4e465f;
   --mm-text-dim: #8b819f;
   --mm-divider: rgba(90, 60, 30, 0.07);
@@ -113,18 +113,18 @@
 body[data-theme="night"],
 #mirrormere-app[data-theme="night"] {
   /* Surface & Canvas Palette (Apple-Style Sailor HG Fairyfloss) */
-  --mm-bg-canvas: #211c30;
+  --mm-bg-canvas: var(--ae-canvas, #211c30);
   --mm-bg-ambient:
     radial-gradient(ellipse 85% 55% at 14% 6%, rgba(197, 163, 255, 0.24), transparent 58%),
     radial-gradient(ellipse 75% 50% at 90% 18%, rgba(255, 133, 127, 0.16), transparent 56%),
     radial-gradient(ellipse 80% 55% at 50% 94%, rgba(194, 255, 223, 0.10), transparent 60%);
-  --mm-bg-surface: rgba(54, 48, 76, 0.86);
-  --mm-bg-card: rgba(54, 48, 76, 0.86);
-  --mm-bg-card-hover: rgba(66, 59, 92, 0.92);
+  --mm-bg-surface: rgb(var(--ae-surface-rgb, 54 48 76) / 0.86);
+  --mm-bg-card: rgb(var(--ae-surface-rgb, 54 48 76) / 0.86);
+  --mm-bg-card-hover: rgb(var(--ae-surface-elevated-rgb, 66 59 92) / 0.92);
   --mm-bg-glass: rgba(60, 54, 84, 0.86);
 
   /* Card Shadows & Night Specular Borders */
-  --mm-card-border: rgba(255, 255, 255, 0.13);
+  --mm-card-border: var(--ae-border, rgba(255, 255, 255, 0.13));
   --mm-card-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.11),
     0 6px 16px -2px rgba(8, 6, 18, 0.42);
@@ -136,15 +136,15 @@ body[data-theme="night"],
     0 6px 18px -4px rgba(10, 7, 20, 0.42);
 
   /* Fairyfloss Accents */
-  --mm-coral: #ff857f;
+  --mm-coral: var(--ae-danger, #ff857f);
   --mm-coral-light: rgba(255, 133, 127, 0.18);
-  --mm-mint: #c2ffdf;
+  --mm-mint: var(--ae-ok, #c2ffdf);
   --mm-mint-light: rgba(194, 255, 223, 0.16);
-  --mm-honey: #fff352;
+  --mm-honey: var(--ae-warn, #fff352);
   --mm-honey-light: rgba(255, 243, 82, 0.16);
-  --mm-lavender: #c5a3ff;
+  --mm-lavender: var(--ae-accent, #c5a3ff);
   --mm-lavender-light: rgba(197, 163, 255, 0.18);
-  --mm-sky: #84fff8;
+  --mm-sky: var(--ae-info, #84fff8);
   --mm-sky-light: rgba(132, 255, 248, 0.16);
   --mm-rose: #f92672;
   --mm-rose-light: rgba(249, 38, 114, 0.18);
@@ -158,9 +158,9 @@ body[data-theme="night"],
   --mm-cal-today-badge-text: #3b364c;
 
   /* Ink & Typography */
-  --mm-text-title: #f8f8f2;
+  --mm-text-title: var(--ae-ink, #f8f8f2);
   --mm-text-body: #f8f8f0;
-  --mm-text-dim: #c5a3ff;
+  --mm-text-dim: var(--ae-accent, #c5a3ff);
   --mm-divider: rgba(197, 163, 255, 0.15);
 
   /* Member Colors */
@@ -171,9 +171,9 @@ body[data-theme="night"],
   --mm-member-4: #84fff8;
 
   /* Status Colors */
-  --mm-status-ok: #c2ffdf;
-  --mm-status-degraded: #fff352;
-  --mm-status-error: #ff857f;
+  --mm-status-ok: var(--ae-ok, #c2ffdf);
+  --mm-status-degraded: var(--ae-warn, #fff352);
+  --mm-status-error: var(--ae-danger, #ff857f);
 }
 
 /* Night Mode Component Overrides */

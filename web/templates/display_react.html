@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="{{ if .Theme }}{{ .Theme }}{{ else }}day{{ end }}">
+<html lang="en" data-theme="{{ if .Theme }}{{ .Theme }}{{ else }}day{{ end }}" class="{{ if eq .Theme "night" }}dark{{ else }}light{{ end }}">
 <head>
   <meta charset="utf-8">
   <meta name="referrer" content="no-referrer">

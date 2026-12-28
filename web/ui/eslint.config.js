@@ -25,6 +25,25 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'error',
       eqeqeq: ['error', 'always'],
       'no-console': ['error', { allow: ['warn', 'error'] }],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@base-ui/react',
+              message:
+                'Import shared UI primitives from "@azylman/aerial-ui" instead of "@base-ui/react" directly.',
+            },
+          ],
+          patterns: [
+            {
+              group: ['@base-ui/react/*'],
+              message:
+                'Import shared UI primitives from "@azylman/aerial-ui" instead of "@base-ui/react/*" directly.',
+            },
+          ],
+        },
+      ],
       // Numbers in template literals (px offsets, HTTP status, indices) are
       // intentional; keep the rule for objects, nullish and other unions.
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
