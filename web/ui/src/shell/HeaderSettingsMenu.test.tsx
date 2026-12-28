@@ -98,6 +98,48 @@ describe('HeaderSettingsMenu component', () => {
     fireEvent.click(layoutBtn);
     expect(useDisplayStore.getState().layoutEditorOpen).toBe(true);
     expect(document.querySelector('#header-settings-menu')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.getAttribute('aria-controls')).toBeNull();
+  });
+
+  it('immediately unmounts popover when layoutEditorOpen becomes true externally and stays closed on exit', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ allow_layout_edit: true }), { status: 200 }),
+    );
+    const { container } = render(<HeaderSettingsMenu fetchImpl={fetchMock} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
+    fireEvent.click(trigger);
+
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).not.toBeNull();
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    // Flip layoutEditorOpen externally — popover must unmount synchronously without exit animation
+    act(() => {
+      useDisplayStore.getState().setLayoutEditorOpen(true);
+    });
+    expect(document.querySelector('#header-settings-menu')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.getAttribute('aria-controls')).toBeNull();
+
+    // Closing layout editor must not reopen the popover
+    act(() => {
+      useDisplayStore.getState().setLayoutEditorOpen(false);
+    });
+    expect(document.querySelector('#header-settings-menu')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    // Reopening settings menu works cleanly
+    fireEvent.click(trigger);
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).not.toBeNull();
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('closes popover on outside dismiss and Escape key', async () => {
