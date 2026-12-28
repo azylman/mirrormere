@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
 const SAMPLE_SIZE = 16;
 const BLACK_MAX_CHANNEL = 8;
@@ -81,6 +81,10 @@ export function isCorruptVideoFrame(rgba: Uint8ClampedArray): boolean {
   return false;
 }
 
+function hasReadyVideoFrame(video: HTMLVideoElement | null): video is HTMLVideoElement {
+  return Boolean(video && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0);
+}
+
 /**
  * Samples the current video frame onto a reusable 16x16 offscreen canvas to check
  * whether it is ready to display or still showing a corrupt initial keyframe.
@@ -91,7 +95,7 @@ export function inspectVideoFrame(
   video: HTMLVideoElement,
   options?: { canvas?: HTMLCanvasElement | null | undefined },
 ): FrameInspectionStatus {
-  if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
+  if (!hasReadyVideoFrame(video)) {
     return 'unavailable';
   }
 
@@ -145,6 +149,7 @@ export function useVerifiedVideoReady(
   const [prevEnabled, setPrevEnabled] = useState(enabled);
   const [prevStreamKey, setPrevStreamKey] = useState(streamKey);
   const [isFrameReady, setIsFrameReady] = useState(false);
+  const verifiedStreamKeyRef = useRef<string | null>(null);
 
   if (enabled !== prevEnabled || streamKey !== prevStreamKey) {
     setPrevEnabled(enabled);
@@ -154,8 +159,13 @@ export function useVerifiedVideoReady(
 
   useEffect(() => {
     if (!enabled || streamKey === null) {
+      verifiedStreamKeyRef.current = null;
       return;
     }
+    if (verifiedStreamKeyRef.current === streamKey) {
+      return;
+    }
+    verifiedStreamKeyRef.current = null;
 
     let cancelled = false;
     let settled = false;
@@ -194,6 +204,7 @@ export function useVerifiedVideoReady(
         return;
       }
       settled = true;
+      verifiedStreamKeyRef.current = streamKey;
       cleanup();
       setIsFrameReady(true);
     };
@@ -222,13 +233,9 @@ export function useVerifiedVideoReady(
         return;
       }
       const video = videoRef.current;
-      if (video) {
+      if (hasReadyVideoFrame(video)) {
         const status = inspectVideoFrame(video);
-        if (status === 'ready') {
-          markReady();
-          return;
-        }
-        if (status === 'unavailable' && video.readyState >= 2) {
+        if (status === 'ready' || status === 'unavailable') {
           markReady();
           return;
         }
