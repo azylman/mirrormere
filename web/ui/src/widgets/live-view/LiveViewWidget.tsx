@@ -58,6 +58,30 @@ function prewarmIfWebRTC(expandStreamType: string, expandStreamUrl: string): voi
   }
 }
 
+function scheduleWebRTCStart(step: () => void, isStale: () => boolean): () => void {
+  let cancelled = false;
+  const run = () => {
+    if (!cancelled && !isStale()) step();
+  };
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- invoked below via .call(window)
+  const ric = window.requestIdleCallback;
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- invoked below via .call(window)
+  const cic = window.cancelIdleCallback;
+  if (typeof ric === 'function' && typeof cic === 'function') {
+    const id = ric.call(window, run, { timeout: 250 });
+    return () => { cancelled = true; cic.call(window, id); };
+  }
+  const id = window.setTimeout(run, 16);
+  return () => { cancelled = true; window.clearTimeout(id); };
+}
+
+function clearSafetyTimer(ref: { current: ReturnType<typeof setTimeout> | null }): void {
+  if (ref.current) {
+    clearTimeout(ref.current);
+    ref.current = null;
+  }
+}
+
 export function LiveViewWidget({ id }: WidgetComponentProps) {
   const entry = useWidget(id);
   const isCurrentPane = useIsCurrentPane();
@@ -80,7 +104,9 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
-  const [isIntersecting, setIsIntersecting] = useState(() => true);
+  const [isIntersecting, setIsIntersecting] = useState(
+    () => typeof IntersectionObserver !== 'function',
+  );
   const [isIdle, setIsIdle] = useState(false);
 
   const epochRef = useRef(0);
@@ -317,8 +343,13 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
       }
     };
 
-    void startWebRTC();
-    return () => { stopDecoders(clearMjpeg); };
+    const cancelScheduled = scheduleWebRTCStart(() => {
+      void startWebRTC();
+    }, isStale);
+    return () => {
+      cancelScheduled();
+      stopDecoders(clearMjpeg);
+    };
   }, [shouldPlay, streamUrl, effectiveType, effectiveUrl, id, refreshIntervalSeconds, staggerIndex, clearMjpeg, isContinuousMjpegStream, setCachedSnapshotUrl]);
 
   useEffect(() => {
@@ -354,7 +385,7 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
     lastTriggerTimeRef.current = now;
 
     setIsLoading(true);
-    if (safetyTimerRef.current) clearTimeout(safetyTimerRef.current);
+    clearSafetyTimer(safetyTimerRef);
     safetyTimerRef.current = setTimeout(() => {
       setIsLoading(false);
       safetyTimerRef.current = null;
@@ -384,10 +415,7 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
     } catch (err) {
       console.warn(`[MirrormereLiveView] Trigger failed for ${streamId}:`, err);
       setIsLoading(false);
-      if (safetyTimerRef.current) {
-        clearTimeout(safetyTimerRef.current);
-        safetyTimerRef.current = null;
-      }
+      clearSafetyTimer(safetyTimerRef);
     }
   };
 
