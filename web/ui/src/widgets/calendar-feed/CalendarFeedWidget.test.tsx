@@ -1,4 +1,4 @@
-import { act, fireEvent } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../../store';
 import { renderWidget, seedWidget, widgetMeta } from '../../test-utils/widget';
@@ -260,63 +260,62 @@ describe('CalendarFeedWidget', () => {
     // 1. Open timed event modal via click
     fireEvent.click(timedEvent);
 
-    let modal = container.querySelector('.cf-modal-overlay');
-    expect(modal).not.toBeNull();
-    expect(container.querySelector('.cf-modal-title')?.textContent).toBe('Team Sync');
-    const modalTime = container.querySelector('.cf-modal-time');
+    let dialog = screen.getByRole('dialog', { name: 'Team Sync' });
+    expect(dialog.getAttribute('data-prevent-screen-swipe')).toBe('true');
+    expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Team Sync');
+    const modalTime = document.body.querySelector('.cf-modal-time');
     expect(modalTime?.textContent).toBe('Sat, Oct 31 • 2:30 PM – 3:30 PM');
-    const modalLocation = container.querySelector('.cf-modal-location');
+    const modalLocation = document.body.querySelector('.cf-modal-location');
     expect(modalLocation?.textContent).toBe('Room A');
-    expect(container.querySelector('.cf-modal-owner-chip')?.textContent).toContain('Work');
-    expect(container.querySelector('.cf-modal-description')?.textContent).toContain('Weekly team sprint sync');
+    expect(document.body.querySelector('.cf-modal-owner-chip')?.textContent).toContain('Work');
+    expect(document.body.querySelector('.cf-modal-description')?.textContent).toContain('Weekly team sprint sync');
 
     // 2. Close via close button
-    const closeBtn = container.querySelector('.cf-modal-close')!;
-    fireEvent.click(closeBtn);
-    expect(container.querySelector('.cf-modal-overlay')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     // 3. Re-open and close via backdrop click
     fireEvent.click(timedEvent);
-    modal = container.querySelector('.cf-modal-overlay');
-    expect(modal).not.toBeNull();
-    fireEvent.click(modal!);
-    expect(container.querySelector('.cf-modal-overlay')).toBeNull();
+    const backdrop = document.body.querySelector('.cf-modal-backdrop')!;
+    expect(backdrop).not.toBeNull();
+    fireEvent.pointerDown(backdrop);
+    fireEvent.click(backdrop);
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     // 4. Re-open and close via Escape
     fireEvent.click(timedEvent);
-    expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(container.querySelector('.cf-modal-overlay')).toBeNull();
+    dialog = screen.getByRole('dialog', { name: 'Team Sync' });
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     // 5. Open all-day event modal via Enter key
     const allDayEvent = container.querySelector('[data-event-id="ev-allday"]')!;
     expect(allDayEvent).not.toBeNull();
     fireEvent.keyDown(allDayEvent, { key: 'Enter' });
 
-    modal = container.querySelector('.cf-modal-overlay');
-    expect(modal).not.toBeNull();
-    expect(container.querySelector('.cf-modal-title')?.textContent).toBe('All Day Hackathon');
-    expect(container.querySelector('.cf-modal-time')?.textContent).toBe('Sat, Oct 31 • All Day');
-    expect(container.querySelector('.cf-modal-owner-chip')?.textContent).toContain('Events');
-    expect(container.querySelector('.cf-modal-description')?.textContent).toContain('Full day hackathon building awesome stuff');
+    dialog = screen.getByRole('dialog', { name: 'All Day Hackathon' });
+    expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('All Day Hackathon');
+    expect(document.body.querySelector('.cf-modal-time')?.textContent).toBe('Sat, Oct 31 • All Day');
+    expect(document.body.querySelector('.cf-modal-owner-chip')?.textContent).toContain('Events');
+    expect(document.body.querySelector('.cf-modal-description')?.textContent).toContain('Full day hackathon building awesome stuff');
 
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(container.querySelector('.cf-modal-overlay')).toBeNull();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     // 6. Open all-day event modal via Space key
     fireEvent.keyDown(allDayEvent, { key: ' ' });
-    expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(container.querySelector('.cf-modal-overlay')).toBeNull();
+    dialog = screen.getByRole('dialog', { name: 'All Day Hackathon' });
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     // 7. Open via Spacebar key and ignore non-activation keys
     fireEvent.keyDown(allDayEvent, { key: 'Spacebar' });
-    expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(container.querySelector('.cf-modal-overlay')).toBeNull();
+    dialog = screen.getByRole('dialog', { name: 'All Day Hackathon' });
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     fireEvent.keyDown(allDayEvent, { key: 'ArrowDown' });
-    expect(container.querySelector('.cf-modal-overlay')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
 
@@ -328,8 +327,8 @@ describe('CalendarFeedWidget', () => {
     );
     const noEndEvent = container.querySelector('[data-event-id="ev-no-end"]')!;
     fireEvent.click(noEndEvent);
-    expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
-    expect(container.querySelector('.cf-modal-title')?.textContent).toBe('Quick Call');
+    expect(screen.getByRole('dialog', { name: 'Quick Call' })).not.toBeNull();
+    expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Quick Call');
   });
 
   it('auto-closes event modal and resumes store after 60s inactivity timer', () => {
@@ -349,7 +348,7 @@ describe('CalendarFeedWidget', () => {
     const timedEvent = container.querySelector('[data-event-id="ev-timed"]')!;
     fireEvent.click(timedEvent);
 
-    expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Team Sync' })).not.toBeNull();
     expect(pauseSpy).toHaveBeenCalledTimes(1);
     expect(resumeSpy).not.toHaveBeenCalled();
 
@@ -357,14 +356,14 @@ describe('CalendarFeedWidget', () => {
     act(() => {
       vi.advanceTimersByTime(59000);
     });
-    expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Team Sync' })).not.toBeNull();
     expect(resumeSpy).not.toHaveBeenCalled();
 
     // Advance remaining 2s (total 61s): modal closes, store resumes
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    expect(container.querySelector('.cf-modal-overlay')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(resumeSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -388,18 +387,17 @@ describe('CalendarFeedWidget', () => {
     expect(items.length).toBe(2);
 
     fireEvent.keyDown(itemAt(items, 0), { key: ' ' });
-    expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
-    expect(container.querySelector('.cf-modal-title')?.textContent).toBe('Tomorrow Standup');
+    expect(screen.getByRole('dialog', { name: 'Tomorrow Standup' })).not.toBeNull();
+    expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Tomorrow Standup');
 
-    const closeBtn = container.querySelector('.cf-modal-close')!;
-    fireEvent.click(closeBtn);
-    expect(container.querySelector('.cf-modal-overlay')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     fireEvent.keyDown(itemAt(items, 1), { key: 'Spacebar' });
-    expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
-    expect(container.querySelector('.cf-modal-title')?.textContent).toBe('Future Workshop');
+    expect(screen.getByRole('dialog', { name: 'Future Workshop' })).not.toBeNull();
+    expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Future Workshop');
 
     fireEvent.keyDown(itemAt(items, 1), { key: 'Tab' });
-    expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Future Workshop' })).not.toBeNull();
   });
 });

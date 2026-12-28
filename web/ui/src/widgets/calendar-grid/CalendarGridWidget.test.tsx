@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../../store';
 import { CalendarGridWidget, type CalendarGridViewModel } from './CalendarGridWidget';
@@ -214,41 +214,41 @@ describe('CalendarGridWidget', () => {
     const timedEl = container.querySelector('[data-event-id="ev-timed-1"]');
     expect(timedEl).not.toBeNull();
     fireEvent.click(timedEl!);
-    expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
-    expect(container.querySelector('.cf-modal-title')?.textContent).toBe('Morning Standup');
-    expect(container.querySelector('.cf-modal-time')?.textContent).toBe('Mon, Oct 26 • 09:00 – 09:30');
-    expect(container.querySelector('.cf-modal-location')?.textContent).toBe('Room 101');
-    expect(container.querySelector('.cf-modal-owner-chip')?.textContent).toContain('Alex');
-    expect(container.querySelector('.cf-modal-description')?.textContent).toContain('Weekly team sprint planning');
+    expect(screen.getByRole('dialog', { name: 'Morning Standup' }).getAttribute('data-prevent-screen-swipe')).toBe('true');
+    expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Morning Standup');
+    expect(document.body.querySelector('.cf-modal-time')?.textContent).toBe('Mon, Oct 26 • 09:00 – 09:30');
+    expect(document.body.querySelector('.cf-modal-location')?.textContent).toBe('Room 101');
+    expect(document.body.querySelector('.cf-modal-owner-chip')?.textContent).toContain('Alex');
+    expect(document.body.querySelector('.cf-modal-description')?.textContent).toContain('Weekly team sprint planning');
 
     // Close via close button
-    const closeBtn = container.querySelector('.cf-modal-close')!;
-    fireEvent.click(closeBtn);
-    expect(container.querySelector('.cf-modal-overlay')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     // Click Mealie event to assert hero image and close via backdrop click
     const mealieEl = container.querySelector('[data-event-id="ev-mealie-1"]');
     expect(mealieEl).not.toBeNull();
     fireEvent.click(mealieEl!);
-    expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
-    expect(container.querySelector('.cf-modal-title')?.textContent).toBe('Tacos Dinner');
-    expect(container.querySelector('.cf-modal-time')?.textContent).toBe('Tue, Oct 27 • All Day');
-    const heroImg = container.querySelector('.cf-modal-card img');
+    expect(screen.getByRole('dialog', { name: 'Tacos Dinner' })).not.toBeNull();
+    expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Tacos Dinner');
+    expect(document.body.querySelector('.cf-modal-time')?.textContent).toBe('Tue, Oct 27 • All Day');
+    const heroImg = document.body.querySelector('.cf-modal-popup img');
     expect(heroImg?.getAttribute('src')).toBe('/hearth-api/mealie/image/tacos.jpg');
 
-    const overlay = container.querySelector('.cf-modal-overlay')!;
-    fireEvent.click(overlay);
-    expect(container.querySelector('.cf-modal-overlay')).toBeNull();
+    const backdrop = document.body.querySelector('.cf-modal-backdrop')!;
+    fireEvent.pointerDown(backdrop);
+    fireEvent.click(backdrop);
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     // Click multi-day all-day span event to exercise resolveModalDateLabel endDateStr branch and close via Escape
     const allDayEl = container.querySelector('[data-event-id="ev-allday-1"]');
     expect(allDayEl).not.toBeNull();
     fireEvent.click(allDayEl!);
-    expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
-    expect(container.querySelector('.cf-modal-time')?.textContent).toBe('Mon, Oct 26 – Tue, Oct 27 • All Day');
+    const allDayDialog = screen.getByRole('dialog', { name: 'Conference Day' });
+    expect(document.body.querySelector('.cf-modal-time')?.textContent).toBe('Mon, Oct 26 – Tue, Oct 27 • All Day');
 
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(container.querySelector('.cf-modal-overlay')).toBeNull();
+    fireEvent.keyDown(allDayDialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('decorates Mealie all-day pills declaratively with data-mealie-decorated="true"', () => {
@@ -975,8 +975,8 @@ describe('CalendarGridWidget', () => {
       expect(dayCell).not.toBeNull();
       fireEvent.click(dayCell);
 
-      expect(container.querySelector('.cf-modal-overlay')).not.toBeNull();
-      expect(container.querySelector('.cf-modal-card')).not.toBeNull();
+      expect(document.body.querySelector('.cf-modal-backdrop')).not.toBeNull();
+      expect(document.body.querySelector('.cf-modal-popup')).not.toBeNull();
     });
 
     it('filters early_events, late_events, all_day, timed, and month weeks when selectedMember is active', () => {
@@ -1105,7 +1105,7 @@ describe('CalendarGridWidget', () => {
 
       const evEl = container.querySelector('[data-event-id="ev-timed-1"]')!;
       fireEvent.click(evEl);
-      expect(container.querySelector('.cf-modal-card')).not.toBeNull();
+      expect(document.body.querySelector('.cf-modal-popup')).not.toBeNull();
 
       // 2. data.today and config.days with missing viewModel
       setGridState({
