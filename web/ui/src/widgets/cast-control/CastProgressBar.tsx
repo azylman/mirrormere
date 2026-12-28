@@ -1,4 +1,5 @@
 import { memo, useEffect, useState } from 'react';
+import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
 
 export interface CastProgressBarProps {
@@ -43,18 +44,26 @@ export const CastProgressBar = memo(function CastProgressBar({
   mediaPositionUpdatedAt,
 }: CastProgressBarProps) {
   const isVisible = useDocumentVisible();
+  const isCurrentPane = useIsCurrentPane();
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const hasDuration = mediaDuration !== undefined && Number.isFinite(mediaDuration) && mediaDuration > 0;
   const updatedAtMs = parseTimestampMs(mediaPositionUpdatedAt);
-  const shouldTick = isVisible && state === 'playing' && hasDuration && updatedAtMs !== null;
+  const shouldTick = isVisible && isCurrentPane && state === 'playing' && hasDuration && updatedAtMs !== null;
 
   useEffect(() => {
     if (!shouldTick) return;
+    const syncTimerId = window.setTimeout(() => {
+      setNowMs(Date.now());
+    }, 0);
     const intervalId = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.body.dataset.animating === '1') {
+        return;
+      }
       setNowMs(Date.now());
     }, 1000);
     return () => {
+      window.clearTimeout(syncTimerId);
       window.clearInterval(intervalId);
     };
   }, [shouldTick]);

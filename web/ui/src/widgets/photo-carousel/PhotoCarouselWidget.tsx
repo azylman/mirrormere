@@ -92,9 +92,9 @@ function PhotoMediaSlot({
   return (
     <>
       {isPlaying && isVideo ? (
-        <video key={rawUrl} className={videoClass} data-slide-fit={slideFit} src={getVideoStreamURL(rawUrl, streamSuffixIndex)} poster={url} autoPlay playsInline onClick={(e) => { e.stopPropagation(); onStopVideo(); }} onEnded={onVideoEnded} onError={onVideoError} />
+        <video key={rawUrl} className={videoClass} data-slide-fit={slideFit} src={getVideoStreamURL(rawUrl, streamSuffixIndex)} poster={url || undefined} autoPlay playsInline onClick={(e) => { e.stopPropagation(); onStopVideo(); }} onEnded={onVideoEnded} onError={onVideoError} />
       ) : (
-        <img className={imgClass} data-slide-fit={slideFit} src={activeImgUrl} alt="Photo" style={style} onClick={isPlaying && isGif ? (e) => { e.stopPropagation(); onStopVideo(); } : undefined} />
+        <img className={imgClass} data-slide-fit={slideFit} src={activeImgUrl || undefined} alt="Photo" style={style} onClick={isPlaying && isGif ? (e) => { e.stopPropagation(); onStopVideo(); } : undefined} />
       )}
       {canPlay && isPlayable && Boolean(rawUrl) && !isPlaying && (
         <button type="button" className="photo-video-play-btn" aria-label="Play video" onClick={(e) => { e.stopPropagation(); onPlayVideo(rawUrl); }}><HudPlayIcon /></button>
@@ -133,11 +133,11 @@ function PhotoForeground({
       )}
       {nextSecondaryUrl ? (
         <div className={`photo-layer photo-next photo-foreground-diptych${nextVert} dither`} data-slide-fit="cover" style={fadeInStyle}>
-          <img className="photo-diptych-item photo-next dither" src={isTransitioning ? nextUrl : undefined} alt="Photo" />
-          <img className="photo-diptych-item photo-next-secondary dither" src={isTransitioning ? nextSecondaryUrl : undefined} alt="Photo" />
+          <img className="photo-diptych-item photo-next dither" src={isTransitioning && nextUrl ? nextUrl : undefined} alt="Photo" />
+          <img className="photo-diptych-item photo-next-secondary dither" src={isTransitioning && nextSecondaryUrl ? nextSecondaryUrl : undefined} alt="Photo" />
         </div>
       ) : (
-        <img className="photo-layer photo-next dither" data-slide-fit={nextFit} src={isTransitioning ? nextUrl : undefined} alt="Photo" style={fadeInStyle} />
+        <img className="photo-layer photo-next dither" data-slide-fit={nextFit} src={isTransitioning && nextUrl ? nextUrl : undefined} alt="Photo" style={fadeInStyle} />
       )}
     </div>
   );
@@ -148,11 +148,15 @@ function PhotoMetadataOverlay({ photo, secondaryPhoto, showAlbumName }: { photo?
   return meta ? <div className="photo-metadata-overlay" aria-label={meta.text}>{meta.text}</div> : null;
 }
 
+function isAwaitingContainerMeasure(containerSize: ContainerSize): boolean {
+  return containerSize.width === 0 && containerSize.height === 0 && typeof ResizeObserver === 'function';
+}
+
 function PhotoPreloadPool({ photos, baseIndex, companionIndex, widgetId, containerSize, fitMode, diptychOrientation }: {
   photos: readonly PhotoItem[]; baseIndex: number; companionIndex?: number | null; widgetId: string;
   containerSize: ContainerSize; fitMode: PhotoFitMode; diptychOrientation: DiptychOrientation;
 }) {
-  if (containerSize.width === 0 && containerSize.height === 0 && typeof ResizeObserver === 'function') {
+  if (isAwaitingContainerMeasure(containerSize)) {
     return null;
   }
   const indices = selectPreloadPhotoIndices(photos, baseIndex, photoDeckStateById.get(widgetId)?.seenKeys, 2);
@@ -299,6 +303,7 @@ function resolveSlideLayerState(
   photos: readonly PhotoItem[], safeIndex: number, currentCompanionIndex: number | null,
   transitionState: SlideTransitionState | null, containerSize: ContainerSize, fitMode: PhotoFitMode,
 ) {
+  const awaitingMeasure = isAwaitingContainerMeasure(containerSize);
   const orientation = getDiptychOrientation(containerSize, fitMode);
   const slotSize = getDiptychSlotSize(containerSize, orientation);
   const resolveSlide = (idx: number | null, fixedCompanionIdx: number | null) => {
@@ -315,12 +320,12 @@ function resolveSlideLayerState(
     const companionIdx = orientation && fixedCompanionIdx !== null && isCompanionPhotoForOrientation(photo, orientation) && isCompanionPhotoForOrientation(photos[fixedCompanionIdx], orientation) ? fixedCompanionIdx : null;
     const hasCompanion = companionIdx !== null;
     const renderFit = resolveSlideRenderFit(fitMode, photo, containerSize, hasCompanion);
-    const fgUrl = rawUrl ? getSizedPhotoURL(rawUrl, hasCompanion ? slotSize : containerSize, isVideo, isGif, renderFit === 'cover') : '';
+    const fgUrl = rawUrl && !awaitingMeasure ? getSizedPhotoURL(rawUrl, hasCompanion ? slotSize : containerSize, isVideo, isGif, renderFit === 'cover') : '';
     const backdropUrl = rawUrl ? getBackdropPhotoURL(rawUrl, isGif) : '';
     const companionPhoto = companionIdx !== null ? photos[companionIdx] : undefined;
     const companionIsVideo = isVideoPhoto(companionPhoto), companionIsGif = isGifPhoto(companionPhoto);
     const companionRawUrl = companionPhoto?.url ?? companionPhoto?.URL;
-    const companionFgUrl = companionRawUrl ? getSizedPhotoURL(companionRawUrl, slotSize, companionIsVideo, companionIsGif, true) : '';
+    const companionFgUrl = companionRawUrl && !awaitingMeasure ? getSizedPhotoURL(companionRawUrl, slotSize, companionIsVideo, companionIsGif, true) : '';
     return {
       photo, fgUrl, backdropUrl, rawUrl, isVideo, isGif, companionIdx, companionPhoto,
       companionFgUrl, companionRawUrl, companionIsVideo, companionIsGif, renderFit,
@@ -434,7 +439,9 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
             playingVideoUrl={playingVideoUrl} streamSuffixIndex={streamSuffixIndex}
             onPlayVideo={onPlayVideo} onStopVideo={onStopVideo} onVideoEnded={onVideoEnded} onVideoError={onVideoError}
           />
-          <PhotoPreloadPool photos={photos} baseIndex={activeIndex} companionIndex={active.companionIdx} widgetId={id} containerSize={containerSize} fitMode={fitMode} diptychOrientation={active.diptychOrientation} />
+          {isCurrentPane ? (
+            <PhotoPreloadPool photos={photos} baseIndex={activeIndex} companionIndex={active.companionIdx} widgetId={id} containerSize={containerSize} fitMode={fitMode} diptychOrientation={active.diptychOrientation} />
+          ) : null}
           <PhotoMetadataOverlay photo={active.photo} secondaryPhoto={active.companionPhoto} showAlbumName={showAlbumName} />
           {photos.length > 1 && (
             <PhotoTransportControls

@@ -490,21 +490,28 @@ describe('PhotoCarouselWidget component', () => {
     rerender(photoPane(true));
   });
 
-  it('sizes photo URLs via ResizeObserver without synchronous getBoundingClientRect', () => {
+  it('sizes photo URLs via ResizeObserver without synchronous getBoundingClientRect or duplicate fallback fetch', () => {
     const ro = stubResizeObserver();
 
     const getBoundingClientRectSpy = vi.spyOn(Element.prototype, 'getBoundingClientRect');
 
-    setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }], 10);
+    setWidgetPhotos(
+      [
+        { id: '1', url: 'https://example.com/p1.jpg' },
+        { id: '2', url: 'https://example.com/p2.jpg' },
+      ],
+      10,
+    );
 
     const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
     // Invariant: no synchronous getBoundingClientRect on mount!
     expect(getBoundingClientRectSpy).not.toHaveBeenCalled();
 
-    // Initial render uses fallback screen/window size before ResizeObserver delivers box
+    // Hold foreground src and preload pool until ResizeObserver delivers the measured container box
     const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-    expect(currentFg.getAttribute('src')).toMatch(/^https:\/\/example\.com\/p1\.jpg=w\d+-h\d+-p$/);
+    expect(currentFg.getAttribute('src')).toBeNull();
+    expect(container.querySelector('.photo-preload-pool')).toBeNull();
 
     // ResizeObserver delivers measured container size
     act(() => {
@@ -512,6 +519,37 @@ describe('PhotoCarouselWidget component', () => {
     });
 
     expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1400-h900-p');
+    const preloadImgs = Array.from(container.querySelectorAll('.photo-preload-pool img'));
+    expect(preloadImgs.some((img) => img.getAttribute('src')?.includes('=w1400-h900'))).toBe(true);
+  });
+
+  it('skips PhotoPreloadPool when off-pane and renders it when active', () => {
+    const ro = stubResizeObserver();
+    setWidgetPhotos(
+      [
+        { id: '1', url: 'https://example.com/p1.jpg' },
+        { id: '2', url: 'https://example.com/p2.jpg' },
+        { id: '3', url: 'https://example.com/p3.jpg' },
+      ],
+      10,
+    );
+
+    const { container, rerender } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel', {
+      pane: { isCurrentPane: false, paneIndex: 1 },
+    });
+
+    act(() => {
+      ro.resize(687, 708);
+    });
+
+    expect(container.querySelector('.photo-layer.photo-current')?.getAttribute('src')).toBe('https://example.com/p1.jpg=w687-h708-p');
+    expect(container.querySelector('.photo-preload-pool')).toBeNull();
+
+    rerender(photoPane(true, 1));
+    expect(container.querySelector('.photo-preload-pool')).not.toBeNull();
+    const preloadImgs = Array.from(container.querySelectorAll('.photo-preload-pool img'));
+    expect(preloadImgs.length).toBeGreaterThan(0);
+    expect(preloadImgs.some((img) => img.getAttribute('src')?.includes('=w687-h708'))).toBe(true);
   });
 
   it('tracks container size via ResizeObserver when transitioning from loading state to ready photos', () => {
@@ -1299,6 +1337,10 @@ describe('PhotoCarouselWidget component', () => {
 
     const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
+    expect(container.querySelector('.photo-foreground-diptych')).toBeNull();
+    expect(container.querySelector('.photo-layer.photo-current')?.getAttribute('src')).toBeNull();
+
+    act(() => { ro.resize(1400, 900); });
     expect(container.querySelector('.photo-foreground-diptych')).not.toBeNull();
     expect(container.querySelector('.photo-metadata-overlay')?.textContent).toBe('Oct 10, 2026\nChicago');
 
