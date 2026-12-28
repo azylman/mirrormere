@@ -753,6 +753,25 @@ describe('CalendarGridWidget', () => {
       expect(container.querySelectorAll('.cf-month-dot').length).toBe(2);
     });
 
+    it('skips rendering hidden view data when switching between week and month', () => {
+      setGridState();
+      const { container } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
+
+      // Week view mounts week day columns and skips month day cells
+      expect(container.querySelectorAll('.cf-day').length).toBeGreaterThan(0);
+      expect(container.querySelectorAll('.cf-month-day').length).toBe(0);
+
+      // Switching to month view mounts month cells and skips week columns
+      fireEvent.click(container.querySelector('.cf-view-btn[data-view="month"]')!);
+      expect(container.querySelectorAll('.cf-month-day').length).toBeGreaterThan(0);
+      expect(container.querySelectorAll('.cf-day').length).toBe(0);
+
+      // Switching back to week view restores week columns and skips month cells
+      fireEvent.click(container.querySelector('.cf-view-btn[data-view="week"]')!);
+      expect(container.querySelectorAll('.cf-day').length).toBeGreaterThan(0);
+      expect(container.querySelectorAll('.cf-month-day').length).toBe(0);
+    });
+
     it('resets selected member filter on inactivity timeout', () => {
       vi.useFakeTimers();
       setGridState();

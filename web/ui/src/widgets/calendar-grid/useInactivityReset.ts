@@ -6,6 +6,35 @@ export interface UseInactivityResetProps {
   onReset: () => void;
 }
 
+const INACTIVITY_TIMEOUT_MS = 60_000;
+
+function clearTimerRef(timerRef: { current: ReturnType<typeof setTimeout> | null }) {
+  if (timerRef.current !== null) {
+    clearTimeout(timerRef.current);
+    timerRef.current = null;
+  }
+}
+
+function resumeStoreIfPaused(pausedRef: { current: boolean }) {
+  if (pausedRef.current) {
+    useDisplayStore.getState().resume();
+    pausedRef.current = false;
+  }
+}
+
+function armTimerRef(
+  timerRef: { current: ReturnType<typeof setTimeout> | null },
+  pausedRef: { current: boolean },
+  onResetRef: { current: () => void },
+) {
+  clearTimerRef(timerRef);
+  timerRef.current = setTimeout(() => {
+    timerRef.current = null;
+    onResetRef.current();
+    resumeStoreIfPaused(pausedRef);
+  }, INACTIVITY_TIMEOUT_MS);
+}
+
 export function useInactivityReset({
   isInteractive,
   onReset,
@@ -19,35 +48,18 @@ export function useInactivityReset({
   }, [onReset]);
 
   const clearInactivityTimer = () => {
-    if (inactivityTimerRef.current) {
-      clearTimeout(inactivityTimerRef.current);
-      inactivityTimerRef.current = null;
-    }
+    clearTimerRef(inactivityTimerRef);
   };
 
   const resetInactivityTimer = () => {
-    clearInactivityTimer();
-    inactivityTimerRef.current = setTimeout(() => {
-      onResetRef.current();
-      if (hasPausedStoreRef.current) {
-        useDisplayStore.getState().resume();
-        hasPausedStoreRef.current = false;
-      }
-    }, 60000);
+    armTimerRef(inactivityTimerRef, hasPausedStoreRef, onResetRef);
   };
 
   const handleUserActivity = () => {
     if (hasPausedStoreRef.current || inactivityTimerRef.current !== null) {
-      resetInactivityTimer();
+      armTimerRef(inactivityTimerRef, hasPausedStoreRef, onResetRef);
     }
   };
-
-  const clearInactivityTimerRef = useRef(clearInactivityTimer);
-  const resetInactivityTimerRef = useRef(resetInactivityTimer);
-  useEffect(() => {
-    clearInactivityTimerRef.current = clearInactivityTimer;
-    resetInactivityTimerRef.current = resetInactivityTimer;
-  });
 
   useEffect(() => {
     if (isInteractive) {
@@ -55,23 +67,17 @@ export function useInactivityReset({
         useDisplayStore.getState().pause();
         hasPausedStoreRef.current = true;
       }
-      resetInactivityTimerRef.current();
+      armTimerRef(inactivityTimerRef, hasPausedStoreRef, onResetRef);
     } else {
-      clearInactivityTimerRef.current();
-      if (hasPausedStoreRef.current) {
-        useDisplayStore.getState().resume();
-        hasPausedStoreRef.current = false;
-      }
+      clearTimerRef(inactivityTimerRef);
+      resumeStoreIfPaused(hasPausedStoreRef);
     }
   }, [isInteractive]);
 
   useEffect(() => {
     return () => {
-      clearInactivityTimerRef.current();
-      if (hasPausedStoreRef.current) {
-        useDisplayStore.getState().resume();
-        hasPausedStoreRef.current = false;
-      }
+      clearTimerRef(inactivityTimerRef);
+      resumeStoreIfPaused(hasPausedStoreRef);
     };
   }, []);
 
