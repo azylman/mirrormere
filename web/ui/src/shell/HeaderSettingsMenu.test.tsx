@@ -201,7 +201,7 @@ describe('HeaderSettingsMenu component', () => {
       expect(document.querySelector('#header-settings-menu')).toBeNull();
     });
 
-    // Pointer open does not move focus inside #header-settings-menu
+    // Pointer open does not move focus inside #header-settings-menu even after deferred rAF focus runs
     fireEvent.pointerDown(trigger);
     fireEvent.click(trigger);
     const menuPtr = await waitFor(() => {
@@ -209,10 +209,54 @@ describe('HeaderSettingsMenu component', () => {
       expect(el).not.toBeNull();
       return el!;
     });
+    await act(async () => {
+      for (let i = 0; i < 3; i += 1) {
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            resolve();
+          });
+        });
+      }
+      await Promise.resolve();
+    });
     expect(menuPtr.contains(document.activeElement)).toBe(false);
   });
 
-  it('contains popover chunk load errors, swallows preload rejections, and retries on next tap', async () => {
+  it('swallows preload rejections on pointerEnter without raising an unhandled rejection', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ allow_layout_edit: false }), { status: 200 }),
+    );
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => {
+      unhandled.push(reason);
+    };
+    process.on('unhandledRejection', onUnhandled);
+
+    vi.resetModules();
+    vi.doMock('./HeaderSettingsPopover', () => Promise.reject(new Error('preload boom')));
+
+    try {
+      const { HeaderSettingsMenu: IsolatedMenu } = await import('./HeaderSettingsMenu');
+      const { container } = render(<IsolatedMenu fetchImpl={fetchMock} />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
+      fireEvent.pointerEnter(trigger);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+
+      expect(unhandled).toHaveLength(0);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+      vi.doUnmock('./HeaderSettingsPopover');
+      vi.resetModules();
+    }
+  });
+
+  it('contains popover chunk load errors and retries on next tap', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fetchMock = vi.fn().mockResolvedValue(
@@ -245,12 +289,6 @@ describe('HeaderSettingsMenu component', () => {
 
       const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
       expect(trigger).not.toBeNull();
-
-      // Trigger preload rejection path (must not cause unhandled rejection)
-      fireEvent.pointerEnter(trigger);
-      await act(async () => {
-        await Promise.resolve();
-      });
 
       // Click fails gracefully and keeps trigger mounted
       fireEvent.click(trigger);
