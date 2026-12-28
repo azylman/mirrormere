@@ -6,6 +6,7 @@ import { withNodeParam } from '../../node';
 import { useDisplayStore } from '../../store';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
+import { scheduleIdleStep } from '../../lifecycle/idle';
 import { useVerifiedVideoReady } from '../../video/frameGuard';
 import { defaultPrewarmPool } from '../../video/webrtcPrewarm';
 import {
@@ -56,23 +57,6 @@ function prewarmIfWebRTC(expandStreamType: string, expandStreamUrl: string): voi
   if (expandStreamType === 'webrtc' && expandStreamUrl) {
     defaultPrewarmPool.prewarm(expandStreamUrl);
   }
-}
-
-function scheduleWebRTCStart(step: () => void, isStale: () => boolean): () => void {
-  let cancelled = false;
-  const run = () => {
-    if (!cancelled && !isStale()) step();
-  };
-  // eslint-disable-next-line @typescript-eslint/unbound-method -- invoked below via .call(window)
-  const ric = window.requestIdleCallback;
-  // eslint-disable-next-line @typescript-eslint/unbound-method -- invoked below via .call(window)
-  const cic = window.cancelIdleCallback;
-  if (typeof ric === 'function' && typeof cic === 'function') {
-    const id = ric.call(window, run, { timeout: 250 });
-    return () => { cancelled = true; cic.call(window, id); };
-  }
-  const id = window.setTimeout(run, 16);
-  return () => { cancelled = true; window.clearTimeout(id); };
 }
 
 function clearSafetyTimer(ref: { current: ReturnType<typeof setTimeout> | null }): void {
@@ -343,9 +327,9 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
       }
     };
 
-    const cancelScheduled = scheduleWebRTCStart(() => {
-      void startWebRTC();
-    }, isStale);
+    const cancelScheduled = scheduleIdleStep(() => {
+      if (!isStale()) void startWebRTC();
+    }, 250);
     return () => {
       cancelScheduled();
       stopDecoders(clearMjpeg);

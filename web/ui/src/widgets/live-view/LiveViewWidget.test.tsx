@@ -739,26 +739,15 @@ describe('LiveViewWidget component', () => {
   it('defers WebRTC startup via requestIdleCallback with 250ms timeout and cancels cleanly on unmount', async () => {
     const callbacks = new Map<number, IdleRequestCallback>();
     let nextId = 1;
-    const ric = vi.fn((cb: IdleRequestCallback, _opts?: IdleRequestOptions) => {
-      const id = nextId++;
-      callbacks.set(id, cb);
-      return id;
-    });
-    const cic = vi.fn((id: number) => {
-      callbacks.delete(id);
-    });
+    const ric = vi.fn((cb: IdleRequestCallback, _opts?: IdleRequestOptions) => { const id = nextId++; callbacks.set(id, cb); return id; });
+    const cic = vi.fn((id: number) => { callbacks.delete(id); });
     vi.stubGlobal('requestIdleCallback', ric);
     vi.stubGlobal('cancelIdleCallback', cic);
 
-    seedLiveView({
-      stream_url: 'https://cam.example.com/webrtc',
-      stream_type: 'webrtc',
-    });
-
+    seedLiveView({ stream_url: 'https://cam.example.com/webrtc', stream_type: 'webrtc' });
     const first = renderWidget(LiveViewWidget, widgetId, 'live-view');
     expect(ric).toHaveBeenCalledWith(expect.any(Function), { timeout: 250 });
     expect(lastPeerConnection).toBeNull();
-
     const staleCb = [...callbacks.values()][0]!;
     first.unmount();
     expect(cic).toHaveBeenCalledWith(1);
@@ -766,23 +755,24 @@ describe('LiveViewWidget component', () => {
     expect(lastPeerConnection).toBeNull();
 
     renderWidget(LiveViewWidget, widgetId, 'live-view');
-    const activeCb = [...callbacks.values()][0]!;
-    act(() => { activeCb({ didTimeout: false, timeRemaining: () => 50 }); });
-    await vi.waitFor(() => {
-      expect(lastPeerConnection).not.toBeNull();
-    });
+    act(() => { [...callbacks.values()][0]!({ didTimeout: false, timeRemaining: () => 50 }); });
+    await vi.waitFor(() => { expect(lastPeerConnection).not.toBeNull(); });
   });
 
   it('cancels pending setTimeout WebRTC deferral on unmount when requestIdleCallback is absent', async () => {
-    seedLiveView({
-      stream_url: 'https://cam.example.com/webrtc',
-      stream_type: 'webrtc',
-    });
+    const setTimeoutSpy = vi.spyOn(window, 'setTimeout');
+    const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout');
+    seedLiveView({ stream_url: 'https://cam.example.com/webrtc', stream_type: 'webrtc' });
 
     const { unmount } = renderWidget(LiveViewWidget, widgetId, 'live-view');
     expect(lastPeerConnection).toBeNull();
-    unmount();
+    const idx = setTimeoutSpy.mock.calls.findIndex(([, delay]) => delay === 16);
+    expect(idx).toBeGreaterThanOrEqual(0);
+    const timerId = setTimeoutSpy.mock.results[idx]?.value;
+    expect(timerId).toBeDefined();
 
+    unmount();
+    expect(clearTimeoutSpy).toHaveBeenCalledWith(timerId);
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     expect(lastPeerConnection).toBeNull();
   });
