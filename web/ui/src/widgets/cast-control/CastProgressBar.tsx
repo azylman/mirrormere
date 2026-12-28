@@ -50,6 +50,14 @@ export const CastProgressBar = memo(function CastProgressBar({
   const hasDuration = mediaDuration !== undefined && Number.isFinite(mediaDuration) && mediaDuration > 0;
   const updatedAtMs = parseTimestampMs(mediaPositionUpdatedAt);
   const shouldTick = isVisible && isCurrentPane && state === 'playing' && hasDuration && updatedAtMs !== null;
+  const [prevShouldTick, setPrevShouldTick] = useState(shouldTick);
+
+  if (shouldTick !== prevShouldTick) {
+    setPrevShouldTick(shouldTick);
+    if (shouldTick) {
+      setNowMs(Date.now());
+    }
+  }
 
   useEffect(() => {
     if (!shouldTick) return;

@@ -495,14 +495,20 @@ describe('PhotoCarouselWidget component', () => {
 
     const getBoundingClientRectSpy = vi.spyOn(Element.prototype, 'getBoundingClientRect');
 
-    setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }], 10);
+    setWidgetPhotos(
+      [
+        { id: '1', url: 'https://example.com/p1.jpg' },
+        { id: '2', url: 'https://example.com/p2.jpg' },
+      ],
+      10,
+    );
 
     const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
     // Invariant: no synchronous getBoundingClientRect on mount!
     expect(getBoundingClientRectSpy).not.toHaveBeenCalled();
 
-    // Hold foreground src until ResizeObserver delivers the measured container box
+    // Hold foreground src and preload pool until ResizeObserver delivers the measured container box
     const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
     expect(currentFg.getAttribute('src')).toBeNull();
     expect(container.querySelector('.photo-preload-pool')).toBeNull();
@@ -513,6 +519,8 @@ describe('PhotoCarouselWidget component', () => {
     });
 
     expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1400-h900-p');
+    const preloadImgs = Array.from(container.querySelectorAll('.photo-preload-pool img'));
+    expect(preloadImgs.some((img) => img.getAttribute('src')?.includes('=w1400-h900'))).toBe(true);
   });
 
   it('skips PhotoPreloadPool when off-pane and renders it when active', () => {

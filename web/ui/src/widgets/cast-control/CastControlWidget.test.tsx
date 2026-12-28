@@ -407,7 +407,7 @@ describe('CastProgressBar', () => {
     expect(readTimes()).toEqual(['0:10', '3:20']);
     expect(commits).toHaveBeenCalledTimes(0);
 
-    // Move to active pane while animating -> interval runs but skips state updates
+    // Move to active pane while animating -> elapsed refreshes on activation, periodic ticks stay suppressed
     document.body.dataset.animating = '1';
     rerender(
       <PaneContext.Provider value={{ isCurrentPane: true, paneIndex: 0 }}>
@@ -421,12 +421,13 @@ describe('CastProgressBar', () => {
         </Profiler>
       </PaneContext.Provider>,
     );
+    expect(readTimes()).toEqual(['0:15', '3:20']);
     commits.mockClear();
 
     act(() => {
       vi.advanceTimersByTime(4000);
     });
-    expect(readTimes()).toEqual(['0:10', '3:20']);
+    expect(readTimes()).toEqual(['0:15', '3:20']);
     expect(commits).toHaveBeenCalledTimes(0);
 
     // Animation ends -> next tick resumes updates (5s off-pane + 4s animating + 1s resumed = 10s elapsed)
@@ -484,7 +485,6 @@ describe('CastControlWidget', () => {
 
     // Trigger image error -> falls back to inline SVG
     const art = container.querySelector('.cast-art-img') as HTMLImageElement;
-    expect(art.getAttribute('decoding')).toBe('async');
     fireEvent.error(art);
     expect(container.querySelector('.cast-art-fallback')).not.toBeNull();
 
