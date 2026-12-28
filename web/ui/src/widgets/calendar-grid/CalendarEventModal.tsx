@@ -201,12 +201,9 @@ export function CalendarEventModal({
           <Dialog.Backdrop className="cf-modal-backdrop" />
           <Dialog.Popup className="cf-modal-popup" aria-label={modalTitle}>
             {flair && renderModalFlairBanner(flair)}
-            <div className="flex items-start justify-between gap-2">
+            <div className="cf-dialog-header">
               <Dialog.Title className="cf-modal-title">{modalTitle}</Dialog.Title>
-              <Dialog.Close
-                className="size-12 -my-1 -mr-1.5 shrink-0 touch-manipulation"
-                aria-label="Close"
-              />
+              <Dialog.Close className="cf-dialog-close" aria-label="Close" />
             </div>
 
             {/* Date & Time */}

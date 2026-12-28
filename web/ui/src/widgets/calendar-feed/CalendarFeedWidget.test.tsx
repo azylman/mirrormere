@@ -260,8 +260,7 @@ describe('CalendarFeedWidget', () => {
     // 1. Open timed event modal via click
     fireEvent.click(timedEvent);
 
-    let dialog = screen.getByRole('dialog', { name: 'Team Sync' });
-    expect(dialog.getAttribute('data-prevent-screen-swipe')).toBe('true');
+    expect(screen.getByRole('dialog', { name: 'Team Sync' })).not.toBeNull();
     expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Team Sync');
     const modalTime = document.body.querySelector('.cf-modal-time');
     expect(modalTime?.textContent).toBe('Sat, Oct 31 • 2:30 PM – 3:30 PM');
@@ -284,7 +283,7 @@ describe('CalendarFeedWidget', () => {
 
     // 4. Re-open and close via Escape
     fireEvent.click(timedEvent);
-    dialog = screen.getByRole('dialog', { name: 'Team Sync' });
+    let dialog = screen.getByRole('dialog', { name: 'Team Sync' });
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
 

@@ -214,7 +214,7 @@ describe('CalendarGridWidget', () => {
     const timedEl = container.querySelector('[data-event-id="ev-timed-1"]');
     expect(timedEl).not.toBeNull();
     fireEvent.click(timedEl!);
-    expect(screen.getByRole('dialog', { name: 'Morning Standup' }).getAttribute('data-prevent-screen-swipe')).toBe('true');
+    expect(screen.getByRole('dialog', { name: 'Morning Standup' })).not.toBeNull();
     expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Morning Standup');
     expect(document.body.querySelector('.cf-modal-time')?.textContent).toBe('Mon, Oct 26 • 09:00 – 09:30');
     expect(document.body.querySelector('.cf-modal-location')?.textContent).toBe('Room 101');

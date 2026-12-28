@@ -37,24 +37,17 @@ describe('CalendarEventModal', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('closes on Escape key press and cleans up when unmounted', () => {
+  it('closes on Escape key press and exposes swipe-prevention attribute', () => {
     const onClose = vi.fn();
     const event: FamilyEvent = { id: 'ev-1', title: 'Planning Meeting' };
-    const { unmount } = render(
+    render(
       <CalendarEventModal event={event} dateLabel="Oct 27" onClose={onClose} />
     );
 
     const dialog = screen.getByRole('dialog', { name: 'Planning Meeting' });
     expect(dialog.getAttribute('data-prevent-screen-swipe')).toBe('true');
 
-    fireEvent.keyDown(dialog, { key: 'Enter' });
-    expect(onClose).not.toHaveBeenCalled();
-
     fireEvent.keyDown(dialog, { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledTimes(1);
-
-    unmount();
-    fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

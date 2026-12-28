@@ -25,6 +25,23 @@ html.dark .cf-modal-popup,
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(139, 92, 246, 0.25);
 }
 
+.cf-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cf-dialog-close {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  margin: -4px -6px -4px 0;
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+
 .cf-modal-title {
   font-size: 1.05rem;
   font-weight: 800;
