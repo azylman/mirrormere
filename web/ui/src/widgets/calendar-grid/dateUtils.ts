@@ -99,7 +99,8 @@ export function matchesMemberFilter(
 function computeWindowBounds(
   days: FamilyDay[],
   activeView: ViewMode,
-  currentDateISO: string
+  currentDateISO: string,
+  todayColumn?: number
 ): { startIdx: number; length: number } {
   if (days.length === 0) return { startIdx: 0, length: 0 };
   if (activeView === 'day') {
@@ -111,20 +112,17 @@ function computeWindowBounds(
     const currentIdx = days.findIndex((d) => d.date === currentDateISO);
     const todayIdx = currentIdx >= 0 ? -1 : days.findIndex((d) => d.is_today);
     const anchorIdx = currentIdx >= 0 ? currentIdx : todayIdx >= 0 ? todayIdx : 0;
-    const startIdx = Math.min(anchorIdx, days.length - 5);
+    const col = todayColumn && todayColumn >= 1 ? Math.min(Math.floor(todayColumn), 5) : 1;
+    const startIdx = Math.max(0, Math.min(anchorIdx - (col - 1), days.length - 5));
     return { startIdx, length: 5 };
   }
   return { startIdx: 0, length: days.length };
 }
 
-export function sliceWeekWindow(
-  allDays: FamilyDay[] | undefined,
-  activeView: ViewMode,
-  currentDateISO: string
-): FamilyDay[] {
+export function sliceWeekWindow(allDays: FamilyDay[] | undefined, activeView: ViewMode, currentDateISO: string, todayColumn?: number): FamilyDay[] {
   const days = allDays || [];
   if (days.length === 0) return [];
-  const { startIdx, length } = computeWindowBounds(days, activeView, currentDateISO);
+  const { startIdx, length } = computeWindowBounds(days, activeView, currentDateISO, todayColumn);
   return days.slice(startIdx, startIdx + length);
 }
 
@@ -134,12 +132,13 @@ export function computeDayLayout(
   allDayEvents: FamilySpanEvent[] | undefined,
   days: FamilyDay[] | undefined,
   activeView: ViewMode,
-  currentDateISO: string
+  currentDateISO: string,
+  todayColumn?: number
 ): FamilySpanEvent[] {
   if (!allDayEvents || allDayEvents.length === 0) return [];
   if (activeView !== 'day' && activeView !== '5day') return allDayEvents;
   const safeDays = days || [];
-  const { startIdx, length } = computeWindowBounds(safeDays, activeView, currentDateISO);
+  const { startIdx, length } = computeWindowBounds(safeDays, activeView, currentDateISO, todayColumn);
   if (length === 0) return [];
   if (activeView === 'day') {
     const dayIdx = safeDays.findIndex((d) => d.date === currentDateISO);
@@ -432,7 +431,6 @@ function matchCustomEntryObject(
 const specialSourceCache = new WeakMap<object, Map<string, string | null>>();
 
 function computeSpecialFromSource(targetMonthDay: string, source: object): string | null {
-
   if (Array.isArray(source)) {
     for (const item of source) {
       if (item && typeof item === 'object' && !Array.isArray(item)) {

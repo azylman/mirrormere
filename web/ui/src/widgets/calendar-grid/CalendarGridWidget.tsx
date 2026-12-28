@@ -1,5 +1,7 @@
 import './CalendarGridWidget.css';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useDocumentVisible } from '../../lifecycle/visibility';
+import { useDisplayStore } from '../../store';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
 import { CalendarHeader } from './CalendarHeader';
@@ -189,6 +191,47 @@ function resolveModalDateLabel(ev: FamilyEvent, dateStr?: string, endDateStr?: s
   return formatModalDateRange(resolvedStart, resolvedEnd);
 }
 
+function resolveTodayColumn(config?: Record<string, unknown>): number | undefined {
+  const raw = config?.today_column;
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return undefined;
+  const col = Math.floor(raw);
+  return col >= 1 ? col : undefined;
+}
+
+function getZonedDateParts(date: Date, tz?: string) {
+  if (tz) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+      }).formatToParts(date);
+      const get = (t: string) => parseInt(parts.find((p) => p.type === t)?.value ?? '0', 10);
+      return { y: get('year'), m: get('month'), d: get('day'), h: get('hour'), min: get('minute'), s: get('second') };
+    } catch { /* fall back to browser local timezone */ }
+  }
+  return {
+    y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate(),
+    h: date.getHours(), min: date.getMinutes(), s: date.getSeconds(),
+  };
+}
+
+function formatZonedISODate(date: Date, tz?: string): string {
+  const { y, m, d } = getZonedDateParts(date, tz);
+  return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function msUntilNextLocalMidnight(now: Date, tz?: string): number {
+  const p = getZonedDateParts(now, tz);
+  const offsetNow = Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.s) - Math.floor(now.getTime() / 1_000) * 1_000;
+  const midnightUTC = Date.UTC(p.y, p.m - 1, p.d + 1, 0, 0, 1, 0);
+  let target = midnightUTC - offsetNow;
+  // Refine once so DST transitions between now and midnight hit 00:00:01 local time exactly.
+  const tp = getZonedDateParts(new Date(target), tz);
+  const offsetTarget = Date.UTC(tp.y, tp.m - 1, tp.d, tp.h, tp.min, tp.s) - target;
+  if (offsetTarget !== offsetNow) target = midnightUTC - offsetTarget;
+  return Math.max(1_000, target - now.getTime());
+}
+
 /**
  * Native React calendar grid and family planner widget.
  */
@@ -196,12 +239,15 @@ export function CalendarGridWidget({
   id,
 }: WidgetComponentProps) {
   const entry = useWidget(id);
+  const tz = useDisplayStore((s) => s.header.timezone);
+  const isDocVisible = useDocumentVisible();
   const config = entry.meta?.config;
   const data = entry.data as Record<string, unknown> | undefined;
   const isError = entry.state === 'error';
   const entryVM = entry.viewModel;
 
   const defaultView = resolveDefaultView(config, entryVM);
+  const todayColumn = resolveTodayColumn(config);
   const celebrateSpecialDays = config?.celebrate_special_days !== false;
   const eventFlair = config?.event_flair !== false;
   const birthdaysConfig = config?.birthdays;
@@ -287,6 +333,40 @@ export function CalendarGridWidget({
   const weekVM = currentViewModel?.week as FamilyViewModel | undefined;
   const monthVM = currentViewModel?.month as FamilyMonthViewModel | undefined;
   const members = weekVM?.members || monthVM?.members || [];
+  const renderedToday = weekVM?.today || toISODate(baseDate);
+  const wasVisibleRef = useRef(isDocVisible);
+
+  useEffect(() => {
+    const restoredVisible = isDocVisible && !wasVisibleRef.current;
+    wasVisibleRef.current = isDocVisible;
+    if (!isDocVisible) return;
+
+    const activeTz = tz || undefined;
+    const checkRollover = () => {
+      if (formatZonedISODate(new Date(), activeTz) > renderedToday) {
+        useDisplayStore.getState().hydrateWidget(id, { fresh: true }).catch((err: unknown) => {
+          console.warn(`[mirrormere] widget ${id} midnight rollover hydrate failed:`, err);
+        });
+      }
+    };
+
+    if (restoredVisible) {
+      checkRollover();
+    }
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleNext = () => {
+      timer = setTimeout(() => {
+        checkRollover();
+        scheduleNext();
+      }, msUntilNextLocalMidnight(new Date(), activeTz));
+    };
+    scheduleNext();
+
+    return () => {
+      if (timer !== null) clearTimeout(timer);
+    };
+  }, [id, tz, isDocVisible, renderedToday]);
 
   const memberCssVars = computeMemberCssVars(weekVM, monthVM);
   const { rangeLabelWeek, rangeLabelMonth, rangeLabelDay } = resolveRangeLabels(
@@ -297,7 +377,12 @@ export function CalendarGridWidget({
   );
   const currentDateISO = toISODate(currentDate);
 
-  const rawDaysToRender: FamilyDay[] = sliceWeekWindow(weekVM?.days, activeView, currentDateISO);
+  const rawDaysToRender: FamilyDay[] = sliceWeekWindow(
+    weekVM?.days,
+    activeView,
+    currentDateISO,
+    todayColumn,
+  );
   const daysToRender = filterDaysByMember(rawDaysToRender, selectedMember, members);
   const firstWindowDay = rawDaysToRender[0];
   const lastWindowDay = rawDaysToRender[rawDaysToRender.length - 1];
@@ -311,6 +396,7 @@ export function CalendarGridWidget({
     weekVM?.days,
     activeView,
     currentDateISO,
+    todayColumn,
   );
   const visibleAllDayEvents = selectedMember
     ? rawVisibleAllDayEvents.filter((ev) => matchesMemberFilter(ev, selectedMember, members))

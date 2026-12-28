@@ -41,6 +41,10 @@ config_schema:
       enum:
         - sunday
         - monday
+    today_column:
+      type: integer
+      minimum: 1
+      description: Pin today to a 1-indexed column in rolling week view (overrides week_starts alignment so days shift underneath at midnight)
     time_format:
       type: string
       enum:

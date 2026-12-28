@@ -119,6 +119,25 @@ describe('dateUtils', () => {
     expect(sliceWeekWindow(fullWeek, '5day', '2026-10-30').map((d) => d.date)).toEqual([
       '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-10-31',
     ]);
+    // todayColumn: 2 offsets start back 1 so today sits in column 2 (Oct 27 -> Oct 26..30)
+    expect(sliceWeekWindow(fullWeek, '5day', '2026-10-27', 2).map((d) => d.date)).toEqual([
+      '2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30',
+    ]);
+    // todayColumn clamps at start (Oct 25 -> Oct 25..29) and end (Oct 31 -> Oct 27..31)
+    expect(sliceWeekWindow(fullWeek, '5day', '2026-10-25', 2).map((d) => d.date)).toEqual([
+      '2026-10-25', '2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29',
+    ]);
+    expect(sliceWeekWindow(fullWeek, '5day', '2026-10-31', 2).map((d) => d.date)).toEqual([
+      '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-10-31',
+    ]);
+    // todayColumn > 5 clamps to column 5 (Oct 30 -> Oct 26..30, placing Oct 30 at index 4)
+    expect(sliceWeekWindow(fullWeek, '5day', '2026-10-30', 9).map((d) => d.date)).toEqual([
+      '2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30',
+    ]);
+    // todayColumn: 0 preserves default behavior
+    expect(sliceWeekWindow(fullWeek, '5day', '2026-10-26', 0).map((d) => d.date)).toEqual([
+      '2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30',
+    ]);
     // Fewer than 5 days returns all available days
     expect(sliceWeekWindow(days, '5day', '2026-10-26')).toEqual(days);
   });
@@ -164,6 +183,12 @@ describe('dateUtils', () => {
     expect(computeDayLayout(weekSpans, fullWeek, '5day', '2026-10-27')).toEqual([
       { id: 'left-clip', title: 'Mon-Wed', start_col: 1, col_span: 2 },
       { id: 'right-edge', title: 'Fri-Sat', start_col: 4, col_span: 2 },
+    ]);
+    // Window with todayColumn: 2 shifts left to Mon Oct 26..Fri Oct 30 (cols 2..6)
+    expect(computeDayLayout(weekSpans, fullWeek, '5day', '2026-10-27', 2)).toEqual([
+      { id: 'before', title: 'Sun-Mon', start_col: 1, col_span: 1 },
+      { id: 'left-clip', title: 'Mon-Wed', start_col: 1, col_span: 3 },
+      { id: 'right-edge', title: 'Fri-Sat', start_col: 5, col_span: 1 },
     ]);
     // Window starts Sun Oct 25 (cols 1..5), clipping right-edge outside
     expect(computeDayLayout(weekSpans, fullWeek, '5day', '2026-10-25')).toEqual([

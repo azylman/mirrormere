@@ -1120,4 +1120,74 @@ describe('CalendarGridWidget', () => {
     });
 
   });
+
+  describe('today_column and midnight rollover', () => {
+    it('pins today to column 2 in 5day view when today_column is 2', () => {
+      setGridState({ config: { default_view: '5day', today_column: 2 } });
+      const { container } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
+
+      const days = container.querySelectorAll('.cf-day');
+      expect(days.length).toBe(5);
+      expect(itemAt(days, 0).getAttribute('data-date')).toBe('2026-10-26');
+      expect(itemAt(days, 1).getAttribute('data-date')).toBe('2026-10-27');
+      expect(itemAt(days, 1).classList.contains('cf-today')).toBe(true);
+      expect(itemAt(days, 4).getAttribute('data-date')).toBe('2026-10-30');
+    });
+
+    it('re-hydrates fresh at local midnight (+1s) in header.timezone', () => {
+      vi.useFakeTimers();
+      // 2026-10-28T06:59:30Z is 2026-10-27 23:59:30 PDT in America/Los_Angeles
+      vi.setSystemTime(new Date('2026-10-28T06:59:30Z'));
+      useDisplayStore.setState({
+        header: { timestamp: '2026-10-28T06:59:30Z', timezone: 'America/Los_Angeles', weather: null },
+        visibility: { visible: true },
+      });
+      const hydrateSpy = vi.spyOn(useDisplayStore.getState(), 'hydrateWidget').mockResolvedValue(undefined);
+
+      setGridState({ config: { today_column: 2 } });
+      render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
+
+      // Before midnight in LA (06:59:30Z -> 07:00:00Z): no hydrate
+      act(() => {
+        vi.advanceTimersByTime(30_000);
+      });
+      expect(hydrateSpy).not.toHaveBeenCalled();
+
+      // At 00:00:01 PDT (07:00:01Z): single midnight rollover hydrate fires
+      act(() => {
+        vi.advanceTimersByTime(1_000);
+      });
+      expect(hydrateSpy).toHaveBeenCalledTimes(1);
+      expect(hydrateSpy).toHaveBeenCalledWith('cal-grid', { fresh: true });
+      hydrateSpy.mockRestore();
+    });
+
+    it('re-hydrates fresh when visibility restores after local date advanced past today', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-10-27T23:00:00Z'));
+      useDisplayStore.setState({
+        header: { timestamp: '2026-10-27T23:00:00Z', timezone: 'UTC', weather: null },
+        visibility: { visible: true },
+      });
+      const hydrateSpy = vi.spyOn(useDisplayStore.getState(), 'hydrateWidget').mockResolvedValue(undefined);
+
+      setGridState({ config: { today_column: 2 } });
+      render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
+
+      act(() => {
+        useDisplayStore.setState({ visibility: { visible: false } });
+      });
+      act(() => {
+        vi.advanceTimersByTime(2 * 60 * 60_000);
+      });
+      expect(hydrateSpy).not.toHaveBeenCalled();
+
+      act(() => {
+        useDisplayStore.setState({ visibility: { visible: true } });
+      });
+      expect(hydrateSpy).toHaveBeenCalledTimes(1);
+      expect(hydrateSpy).toHaveBeenCalledWith('cal-grid', { fresh: true });
+      hydrateSpy.mockRestore();
+    });
+  });
 });

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"html/template"
 	"maps"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -990,4 +991,109 @@ func TestComputeDayEventPosition(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestResolveTodayColumn(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name    string
+		cfg     map[string]any
+		numDays int
+		wantCol int
+		wantOK  bool
+	}{
+		{name: "nil config", cfg: nil, numDays: 7, wantCol: 0, wantOK: false},
+		{name: "omitted", cfg: map[string]any{}, numDays: 7, wantCol: 0, wantOK: false},
+		{name: "zero", cfg: map[string]any{"today_column": 0}, numDays: 7, wantCol: 0, wantOK: false},
+		{name: "negative", cfg: map[string]any{"today_column": -2}, numDays: 7, wantCol: 0, wantOK: false},
+		{name: "zero numDays", cfg: map[string]any{"today_column": 2}, numDays: 0, wantCol: 0, wantOK: false},
+		{name: "int", cfg: map[string]any{"today_column": 2}, numDays: 7, wantCol: 2, wantOK: true},
+		{name: "int64", cfg: map[string]any{"today_column": int64(3)}, numDays: 7, wantCol: 3, wantOK: true},
+		{name: "float64", cfg: map[string]any{"today_column": float64(2)}, numDays: 7, wantCol: 2, wantOK: true},
+		{name: "NaN", cfg: map[string]any{"today_column": math.NaN()}, numDays: 7, wantCol: 0, wantOK: false},
+		{name: "Inf", cfg: map[string]any{"today_column": math.Inf(1)}, numDays: 7, wantCol: 0, wantOK: false},
+		{name: "string ignored", cfg: map[string]any{"today_column": "2"}, numDays: 7, wantCol: 0, wantOK: false},
+		{name: "clamped above numDays", cfg: map[string]any{"today_column": 9}, numDays: 5, wantCol: 5, wantOK: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			col, ok := resolveTodayColumn(tc.cfg, tc.numDays)
+			if col != tc.wantCol || ok != tc.wantOK {
+				t.Errorf("resolveTodayColumn(%v, %d) = (%d, %v), want (%d, %v)", tc.cfg, tc.numDays, col, ok, tc.wantCol, tc.wantOK)
+			}
+		})
+	}
+}
+
+func TestBuildFamilyViewRollingTodayColumn(t *testing.T) {
+	t.Parallel()
+	laLoc, err := time.LoadLocation("America/Los_Angeles")
+	if err != nil {
+		t.Fatalf("failed to load America/Los_Angeles: %v", err)
+	}
+	tue := mustTimeStatic("2006-01-02", "2026-10-27")
+	d6 := domain.Dimension{Cols: 6, Rows: 2}
+	d4 := domain.Dimension{Cols: 4, Rows: 2}
+
+	tests := []struct {
+		name           string
+		now            time.Time
+		dims           domain.Dimension
+		overrides      map[string]any
+		wantStart      string
+		wantEnd        string
+		wantTodayIndex int // -1 means no day in window has IsToday
+	}{
+		{name: "omitted today_column keeps fixed week_starts monday", now: tue, dims: d6, overrides: map[string]any{"week_starts": "monday"}, wantStart: "2026-10-26", wantEnd: "2026-11-01", wantTodayIndex: 1},
+		{name: "today_column 0 falls back to fixed week_starts sunday", now: tue, dims: d6, overrides: map[string]any{"week_starts": "sunday", "today_column": 0}, wantStart: "2026-10-25", wantEnd: "2026-10-31", wantTodayIndex: 2},
+		{name: "today_column 1 pins today leftmost", now: tue, dims: d6, overrides: map[string]any{"week_starts": "monday", "today_column": 1}, wantStart: "2026-10-27", wantEnd: "2026-11-02", wantTodayIndex: 0},
+		{name: "today_column 2 baseline overrides week_starts sunday", now: tue, dims: d6, overrides: map[string]any{"week_starts": "sunday", "today_column": 2}, wantStart: "2026-10-26", wantEnd: "2026-11-01", wantTodayIndex: 1},
+		{name: "today_column 2 next week paging", now: tue, dims: d6, overrides: map[string]any{"today_column": 2, "date": "2026-11-02"}, wantStart: "2026-11-02", wantEnd: "2026-11-08", wantTodayIndex: -1},
+		{name: "today_column 2 prev week paging", now: tue, dims: d6, overrides: map[string]any{"today_column": 2, "date": "2026-10-19"}, wantStart: "2026-10-19", wantEnd: "2026-10-25", wantTodayIndex: -1},
+		{name: "today_column 2 arbitrary anchor in previous page", now: tue, dims: d6, overrides: map[string]any{"today_column": 2, "date": "2026-10-25"}, wantStart: "2026-10-19", wantEnd: "2026-10-25", wantTodayIndex: -1},
+		{name: "today_column 2 arbitrary anchor in next page", now: tue, dims: d6, overrides: map[string]any{"today_column": 2, "date": "2026-11-05"}, wantStart: "2026-11-02", wantEnd: "2026-11-08", wantTodayIndex: -1},
+		{name: "today_column 2 midnight rollover shifts window forward", now: mustTimeStatic("2006-01-02", "2026-10-28"), dims: d6, overrides: map[string]any{"today_column": 2}, wantStart: "2026-10-27", wantEnd: "2026-11-02", wantTodayIndex: 1},
+		{name: "today_column clamped when exceeding numDays", now: tue, dims: d4, overrides: map[string]any{"today_column": 9}, wantStart: "2026-10-23", wantEnd: "2026-10-27", wantTodayIndex: 4},
+		{name: "DST spring forward baseline keeps today at column 2", now: time.Date(2026, 3, 9, 12, 0, 0, 0, laLoc), dims: d6, overrides: map[string]any{"today_column": 2}, wantStart: "2026-03-08", wantEnd: "2026-03-14", wantTodayIndex: 1},
+		{name: "DST spring forward next week page stays exact", now: time.Date(2026, 3, 9, 12, 0, 0, 0, laLoc), dims: d6, overrides: map[string]any{"today_column": 2, "date": "2026-03-15"}, wantStart: "2026-03-15", wantEnd: "2026-03-21", wantTodayIndex: -1},
+		{name: "DST fall back baseline keeps today at column 2", now: time.Date(2026, 11, 2, 12, 0, 0, 0, laLoc), dims: d6, overrides: map[string]any{"today_column": 2}, wantStart: "2026-11-01", wantEnd: "2026-11-07", wantTodayIndex: 1},
+		{name: "DST fall back next week page stays exact", now: time.Date(2026, 11, 2, 12, 0, 0, 0, laLoc), dims: d6, overrides: map[string]any{"today_column": 2, "date": "2026-11-08"}, wantStart: "2026-11-08", wantEnd: "2026-11-14", wantTodayIndex: -1},
+		{name: "DST fall back prev week page stays exact", now: time.Date(2026, 11, 2, 12, 0, 0, 0, laLoc), dims: d6, overrides: map[string]any{"today_column": 2, "date": "2026-10-31"}, wantStart: "2026-10-25", wantEnd: "2026-10-31", wantTodayIndex: -1},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			view, err := BuildFamilyView(snap(), withFamilyCfg(tc.overrides), tc.dims, tc.now)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			assertRange(t, view.RangeStart, view.RangeEnd, tc.wantStart, tc.wantEnd)
+			gotTodayIdx := -1
+			for i, d := range view.Days {
+				if d.IsToday {
+					gotTodayIdx = i
+				}
+			}
+			if gotTodayIdx != tc.wantTodayIndex {
+				t.Errorf("today column index = %d, want %d (days=%s..%s)", gotTodayIdx, tc.wantTodayIndex, view.RangeStart, view.RangeEnd)
+			}
+		})
+	}
+
+	t.Run("month view still aligns to week_starts when today_column is set", func(t *testing.T) {
+		t.Parallel()
+		cfg := withFamilyCfg(map[string]any{"week_starts": "monday", "today_column": 2})
+		monthView, err := BuildFamilyMonthView(snap(), cfg, d6, tue)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if monthView.WeekdayHeaders[0] != "Mon" {
+			t.Errorf("WeekdayHeaders[0] = %q, want Mon", monthView.WeekdayHeaders[0])
+		}
+		if monthView.RangeStart != "2026-09-28" {
+			t.Errorf("month RangeStart = %q, want 2026-09-28", monthView.RangeStart)
+		}
+	})
 }
