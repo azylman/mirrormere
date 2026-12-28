@@ -226,11 +226,19 @@ describe('HeaderSettingsMenu component', () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ allow_layout_edit: false }), { status: 200 }),
     );
+    const nodeProcess = (
+      globalThis as unknown as {
+        process: {
+          on: (event: 'unhandledRejection', handler: (reason: unknown) => void) => void;
+          off: (event: 'unhandledRejection', handler: (reason: unknown) => void) => void;
+        };
+      }
+    ).process;
     const unhandled: unknown[] = [];
     const onUnhandled = (reason: unknown) => {
       unhandled.push(reason);
     };
-    process.on('unhandledRejection', onUnhandled);
+    nodeProcess.on('unhandledRejection', onUnhandled);
 
     vi.resetModules();
     vi.doMock('./HeaderSettingsPopover', () => Promise.reject(new Error('preload boom')));
@@ -250,7 +258,7 @@ describe('HeaderSettingsMenu component', () => {
 
       expect(unhandled).toHaveLength(0);
     } finally {
-      process.off('unhandledRejection', onUnhandled);
+      nodeProcess.off('unhandledRejection', onUnhandled);
       vi.doUnmock('./HeaderSettingsPopover');
       vi.resetModules();
     }
