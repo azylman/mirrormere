@@ -304,6 +304,20 @@ export function parseTimeMinutes(label?: string): number | null {
   return null;
 }
 
+const timeFormatters = new Map<string, Intl.DateTimeFormat | null>();
+
+function getHourMinuteFormatter(tz: string): Intl.DateTimeFormat | null {
+  if (timeFormatters.has(tz)) return timeFormatters.get(tz) ?? null;
+  try {
+    const formatter = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+    timeFormatters.set(tz, formatter);
+    return formatter;
+  } catch {
+    timeFormatters.set(tz, null);
+    return null;
+  }
+}
+
 /**
  * Computes the percentage from the top of the day canvas for the current time.
  * Returns null if the current time is out of the weekVM's time bounds or arguments are invalid.
@@ -316,51 +330,29 @@ export function computeNowIndicatorPct(
   const startMin =
     parseTimeMinutes(weekVM?.hours_start) ??
     parseTimeMinutes(weekVM?.timeline_markers?.[0]?.label) ??
-    parseTimeMinutes(weekVM?.hour_markers?.[0]) ??
-    480;
-
+    parseTimeMinutes(weekVM?.hour_markers?.[0]) ?? 480;
   const endMin =
     parseTimeMinutes(weekVM?.hours_end) ??
     parseTimeMinutes(weekVM?.timeline_markers?.[weekVM.timeline_markers.length - 1]?.label) ??
-    parseTimeMinutes(weekVM?.hour_markers?.[weekVM.hour_markers.length - 1]) ??
-    1200;
-
-  if (endMin <= startMin || Number.isNaN(now.getTime())) {
-    return null;
-  }
+    parseTimeMinutes(weekVM?.hour_markers?.[weekVM.hour_markers.length - 1]) ?? 1200;
+  if (endMin <= startMin || Number.isNaN(now.getTime())) return null;
 
   let nowMin: number;
-  if (tz) {
-    try {
-      const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: tz,
-        hour: 'numeric',
-        minute: 'numeric',
-        hourCycle: 'h23',
-      }).formatToParts(now);
-      let hour = 0;
-      let minute = 0;
-      for (const part of parts) {
-        if (part.type === 'hour') hour = parseInt(part.value, 10);
-        else if (part.type === 'minute') minute = parseInt(part.value, 10);
-      }
-      nowMin = hour * 60 + minute;
-    } catch {
-      nowMin = now.getHours() * 60 + now.getMinutes();
+  const formatter = tz ? getHourMinuteFormatter(tz) : null;
+  if (formatter) {
+    let hour = 0;
+    let minute = 0;
+    for (const part of formatter.formatToParts(now)) {
+      if (part.type === 'hour') hour = parseInt(part.value, 10);
+      else if (part.type === 'minute') minute = parseInt(part.value, 10);
     }
+    nowMin = hour * 60 + minute;
   } else {
     nowMin = now.getHours() * 60 + now.getMinutes();
   }
+  if (nowMin < startMin || nowMin > endMin) return null;
 
-  if (nowMin < startMin || nowMin > endMin) {
-    return null;
-  }
-
-  const gaps =
-    weekVM?.collapsed_gaps && weekVM.collapsed_gaps.length > 0
-      ? weekVM.collapsed_gaps
-      : undefined;
-
+  const gaps = weekVM?.collapsed_gaps && weekVM.collapsed_gaps.length > 0 ? weekVM.collapsed_gaps : undefined;
   return mapTimeMinutesToPct(nowMin, startMin, endMin, gaps);
 }
 

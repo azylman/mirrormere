@@ -26,11 +26,15 @@ import type {
   FamilyMember,
   FamilyMonthDay,
   FamilyMonthViewModel,
+  FamilySpanEvent,
   FamilyViewModel,
   ViewMode,
 } from './types';
 import { useCalendarRangeData } from './useCalendarRangeData';
 import { useInactivityReset } from './useInactivityReset';
+
+const EMPTY_DAYS: FamilyDay[] = [];
+const EMPTY_SPAN_EVENTS: FamilySpanEvent[] = [];
 
 export type { CalendarGridViewModel } from './types';
 export { batchFitDayColumnEvents } from './CalendarWeekView';
@@ -232,6 +236,39 @@ function msUntilNextLocalMidnight(now: Date, tz?: string): number {
   return Math.max(1_000, target - now.getTime());
 }
 
+function resolveActiveViewData(
+  activeView: ViewMode,
+  weekVM: FamilyViewModel | undefined,
+  monthVM: FamilyMonthViewModel | undefined,
+  currentDateISO: string,
+  todayColumn: number | undefined,
+  selectedMember: string | null,
+  members: FamilyMember[],
+  rangeLabelWeek: string,
+) {
+  if (activeView === 'month') {
+    return {
+      daysToRender: EMPTY_DAYS,
+      visibleAllDayEvents: EMPTY_SPAN_EVENTS,
+      rangeLabel5Day: rangeLabelWeek,
+      filteredMonthVM: filterMonthByMember(monthVM, selectedMember, members),
+    };
+  }
+  const rawDaysToRender = sliceWeekWindow(weekVM?.days, activeView, currentDateISO, todayColumn);
+  const firstWindowDay = rawDaysToRender[0];
+  const lastWindowDay = rawDaysToRender[rawDaysToRender.length - 1];
+  const rangeLabel5Day = firstWindowDay && lastWindowDay
+    ? formatWeekLabel(parseISODate(firstWindowDay.date), parseISODate(lastWindowDay.date))
+    : rangeLabelWeek;
+  const rawAllDay = computeDayLayout(weekVM?.all_day_events, weekVM?.days, activeView, currentDateISO, todayColumn);
+  return {
+    daysToRender: filterDaysByMember(rawDaysToRender, selectedMember, members),
+    visibleAllDayEvents: selectedMember ? rawAllDay.filter((ev) => matchesMemberFilter(ev, selectedMember, members)) : rawAllDay,
+    rangeLabel5Day,
+    filteredMonthVM: undefined,
+  };
+}
+
 /**
  * Native React calendar grid and family planner widget.
  */
@@ -374,33 +411,9 @@ export function CalendarGridWidget({
     currentDate,
   );
   const currentDateISO = toISODate(currentDate);
-
-  const rawDaysToRender: FamilyDay[] = sliceWeekWindow(
-    weekVM?.days,
-    activeView,
-    currentDateISO,
-    todayColumn,
+  const { daysToRender, visibleAllDayEvents, rangeLabel5Day, filteredMonthVM } = resolveActiveViewData(
+    activeView, weekVM, monthVM, currentDateISO, todayColumn, selectedMember, members, rangeLabelWeek,
   );
-  const daysToRender = filterDaysByMember(rawDaysToRender, selectedMember, members);
-  const firstWindowDay = rawDaysToRender[0];
-  const lastWindowDay = rawDaysToRender[rawDaysToRender.length - 1];
-  const rangeLabel5Day =
-    firstWindowDay && lastWindowDay
-      ? formatWeekLabel(parseISODate(firstWindowDay.date), parseISODate(lastWindowDay.date))
-      : rangeLabelWeek;
-
-  const rawVisibleAllDayEvents = computeDayLayout(
-    weekVM?.all_day_events,
-    weekVM?.days,
-    activeView,
-    currentDateISO,
-    todayColumn,
-  );
-  const visibleAllDayEvents = selectedMember
-    ? rawVisibleAllDayEvents.filter((ev) => matchesMemberFilter(ev, selectedMember, members))
-    : rawVisibleAllDayEvents;
-
-  const filteredMonthVM = filterMonthByMember(monthVM, selectedMember, members);
 
   const customTitle =
     typeof config?.title === 'string' && config.title.trim() !== ''

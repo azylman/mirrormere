@@ -1382,6 +1382,56 @@ describe('useCalendarRangeData & useInactivityReset', () => {
       });
       expect(onReset).toHaveBeenCalledTimes(1);
     });
+
+    it('keeps pause and timer state stable across callback changes without window listeners', () => {
+      const addListenerSpy = vi.spyOn(window, 'addEventListener');
+      const removeListenerSpy = vi.spyOn(window, 'removeEventListener');
+      const pauseSpy = vi.spyOn(useDisplayStore.getState(), 'pause');
+      const resumeSpy = vi.spyOn(useDisplayStore.getState(), 'resume');
+      const firstReset = vi.fn();
+      const secondReset = vi.fn();
+
+      const { result, rerender, unmount } = renderHook(
+        ({ isInteractive, onReset }: { isInteractive: boolean; onReset: () => void }) =>
+          useInactivityReset({ isInteractive, onReset }),
+        { initialProps: { isInteractive: true, onReset: firstReset } }
+      );
+
+      expect(addListenerSpy).not.toHaveBeenCalled();
+      expect(pauseSpy).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        vi.advanceTimersByTime(45_000);
+      });
+
+      // Changing onReset identity while interactive does not reset timer or re-pause
+      rerender({ isInteractive: true, onReset: secondReset });
+      expect(addListenerSpy).not.toHaveBeenCalled();
+      expect(removeListenerSpy).not.toHaveBeenCalled();
+      expect(pauseSpy).toHaveBeenCalledTimes(1);
+      expect(resumeSpy).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(15_000);
+      });
+      expect(firstReset).not.toHaveBeenCalled();
+      expect(secondReset).toHaveBeenCalledTimes(1);
+      expect(resumeSpy).toHaveBeenCalledTimes(1);
+
+      // Firing activity after timeout completes does not re-arm timer
+      act(() => {
+        result.current.handleUserActivity();
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(secondReset).toHaveBeenCalledTimes(1);
+
+      unmount();
+      expect(removeListenerSpy).not.toHaveBeenCalled();
+      addListenerSpy.mockRestore();
+      removeListenerSpy.mockRestore();
+      pauseSpy.mockRestore();
+      resumeSpy.mockRestore();
+    });
   });
 
   describe('Special Day Highlights & Event Flairs', () => {
