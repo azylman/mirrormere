@@ -37,6 +37,7 @@ describe('HeaderSettingsMenu component', () => {
     const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
     expect(trigger).not.toBeNull();
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.dataset.open).toBe('false');
     expect(trigger.dataset.theme).toBe('day');
     expect(trigger.dataset.themeMode).toBe('auto');
     expect(document.querySelector('#header-settings-menu')).toBeNull();
@@ -44,6 +45,7 @@ describe('HeaderSettingsMenu component', () => {
     // Open popover
     fireEvent.click(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(trigger.dataset.open).toBe('true');
     const menu = document.querySelector('#header-settings-menu') as HTMLDivElement;
     expect(menu).not.toBeNull();
     expect(menu.dataset.preventScreenSwipe).toBe('true');
@@ -92,7 +94,7 @@ describe('HeaderSettingsMenu component', () => {
     expect(document.querySelector('#header-settings-menu')).toBeNull();
   });
 
-  it('closes popover on outside pointerdown and Escape key', async () => {
+  it('closes popover on outside dismiss and Escape key', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ allow_layout_edit: true }), { status: 200 }),
     );
@@ -103,20 +105,29 @@ describe('HeaderSettingsMenu component', () => {
 
     const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
 
-    // Open and close via outside pointerdown
+    // Open and close via outside dismiss (Base UI dismisses on intentional outside click)
     fireEvent.click(trigger);
     expect(document.querySelector('#header-settings-menu')).not.toBeNull();
     fireEvent.pointerDown(document.body);
+    fireEvent.mouseDown(document.body);
+    fireEvent.pointerUp(document.body);
+    fireEvent.mouseUp(document.body);
+    fireEvent.click(document.body);
     expect(document.querySelector('#header-settings-menu')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.dataset.open).toBe('false');
 
     // Open and close via Escape
     fireEvent.click(trigger);
-    expect(document.querySelector('#header-settings-menu')).not.toBeNull();
-    fireEvent.keyDown(document, { key: 'Escape' });
+    const menu = document.querySelector('#header-settings-menu') as HTMLDivElement;
+    expect(menu).not.toBeNull();
+    fireEvent.keyDown(menu, { key: 'Escape' });
     expect(document.querySelector('#header-settings-menu')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.dataset.open).toBe('false');
   });
 
-  it('handles resize while open and layout editor fetch rejection gracefully', async () => {
+  it('handles layout editor fetch rejection gracefully and keeps trigger toggling', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fetchMock = vi.fn().mockRejectedValue(new Error('Network down'));
     const { container } = render(<HeaderSettingsMenu fetchImpl={fetchMock} />);
@@ -125,28 +136,18 @@ describe('HeaderSettingsMenu component', () => {
     });
 
     const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
-    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
-      top: 16,
-      left: 1000,
-      bottom: 68,
-      right: 1052,
-      width: 52,
-      height: 52,
-      x: 1000,
-      y: 16,
-      toJSON: () => ({}),
-    });
-
     fireEvent.click(trigger);
+
     const menu = document.querySelector('#header-settings-menu') as HTMLDivElement;
     expect(menu).not.toBeNull();
-    expect(menu.style.top).toBe('80px');
+    expect(menu.getAttribute('role')).toBe('dialog');
+    expect(menu.getAttribute('aria-label')).toBe('Display Settings');
     expect(document.querySelector('#header-layout-btn')).toBeNull();
 
-    act(() => {
-      window.dispatchEvent(new Event('resize'));
-    });
-    expect(menu.style.top).toBe('80px');
+    // Clicking trigger again closes the popover
+    fireEvent.click(trigger);
+    expect(document.querySelector('#header-settings-menu')).toBeNull();
+    expect(warnSpy).toHaveBeenCalledTimes(1);
     warnSpy.mockRestore();
   });
 });

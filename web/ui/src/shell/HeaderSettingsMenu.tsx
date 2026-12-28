@@ -1,7 +1,6 @@
 import './HeaderSettingsMenu.css';
-import { useEffect, useRef, useState } from 'react';
-import type { MouseEvent as ReactMouseEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { Popover } from '@azylman/aerial-ui';
+import { useEffect, useState } from 'react';
 import { fetchLayoutEditor } from '../editor/api';
 import { useDisplayStore } from '../store';
 import { useTheme } from './theme';
@@ -9,13 +8,6 @@ import { useTheme } from './theme';
 export interface HeaderSettingsMenuProps {
   fetchImpl?: typeof fetch;
 }
-
-interface MenuPosition {
-  top: number;
-  right: number;
-}
-
-const DEFAULT_MENU_POS: MenuPosition = { top: 108, right: 24 };
 
 const GEAR_ICON = (
   <svg
@@ -132,28 +124,10 @@ const CHEVRON_ICON = (
   </svg>
 );
 
-function computeMenuPosition(trigger: HTMLButtonElement | null): MenuPosition {
-  if (!trigger || typeof window === 'undefined') {
-    return DEFAULT_MENU_POS;
-  }
-  const rect = trigger.getBoundingClientRect();
-  if (rect.width === 0 && rect.height === 0) {
-    return DEFAULT_MENU_POS;
-  }
-  const headerBottom = trigger.closest('.header-zone')?.getBoundingClientRect().bottom ?? 0;
-  return {
-    top: Math.round(Math.max(rect.bottom + 12, headerBottom + 10)),
-    right: Math.max(16, Math.round(window.innerWidth - rect.right)),
-  };
-}
-
 export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) {
   const { activeTheme, serverTheme, override, setManualTheme, resetToAuto } = useTheme();
   const [open, setOpen] = useState(false);
   const [allowLayoutEdit, setAllowLayoutEdit] = useState(false);
-  const [menuPos, setMenuPos] = useState<MenuPosition>(DEFAULT_MENU_POS);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -174,52 +148,6 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
     };
   }, [fetchImpl]);
 
-  useEffect(() => {
-    if (!open || typeof document === 'undefined') {
-      return;
-    }
-
-    const handlePointerDown = (event: PointerEvent | MouseEvent) => {
-      const target = event.target as Node | null;
-      if (!target) return;
-      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) {
-        return;
-      }
-      setOpen(false);
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-
-    const handleResize = () => {
-      setMenuPos(computeMenuPosition(triggerRef.current));
-    };
-
-    document.addEventListener('pointerdown', handlePointerDown, true);
-    document.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('resize', handleResize);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown, true);
-      document.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [open]);
-
-  const handleToggleMenu = (e: ReactMouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    setOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        setMenuPos(computeMenuPosition(triggerRef.current));
-      }
-      return next;
-    });
-  };
-
   const handleOpenLayoutEditor = () => {
     setOpen(false);
     useDisplayStore.getState().setLayoutEditorOpen(true);
@@ -230,104 +158,106 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
     ? (override === 'night' ? 'Night' : 'Day')
     : `Auto · ${serverTheme === 'night' ? 'Night' : 'Day'}`;
 
-  const popover = open ? (
-    <div
-      ref={menuRef}
-      id="header-settings-menu"
-      className="header-settings-popover"
-      role="dialog"
-      aria-label="Display Settings"
-      data-prevent-screen-swipe="true"
-      style={{ top: `${menuPos.top}px`, right: `${menuPos.right}px` }}
-    >
-      <div className="settings-section">
-        <div className="settings-section-header">
-          <span className="settings-section-label">Theme</span>
-          <span className="settings-section-badge" id="settings-theme-status">
-            {themeStatusText}
-          </span>
-        </div>
-        <div className="settings-theme-segment" role="group" aria-label="Color Theme">
-          <button
-            id="settings-theme-day"
-            type="button"
-            className={`settings-theme-option${override === 'day' ? ' active' : ''}`}
-            aria-pressed={override === 'day'}
-            onClick={() => {
-              setManualTheme('day');
-            }}
-          >
-            {SUN_ICON}
-            <span>Day</span>
-          </button>
-          <button
-            id="settings-theme-night"
-            type="button"
-            className={`settings-theme-option${override === 'night' ? ' active' : ''}`}
-            aria-pressed={override === 'night'}
-            onClick={() => {
-              setManualTheme('night');
-            }}
-          >
-            {MOON_ICON}
-            <span>Night</span>
-          </button>
-          <button
-            id="settings-theme-auto"
-            type="button"
-            className={`settings-theme-option${override === null ? ' active' : ''}`}
-            aria-pressed={override === null}
-            onClick={() => {
-              resetToAuto();
-            }}
-          >
-            {AUTO_ICON}
-            <span>Auto</span>
-          </button>
-        </div>
-      </div>
-
-      {allowLayoutEdit ? (
-        <div className="settings-section settings-section-divider">
-          <button
-            id="header-layout-btn"
-            className="settings-action-btn"
-            type="button"
-            aria-label="Edit Layout"
-            onClick={handleOpenLayoutEditor}
-          >
-            <span className="settings-action-badge">{GRID_ICON}</span>
-            <span className="settings-action-copy">
-              <span className="settings-action-title">Edit Layout</span>
-              <span className="settings-action-subtitle">Rearrange &amp; resize widgets</span>
-            </span>
-            {CHEVRON_ICON}
-          </button>
-        </div>
-      ) : null}
-    </div>
-  ) : null;
-
   return (
     <div className="header-settings" id="header-settings">
-      <button
-        ref={triggerRef}
-        id="header-settings-btn"
-        className="header-settings-btn"
-        type="button"
-        aria-label="Display Settings"
-        title="Display Settings"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? 'header-settings-menu' : undefined}
-        data-open={open ? 'true' : 'false'}
-        data-theme={activeTheme}
-        data-theme-mode={themeMode}
-        onClick={handleToggleMenu}
-      >
-        {GEAR_ICON}
-      </button>
-      {popover && typeof document !== 'undefined' ? createPortal(popover, document.body) : null}
+      <Popover.Root open={open} onOpenChange={setOpen}>
+        <Popover.Trigger
+          id="header-settings-btn"
+          className="header-settings-btn"
+          aria-label="Display Settings"
+          title="Display Settings"
+          data-open={open ? 'true' : 'false'}
+          data-theme={activeTheme}
+          data-theme-mode={themeMode}
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
+        >
+          {GEAR_ICON}
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner
+            className="header-settings-positioner"
+            align="end"
+            side="bottom"
+            sideOffset={10}
+            collisionPadding={16}
+          >
+            <Popover.Popup
+              id="header-settings-menu"
+              className="header-settings-popover"
+              aria-label="Display Settings"
+              data-prevent-screen-swipe="true"
+            >
+              <div className="settings-section">
+                <div className="settings-section-header">
+                  <span className="settings-section-label">Theme</span>
+                  <span className="settings-section-badge" id="settings-theme-status">
+                    {themeStatusText}
+                  </span>
+                </div>
+                <div className="settings-theme-segment" role="group" aria-label="Color Theme">
+                  <button
+                    id="settings-theme-day"
+                    type="button"
+                    className={`settings-theme-option${override === 'day' ? ' active' : ''}`}
+                    aria-pressed={override === 'day'}
+                    onClick={() => {
+                      setManualTheme('day');
+                    }}
+                  >
+                    {SUN_ICON}
+                    <span>Day</span>
+                  </button>
+                  <button
+                    id="settings-theme-night"
+                    type="button"
+                    className={`settings-theme-option${override === 'night' ? ' active' : ''}`}
+                    aria-pressed={override === 'night'}
+                    onClick={() => {
+                      setManualTheme('night');
+                    }}
+                  >
+                    {MOON_ICON}
+                    <span>Night</span>
+                  </button>
+                  <button
+                    id="settings-theme-auto"
+                    type="button"
+                    className={`settings-theme-option${override === null ? ' active' : ''}`}
+                    aria-pressed={override === null}
+                    onClick={() => {
+                      resetToAuto();
+                    }}
+                  >
+                    {AUTO_ICON}
+                    <span>Auto</span>
+                  </button>
+                </div>
+              </div>
+
+              {allowLayoutEdit ? (
+                <div className="settings-section settings-section-divider">
+                  <button
+                    id="header-layout-btn"
+                    className="settings-action-btn"
+                    type="button"
+                    aria-label="Edit Layout"
+                    onClick={handleOpenLayoutEditor}
+                  >
+                    <span className="settings-action-badge">{GRID_ICON}</span>
+                    <span className="settings-action-copy">
+                      <span className="settings-action-title">Edit Layout</span>
+                      <span className="settings-action-subtitle">Rearrange &amp; resize widgets</span>
+                    </span>
+                    {CHEVRON_ICON}
+                  </button>
+                </div>
+              ) : null}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
     </div>
   );
 }
