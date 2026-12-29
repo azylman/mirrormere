@@ -1,3 +1,4 @@
+import { Button } from '@azylman/aerial-ui';
 import {
   useEffect,
   useRef,
@@ -323,7 +324,8 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
         </div>
         {error && <div className="layout-editor-error">{error}</div>}
         <div className="layout-editor-actions">
-          <button
+          <Button
+            variant="ghost"
             className="layout-editor-btn layout-editor-btn-reset"
             type="button"
             aria-label="Reset to Default"
@@ -331,8 +333,9 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
             disabled={saving || loading}
           >
             Reset to Default
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
             className="layout-editor-btn layout-editor-btn-cancel"
             type="button"
             aria-label="Cancel"
@@ -340,8 +343,9 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
             disabled={saving}
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
             className="layout-editor-btn layout-editor-btn-save"
             type="button"
             aria-label="Save Layout"
@@ -349,7 +353,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
             disabled={saving || loading}
           >
             {saving ? 'Saving...' : 'Save Layout'}
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -408,7 +412,8 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                   <div className="layout-editor-card-header">
                     <span className="layout-editor-card-title">{w.widget_id}</span>
                     <span className="layout-editor-card-type">{w.type}</span>
-                    <button
+                    <Button
+                      variant="ghost"
                       className={`layout-editor-pin-btn ${w.pinned ? 'active' : ''}`}
                       type="button"
                       aria-label={w.pinned ? 'Unpin Widget' : 'Pin Widget'}
@@ -427,7 +432,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                           Pin <PinOutlineIcon />
                         </>
                       )}
-                    </button>
+                    </Button>
                   </div>
                   <div className="layout-editor-card-body">
                     <span className="layout-editor-card-dim">
@@ -438,7 +443,8 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                     {w.supported_dimensions.map(([cols, rows]) => {
                       const isActive = w.dimensions[0] === cols && w.dimensions[1] === rows;
                       return (
-                        <button
+                        <Button
+                          variant="ghost"
                           key={`${cols}x${rows}`}
                           className={`size-chip ${isActive ? 'active' : ''}`}
                           type="button"
@@ -449,7 +455,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                           }}
                         >
                           {cols}×{rows}
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -462,7 +468,8 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
       <footer className="layout-editor-dock">
         {Array.from({ length: totalScreens }, (_, s) => (
-          <button
+          <Button
+            variant="ghost"
             key={`dock-screen-${s}`}
             className={`layout-editor-screen-pill ${activeScreen === s ? 'active' : ''} ${dragHoverScreen === s ? 'dock-drop-hover' : ''}`}
             type="button"
@@ -471,9 +478,10 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
             onClick={() => { setActiveScreen(s); }}
           >
             Screen {s + 1}
-          </button>
+          </Button>
         ))}
-        <button
+        <Button
+          variant="ghost"
           key="dock-screen-new"
           className={`layout-editor-screen-pill new-screen-pill ${dragHoverScreen === totalScreens ? 'dock-drop-hover' : ''}`}
           type="button"
@@ -482,7 +490,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
           onClick={() => { setActiveScreen(totalScreens); }}
         >
           + New Screen
-        </button>
+        </Button>
       </footer>
     </div>
   );
