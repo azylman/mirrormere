@@ -21,6 +21,12 @@ export function applyZeroLatencyPlayoutDelay(receiver?: RTCRtpReceiver | null): 
   }
 }
 
+const autoplayMutedElements = new WeakSet<HTMLMediaElement>();
+
+export function isAutoplayMuted(element: HTMLMediaElement): boolean {
+  return autoplayMutedElements.has(element);
+}
+
 export function safePlay(video: HTMLVideoElement | null): void {
   if (!video || typeof video.play !== 'function') return;
   try {
@@ -31,6 +37,7 @@ export function safePlay(video: HTMLVideoElement | null): void {
         const isNotAllowed = (err as { name?: unknown } | null)?.name === 'NotAllowedError';
         if (isNotAllowed && !video.muted) {
           video.muted = true;
+          autoplayMutedElements.add(video);
           try {
             const retry = video.play();
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- jsdom's play() returns undefined, not a Promise

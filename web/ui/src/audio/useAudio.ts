@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AudioSlice } from '../store/types';
 import { useDisplayStore } from '../store';
+import { isAutoplayMuted } from '../video/useWebRTCStream';
 
 /**
  * Maximum digital gain ceiling applied to all media elements (80%).
@@ -170,7 +171,7 @@ export class AudioController {
       const scale = this.mediaElementScales.get(element) ?? 1.0;
       const effective = this.getEffectiveVolume(scale);
       element.volume = effective;
-      element.muted = this.isMuted || effective === 0;
+      element.muted = this.isMuted || effective === 0 || isAutoplayMuted(element);
     } catch {
       // ignore
     }
