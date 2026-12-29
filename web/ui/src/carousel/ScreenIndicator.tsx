@@ -75,7 +75,11 @@ export function ScreenIndicator({
           aria-current={i === active ? 'step' : 'false'}
           data-screen-index={i}
           onClick={() => { onSelect(i); }}
-        />
+        >
+          <span className="screen-indicator-pill" aria-hidden="true">
+            <span className="screen-indicator-pill-body" />
+          </span>
+        </button>
       ))}
       {visible && onTogglePin ? (
         <button
