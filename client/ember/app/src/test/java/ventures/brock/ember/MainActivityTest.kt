@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInstaller
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.view.MotionEvent
 import org.junit.Assert.assertEquals
@@ -1060,6 +1061,146 @@ class MainActivityTest {
         assertNull(MainActivity.parseDebugCaptureSecondsValue("-2"))
         assertNull(MainActivity.parseDebugCaptureSecondsValue("not-a-number"))
         assertNull(MainActivity.parseDebugCaptureSecondsValue(true))
+    }
+
+    @Test
+    fun testTwaFlagAndBooleanExtraParsing() {
+        assertEquals(true, MainActivity.parseBooleanExtraValue(true))
+        assertEquals(false, MainActivity.parseBooleanExtraValue(false))
+        assertEquals(true, MainActivity.parseBooleanExtraValue("true"))
+        assertEquals(true, MainActivity.parseBooleanExtraValue(" TRUE "))
+        assertEquals(true, MainActivity.parseBooleanExtraValue("1"))
+        assertEquals(false, MainActivity.parseBooleanExtraValue("false"))
+        assertEquals(false, MainActivity.parseBooleanExtraValue("0"))
+        assertNull(MainActivity.parseBooleanExtraValue("maybe"))
+        assertNull(MainActivity.parseBooleanExtraValue(null))
+        assertNull(MainActivity.parseBooleanExtraValue(42))
+
+        val (resolved1, persist1) = MainActivity.resolveTwaEnabledValue(
+            extraValue = true,
+            savedValue = false
+        )
+        assertTrue(resolved1)
+        assertEquals(true, persist1)
+
+        val (resolved2, persist2) = MainActivity.resolveTwaEnabledValue(
+            extraValue = null,
+            savedValue = true
+        )
+        assertTrue(resolved2)
+        assertNull(persist2)
+
+        assertFalse(TwaLauncherHelper.isChromeTwaAvailable("   "))
+        assertTrue(TwaLauncherHelper.shouldUseTwaMode(true, "com.android.chrome"))
+        assertFalse(TwaLauncherHelper.shouldUseTwaMode(false, "com.android.chrome"))
+        assertFalse(TwaLauncherHelper.shouldUseTwaMode(true, null))
+
+        assertEquals(3, EmberRuntimeService.normalizedBrightnessToSystemValue(0.01f))
+        assertEquals(128, EmberRuntimeService.normalizedBrightnessToSystemValue(0.5f))
+        assertEquals(255, EmberRuntimeService.normalizedBrightnessToSystemValue(1.0f))
+        assertEquals(255, EmberRuntimeService.normalizedBrightnessToSystemValue(2.0f))
+        assertEquals(3, EmberRuntimeService.normalizedBrightnessToSystemValue(0.0f))
+    }
+
+    @Test
+    fun testForegroundServiceTypeAndTwaResumeAction() {
+        val api34 = Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        val api33 = Build.VERSION_CODES.TIRAMISU
+
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            EmberRuntimeService.resolveForegroundServiceType(api34, hasAudioPermission = false, hasCameraPermission = false)
+        )
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
+            EmberRuntimeService.resolveForegroundServiceType(api34, hasAudioPermission = true, hasCameraPermission = false)
+        )
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA,
+            EmberRuntimeService.resolveForegroundServiceType(api34, hasAudioPermission = true, hasCameraPermission = true)
+        )
+        assertEquals(
+            0,
+            EmberRuntimeService.resolveForegroundServiceType(api33, hasAudioPermission = false, hasCameraPermission = false)
+        )
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA,
+            EmberRuntimeService.resolveForegroundServiceType(api33, hasAudioPermission = false, hasCameraPermission = true)
+        )
+
+        // Initial resume before TWA launches or during permission dialogs does nothing
+        assertEquals(
+            Pair(TwaResumeAction.NONE, 0),
+            MainActivity.decideTwaResumeAction(
+                hasLaunchedTwa = false,
+                awaitingPermissions = false,
+                nowMs = 1_000L,
+                lastLaunchMs = 0L,
+                relaunchAttempts = 0
+            )
+        )
+        assertEquals(
+            Pair(TwaResumeAction.NONE, 1),
+            MainActivity.decideTwaResumeAction(
+                hasLaunchedTwa = true,
+                awaitingPermissions = true,
+                nowMs = 5_000L,
+                lastLaunchMs = 4_000L,
+                relaunchAttempts = 1
+            )
+        )
+
+        // Returning after TWA launch relaunches up to MAX_TWA_RELAUNCH_ATTEMPTS, then falls back
+        assertEquals(
+            Pair(TwaResumeAction.RELAUNCH, 1),
+            MainActivity.decideTwaResumeAction(
+                hasLaunchedTwa = true,
+                awaitingPermissions = false,
+                nowMs = 5_000L,
+                lastLaunchMs = 4_000L,
+                relaunchAttempts = 0
+            )
+        )
+        assertEquals(
+            Pair(TwaResumeAction.FALLBACK_TO_WEBVIEW, MainActivity.MAX_TWA_RELAUNCH_ATTEMPTS),
+            MainActivity.decideTwaResumeAction(
+                hasLaunchedTwa = true,
+                awaitingPermissions = false,
+                nowMs = 5_000L,
+                lastLaunchMs = 4_000L,
+                relaunchAttempts = MainActivity.MAX_TWA_RELAUNCH_ATTEMPTS
+            )
+        )
+
+        // Long-running stable session resets relaunch attempts before counting again
+        assertEquals(
+            Pair(TwaResumeAction.RELAUNCH, 1),
+            MainActivity.decideTwaResumeAction(
+                hasLaunchedTwa = true,
+                awaitingPermissions = false,
+                nowMs = 40_000L,
+                lastLaunchMs = 1_000L,
+                relaunchAttempts = MainActivity.MAX_TWA_RELAUNCH_ATTEMPTS
+            )
+        )
+
+        // Resumes triggered by onNewIntent relaunches do not increment failure attempts
+        assertEquals(
+            Pair(TwaResumeAction.NONE, 2),
+            MainActivity.decideTwaResumeAction(
+                hasLaunchedTwa = true,
+                awaitingPermissions = false,
+                nowMs = 5_000L,
+                lastLaunchMs = 5_000L,
+                relaunchAttempts = 2,
+                skipForNewIntent = true
+            )
+        )
+
+        // Never-launched sentinel (lastLaunchMs = 0) does not reset even past the stable window
+        assertFalse(MainActivity.shouldResetTwaRelaunchAttempts(nowMs = 40_000L, lastLaunchMs = 0L))
     }
 
     private class InMemorySharedPreferences : SharedPreferences {

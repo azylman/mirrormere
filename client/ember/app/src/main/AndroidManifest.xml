@@ -10,10 +10,21 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
 
     <!-- Rockchip Android 16 Wi-Fi Safety Invariant: -->
     <!-- Strictly NO Wi-Fi state permissions (ACCESS_WIFI_STATE, CHANGE_WIFI_STATE) -->
     <!-- to prevent kernel panics/crashes on the ApoloSign FA2169T Wi-Fi driver. -->
+
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
 
     <uses-feature
         android:name="android.hardware.camera"
@@ -49,6 +60,16 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Foreground service hosting voice, ambient sensors, and local HTTP bridge in TWA mode -->
+        <service
+            android:name=".EmberRuntimeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse|microphone|camera">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Local loopback bridge and ambient display control for kiosk TWA mode" />
+        </service>
 
         <!-- Boot Completed and Package Replaced Receiver to auto-start after reboot or OTA self-update -->
         <receiver

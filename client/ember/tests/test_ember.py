@@ -33,6 +33,11 @@ def test_android_manifest_structure():
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.REQUEST_INSTALL_PACKAGES",
         "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.FOREGROUND_SERVICE_CAMERA",
+        "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+        "android.permission.WRITE_SETTINGS",
     }
     assert permissions == expected_permissions, f"Unexpected permissions: {permissions}"
 
@@ -105,6 +110,34 @@ def test_android_manifest_structure():
     }
     assert "android.intent.action.BOOT_COMPLETED" in boot_actions
     assert "android.intent.action.MY_PACKAGE_REPLACED" in boot_actions
+
+    # Verify EmberRuntimeService foreground service declaration
+    services = app.findall("service")
+    runtime_service = next(
+        (s for s in services if s.attrib.get(f"{android_ns}name") == ".EmberRuntimeService"),
+        None,
+    )
+    assert runtime_service is not None, "Missing .EmberRuntimeService"
+    assert runtime_service.attrib.get(f"{android_ns}exported") == "false"
+    assert (
+        runtime_service.attrib.get(f"{android_ns}foregroundServiceType")
+        == "specialUse|microphone|camera"
+    )
+    fgs_prop = runtime_service.find("property")
+    assert fgs_prop is not None, "Missing PROPERTY_SPECIAL_USE_FGS_SUBTYPE on .EmberRuntimeService"
+    assert (
+        fgs_prop.attrib.get(f"{android_ns}name") == "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+    )
+
+    # Verify package visibility query for Chrome Custom Tabs / TWA
+    queries = root.find("queries")
+    assert queries is not None, "Missing <queries> element for CustomTabsService"
+    query_actions = {
+        a.attrib.get(f"{android_ns}name")
+        for intent in queries.findall("intent")
+        for a in intent.findall("action")
+    }
+    assert "android.support.customtabs.action.CustomTabsService" in query_actions
 
 
 def test_gradle_build_config():
@@ -1360,3 +1393,24 @@ def test_deploy_cli_voice_flags(monkeypatch, tmp_path):
     )
     assert code == 0
     assert deployed_kwargs["voice_enabled"] is False
+
+
+def test_twa_runtime_files_invariants():
+    """Verify TWA helper, runtime service, and local bridge server invariants."""
+    base = REPO_ROOT / "app" / "src" / "main" / "java" / "ventures" / "brock" / "ember"
+    rfc1918_pattern = r"(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)"
+
+    for filename in (
+        "EmberLocalBridgeServer.kt",
+        "EmberRuntimeService.kt",
+        "TwaLauncherHelper.kt",
+    ):
+        path = base / filename
+        assert path.exists(), f"{filename} does not exist"
+        content = path.read_text(encoding="utf-8")
+        assert "WifiManager" not in content
+        assert "WIFI_STATE" not in content
+        assert "android.net.wifi" not in content
+        assert not re.search(rfc1918_pattern, content), (
+            f"{filename} contains hardcoded private RFC 1918 IP"
+        )
