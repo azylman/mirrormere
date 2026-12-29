@@ -214,6 +214,15 @@ func newEmberOTAConfigProvider(sp render.StateSnapshotProvider) func() *config.E
 	}
 }
 
+func newEmberTWAConfigProvider(sp render.StateSnapshotProvider) func() *config.EmberTWAConfig {
+	return func() *config.EmberTWAConfig {
+		if snap := sp.CurrentSnapshot(); snap != nil && snap.Config != nil {
+			return snap.Config.Display.EmberTWA
+		}
+		return nil
+	}
+}
+
 func buildDisplayHandler(stateProvider render.StateSnapshotProvider, currentTheme func() string) *display.Handler {
 	cfg := func() *config.Config {
 		if snap := stateProvider.CurrentSnapshot(); snap != nil {
@@ -716,6 +725,7 @@ func RunWithReady(ctx context.Context, args []string, stdout, stderr io.Writer, 
 	cfg := server.Config{
 		Host:                 initialHost,
 		Port:                 portVal,
+		AssetLinksHandler:    server.NewDefaultAssetLinksHandler(newEmberTWAConfigProvider(stateProvider)),
 		AudioHandler:         server.NewDefaultAudioHandler(audio.NewCoordinator(hub, stateProvider)),
 		DisplayHandler:       buildDisplayHandler(stateProvider, currentTheme),
 		EmberOTAHandler:      server.NewDefaultEmberOTAHandler(newEmberOTAConfigProvider(stateProvider)),

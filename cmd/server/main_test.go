@@ -934,6 +934,9 @@ display:
 	if gotNil := newEmberOTAConfigProvider(events.NewInMemoryStateProvider(nil))(); gotNil != nil {
 		t.Fatalf("expected nil ember OTA config for empty snapshot, got %+v", gotNil)
 	}
+	if gotNil := newEmberTWAConfigProvider(events.NewInMemoryStateProvider(nil))(); gotNil != nil {
+		t.Fatalf("expected nil ember TWA config for empty snapshot, got %+v", gotNil)
+	}
 }
 
 func startDaemonAtConfigPath(t *testing.T, tmpDir, configPath string, extraOpts ...Option) (*testDaemon, *syncBuffer) {

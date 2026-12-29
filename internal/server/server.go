@@ -117,6 +117,7 @@ type Config struct {
 	Host                                                      string
 	Port                                                      int
 	ReadTimeout, ReadHeaderTimeout, WriteTimeout, IdleTimeout time.Duration
+	AssetLinksHandler                                         AssetLinksHandler
 	AudioHandler                                              AudioHandler
 	DisplayHandler                                            DisplayHandler
 	EmberOTAHandler                                           EmberOTAHandler
@@ -179,6 +180,7 @@ type Server struct {
 	readyOnce            sync.Once
 	mu                   sync.RWMutex
 	addr                 string
+	assetLinksHandler    AssetLinksHandler
 	audioHandler         AudioHandler
 	displayHandler       DisplayHandler
 	emberOTAHandler      EmberOTAHandler
@@ -199,6 +201,7 @@ func New(cfg Config) *Server {
 	cfg.ApplyDefaults()
 	s := &Server{
 		cfg: cfg, mux: http.NewServeMux(), ready: make(chan struct{}),
+		assetLinksHandler:    cfg.AssetLinksHandler,
 		audioHandler:         cfg.AudioHandler,
 		displayHandler:       cfg.DisplayHandler,
 		emberOTAHandler:      cfg.EmberOTAHandler,
@@ -241,6 +244,7 @@ func dispatchHandler[H any](s *Server, get func() H, isNil func(H) bool, fn func
 
 func (s *Server) setupRoutes() {
 	s.mux.HandleFunc("/", s.handleRoot)
+	s.mux.HandleFunc("/.well-known/assetlinks.json", dispatchHandler(s, func() AssetLinksHandler { return s.assetLinksHandler }, isNil, func(h AssetLinksHandler, w http.ResponseWriter, r *http.Request) { h.GetAssetLinks(w, r) }))
 	s.mux.HandleFunc("/api/audio", dispatchHandler(s, func() AudioHandler { return s.audioHandler }, isNil, func(h AudioHandler, w http.ResponseWriter, r *http.Request) { h.GetAudio(w, r) }))
 	s.mux.HandleFunc("/api/audio/mute", dispatchHandler(s, func() AudioHandler { return s.audioHandler }, isNil, func(h AudioHandler, w http.ResponseWriter, r *http.Request) { h.PostAudioMute(w, r) }))
 	s.mux.HandleFunc("/api/audio/volume", dispatchHandler(s, func() AudioHandler { return s.audioHandler }, isNil, func(h AudioHandler, w http.ResponseWriter, r *http.Request) { h.PostAudioVolume(w, r) }))
