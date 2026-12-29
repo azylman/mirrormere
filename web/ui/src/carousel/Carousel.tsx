@@ -51,29 +51,59 @@ export function paneKey(pane: Pane): string {
   return String(pane.index);
 }
 
+export const SCREEN_SELECT_DEBOUNCE_MS = 200;
+
+let pendingSelectTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingSelectOrigin: number | null = null;
+let selectGeneration = 0;
+
+function cancelPendingSelect(): void {
+  if (pendingSelectTimer !== null) {
+    clearTimeout(pendingSelectTimer);
+    pendingSelectTimer = null;
+  }
+  pendingSelectOrigin = null;
+  selectGeneration += 1;
+}
+
 /**
  * Tells the server which screen the user picked. The store takes the pick up front, so
- * the carousel and the store agree; a failed select puts the previous screen back, and
- * the store subscriber slides the carousel back to it.
+ * the carousel and the store agree, while the POST is debounced by 200 ms so it never
+ * runs inside the settle frame and rapid swipes collapse into one request. A failed
+ * select puts the previous screen back, and the store subscriber slides the carousel
+ * back to it.
  */
 function selectScreen(index: number): void {
   const store = useDisplayStore.getState();
-  const previous = store.screen.currentScreen;
+  if (pendingSelectOrigin === null) {
+    pendingSelectOrigin = store.screen.currentScreen;
+  }
+  const previous = pendingSelectOrigin;
+  if (pendingSelectTimer !== null) {
+    clearTimeout(pendingSelectTimer);
+  }
+  const generation = ++selectGeneration;
   store.setCurrentScreen(index);
-  fetch(withNodeParam('api/screen/select'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ screen_index: index }),
-  })
-    .then((res) => {
-      if (!res.ok) throw new Error(`screen select: HTTP ${res.status}`);
+
+  pendingSelectTimer = setTimeout(() => {
+    pendingSelectTimer = null;
+    pendingSelectOrigin = null;
+    fetch(withNodeParam('api/screen/select'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ screen_index: index }),
     })
-    .catch((err: unknown) => {
-      const s = useDisplayStore.getState();
-      // Revert only when nothing newer happened (a rotate or another pick moves currentScreen).
-      if (s.screen.currentScreen === index) s.setCurrentScreen(previous < s.screen.totalScreens ? previous : 0);
-      console.error('[mirrormere] screen select failed:', err);
-    });
+      .then((res) => {
+        if (!res.ok) throw new Error(`screen select: HTTP ${res.status}`);
+      })
+      .catch((err: unknown) => {
+        if (generation !== selectGeneration) return;
+        const s = useDisplayStore.getState();
+        // Revert only when nothing newer happened (a rotate or another pick moves currentScreen).
+        if (s.screen.currentScreen === index) s.setCurrentScreen(previous < s.screen.totalScreens ? previous : 0);
+        console.error('[mirrormere] screen select failed:', err);
+      });
+  }, SCREEN_SELECT_DEBOUNCE_MS);
 }
 
 export interface CarouselProps {
@@ -131,6 +161,7 @@ export function Carousel({ hidden }: CarouselProps = {}) {
     return () => {
       controller.dispose();
       controllerRef.current = null;
+      cancelPendingSelect();
     };
   }, []);
 

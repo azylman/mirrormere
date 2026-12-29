@@ -1,7 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { Profiler, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PaneContext } from '../../carousel/PaneContext';
 import { useDisplayStore } from '../../store';
 import { CalendarGridWidget, type CalendarGridViewModel } from './CalendarGridWidget';
+import * as CalendarWeekBands from './CalendarWeekBands';
+import { CalendarNowIndicator, CalendarWeekView, NOW_INDICATOR_INTERVAL_MS } from './CalendarWeekView';
 import { itemAt } from '../../test-utils/lookup';
 
 const mockViewModel: CalendarGridViewModel = {
@@ -621,7 +625,7 @@ describe('CalendarGridWidget', () => {
       expect(todayCol?.querySelector('.cf-now-indicator')).toBeNull();
     });
 
-    it('updates .cf-now-indicator when 60s timer ticks', () => {
+    it('updates .cf-now-indicator on the 5-minute interval rather than every 60s', () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date('2026-10-27T13:00:00Z'));
       useDisplayStore.setState({
@@ -635,16 +639,22 @@ describe('CalendarGridWidget', () => {
       expect(indicator).toBeTruthy();
       expect(indicator.getAttribute('data-now-pct')).toBe('50.0');
 
-      // Advance by 60 seconds: 13:01:00 -> (781 - 480) / 600 = 50.1666... -> 50.2%
+      // 60 seconds elapsed: must not tick on the legacy 60s cadence.
       act(() => {
         vi.advanceTimersByTime(60_000);
       });
+      expect(container.querySelector('.cf-today .cf-now-indicator')?.getAttribute('data-now-pct')).toBe('50.0');
+
+      // Remaining 4 minutes -> 13:05:00: (785 - 480) / 600 = 50.8333... -> 50.8%
+      act(() => {
+        vi.advanceTimersByTime(NOW_INDICATOR_INTERVAL_MS - 60_000);
+      });
 
       const updated = container.querySelector('.cf-today .cf-now-indicator') as HTMLElement;
-      expect(updated.getAttribute('data-now-pct')).toBe('50.2');
+      expect(updated.getAttribute('data-now-pct')).toBe('50.8');
     });
 
-    it('pauses now timer when document is hidden and updates immediately on visibility restore', () => {
+    it('pauses now timer when document is hidden and updates on restore only after 5 minutes', () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date('2026-10-27T13:00:00Z'));
       useDisplayStore.setState({
@@ -658,12 +668,28 @@ describe('CalendarGridWidget', () => {
       let indicator = container.querySelector('.cf-today .cf-now-indicator') as HTMLElement;
       expect(indicator.getAttribute('data-now-pct')).toBe('50.0');
 
-      // Hide document
+      // Hide document and advance 2 minutes (< 5 min): restoring visibility must not update now.
+      act(() => {
+        useDisplayStore.setState({ visibility: { visible: false } });
+      });
+      act(() => {
+        vi.advanceTimersByTime(2 * 60_000);
+      });
+      act(() => {
+        useDisplayStore.setState({ visibility: { visible: true } });
+      });
+      act(() => {
+        vi.advanceTimersByTime(0);
+      });
+      indicator = container.querySelector('.cf-today .cf-now-indicator') as HTMLElement;
+      expect(indicator.getAttribute('data-now-pct')).toBe('50.0');
+
+      // Hide document again
       act(() => {
         useDisplayStore.setState({ visibility: { visible: false } });
       });
 
-      // Advance time while hidden: 30 minutes to 13:30:00 -> (810 - 480) / 600 = 55.0%
+      // Advance time while hidden: 30 minutes to 13:32:00 -> (812 - 480) / 600 = 55.333... -> 55.3%
       act(() => {
         vi.advanceTimersByTime(30 * 60_000);
       });
@@ -672,14 +698,117 @@ describe('CalendarGridWidget', () => {
       indicator = container.querySelector('.cf-today .cf-now-indicator') as HTMLElement;
       expect(indicator.getAttribute('data-now-pct')).toBe('50.0');
 
-      // Restore document visibility
+      // Restore document visibility; deferred sync effect runs after >= 5 minutes elapsed
       act(() => {
         useDisplayStore.setState({ visibility: { visible: true } });
       });
+      act(() => {
+        vi.advanceTimersByTime(0);
+      });
 
-      // On visibility restore, useEffect immediately calls setNow(new Date())
       indicator = container.querySelector('.cf-today .cf-now-indicator') as HTMLElement;
-      expect(indicator.getAttribute('data-now-pct')).toBe('55.0');
+      expect(indicator.getAttribute('data-now-pct')).toBe('55.3');
+    });
+
+    it('does not re-render CalendarWeekView on pane re-activation within 5 minutes or on indicator ticks', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-10-27T13:00:00Z'));
+      useDisplayStore.setState({
+        header: { timestamp: '2026-10-27T13:00:00Z', timezone: 'UTC', weather: null },
+        visibility: { visible: true },
+      });
+
+      const onWeekRender = vi.fn();
+      const onOpenModal = vi.fn();
+      const weekVM = mockViewModel.week!;
+      const daysToRender = weekVM.days!;
+      const daysWithoutToday = daysToRender.map((day) => ({ ...day, is_today: false }));
+      const members = weekVM.members!;
+      const detectSpy = vi.spyOn(CalendarWeekBands, 'detectDaySpecialStatus');
+      const eventCardSpy = vi.spyOn(CalendarWeekBands, 'CalendarDayEventCard');
+
+      let setCurrentPane: (next: boolean) => void = () => {};
+      // Keep the week elements stable across context flips, mirroring how Screen passes
+      // unchanged props while only PaneContext updates on swipe.
+      const weekWithToday = (
+        <CalendarWeekView
+          activeView="week"
+          weekVM={weekVM}
+          daysToRender={daysToRender}
+          visibleAllDayEvents={[]}
+          members={members}
+          currentDateISO="2026-10-27"
+          onOpenModal={onOpenModal}
+        />
+      );
+      const weekWithoutToday = (
+        <Profiler id="week-view-no-today" onRender={onWeekRender}>
+          <CalendarWeekView
+            activeView="week"
+            weekVM={weekVM}
+            daysToRender={daysWithoutToday}
+            visibleAllDayEvents={[]}
+            members={members}
+            currentDateISO="2026-10-27"
+            onOpenModal={onOpenModal}
+          />
+        </Profiler>
+      );
+      function PaneHarness() {
+        const [isCurrentPane, setIsCurrentPane] = useState(true);
+        setCurrentPane = setIsCurrentPane;
+        return (
+          <PaneContext.Provider value={{ isCurrentPane, paneIndex: 0 }}>
+            {weekWithToday}
+            {weekWithoutToday}
+          </PaneContext.Provider>
+        );
+      }
+
+      const { container } = render(<PaneHarness />);
+      const initialRenders = onWeekRender.mock.calls.length;
+      const initialDetectCalls = detectSpy.mock.calls.length;
+      const initialEventCardCalls = eventCardSpy.mock.calls.length;
+      expect(initialRenders).toBe(1);
+      expect(initialEventCardCalls).toBeGreaterThan(0);
+      expect(container.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('50.0');
+
+      // Leave pane and come back within 5 minutes: CalendarWeekView and event cards must not re-render and indicator stays stale.
+      act(() => {
+        setCurrentPane(false);
+      });
+      act(() => {
+        vi.advanceTimersByTime(2 * 60_000);
+      });
+      act(() => {
+        setCurrentPane(true);
+      });
+      act(() => {
+        vi.advanceTimersByTime(0);
+      });
+      expect(onWeekRender.mock.calls.length).toBe(initialRenders);
+      expect(detectSpy.mock.calls.length).toBe(initialDetectCalls);
+      expect(eventCardSpy.mock.calls.length).toBe(initialEventCardCalls);
+      expect(container.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('50.0');
+
+      // Advance 5 minutes so CalendarNowIndicator ticks: week grid and event cards must not re-render.
+      act(() => {
+        vi.advanceTimersByTime(NOW_INDICATOR_INTERVAL_MS);
+      });
+      expect(onWeekRender.mock.calls.length).toBe(initialRenders);
+      expect(detectSpy.mock.calls.length).toBe(initialDetectCalls);
+      expect(eventCardSpy.mock.calls.length).toBe(initialEventCardCalls);
+      expect(container.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('51.2');
+
+      // Standalone CalendarNowIndicator respects hasToday={false} and does not tick while inactive.
+      const { container: standalone } = render(
+        <CalendarNowIndicator activeView="week" weekVM={weekVM} hasToday={false} />
+      );
+      expect(standalone.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('51.2');
+      act(() => {
+        vi.advanceTimersByTime(NOW_INDICATOR_INTERVAL_MS);
+      });
+      expect(standalone.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('51.2');
     });
   });
 
