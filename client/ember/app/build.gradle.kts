@@ -203,7 +203,7 @@ if (hasAnyEmberSigningVar && !hasEmberSigningConfig) {
 
 android {
     namespace = "ventures.brock.ember"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "ventures.brock.ember"

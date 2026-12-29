@@ -154,7 +154,7 @@ def test_gradle_build_config():
     build_content = build_file.read_text(encoding="utf-8")
     assert re.search(r'id\("com\.android\.application"\)\s+version\s+"[^"]+"', build_content)
     assert 'namespace = "ventures.brock.ember"' in build_content
-    assert "compileSdk = 34" in build_content
+    assert "compileSdk = 36" in build_content
     assert "minSdk = 29" in build_content
     assert "targetSdk = 34" in build_content
     assert "targetCompatibility = JavaVersion.VERSION_17" in build_content
