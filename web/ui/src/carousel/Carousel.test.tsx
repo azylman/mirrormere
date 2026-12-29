@@ -483,23 +483,31 @@ describe('Carousel', () => {
       expect(callCount).toBe(1);
       expect(useDisplayStore.getState().screen.currentScreen).toBe(2);
 
+      // Select 0 and then back to 2 within the debounce window so the final screen matches
+      // the stale in-flight request's index (2): only the generation guard prevents reverting to 1.
       clickDot(0);
       act(() => {
         finishSettle();
       });
       expect(useDisplayStore.getState().screen.currentScreen).toBe(0);
 
+      clickDot(2);
+      act(() => {
+        finishSettle();
+      });
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(2);
+
       await act(async () => {
         rejectFirst(new TypeError('stale failure'));
       });
       expect(consoleError).not.toHaveBeenCalled();
-      expect(useDisplayStore.getState().screen.currentScreen).toBe(0);
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(2);
 
       await act(async () => {
         vi.advanceTimersByTime(SCREEN_SELECT_DEBOUNCE_MS);
       });
       expect(callCount).toBe(2);
-      expect(useDisplayStore.getState().screen.currentScreen).toBe(0);
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(2);
     });
 
     it('cancels a pending debounced select POST on unmount', async () => {

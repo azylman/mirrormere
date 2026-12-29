@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
 import { useDisplayStore } from '../../store';
@@ -49,32 +49,37 @@ export interface CalendarWeekViewProps {
 
 export const NOW_INDICATOR_INTERVAL_MS = 300_000;
 
-export function CalendarNowIndicator({
+function CalendarNowIndicator({
   activeView,
   weekVM,
-  hasToday = true,
 }: {
   activeView: ViewMode;
   weekVM?: FamilyViewModel | undefined;
-  hasToday?: boolean;
 }) {
   const tz = useDisplayStore((s) => s.header.timezone);
   const isDocVisible = useDocumentVisible();
   const isPaneActive = useIsCurrentPane();
   const [now, setNow] = useState(() => new Date());
-  const isTimerActive = activeView !== 'month' && isDocVisible && isPaneActive && hasToday;
+  const lastUpdateRef = useRef<number>(0);
+  const isTimerActive = activeView !== 'month' && isDocVisible && isPaneActive;
 
   useEffect(() => {
     if (!isTimerActive) return;
-    const syncTimer = setTimeout(() => {
-      setNow((prev) => (Date.now() - prev.getTime() >= NOW_INDICATOR_INTERVAL_MS ? new Date() : prev));
-    }, 0);
-    const timer = setInterval(() => {
+    const nowMs = Date.now();
+    if (lastUpdateRef.current === 0) lastUpdateRef.current = nowMs;
+    const remaining = Math.max(0, NOW_INDICATOR_INTERVAL_MS - (nowMs - lastUpdateRef.current));
+    let intervalTimer: ReturnType<typeof setInterval> | null = null;
+    const tick = () => {
+      lastUpdateRef.current = Date.now();
       setNow(new Date());
-    }, NOW_INDICATOR_INTERVAL_MS);
+    };
+    const syncTimer = setTimeout(() => {
+      tick();
+      intervalTimer = setInterval(tick, NOW_INDICATOR_INTERVAL_MS);
+    }, remaining);
     return () => {
       clearTimeout(syncTimer);
-      clearInterval(timer);
+      if (intervalTimer !== null) clearInterval(intervalTimer);
     };
   }, [isTimerActive]);
 

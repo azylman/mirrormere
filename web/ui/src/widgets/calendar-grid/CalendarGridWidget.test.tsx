@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { Profiler, useState } from 'react';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaneContext } from '../../carousel/PaneContext';
 import { useDisplayStore } from '../../store';
 import { CalendarGridWidget, type CalendarGridViewModel } from './CalendarGridWidget';
 import * as CalendarWeekBands from './CalendarWeekBands';
-import { CalendarNowIndicator, CalendarWeekView, NOW_INDICATOR_INTERVAL_MS } from './CalendarWeekView';
+import { CalendarWeekView, NOW_INDICATOR_INTERVAL_MS } from './CalendarWeekView';
 import { itemAt } from '../../test-utils/lookup';
 
 const mockViewModel: CalendarGridViewModel = {
@@ -718,17 +718,15 @@ describe('CalendarGridWidget', () => {
         visibility: { visible: true },
       });
 
-      const onWeekRender = vi.fn();
       const onOpenModal = vi.fn();
       const weekVM = mockViewModel.week!;
       const daysToRender = weekVM.days!;
-      const daysWithoutToday = daysToRender.map((day) => ({ ...day, is_today: false }));
       const members = weekVM.members!;
       const detectSpy = vi.spyOn(CalendarWeekBands, 'detectDaySpecialStatus');
       const eventCardSpy = vi.spyOn(CalendarWeekBands, 'CalendarDayEventCard');
 
       let setCurrentPane: (next: boolean) => void = () => {};
-      // Keep the week elements stable across context flips, mirroring how Screen passes
+      // Keep the week element stable across context flips, mirroring how Screen passes
       // unchanged props while only PaneContext updates on swipe.
       const weekWithToday = (
         <CalendarWeekView
@@ -741,44 +739,29 @@ describe('CalendarGridWidget', () => {
           onOpenModal={onOpenModal}
         />
       );
-      const weekWithoutToday = (
-        <Profiler id="week-view-no-today" onRender={onWeekRender}>
-          <CalendarWeekView
-            activeView="week"
-            weekVM={weekVM}
-            daysToRender={daysWithoutToday}
-            visibleAllDayEvents={[]}
-            members={members}
-            currentDateISO="2026-10-27"
-            onOpenModal={onOpenModal}
-          />
-        </Profiler>
-      );
       function PaneHarness() {
         const [isCurrentPane, setIsCurrentPane] = useState(true);
         setCurrentPane = setIsCurrentPane;
         return (
           <PaneContext.Provider value={{ isCurrentPane, paneIndex: 0 }}>
             {weekWithToday}
-            {weekWithoutToday}
           </PaneContext.Provider>
         );
       }
 
       const { container } = render(<PaneHarness />);
-      const initialRenders = onWeekRender.mock.calls.length;
       const initialDetectCalls = detectSpy.mock.calls.length;
       const initialEventCardCalls = eventCardSpy.mock.calls.length;
-      expect(initialRenders).toBe(1);
       expect(initialEventCardCalls).toBeGreaterThan(0);
       expect(container.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('50.0');
 
-      // Leave pane and come back within 5 minutes: CalendarWeekView and event cards must not re-render and indicator stays stale.
+      // Leave pane and come back at 4:59: indicator must not jump immediately, then ticks 1s later at 5:00
+      // without re-rendering the week grid or event cards.
       act(() => {
         setCurrentPane(false);
       });
       act(() => {
-        vi.advanceTimersByTime(2 * 60_000);
+        vi.advanceTimersByTime(NOW_INDICATOR_INTERVAL_MS - 1_000);
       });
       act(() => {
         setCurrentPane(true);
@@ -786,29 +769,24 @@ describe('CalendarGridWidget', () => {
       act(() => {
         vi.advanceTimersByTime(0);
       });
-      expect(onWeekRender.mock.calls.length).toBe(initialRenders);
       expect(detectSpy.mock.calls.length).toBe(initialDetectCalls);
       expect(eventCardSpy.mock.calls.length).toBe(initialEventCardCalls);
       expect(container.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('50.0');
 
-      // Advance 5 minutes so CalendarNowIndicator ticks: week grid and event cards must not re-render.
       act(() => {
-        vi.advanceTimersByTime(NOW_INDICATOR_INTERVAL_MS);
+        vi.advanceTimersByTime(1_000);
       });
-      expect(onWeekRender.mock.calls.length).toBe(initialRenders);
       expect(detectSpy.mock.calls.length).toBe(initialDetectCalls);
       expect(eventCardSpy.mock.calls.length).toBe(initialEventCardCalls);
-      expect(container.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('51.2');
+      expect(container.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('50.8');
 
-      // Standalone CalendarNowIndicator respects hasToday={false} and does not tick while inactive.
-      const { container: standalone } = render(
-        <CalendarNowIndicator activeView="week" weekVM={weekVM} hasToday={false} />
-      );
-      expect(standalone.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('51.2');
+      // Next repeating tick fires 5 minutes later (13:10:00 -> (790 - 480) / 600 = 51.666... -> 51.7%).
       act(() => {
         vi.advanceTimersByTime(NOW_INDICATOR_INTERVAL_MS);
       });
-      expect(standalone.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('51.2');
+      expect(detectSpy.mock.calls.length).toBe(initialDetectCalls);
+      expect(eventCardSpy.mock.calls.length).toBe(initialEventCardCalls);
+      expect(container.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('51.7');
     });
   });
 
