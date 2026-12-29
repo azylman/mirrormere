@@ -276,12 +276,78 @@ class VoiceTurnStateMachine(
 
     internal fun preRollCount(): Int = preRoll.size
 
+    internal fun recentPreRollFrames(maxFrames: Int): List<ShortArray> {
+        if (maxFrames <= 0 || preRoll.isEmpty()) return emptyList()
+        val count = minOf(maxFrames, preRoll.size)
+        val startIndex = preRoll.size - count
+        val result = ArrayList<ShortArray>(count)
+        var index = 0
+        for (buffered in preRoll) {
+            if (index >= startIndex) {
+                result.add(buffered.copyOf())
+            }
+            index += 1
+        }
+        return result
+    }
+
     private fun appendPreRoll(frame: ShortArray) {
         if (preRollFrames <= 0 || frame.isEmpty()) return
         preRoll.addLast(frame.copyOf())
         while (preRoll.size > preRollFrames) {
             preRoll.removeFirst()
         }
+    }
+}
+
+/**
+ * Pure-Kotlin RMS energy gate for Sherpa-ONNX KWS evaluation during IDLE.
+ *
+ * Skips KWS decoding during quiet intervals, opens with pre-roll replay when
+ * ambient energy crosses [thresholdRmsDbfs], holds open for [hangoverMs] across
+ * brief inter-word dips, and signals a stream reset when the hangover expires.
+ */
+class KwsSpeechGate(
+    val thresholdRmsDbfs: Double = DEFAULT_KWS_GATE_RMS_DBFS,
+    val hangoverMs: Long = DEFAULT_KWS_GATE_HANGOVER_MS
+) {
+    enum class GateDecision {
+        SKIP,
+        OPEN_WITH_PREROLL,
+        ACTIVE,
+        CLOSE_AND_RESET
+    }
+
+    companion object {
+        const val DEFAULT_KWS_GATE_RMS_DBFS = -52.0
+        const val DEFAULT_KWS_GATE_HANGOVER_MS = 1_500L
+        const val DEFAULT_KWS_PREROLL_REPLAY_FRAMES = 4
+    }
+
+    private var open: Boolean = false
+    private var hangoverUntilMs: Long = 0L
+
+    fun evaluate(rmsDbfs: Double, nowMs: Long): GateDecision {
+        if (rmsDbfs >= thresholdRmsDbfs) {
+            val wasClosed = !open
+            open = true
+            hangoverUntilMs = nowMs + hangoverMs
+            return if (wasClosed) GateDecision.OPEN_WITH_PREROLL else GateDecision.ACTIVE
+        }
+        if (!open) {
+            return GateDecision.SKIP
+        }
+        if (nowMs >= hangoverUntilMs) {
+            open = false
+            hangoverUntilMs = 0L
+            return GateDecision.CLOSE_AND_RESET
+        }
+        return GateDecision.ACTIVE
+    }
+
+    fun reset() {
+        open = false
+        hangoverUntilMs = 0L
     }
 }
 
@@ -410,6 +476,9 @@ class VoiceEarEngine(
         private const val MAX_READ_ERRORS = 10
         private const val STREAM_COMPARE_BUFFER_BYTES = 8_192
 
+        internal fun shouldEnableEchoCanceler(state: VoiceTurnState): Boolean =
+            state == VoiceTurnState.PROCESSING || state == VoiceTurnState.COOLDOWN
+
         internal fun clampDebugCaptureSeconds(seconds: Int): Int =
             seconds.coerceIn(MIN_DEBUG_CAPTURE_SECONDS, MAX_DEBUG_CAPTURE_SECONDS)
 
@@ -466,6 +535,7 @@ class VoiceEarEngine(
     private val debugCaptureLock = Any()
     private val debugCaptureBuffer = DebugAudioCaptureBuffer()
     private val stateMachine = VoiceTurnStateMachine()
+    private val kwsSpeechGate = KwsSpeechGate()
     private val hubClient = VoiceHubClient(voiceConfig.hubBaseUrl)
     private val audioPlayer = VoiceAudioPlayer()
 
@@ -487,6 +557,7 @@ class VoiceEarEngine(
     private var teardownThread: Thread? = null
 
     private var activeAudioRecord: AudioRecord? = null
+    private var activeEchoCanceler: AcousticEchoCanceler? = null
 
     @Volatile
     private var lastWakeEvalMs: Long = 0L
@@ -500,7 +571,9 @@ class VoiceEarEngine(
         }
         synchronized(stateLock) {
             stateMachine.reset()
+            kwsSpeechGate.reset()
         }
+        setEchoCancelerEnabled(shouldEnableEchoCanceler(VoiceTurnState.IDLE))
         synchronized(telemetryLock) {
             latestRmsDbfs = -100.0
             pendingFalseWakes = 0
@@ -613,6 +686,11 @@ class VoiceEarEngine(
     }
 
     private fun runCaptureLoop() {
+        try {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to set capture thread background priority", e)
+        }
         var kws: KeywordSpotter? = null
         var kwsStream: OnlineStream? = null
         var vad: Vad? = null
@@ -642,6 +720,9 @@ class VoiceEarEngine(
                 activeAudioRecord = audioRecord
             }
             echoCanceler = attachEchoCanceler(audioRecord.audioSessionId)
+            synchronized(recordLock) {
+                activeEchoCanceler = echoCanceler
+            }
             audioRecord.startRecording()
             synchronized(telemetryLock) {
                 lastHeartbeatMs = SystemClock.elapsedRealtime()
@@ -697,6 +778,7 @@ class VoiceEarEngine(
         } finally {
             running.set(false)
             synchronized(recordLock) {
+                activeEchoCanceler = null
                 activeAudioRecord = null
                 try {
                     if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
@@ -768,8 +850,30 @@ class VoiceEarEngine(
             dispatchDebugCaptureWrite(completedDebugCapture)
         }
 
-        val currentState = synchronized(stateLock) { stateMachine.state }
-        val floatSamples = if (currentState == VoiceTurnState.IDLE || currentState == VoiceTurnState.LISTENING) {
+        val gateNowMs = SystemClock.elapsedRealtime()
+        val currentState: VoiceTurnState
+        var gateDecision: KwsSpeechGate.GateDecision = KwsSpeechGate.GateDecision.SKIP
+        var preRollReplay: List<ShortArray> = emptyList()
+        synchronized(stateLock) {
+            currentState = stateMachine.state
+            if (currentState == VoiceTurnState.IDLE) {
+                gateDecision = kwsSpeechGate.evaluate(rmsDbfs, gateNowMs)
+                if (gateDecision == KwsSpeechGate.GateDecision.OPEN_WITH_PREROLL) {
+                    preRollReplay = stateMachine.recentPreRollFrames(
+                        KwsSpeechGate.DEFAULT_KWS_PREROLL_REPLAY_FRAMES
+                    )
+                }
+            }
+        }
+
+        val shouldConvertFloat = when (currentState) {
+            VoiceTurnState.IDLE ->
+                gateDecision == KwsSpeechGate.GateDecision.OPEN_WITH_PREROLL ||
+                    gateDecision == KwsSpeechGate.GateDecision.ACTIVE
+            VoiceTurnState.LISTENING -> true
+            VoiceTurnState.PROCESSING, VoiceTurnState.COOLDOWN -> false
+        }
+        val floatSamples = if (shouldConvertFloat) {
             VoiceTurnStateMachine.pcm16ToFloat32(frame)
         } else {
             null
@@ -777,18 +881,41 @@ class VoiceEarEngine(
 
         var detectedKeyword: String? = null
         var wakeEvalMs = 0L
-        if (currentState == VoiceTurnState.IDLE && floatSamples != null) {
-            val evalStart = SystemClock.elapsedRealtime()
-            kwsStream.acceptWaveform(floatSamples, SAMPLE_RATE)
-            var decodeSteps = 0
-            while (kws.isReady(kwsStream) && decodeSteps < MAX_KWS_DECODE_STEPS) {
-                kws.decode(kwsStream)
-                decodeSteps += 1
-            }
-            val kw = kws.getResult(kwsStream).keyword.trim()
-            wakeEvalMs = (SystemClock.elapsedRealtime() - evalStart).coerceAtLeast(0L)
-            if (kw.isNotEmpty()) {
-                detectedKeyword = kw
+        if (currentState == VoiceTurnState.IDLE) {
+            when (gateDecision) {
+                KwsSpeechGate.GateDecision.SKIP -> Unit
+
+                KwsSpeechGate.GateDecision.CLOSE_AND_RESET -> {
+                    try {
+                        kws.reset(kwsStream)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Failed resetting KWS stream on gate close", e)
+                    }
+                }
+
+                KwsSpeechGate.GateDecision.OPEN_WITH_PREROLL,
+                KwsSpeechGate.GateDecision.ACTIVE -> {
+                    if (floatSamples != null) {
+                        val evalStart = SystemClock.elapsedRealtime()
+                        for (preRollFrame in preRollReplay) {
+                            kwsStream.acceptWaveform(
+                                VoiceTurnStateMachine.pcm16ToFloat32(preRollFrame),
+                                SAMPLE_RATE
+                            )
+                        }
+                        kwsStream.acceptWaveform(floatSamples, SAMPLE_RATE)
+                        var decodeSteps = 0
+                        while (kws.isReady(kwsStream) && decodeSteps < MAX_KWS_DECODE_STEPS) {
+                            kws.decode(kwsStream)
+                            decodeSteps += 1
+                        }
+                        val kw = kws.getResult(kwsStream).keyword.trim()
+                        wakeEvalMs = (SystemClock.elapsedRealtime() - evalStart).coerceAtLeast(0L)
+                        if (kw.isNotEmpty()) {
+                            detectedKeyword = kw
+                        }
+                    }
+                }
             }
         }
 
@@ -829,16 +956,19 @@ class VoiceEarEngine(
                     pendingFalseWakes += 1
                 }
                 flushSherpaBuffers(kws, kwsStream, vad)
+                setEchoCancelerEnabled(false)
                 Log.i(TAG, "False wake aborted after no speech; returning to idle")
                 dispatchStateAsync("idle")
             }
 
             is VoiceFrameAction.CooldownEnded -> {
                 flushSherpaBuffers(kws, kwsStream, vad)
+                setEchoCancelerEnabled(shouldEnableEchoCanceler(VoiceTurnState.IDLE))
             }
 
             is VoiceFrameAction.UtteranceComplete -> {
                 flushSherpaBuffers(kws, kwsStream, vad)
+                setEchoCancelerEnabled(shouldEnableEchoCanceler(VoiceTurnState.PROCESSING))
                 dispatchUtterance(action.utterance, lastWakeEvalMs)
             }
 
@@ -1070,6 +1200,9 @@ class VoiceEarEngine(
         kwsStream: OnlineStream,
         vad: Vad
     ) {
+        synchronized(stateLock) {
+            kwsSpeechGate.reset()
+        }
         try {
             kws.reset(kwsStream)
         } catch (e: Exception) {
@@ -1306,12 +1439,26 @@ class VoiceEarEngine(
                 return null
             }
             AcousticEchoCanceler.create(audioSessionId)?.apply {
-                enabled = true
-                Log.i(TAG, "AcousticEchoCanceler attached (sessionId=$audioSessionId)")
+                enabled = false
+                Log.i(TAG, "AcousticEchoCanceler attached (sessionId=$audioSessionId, enabled=false)")
             }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to attach AcousticEchoCanceler", e)
             null
+        }
+    }
+
+    private fun setEchoCancelerEnabled(enabled: Boolean) {
+        synchronized(recordLock) {
+            val aec = activeEchoCanceler ?: return
+            try {
+                if (aec.enabled != enabled) {
+                    aec.enabled = enabled
+                    Log.i(TAG, "AcousticEchoCanceler enabled=$enabled")
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to set AcousticEchoCanceler enabled=$enabled", e)
+            }
         }
     }
 }

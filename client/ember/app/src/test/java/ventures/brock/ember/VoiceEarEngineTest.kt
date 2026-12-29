@@ -376,4 +376,77 @@ class VoiceEarEngineTest {
             VoiceEarEngine.resolveAudioSourceCandidates("voice_communication")
         )
     }
+
+    @Test
+    fun testKwsSpeechGateTransitionsAndReset() {
+        val gate = KwsSpeechGate()
+        assertEquals(-52.0, KwsSpeechGate.DEFAULT_KWS_GATE_RMS_DBFS, 0.0001)
+        assertEquals(1_500L, KwsSpeechGate.DEFAULT_KWS_GATE_HANGOVER_MS)
+        assertEquals(4, KwsSpeechGate.DEFAULT_KWS_PREROLL_REPLAY_FRAMES)
+
+        // Quiet while closed -> SKIP
+        assertEquals(KwsSpeechGate.GateDecision.SKIP, gate.evaluate(-60.0, 0L))
+        assertEquals(KwsSpeechGate.GateDecision.SKIP, gate.evaluate(-52.01, 80L))
+
+        // Speech crossing threshold -> OPEN_WITH_PREROLL
+        assertEquals(KwsSpeechGate.GateDecision.OPEN_WITH_PREROLL, gate.evaluate(-52.0, 100L))
+
+        // Sustained speech -> ACTIVE and refreshes hangover deadline
+        assertEquals(KwsSpeechGate.GateDecision.ACTIVE, gate.evaluate(-45.0, 500L))
+
+        // Brief dip within hangover (deadline is 500 + 1500 = 2000) -> ACTIVE
+        assertEquals(KwsSpeechGate.GateDecision.ACTIVE, gate.evaluate(-70.0, 1_999L))
+
+        // Hangover expiry -> CLOSE_AND_RESET, then SKIP
+        assertEquals(KwsSpeechGate.GateDecision.CLOSE_AND_RESET, gate.evaluate(-70.0, 2_000L))
+        assertEquals(KwsSpeechGate.GateDecision.SKIP, gate.evaluate(-70.0, 2_080L))
+
+        // Re-opening after close uses OPEN_WITH_PREROLL again; reset() closes immediately
+        assertEquals(KwsSpeechGate.GateDecision.OPEN_WITH_PREROLL, gate.evaluate(-40.0, 3_000L))
+        gate.reset()
+        assertEquals(KwsSpeechGate.GateDecision.SKIP, gate.evaluate(-70.0, 3_080L))
+        assertEquals(KwsSpeechGate.GateDecision.OPEN_WITH_PREROLL, gate.evaluate(-40.0, 3_160L))
+    }
+
+    @Test
+    fun testRecentPreRollFramesBoundaryBehavior() {
+        val sm = VoiceTurnStateMachine(preRollFrames = 6)
+
+        // Empty ring buffer and non-positive maxFrames
+        assertTrue(sm.recentPreRollFrames(4).isEmpty())
+        assertTrue(sm.recentPreRollFrames(0).isEmpty())
+        assertTrue(sm.recentPreRollFrames(-2).isEmpty())
+
+        // Populate fewer frames than requested
+        sm.onAudioFrame(shortArrayOf(1, 1), false, null, 0L)
+        sm.onAudioFrame(shortArrayOf(2, 2), false, null, 80L)
+        val fewer = sm.recentPreRollFrames(4)
+        assertEquals(2, fewer.size)
+        assertArrayEquals(shortArrayOf(1, 1), fewer[0])
+        assertArrayEquals(shortArrayOf(2, 2), fewer[1])
+
+        // Populate beyond requested count -> returns latest maxFrames in chronological order
+        sm.onAudioFrame(shortArrayOf(3, 3), false, null, 160L)
+        sm.onAudioFrame(shortArrayOf(4, 4), false, null, 240L)
+        sm.onAudioFrame(shortArrayOf(5, 5), false, null, 320L)
+        val latestFour = sm.recentPreRollFrames(4)
+        assertEquals(4, latestFour.size)
+        assertArrayEquals(shortArrayOf(2, 2), latestFour[0])
+        assertArrayEquals(shortArrayOf(3, 3), latestFour[1])
+        assertArrayEquals(shortArrayOf(4, 4), latestFour[2])
+        assertArrayEquals(shortArrayOf(5, 5), latestFour[3])
+
+        // Returned arrays are defensive copies
+        latestFour[3][0] = 99
+        assertArrayEquals(shortArrayOf(5, 5), sm.recentPreRollFrames(1)[0])
+        assertTrue(sm.recentPreRollFrames(0).isEmpty())
+    }
+
+    @Test
+    fun testShouldEnableEchoCancelerAcrossAllStates() {
+        assertFalse(VoiceEarEngine.shouldEnableEchoCanceler(VoiceTurnState.IDLE))
+        assertFalse(VoiceEarEngine.shouldEnableEchoCanceler(VoiceTurnState.LISTENING))
+        assertTrue(VoiceEarEngine.shouldEnableEchoCanceler(VoiceTurnState.PROCESSING))
+        assertTrue(VoiceEarEngine.shouldEnableEchoCanceler(VoiceTurnState.COOLDOWN))
+    }
 }
