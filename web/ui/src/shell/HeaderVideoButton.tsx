@@ -1,3 +1,4 @@
+import { IconButton } from '@azylman/aerial-ui';
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { useVideo } from '../store/hooks';
@@ -185,7 +186,8 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
 
   return (
     <div className="header-video" id="header-video">
-      <button
+      <IconButton
+        variant="ghost"
         id="header-video-btn"
         className={btnClass}
         type="button"
@@ -215,7 +217,7 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
           <polyline points="17 2 12 7 7 2" />
         </svg>
         <span className="header-video-spinner" id="header-video-spinner" aria-hidden="true" />
-      </button>
+      </IconButton>
     </div>
   );
 }

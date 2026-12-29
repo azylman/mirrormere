@@ -1,4 +1,4 @@
-import { Popover } from '@azylman/aerial-ui';
+import { Button, Popover } from '@azylman/aerial-ui';
 import type { RefObject } from 'react';
 import type { ThemeMode } from './theme';
 
@@ -175,7 +175,8 @@ export function HeaderSettingsPopover({
                 </span>
               </div>
               <div className="settings-theme-segment" role="group" aria-label="Color Theme">
-                <button
+                <Button
+                  variant="ghost"
                   id="settings-theme-day"
                   type="button"
                   className={`settings-theme-option${override === 'day' ? ' active' : ''}`}
@@ -186,8 +187,9 @@ export function HeaderSettingsPopover({
                 >
                   {SUN_ICON}
                   <span>Day</span>
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
                   id="settings-theme-night"
                   type="button"
                   className={`settings-theme-option${override === 'night' ? ' active' : ''}`}
@@ -198,8 +200,9 @@ export function HeaderSettingsPopover({
                 >
                   {MOON_ICON}
                   <span>Night</span>
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
                   id="settings-theme-auto"
                   type="button"
                   className={`settings-theme-option${override === null ? ' active' : ''}`}
@@ -208,13 +211,14 @@ export function HeaderSettingsPopover({
                 >
                   {AUTO_ICON}
                   <span>Auto</span>
-                </button>
+                </Button>
               </div>
             </div>
 
             {allowLayoutEdit ? (
               <div className="settings-section settings-section-divider">
-                <button
+                <Button
+                  variant="ghost"
                   id="header-layout-btn"
                   className="settings-action-btn"
                   type="button"
@@ -227,7 +231,7 @@ export function HeaderSettingsPopover({
                     <span className="settings-action-subtitle">Rearrange &amp; resize widgets</span>
                   </span>
                   {CHEVRON_ICON}
-                </button>
+                </Button>
               </div>
             ) : null}
           </Popover.Popup>

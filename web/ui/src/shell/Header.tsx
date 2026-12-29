@@ -1,3 +1,4 @@
+import { IconButton } from '@azylman/aerial-ui';
 import { useEffect } from 'react';
 import { useHeader } from '../store/hooks';
 import { VoiceIcon } from '../voice/VoiceIcon';
@@ -49,7 +50,8 @@ export function HeaderVoice() {
       >
         {transcriptText || null}
       </div>
-      <button
+      <IconButton
+        variant="ghost"
         id="header-voice-dismiss-btn"
         className="header-voice-dismiss"
         type="button"
@@ -64,7 +66,7 @@ export function HeaderVoice() {
         }}
       >
         ✕
-      </button>
+      </IconButton>
       <div
         className="voice-audio-progress"
         id="voice-audio-progress"

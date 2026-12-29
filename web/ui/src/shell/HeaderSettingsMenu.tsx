@@ -1,4 +1,5 @@
 import './HeaderSettingsMenu.css';
+import { IconButton } from '@azylman/aerial-ui';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { fetchLayoutEditor } from '../editor/api';
 import { useDisplayStore } from '../store';
@@ -110,7 +111,8 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
 
   return (
     <div className="header-settings" id="header-settings">
-      <button
+      <IconButton
+        variant="ghost"
         ref={triggerRef}
         id="header-settings-btn"
         type="button"
@@ -145,7 +147,7 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
         }}
       >
         {GEAR_ICON}
-      </button>
+      </IconButton>
       {popoverLoaded && !isLayoutEditorOpen ? (
         <ChunkErrorBoundary
           label="header-settings-popover"
