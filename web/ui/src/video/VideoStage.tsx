@@ -1,12 +1,15 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useAudioController } from '../audio/useAudio';
+import { ChunkErrorBoundary } from '../shell/ChunkErrorBoundary';
 import type { VideoSource } from '../sse/types';
 import { useDisplayStore } from '../store';
 import type { VideoHUDController } from './Hud';
 import { VideoSlot } from './VideoSlot';
 import { DEFAULT_ASPECT_RATIO, solveMultiCamLayout, type TileRect } from './multicamLayout';
 
-const LazyHud = lazy(() => import('./Hud').then((m) => ({ default: m.Hud })));
+function createLazyHud() {
+  return lazy(() => import('./Hud').then((m) => ({ default: m.Hud })));
+}
 
 /**
  * Explicitly forces a layout reflow and multi-frame damage commit on the compositor.
@@ -110,6 +113,9 @@ function resolveHudPrimaryStream(
 export function VideoStage(): React.JSX.Element {
   const [stageNode, setStageNode] = useState<HTMLDivElement | null>(null);
   const hudControllerRef = useRef<VideoHUDController | null>(null);
+  const [hudComponent, setHudComponent] = useState(() => createLazyHud());
+  const [hudRetryKey, setHudRetryKey] = useState(0);
+  const hudFailedRef = useRef(false);
 
   const audioController = useAudioController();
   const videoState = useDisplayStore((s) => s.video);
@@ -187,6 +193,11 @@ export function VideoStage(): React.JSX.Element {
       prevActiveRef.current = false;
       setIsSwapped(false);
       setFocusedStreamId(null);
+      if (hudFailedRef.current) {
+        hudFailedRef.current = false;
+        setHudComponent(() => createLazyHud());
+        setHudRetryKey((n) => n + 1);
+      }
       try {
         useDisplayStore.getState().resume();
       } catch {
@@ -330,6 +341,13 @@ export function VideoStage(): React.JSX.Element {
     }
   };
 
+  const handleHudError = () => {
+    hudFailedRef.current = true;
+    setHudComponent(() => createLazyHud());
+  };
+
+  const HudComponent = hudComponent;
+
   const multiCamRects = isStreamStack && multiStreams
     ? solveMultiCamLayout(
         stageSize.width,
@@ -432,20 +450,27 @@ export function VideoStage(): React.JSX.Element {
         </>
       )}
       {isActive ? (
-        <Suspense fallback={null}>
-          <LazyHud
-            controllerRef={handleHudController}
-            videoManager={{
-              isSwapped: effectiveSwapped,
-              serverPrimary: hudPrimaryStream,
-              serverPip: isStreamStack ? null : pipStream,
-              focusedStreamId: effectiveFocusedStreamId,
-              remoteUrl: resolvedRemoteUrl,
-            }}
-            remoteUrl={resolvedRemoteUrl}
-            stageElement={stageNode}
-          />
-        </Suspense>
+        <ChunkErrorBoundary
+          label="video-hud"
+          fallback={null}
+          resetKey={hudRetryKey}
+          onError={handleHudError}
+        >
+          <Suspense fallback={null}>
+            <HudComponent
+              controllerRef={handleHudController}
+              videoManager={{
+                isSwapped: effectiveSwapped,
+                serverPrimary: hudPrimaryStream,
+                serverPip: isStreamStack ? null : pipStream,
+                focusedStreamId: effectiveFocusedStreamId,
+                remoteUrl: resolvedRemoteUrl,
+              }}
+              remoteUrl={resolvedRemoteUrl}
+              stageElement={stageNode}
+            />
+          </Suspense>
+        </ChunkErrorBoundary>
       ) : null}
     </div>
   );

@@ -1560,4 +1560,77 @@ describe('VideoStage Declarative Suite', () => {
       expect(scaledVideo.muted).toBe(true);
     });
   });
+
+  describe('Lazy HUD error boundary and retry', () => {
+    it('keeps video slots mounted when the Hud chunk fails and retries on next activation', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      let shouldReject = true;
+      vi.resetModules();
+      vi.doMock('./Hud', async (importOriginal) => {
+        if (shouldReject) {
+          throw new Error('HUD chunk fetch failed');
+        }
+        return importOriginal();
+      });
+
+      try {
+        const { VideoStage: IsolatedVideoStage } = await import('./VideoStage');
+        const { useDisplayStore: isolatedStore } = await import('../store');
+        const { container } = render(<IsolatedVideoStage />);
+
+        // First activation: Hud import rejects, video stage and slots remain mounted.
+        act(() => {
+          isolatedStore.setState({
+            video: {
+              mode: 'video',
+              primary: { id: 'cam1', stream_url: 'http://cam/1.mjpeg', type: 'mjpeg' },
+              pip: null,
+            },
+          });
+        });
+
+        await act(async () => {
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+
+        expect(container.querySelector('#video-stage')).not.toBeNull();
+        expect(container.querySelector('#video-primary-slot')).not.toBeNull();
+        expect(container.querySelector('#video-hud-overlay')).toBeNull();
+
+        // Exit video mode to reset boundary and prepare fresh lazy import.
+        shouldReject = false;
+        act(() => {
+          isolatedStore.setState({
+            video: { mode: 'widgets', primary: null, pip: null },
+          });
+        });
+
+        // Second activation: fresh lazy() succeeds and mounts the HUD.
+        act(() => {
+          isolatedStore.setState({
+            video: {
+              mode: 'video',
+              primary: { id: 'cam1', stream_url: 'http://cam/1.mjpeg', type: 'mjpeg' },
+              pip: null,
+            },
+          });
+        });
+
+        await act(async () => {
+          await import('./Hud');
+          await Promise.resolve();
+        });
+
+        expect(container.querySelector('#video-primary-slot')).not.toBeNull();
+        expect(container.querySelector('#video-hud-overlay')).not.toBeNull();
+      } finally {
+        vi.doUnmock('./Hud');
+        vi.resetModules();
+        consoleError.mockRestore();
+        consoleWarn.mockRestore();
+      }
+    });
+  });
 });
