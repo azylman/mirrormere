@@ -164,6 +164,7 @@ type DisplayConfig struct {
 	Power              *DisplayPowerConfig          `yaml:"power,omitempty"`
 	Video              *DisplayVideoConfig          `yaml:"video,omitempty"`
 	EmberOTA           *EmberOTAConfig              `yaml:"ember_ota,omitempty"`
+	EmberTWA           *EmberTWAConfig              `yaml:"ember_twa,omitempty"`
 }
 
 // ResolvePowerForNode returns the effective display power configuration for nodeID.
@@ -874,6 +875,10 @@ func validateDisplayKeys(displayNode *yaml.Node) error {
 			if err := validateMappingKeys(displayNode.Content[i+1], "display.ember_ota", emberOTAAllowedKeys); err != nil {
 				return err
 			}
+		case "ember_twa":
+			if err := validateMappingKeys(displayNode.Content[i+1], "display.ember_twa", emberTWAAllowedKeys); err != nil {
+				return err
+			}
 		case "nodes":
 			if err := validateNodesKeys(displayNode.Content[i+1]); err != nil {
 				return err
@@ -1147,7 +1152,10 @@ func (c *Config) validateDisplayAndHeader() error {
 	if err := validateDisplayVideoConfig(c.Display.Video, ""); err != nil {
 		return err
 	}
-	return validateDisplayEmberOTA(c.Display.EmberOTA)
+	if err := validateDisplayEmberOTA(c.Display.EmberOTA); err != nil {
+		return err
+	}
+	return validateDisplayEmberTWA(c.Display.EmberTWA)
 }
 
 func (c *Config) validateWidgets() error {
@@ -1161,19 +1169,15 @@ func (c *Config) validateWidgets() error {
 			return fmt.Errorf("duplicate widget id '%s' found in display.widgets (indices %d and %d)", w.ID, prevIdx, i)
 		}
 		seenIDs[w.ID] = i
-
 		if strings.TrimSpace(w.Type) == "" {
 			return fmt.Errorf("widget '%s' is missing required field 'type'", w.ID)
 		}
-
 		if err := validateGridAndWidgetDimensions(c.Display.Grid, w.ID, w.Dimensions); err != nil {
 			return err
 		}
-
 		if err := checkPositiveInt(w.RefreshIntervalSeconds, fmt.Sprintf("widget '%s': refresh_interval_seconds", w.ID)); err != nil {
 			return err
 		}
-
 		if w.Method != "" {
 			upper := strings.ToUpper(strings.TrimSpace(w.Method))
 			if upper != "GET" && upper != "POST" {
@@ -1183,7 +1187,6 @@ func (c *Config) validateWidgets() error {
 		} else if w.Endpoint != "" {
 			w.Method = "POST"
 		}
-
 		if w.Endpoint != "" && !isValidHTTPURL(w.Endpoint) {
 			return fmt.Errorf("widget '%s': invalid endpoint URL '%s' (must be http:// or https:// with host)", w.ID, w.Endpoint)
 		}
