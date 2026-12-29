@@ -1,11 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useAudioController } from '../audio/useAudio';
+import { ChunkErrorBoundary } from '../shell/ChunkErrorBoundary';
 import type { VideoSource } from '../sse/types';
 import { useDisplayStore } from '../store';
 import type { VideoHUDController } from './Hud';
-import { Hud } from './Hud';
 import { VideoSlot } from './VideoSlot';
 import { DEFAULT_ASPECT_RATIO, solveMultiCamLayout, type TileRect } from './multicamLayout';
+
+function createLazyHud() {
+  return lazy(() => import('./Hud').then((m) => ({ default: m.Hud })));
+}
 
 /**
  * Explicitly forces a layout reflow and multi-frame damage commit on the compositor.
@@ -109,6 +113,7 @@ function resolveHudPrimaryStream(
 export function VideoStage(): React.JSX.Element {
   const [stageNode, setStageNode] = useState<HTMLDivElement | null>(null);
   const hudControllerRef = useRef<VideoHUDController | null>(null);
+  const [hudComponent, setHudComponent] = useState(() => createLazyHud());
 
   const audioController = useAudioController();
   const videoState = useDisplayStore((s) => s.video);
@@ -329,6 +334,12 @@ export function VideoStage(): React.JSX.Element {
     }
   };
 
+  const handleHudError = () => {
+    setHudComponent(() => createLazyHud());
+  };
+
+  const HudComponent = hudComponent;
+
   const multiCamRects = isStreamStack && multiStreams
     ? solveMultiCamLayout(
         stageSize.width,
@@ -430,18 +441,28 @@ export function VideoStage(): React.JSX.Element {
           />
         </>
       )}
-      <Hud
-        controllerRef={handleHudController}
-        videoManager={{
-          isSwapped: effectiveSwapped,
-          serverPrimary: hudPrimaryStream,
-          serverPip: isStreamStack ? null : pipStream,
-          focusedStreamId: effectiveFocusedStreamId,
-          remoteUrl: resolvedRemoteUrl,
-        }}
-        remoteUrl={resolvedRemoteUrl}
-        stageElement={stageNode}
-      />
+      {isActive ? (
+        <ChunkErrorBoundary
+          label="video-hud"
+          fallback={null}
+          onError={handleHudError}
+        >
+          <Suspense fallback={null}>
+            <HudComponent
+              controllerRef={handleHudController}
+              videoManager={{
+                isSwapped: effectiveSwapped,
+                serverPrimary: hudPrimaryStream,
+                serverPip: isStreamStack ? null : pipStream,
+                focusedStreamId: effectiveFocusedStreamId,
+                remoteUrl: resolvedRemoteUrl,
+              }}
+              remoteUrl={resolvedRemoteUrl}
+              stageElement={stageNode}
+            />
+          </Suspense>
+        </ChunkErrorBoundary>
+      ) : null}
     </div>
   );
 }
