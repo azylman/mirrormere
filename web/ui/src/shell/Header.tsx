@@ -1,4 +1,4 @@
-import { IconButton } from '@azylman/aerial-ui';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { useEffect } from 'react';
 import { useHeader } from '../store/hooks';
 import { VoiceIcon } from '../voice/VoiceIcon';

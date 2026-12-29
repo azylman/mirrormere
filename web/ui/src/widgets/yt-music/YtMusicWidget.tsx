@@ -1,5 +1,6 @@
 import './YtMusicWidget.css';
-import { Button, Select } from '@azylman/aerial-ui';
+import { Button } from '@azylman/aerial-ui/button';
+import { Select } from '@azylman/aerial-ui/select';
 import { memo, useEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';

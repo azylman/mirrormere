@@ -1,5 +1,7 @@
 import './CastControlWidget.css';
-import { Button, IconButton, Slider } from '@azylman/aerial-ui';
+import { Button } from '@azylman/aerial-ui/button';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Slider } from '@azylman/aerial-ui/slider';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useWidget } from '../../store/hooks';

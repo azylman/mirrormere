@@ -1,5 +1,6 @@
 import './HomeAssistantWidget.css';
-import { Button, IconButton } from '@azylman/aerial-ui';
+import { Button } from '@azylman/aerial-ui/button';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
