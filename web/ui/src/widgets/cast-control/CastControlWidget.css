@@ -136,6 +136,7 @@
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  height: auto;
   min-height: 36px;
   padding: 6px 12px;
   border-radius: 999px;
