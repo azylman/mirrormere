@@ -37,6 +37,19 @@
       "allowedVersions": "<0.5.0"
     },
     {
+      "description": "Pin client/ear Python base image below 3.15 until onnxruntime publishes cp315 wheels",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "matchFileNames": [
+        "client/ear/Dockerfile"
+      ],
+      "matchPackageNames": [
+        "python"
+      ],
+      "allowedVersions": "<3.15"
+    },
+    {
       "description": "Pin typescript below 6.1.0 (matches Dependabot ignore)",
       "matchManagers": [
         "npm"
