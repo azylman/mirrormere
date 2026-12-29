@@ -114,8 +114,6 @@ export function VideoStage(): React.JSX.Element {
   const [stageNode, setStageNode] = useState<HTMLDivElement | null>(null);
   const hudControllerRef = useRef<VideoHUDController | null>(null);
   const [hudComponent, setHudComponent] = useState(() => createLazyHud());
-  const [hudRetryKey, setHudRetryKey] = useState(0);
-  const hudFailedRef = useRef(false);
 
   const audioController = useAudioController();
   const videoState = useDisplayStore((s) => s.video);
@@ -193,11 +191,6 @@ export function VideoStage(): React.JSX.Element {
       prevActiveRef.current = false;
       setIsSwapped(false);
       setFocusedStreamId(null);
-      if (hudFailedRef.current) {
-        hudFailedRef.current = false;
-        setHudComponent(() => createLazyHud());
-        setHudRetryKey((n) => n + 1);
-      }
       try {
         useDisplayStore.getState().resume();
       } catch {
@@ -342,7 +335,6 @@ export function VideoStage(): React.JSX.Element {
   };
 
   const handleHudError = () => {
-    hudFailedRef.current = true;
     setHudComponent(() => createLazyHud());
   };
 
@@ -453,7 +445,6 @@ export function VideoStage(): React.JSX.Element {
         <ChunkErrorBoundary
           label="video-hud"
           fallback={null}
-          resetKey={hudRetryKey}
           onError={handleHudError}
         >
           <Suspense fallback={null}>

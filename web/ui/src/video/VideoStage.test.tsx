@@ -1563,6 +1563,7 @@ describe('VideoStage Declarative Suite', () => {
 
   describe('Lazy HUD error boundary and retry', () => {
     it('keeps video slots mounted when the Hud chunk fails and retries on next activation', async () => {
+      vi.useRealTimers();
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
       const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       let shouldReject = true;
@@ -1590,9 +1591,11 @@ describe('VideoStage Declarative Suite', () => {
           });
         });
 
-        await act(async () => {
-          await Promise.resolve();
-          await Promise.resolve();
+        await vi.waitFor(() => {
+          expect(consoleWarn).toHaveBeenCalledWith(
+            expect.stringContaining('video-hud'),
+            expect.any(Error),
+          );
         });
 
         expect(container.querySelector('#video-stage')).not.toBeNull();
@@ -1630,6 +1633,7 @@ describe('VideoStage Declarative Suite', () => {
         vi.resetModules();
         consoleError.mockRestore();
         consoleWarn.mockRestore();
+        vi.useFakeTimers();
       }
     });
   });
