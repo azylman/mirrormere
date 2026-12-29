@@ -1024,7 +1024,7 @@ body[data-grid="3x6"] .weather-pill {
   border: none;
   box-shadow: none;
   z-index: 20;
-  contain: layout paint;
+  contain: layout;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -1062,39 +1062,103 @@ body[data-grid="3x6"] .weather-pill {
   right: 0;
 }
 
+/* Active glow layer animated purely with opacity (no box-shadow repaint or clip) */
 .screen-indicator-dot::after {
   content: '';
-  display: block;
+  position: absolute;
   width: 26px;
   height: 8px;
   border-radius: 9999px;
-  background: var(--mm-text-dim, #8b819f);
+  box-shadow: 0 0 10px var(--mm-accent-purple-glow, rgba(139, 96, 237, 0.45));
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 0.25s cubic-bezier(0.25, 1, 0.5, 1), transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* Compositor-only pill: two circular end caps translated apart over a scaled body so
+   inactive dots stay exact 8px circles without corner distortion or layout invalidation. */
+.screen-indicator-pill {
+  position: relative;
+  display: block;
+  width: 26px;
+  height: 8px;
+  flex: 0 0 auto;
   opacity: 0.4;
-  transform: scaleX(0.3077);
+  pointer-events: none;
   will-change: transform, opacity;
   transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.25s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-.screen-indicator-dot:hover::after {
+.screen-indicator-pill::before,
+.screen-indicator-pill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--mm-indicator-dot-color, var(--mm-text-dim, #8b819f));
+  will-change: transform;
+  transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.screen-indicator-pill-body {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  width: 18px;
+  height: 8px;
+  background: var(--mm-indicator-dot-color, var(--mm-text-dim, #8b819f));
+  transform: scaleX(0);
+  will-change: transform;
+  transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.screen-indicator-dot:hover .screen-indicator-pill {
   opacity: 0.75;
-  transform: scale(0.354, 1.15);
+  transform: scale(1.15);
+}
+
+.screen-indicator-dot.active {
+  --mm-indicator-dot-color: var(--mm-lavender, #8b60ed);
 }
 
 .screen-indicator-dot.active::after {
-  transform: scaleX(1);
-  background: var(--mm-lavender, #8b60ed);
   opacity: 1;
-  box-shadow: 0 0 10px var(--mm-accent-purple-glow, rgba(139, 96, 237, 0.45));
 }
 
-.screen-indicator-dot.active:hover::after {
+.screen-indicator-dot.active .screen-indicator-pill {
+  opacity: 1;
+}
+
+.screen-indicator-dot.active .screen-indicator-pill::before {
+  transform: translateX(-9px);
+}
+
+.screen-indicator-dot.active .screen-indicator-pill::after {
+  transform: translateX(9px);
+}
+
+.screen-indicator-dot.active .screen-indicator-pill-body {
+  transform: scaleX(1);
+}
+
+.screen-indicator-dot.active:hover::after,
+.screen-indicator-dot.active:hover .screen-indicator-pill {
   transform: scale(1.05);
+}
+
+:root[data-theme="night"] .screen-indicator-dot.active,
+body[data-theme="night"] .screen-indicator-dot.active,
+#mirrormere-app[data-theme="night"] .screen-indicator-dot.active {
+  --mm-indicator-dot-color: var(--mm-lavender, #c5a3ff);
 }
 
 :root[data-theme="night"] .screen-indicator-dot.active::after,
 body[data-theme="night"] .screen-indicator-dot.active::after,
 #mirrormere-app[data-theme="night"] .screen-indicator-dot.active::after {
-  background: var(--mm-lavender, #c5a3ff);
   box-shadow: 0 0 12px rgba(197, 163, 255, 0.55);
 }
 

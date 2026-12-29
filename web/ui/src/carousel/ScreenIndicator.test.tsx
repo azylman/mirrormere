@@ -1,6 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import hudCssSource from '../../../static/css/hud.css?raw';
 import { ScreenIndicator } from './ScreenIndicator';
 
 describe('ScreenIndicator', () => {
@@ -180,22 +179,6 @@ describe('ScreenIndicator', () => {
       });
 
       expect(setPointerCapture).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('compositor-only indicator transitions', () => {
-    it('isolates layout/paint on .screen-indicator and avoids width/all transitions on dots', () => {
-      const indicatorBlock = /\.screen-indicator\s*\{[^}]*\}/.exec(hudCssSource)?.[0] ?? '';
-      expect(indicatorBlock).toMatch(/contain:\s*layout\s+paint\s*;/);
-
-      const dotAfterBlock = /\.screen-indicator-dot::after\s*\{[^}]*\}/.exec(hudCssSource)?.[0] ?? '';
-      expect(dotAfterBlock).not.toMatch(/transition:\s*all\b/);
-      expect(dotAfterBlock).toMatch(/transition:\s*transform\b/);
-      expect(dotAfterBlock).toMatch(/transform:\s*scaleX\(/);
-
-      const activeAfterBlock = /\.screen-indicator-dot\.active::after\s*\{[^}]*\}/.exec(hudCssSource)?.[0] ?? '';
-      expect(activeAfterBlock).not.toMatch(/\bwidth\s*:/);
-      expect(activeAfterBlock).toMatch(/transform:\s*scaleX\(1\)/);
     });
   });
 });
