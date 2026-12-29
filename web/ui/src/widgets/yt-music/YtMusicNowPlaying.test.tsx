@@ -53,9 +53,12 @@ describe('YtMusicNowPlaying', () => {
     const playBtn = container.querySelector('#btn-play');
     expect(playBtn?.getAttribute('aria-label')).toBe('Pause');
 
-    const volSlider = container.querySelector('#vol-slider') as HTMLInputElement;
-    expect(volSlider.value).toBe('50');
+    const volSlider = container.querySelector('#vol-slider')!;
     expect(volSlider.hasAttribute('data-prevent-screen-swipe')).toBe(true);
+    const volInput = volSlider.querySelector('input[type="range"]') as HTMLInputElement;
+    expect(volInput).not.toBeNull();
+    expect(volInput.value).toBe('50');
+    expect(volInput.getAttribute('aria-label')).toBe('Volume');
 
     const queueRows = container.querySelectorAll('.np-queue-row');
     expect(queueRows.length).toBe(2);
@@ -84,9 +87,10 @@ describe('YtMusicNowPlaying', () => {
     fireEvent.click(container.querySelector('#btn-stop')!);
     expect(baseProps.onStop).toHaveBeenCalledTimes(1);
 
-    const volSlider = container.querySelector('#vol-slider')!;
+    const volSlider = container.querySelector('#vol-slider input[type="range"]')!;
     fireEvent.change(volSlider, { target: { value: '80' } });
     expect(baseProps.onVolumeChange).toHaveBeenCalledTimes(1);
+    expect(baseProps.onVolumeChange).toHaveBeenCalledWith(80);
   });
 
   it('handles queue item selection via click and keyboard (Enter / Space)', () => {

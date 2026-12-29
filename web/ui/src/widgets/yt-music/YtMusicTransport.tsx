@@ -1,4 +1,6 @@
-import type { ChangeEvent } from 'react';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Slider } from '@azylman/aerial-ui/slider';
+import { Toggle } from '@azylman/aerial-ui/toggle';
 import {
   YtMusicNextIcon,
   YtMusicPauseIcon,
@@ -16,7 +18,7 @@ export interface YtMusicTransportProps {
   onPlayPause: () => void;
   onNext: () => void;
   onStop: () => void;
-  onVolumeChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onVolumeChange: (value: number) => void;
 }
 
 /**
@@ -37,14 +39,14 @@ export function YtMusicTransport({
   return (
     <>
       <div className="transport">
-        <button
-          type="button"
+        <Toggle
+          variant="pill"
           className={`ctrl-btn${np.shuffle ? ' active' : ''}`}
           id="btn-shuffle"
           title="Shuffle"
           aria-label="Shuffle"
-          aria-pressed={Boolean(np.shuffle)}
-          onClick={onShuffle}
+          pressed={Boolean(np.shuffle)}
+          onPressedChange={() => { onShuffle?.(); }}
         >
           <svg
             viewBox="0 0 24 24"
@@ -63,12 +65,12 @@ export function YtMusicTransport({
             <line x1="15" y1="15" x2="21" y2="21" />
             <line x1="4" y1="4" x2="9" y2="9" />
           </svg>
-        </button>
-        <button type="button" className="ctrl-btn" id="btn-prev" title="Previous" aria-label="Previous" onClick={onPrev}>
+        </Toggle>
+        <IconButton variant="ghost" className="ctrl-btn" id="btn-prev" title="Previous" aria-label="Previous" onClick={onPrev}>
           <YtMusicPrevIcon />
-        </button>
-        <button
-          type="button"
+        </IconButton>
+        <IconButton
+          variant="ghost"
           className="ctrl-btn play-main"
           id="btn-play"
           title={isPlaying ? 'Pause' : 'Play'}
@@ -76,30 +78,35 @@ export function YtMusicTransport({
           onClick={onPlayPause}
         >
           {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
-        </button>
-        <button type="button" className="ctrl-btn" id="btn-next" title="Next" aria-label="Next" onClick={onNext}>
+        </IconButton>
+        <IconButton variant="ghost" className="ctrl-btn" id="btn-next" title="Next" aria-label="Next" onClick={onNext}>
           <YtMusicNextIcon />
-        </button>
-        <button type="button" className="ctrl-btn" id="btn-stop" title="Stop" aria-label="Stop" onClick={onStop}>
+        </IconButton>
+        <IconButton variant="ghost" className="ctrl-btn" id="btn-stop" title="Stop" aria-label="Stop" onClick={onStop}>
           <YtMusicStopIcon />
-        </button>
+        </IconButton>
       </div>
       <div className="vol-wrap" data-prevent-screen-swipe="">
         <span style={{ fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
           <YtMusicSpeakerIcon />
         </span>
-        <input
-          type="range"
-          className="vol-slider"
+        <Slider.Root
           id="vol-slider"
-          data-prevent-screen-swipe=""
-          aria-label="Volume"
+          className="vol-slider"
+          size="touch"
           min={0}
           max={100}
           value={typeof np.volume === 'number' ? np.volume : 35}
-          style={{ touchAction: 'pan-x' }}
-          onChange={onVolumeChange}
-        />
+          data-prevent-screen-swipe=""
+          onValueChange={(value) => { onVolumeChange(value); }}
+        >
+          <Slider.Control>
+            <Slider.Track>
+              <Slider.Indicator />
+              <Slider.Thumb aria-label="Volume" />
+            </Slider.Track>
+          </Slider.Control>
+        </Slider.Root>
       </div>
     </>
   );

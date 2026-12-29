@@ -1,3 +1,5 @@
+import { Button } from '@azylman/aerial-ui/button';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { useEffect, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { useDocumentVisible } from '../lifecycle/visibility';
@@ -186,8 +188,8 @@ function renderYtMusicIsland(
           <span className="live-island-artist" id="live-island-artist">{trackArtist}</span>
         </div>
         <div className="live-island-controls" id="live-island-controls">
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
             className="live-island-btn play-pause"
             id="live-island-play-pause"
             aria-label={isPlaying ? 'Pause' : 'Play'}
@@ -198,9 +200,9 @@ function renderYtMusicIsland(
             }}
           >
             {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
-          </button>
-          <button
-            type="button"
+          </IconButton>
+          <IconButton
+            variant="ghost"
             className="live-island-btn next"
             id="live-island-next"
             aria-label="Next"
@@ -211,7 +213,7 @@ function renderYtMusicIsland(
             }}
           >
             <YtMusicNextIcon />
-          </button>
+          </IconButton>
           {cycleButton}
         </div>
       </div>
@@ -243,8 +245,8 @@ function renderHaIsland(
           <span className="live-island-artist" id="live-island-artist">{ha.subtitle}</span>
         </div>
         <div className="live-island-controls" id="live-island-controls">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             className="live-island-action-pill"
             id="live-island-action"
             aria-label={`${ha.actionLabel} ${ha.title}`}
@@ -255,7 +257,7 @@ function renderHaIsland(
             }}
           >
             {ha.actionLabel}
-          </button>
+          </Button>
           {cycleButton}
         </div>
       </div>
@@ -309,8 +311,8 @@ function renderPlexIsland(
           <span className="live-island-artist" id="live-island-artist">{subtitle}</span>
         </div>
         <div className="live-island-controls" id="live-island-controls">
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
             className="live-island-btn play-pause"
             id="live-island-play-pause"
             aria-label={isPlaying ? 'Pause' : 'Play'}
@@ -321,9 +323,9 @@ function renderPlexIsland(
             }}
           >
             {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
-          </button>
-          <button
-            type="button"
+          </IconButton>
+          <IconButton
+            variant="ghost"
             className="live-island-btn stop"
             id="live-island-stop"
             aria-label="Stop"
@@ -334,7 +336,7 @@ function renderPlexIsland(
             }}
           >
             ✕
-          </button>
+          </IconButton>
           {cycleButton}
         </div>
       </div>
@@ -426,8 +428,8 @@ export function NextUp(props: NextUpProps = {}) {
 
   const cycleButton =
     activities.length > 1 ? (
-      <button
-        type="button"
+      <Button
+        variant="ghost"
         className="live-island-btn cycle"
         id="live-island-cycle"
         aria-label={`Switch live activity (${effectiveIdx + 1} of ${activities.length})`}
@@ -438,7 +440,7 @@ export function NextUp(props: NextUpProps = {}) {
         }}
       >
         {effectiveIdx + 1}/{activities.length}
-      </button>
+      </Button>
     ) : null;
 
   if (activeItem?.kind === 'yt-music') {

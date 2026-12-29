@@ -189,6 +189,8 @@
   color: var(--ytm-text-main);
   width: clamp(38px, 7cqmin, 52px);
   height: clamp(38px, 7cqmin, 52px);
+  padding: 0;
+  gap: 0;
   border-radius: 50%;
   font-size: clamp(0.9rem, 2cqmin, 1.15rem);
   font-weight: 700;
@@ -229,9 +231,12 @@
 
 .widget-yt-music .vol-slider {
   width: 100%;
-  accent-color: var(--ytm-spk-active);
+  min-width: 0;
+  height: auto;
+  justify-content: center;
+  --ae-accent: var(--ytm-spk-active);
   cursor: pointer;
-  touch-action: pan-x;
+  touch-action: none;
 }
 
 .widget-yt-music .sub-toolbar {
@@ -457,6 +462,8 @@
 }
 
 .widget-yt-music .btn-browse-library {
+  height: auto;
+  gap: 0;
   border: 0;
   background: var(--ytm-pill-bg);
   color: var(--ytm-text-main);
