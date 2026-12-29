@@ -106,7 +106,7 @@ describe('startRuntime', () => {
     expect(installOta).toHaveBeenCalledWith(new URL('/ember/ember.apk', window.location.origin).toString());
   });
 
-  it('acquires Screen Wake Lock on start and releases it on dispose', async () => {
+  it('acquires Screen Wake Lock on start only when Ember HTTP bridge responds and releases it on dispose', async () => {
     const release = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
     const request = vi.fn().mockResolvedValue({ release });
     const originalWakeLock = (navigator as unknown as { wakeLock?: unknown }).wakeLock;
@@ -114,16 +114,47 @@ describe('startRuntime', () => {
       configurable: true,
       value: { request },
     });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input) === 'http://127.0.0.1:8766/ember-bridge/version') {
+        return { ok: true, json: async () => ({ version_code: 10 }) } as unknown as Response;
+      }
+      return { ok: true, json: async () => ({ screens: [] }) } as unknown as Response;
+    });
 
     try {
       runtime = startRuntime({ createEventSource: (url) => new FakeEventSource(url) });
-      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 0));
       expect(request).toHaveBeenCalledWith('screen');
 
       const rt = runtime;
       rt.dispose();
       runtime = null;
       expect(release).toHaveBeenCalledTimes(1);
+    } finally {
+      if (originalWakeLock === undefined) {
+        delete (navigator as unknown as { wakeLock?: unknown }).wakeLock;
+      } else {
+        Object.defineProperty(navigator, 'wakeLock', {
+          configurable: true,
+          value: originalWakeLock,
+        });
+      }
+    }
+  });
+
+  it('does not acquire Screen Wake Lock when Ember HTTP bridge is unreachable', async () => {
+    const request = vi.fn();
+    const originalWakeLock = (navigator as unknown as { wakeLock?: unknown }).wakeLock;
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: { request },
+    });
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('ECONNREFUSED'));
+
+    try {
+      runtime = startRuntime({ createEventSource: (url) => new FakeEventSource(url) });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(request).not.toHaveBeenCalled();
     } finally {
       if (originalWakeLock === undefined) {
         delete (navigator as unknown as { wakeLock?: unknown }).wakeLock;

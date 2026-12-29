@@ -1,5 +1,10 @@
 import { unstable_batchedUpdates } from 'react-dom';
-import { acquireScreenWakeLock, checkEmberOtaUpdate, syncEmberPowerPolicy } from './lifecycle/emberBridge';
+import {
+  acquireScreenWakeLock,
+  checkEmberOtaUpdate,
+  isEmberHttpBridgeAvailable,
+  syncEmberPowerPolicy,
+} from './lifecycle/emberBridge';
 import { observeDocumentVisibility, reflectVisibleAttribute } from './lifecycle/visibility';
 import { applyStyleReload, createReloadController, MAINTENANCE_CHECK_INTERVAL_MS } from './lifecycle/reload';
 import { createEventBatcher, type BufferedEvent } from './sse/batch';
@@ -119,10 +124,15 @@ export function startRuntime(options: RuntimeOptions = {}): Runtime {
   syncMaintenance(store.getState().visibility.visible);
   syncEmberPowerPolicy(document, window);
   void checkEmberOtaUpdate(document, window);
-  const releaseWakeLock = acquireScreenWakeLock(
-    document,
-    typeof navigator !== 'undefined' ? navigator : undefined,
-  );
+  let disposed = false;
+  let releaseWakeLock: (() => void) | null = null;
+  if (typeof navigator !== 'undefined') {
+    void isEmberHttpBridgeAvailable().then((available) => {
+      if (available && !disposed) {
+        releaseWakeLock = acquireScreenWakeLock(document, navigator);
+      }
+    });
+  }
 
   client.connect();
   store.getState().loadScreens().catch((err: unknown) => {
@@ -132,7 +142,9 @@ export function startRuntime(options: RuntimeOptions = {}): Runtime {
   current = {
     client,
     dispose() {
-      releaseWakeLock();
+      disposed = true;
+      releaseWakeLock?.();
+      releaseWakeLock = null;
       client.disconnect();
       for (const off of unsubscribers) off();
       unsubscribeVisible();

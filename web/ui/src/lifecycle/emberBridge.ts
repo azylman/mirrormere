@@ -208,6 +208,26 @@ export async function checkEmberOtaUpdate(
 }
 
 /**
+ * Probes the loopback Ember HTTP bridge (`GET /ember-bridge/version`) with a
+ * short timeout to detect Chrome TWA mode. Silently returns `false` on
+ * desktop browsers and Wayland kiosks.
+ */
+export async function isEmberHttpBridgeAvailable(
+  fetchImpl: typeof fetch = fetch,
+  bridgeBaseUrl: string = DEFAULT_BRIDGE_BASE_URL,
+): Promise<boolean> {
+  try {
+    const res = await fetchWithTimeout(fetchImpl, `${bridgeBaseUrl}/ember-bridge/version`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Requests a Screen Wake Lock so Chrome TWA keeps the display awake while visible,
  * and re-acquires it on `visibilitychange` when returning to the foreground.
  * Returns a cleanup function that removes the listener and releases any held lock.

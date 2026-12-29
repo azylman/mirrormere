@@ -76,17 +76,26 @@ describe('syncEmberPowerPolicy', () => {
     const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new Error('ECONNREFUSED'));
 
     expect(syncEmberPowerPolicy(document, window, fetchMock)).toBe(false);
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('is a no-op when window.EmberBridge or setDisplayPolicy is missing', () => {
-    document.body.dataset.powerPolicy = '{"mode":"dim"}';
-    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new Error('offline'));
-
-    expect(syncEmberPowerPolicy(document, window, fetchMock)).toBe(false);
+  it('falls back to loopback HTTP POST when EmberBridge.setDisplayPolicy is missing', async () => {
+    const policy = '{"mode":"dim"}';
+    document.body.dataset.powerPolicy = policy;
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ ok: true }));
     setBridge({});
-    expect(syncEmberPowerPolicy(document, window, fetchMock)).toBe(false);
+
+    expect(syncEmberPowerPolicy(document, window, fetchMock, 'http://127.0.0.1:8766')).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://127.0.0.1:8766/ember-bridge/display-policy',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: policy,
+      }),
+    );
   });
 
   it('swallows and logs bridge errors without throwing', () => {
