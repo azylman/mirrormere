@@ -753,21 +753,23 @@ describe('CalendarGridWidget', () => {
       expect(container.querySelectorAll('.cf-month-dot').length).toBe(2);
     });
 
-    it('skips rendering hidden view data when switching between week and month', () => {
+    it('skips rendering month view on initial week load and keeps week view mounted on switch', () => {
       setGridState();
       const { container } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
 
-      // Week view mounts week day columns and skips month day cells
+      // Week view mounts week day columns and skips month day cells on initial load
       expect(container.querySelectorAll('.cf-day').length).toBeGreaterThan(0);
       expect(container.querySelectorAll('.cf-month-day').length).toBe(0);
 
-      // Switching to month view mounts month cells and skips week columns
+      // Switching to month view mounts month cells while keeping hidden week columns warm
       fireEvent.click(container.querySelector('.cf-view-btn[data-view="month"]')!);
       expect(container.querySelectorAll('.cf-month-day').length).toBeGreaterThan(0);
-      expect(container.querySelectorAll('.cf-day').length).toBe(0);
+      expect((container.querySelector('.cf-view-week') as HTMLElement).style.display).toBe('none');
+      expect(container.querySelectorAll('.cf-day').length).toBeGreaterThan(0);
 
       // Switching back to week view restores week columns and skips month cells
       fireEvent.click(container.querySelector('.cf-view-btn[data-view="week"]')!);
+      expect((container.querySelector('.cf-view-week') as HTMLElement).style.display).not.toBe('none');
       expect(container.querySelectorAll('.cf-day').length).toBeGreaterThan(0);
       expect(container.querySelectorAll('.cf-month-day').length).toBe(0);
     });

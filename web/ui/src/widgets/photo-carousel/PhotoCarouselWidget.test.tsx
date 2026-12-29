@@ -513,17 +513,23 @@ describe('PhotoCarouselWidget component', () => {
     expect(currentFg.getAttribute('src')).toBeNull();
     expect(container.querySelector('.photo-preload-pool')).toBeNull();
 
-    // ResizeObserver delivers measured container size
+    // ResizeObserver delivers measured container size; preload pool stays deferred until idle settle
     act(() => {
       ro.resize(1400, 900);
     });
 
     expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1400-h900-p');
+    expect(container.querySelector('.photo-preload-pool')).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+
     const preloadImgs = Array.from(container.querySelectorAll('.photo-preload-pool img'));
     expect(preloadImgs.some((img) => img.getAttribute('src')?.includes('=w1400-h900'))).toBe(true);
   });
 
-  it('skips PhotoPreloadPool when off-pane and renders it when active', () => {
+  it('defers PhotoPreloadPool past swipes, cancels on quick leave, and latches warm once settled', () => {
     const ro = stubResizeObserver();
     setWidgetPhotos(
       [
@@ -545,11 +551,32 @@ describe('PhotoCarouselWidget component', () => {
     expect(container.querySelector('.photo-layer.photo-current')?.getAttribute('src')).toBe('https://example.com/p1.jpg=w687-h708-p');
     expect(container.querySelector('.photo-preload-pool')).toBeNull();
 
+    // Quick swipe onto pane and away before settle delay -> preload pool never mounts
     rerender(photoPane(true, 1));
+    expect(container.querySelector('.photo-preload-pool')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(800);
+    });
+    expect(container.querySelector('.photo-preload-pool')).toBeNull();
+
+    rerender(photoPane(false, 1));
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(container.querySelector('.photo-preload-pool')).toBeNull();
+
+    // Dwelling past settle delay activates preload pool and keeps it latched across later swipes
+    rerender(photoPane(true, 1));
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
     expect(container.querySelector('.photo-preload-pool')).not.toBeNull();
     const preloadImgs = Array.from(container.querySelectorAll('.photo-preload-pool img'));
     expect(preloadImgs.length).toBeGreaterThan(0);
     expect(preloadImgs.some((img) => img.getAttribute('src')?.includes('=w687-h708'))).toBe(true);
+
+    rerender(photoPane(false, 1));
+    expect(container.querySelector('.photo-preload-pool')).not.toBeNull();
   });
 
   it('tracks container size via ResizeObserver when transitioning from loading state to ready photos', () => {

@@ -123,6 +123,7 @@ export function sliceWeekWindow(allDays: FamilyDay[] | undefined, activeView: Vi
   const days = allDays || [];
   if (days.length === 0) return [];
   const { startIdx, length } = computeWindowBounds(days, activeView, currentDateISO, todayColumn);
+  if (startIdx === 0 && length === days.length) return days;
   return days.slice(startIdx, startIdx + length);
 }
 

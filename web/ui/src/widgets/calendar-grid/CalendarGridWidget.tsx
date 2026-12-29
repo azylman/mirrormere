@@ -238,6 +238,7 @@ function msUntilNextLocalMidnight(now: Date, tz?: string): number {
 
 function resolveActiveViewData(
   activeView: ViewMode,
+  hasRenderedWeek: boolean,
   weekVM: FamilyViewModel | undefined,
   monthVM: FamilyMonthViewModel | undefined,
   currentDateISO: string,
@@ -248,8 +249,8 @@ function resolveActiveViewData(
 ) {
   if (activeView === 'month') {
     return {
-      daysToRender: EMPTY_DAYS,
-      visibleAllDayEvents: EMPTY_SPAN_EVENTS,
+      daysToRender: hasRenderedWeek ? (weekVM?.days ?? EMPTY_DAYS) : EMPTY_DAYS,
+      visibleAllDayEvents: hasRenderedWeek ? (weekVM?.all_day_events ?? EMPTY_SPAN_EVENTS) : EMPTY_SPAN_EVENTS,
       rangeLabel5Day: rangeLabelWeek,
       filteredMonthVM: filterMonthByMember(monthVM, selectedMember, members),
     };
@@ -291,6 +292,8 @@ export function CalendarGridWidget({
   const specialDaysConfig = config?.special_days;
 
   const [activeView, setActiveView] = useState<ViewMode>(defaultView);
+  const [hasRenderedWeek, setHasRenderedWeek] = useState(defaultView !== 'month');
+  if (activeView !== 'month' && !hasRenderedWeek) setHasRenderedWeek(true);
   const [selectedMember, setSelectedMember] = useState<string | null>(null);
   const [activeModalEvent, setActiveModalEvent] = useState<FamilyEvent | null>(null);
   const [activeModalDateLabel, setActiveModalDateLabel] = useState<string>('');
@@ -412,7 +415,7 @@ export function CalendarGridWidget({
   );
   const currentDateISO = toISODate(currentDate);
   const { daysToRender, visibleAllDayEvents, rangeLabel5Day, filteredMonthVM } = resolveActiveViewData(
-    activeView, weekVM, monthVM, currentDateISO, todayColumn, selectedMember, members, rangeLabelWeek,
+    activeView, hasRenderedWeek, weekVM, monthVM, currentDateISO, todayColumn, selectedMember, members, rangeLabelWeek,
   );
 
   const customTitle =

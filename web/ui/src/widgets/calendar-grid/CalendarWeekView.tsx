@@ -62,7 +62,9 @@ function batchFitDayColumns(columns: Iterable<HTMLElement>): void {
   }
   if (allEvents.length === 0) return;
 
-  for (const evEl of allEvents) evEl.classList.remove('cf-event-compact');
+  for (const evEl of allEvents) {
+    if (evEl.classList.contains('cf-event-compact')) evEl.classList.remove('cf-event-compact');
+  }
 
   const measurements: { el: HTMLElement; fits: boolean }[] = [];
   for (const evEl of allEvents) {
@@ -154,7 +156,11 @@ export function CalendarWeekView({
     }
   };
 
+  const lastFitRef = useRef<{ weekVM?: FamilyViewModel | undefined; daysToRender: FamilyDay[] } | null>(null);
+
   useEffect(() => {
+    if (activeView === 'month') return;
+
     let rafId: number | null = null;
     const scheduleFit = () => {
       if (rafId !== null) return;
@@ -168,7 +174,12 @@ export function CalendarWeekView({
       }
     };
 
-    scheduleFit();
+    const prev = lastFitRef.current;
+    const needsFit = !prev || prev.weekVM !== weekVM || prev.daysToRender !== daysToRender;
+    lastFitRef.current = { weekVM, daysToRender };
+    if (needsFit) {
+      scheduleFit();
+    }
 
     if (typeof ResizeObserver === 'undefined') {
       return () => {
