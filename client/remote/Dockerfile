@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # client/remote/Dockerfile - Unified Bluetooth HID & Android TV Remote Client
 
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 # Install system dependencies required for BlueZ D-Bus and C extension building
 RUN apt-get update && apt-get install -y --no-install-recommends \

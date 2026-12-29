@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-FROM python:3.12-slim AS builder
+# Stay on Python 3.14 until onnxruntime publishes cp315 wheels (see renovate.json).
+FROM python:3.14-slim AS builder
 
 WORKDIR /build
 
@@ -34,7 +35,7 @@ RUN mkdir -p /opt/mirrormere/voice/sherpa && \
     curl -SL -o /opt/mirrormere/voice/sherpa/silero_vad.onnx \
       https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
 
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 WORKDIR /app
 

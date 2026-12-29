@@ -7,7 +7,7 @@
 # into the image — it is downloaded on first run into /models, which MUST
 # be a persistent volume or every container restart re-downloads it.
 
-FROM python:3.12-slim AS base
+FROM python:3.15-slim AS base
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
@@ -25,12 +25,13 @@ RUN --mount=type=bind,source=requirements.txt,target=requirements.txt \
     pip install \
         --extra-index-url https://download.pytorch.org/whl/cpu \
         -r requirements.txt \
+    && site_packages="$(python -c 'import sysconfig; print(sysconfig.get_path("platlib"))')" \
     && rm -rf \
-        /usr/local/lib/python3.12/site-packages/torch/test \
-        /usr/local/lib/python3.12/site-packages/torch/include \
-        /usr/local/lib/python3.12/site-packages/pip \
-    && find /usr/local/lib/python3.12/site-packages/torch/bin -type f ! -name torch_shm_manager -delete \
-    && python -m compileall -b -q /usr/local/lib/python3.12/site-packages \
+        "${site_packages}/torch/test" \
+        "${site_packages}/torch/include" \
+        "${site_packages}/pip" \
+    && find "${site_packages}/torch/bin" -type f ! -name torch_shm_manager -delete \
+    && python -m compileall -b -q "${site_packages}" \
     && python -c "import torch, torchaudio, speechbrain"
 
 COPY --link --chown=10001:10001 app.py enroll.py ./
