@@ -7,7 +7,7 @@
 # into the image — it is downloaded on first run into /models, which MUST
 # be a persistent volume or every container restart re-downloads it.
 
-FROM python:3.12-slim AS base
+FROM python:3.15-slim AS base
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
