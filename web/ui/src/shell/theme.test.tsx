@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../store';
 import {
   STORAGE_KEY_THEME_OVERRIDE,
@@ -106,21 +106,24 @@ describe('applyThemeToDOM', () => {
     delete document.body.dataset.theme;
   });
 
-  it('sets data-theme and dark/light classes on html, body, and app, and updates meta theme-color', () => {
+  it('sets data-theme and dark/light classes on html only, clears stale body/app attrs, and updates meta theme-color', () => {
+    document.body.dataset.theme = 'day';
+    appEl.dataset.theme = 'day';
+
     applyThemeToDOM('night', document);
     expect(document.documentElement.dataset.theme).toBe('night');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(document.documentElement.classList.contains('light')).toBe(false);
-    expect(document.body.dataset.theme).toBe('night');
-    expect(appEl.dataset.theme).toBe('night');
+    expect(document.body.dataset.theme).toBeUndefined();
+    expect(appEl.dataset.theme).toBeUndefined();
     expect(meta.getAttribute('content')).toBe('#3b364c');
 
     applyThemeToDOM('day', document);
     expect(document.documentElement.dataset.theme).toBe('day');
     expect(document.documentElement.classList.contains('light')).toBe(true);
     expect(document.documentElement.classList.contains('dark')).toBe(false);
-    expect(document.body.dataset.theme).toBe('day');
-    expect(appEl.dataset.theme).toBe('day');
+    expect(document.body.dataset.theme).toBeUndefined();
+    expect(appEl.dataset.theme).toBeUndefined();
     expect(meta.getAttribute('content')).toBe('#f8f5ee');
 
     // Creates meta theme-color tag if none exists
@@ -130,6 +133,38 @@ describe('applyThemeToDOM', () => {
     expect(createdMeta).not.toBeNull();
     expect(createdMeta?.getAttribute('content')).toBe('#3b364c');
     createdMeta?.remove();
+  });
+
+  it('skips redundant DOM mutations when theme is already applied', () => {
+    applyThemeToDOM('night', document);
+
+    const setAttrSpy = vi.spyOn(document.documentElement, 'setAttribute');
+    const classAddSpy = vi.spyOn(document.documentElement.classList, 'add');
+    const classRemoveSpy = vi.spyOn(document.documentElement.classList, 'remove');
+    const classReplaceSpy = vi.spyOn(document.documentElement.classList, 'replace');
+    const metaSetAttrSpy = vi.spyOn(meta, 'setAttribute');
+
+    try {
+      applyThemeToDOM('night', document);
+      expect(setAttrSpy).not.toHaveBeenCalled();
+      expect(classAddSpy).not.toHaveBeenCalled();
+      expect(classRemoveSpy).not.toHaveBeenCalled();
+      expect(classReplaceSpy).not.toHaveBeenCalled();
+      expect(metaSetAttrSpy).not.toHaveBeenCalled();
+
+      // Switching theme swaps classes in a single replace call without extra add/remove calls.
+      applyThemeToDOM('day', document);
+      expect(classReplaceSpy).toHaveBeenCalledWith('dark', 'light');
+      expect(classAddSpy).not.toHaveBeenCalled();
+      expect(classRemoveSpy).not.toHaveBeenCalled();
+      expect(metaSetAttrSpy).toHaveBeenCalledWith('content', '#f8f5ee');
+    } finally {
+      setAttrSpy.mockRestore();
+      classAddSpy.mockRestore();
+      classRemoveSpy.mockRestore();
+      classReplaceSpy.mockRestore();
+      metaSetAttrSpy.mockRestore();
+    }
   });
 });
 

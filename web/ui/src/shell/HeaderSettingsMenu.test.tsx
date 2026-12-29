@@ -142,6 +142,35 @@ describe('HeaderSettingsMenu component', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('uses fixed positioning and unmounts synchronously when dismissed via pointer', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ allow_layout_edit: false }), { status: 200 }),
+    );
+    const { container } = render(<HeaderSettingsMenu fetchImpl={fetchMock} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
+    fireEvent.pointerDown(trigger);
+    fireEvent.click(trigger);
+
+    const menu = await waitFor(() => {
+      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    const positioner = menu.closest<HTMLDivElement>('.header-settings-positioner');
+    expect(positioner).not.toBeNull();
+    expect(positioner?.style.position).toBe('fixed');
+
+    // Second pointer click on trigger closes and unmounts immediately without waiting on exit animation
+    fireEvent.pointerDown(trigger);
+    fireEvent.click(trigger);
+    expect(document.querySelector('#header-settings-menu')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('closes popover on outside dismiss and Escape key', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ allow_layout_edit: true }), { status: 200 }),
