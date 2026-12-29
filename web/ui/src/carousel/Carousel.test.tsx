@@ -5,7 +5,7 @@ import { useDisplayStore } from '../store';
 import type { ScreenLayout, ScreensResponse } from '../sse/types';
 import captureSource from '../../../../sidecars/eink-renderer/src/capture.js?raw';
 import stylesSource from '../styles.css?raw';
-import { Carousel, panesFor, paneKey } from './Carousel';
+import { Carousel, panesFor, paneKey, SCREEN_SELECT_DEBOUNCE_MS } from './Carousel';
 import { SETTLE_FALLBACK_MS } from './track';
 import { PaneContext } from './PaneContext';
 import { BOOT_SETTLE_MS, Screen, scheduleIdleStep } from './Screen';
@@ -131,6 +131,7 @@ describe('Carousel', () => {
   });
 
   it('propagates ?node= to api/screens, api/widgets/{id}, and api/screen/select', async () => {
+    vi.useFakeTimers();
     window.history.replaceState({}, '', '/display?node=apolosign');
     const fetchMock = vi.fn(async (url: string) => {
       if (url.startsWith('api/screens')) {
@@ -170,7 +171,9 @@ describe('Carousel', () => {
         track.dispatchEvent(event);
       }
     });
-    await act(async () => {});
+    await act(async () => {
+      vi.advanceTimersByTime(SCREEN_SELECT_DEBOUNCE_MS);
+    });
     const urls = fetchMock.mock.calls.map(([u]) => u);
     expect(urls.some((u) => u.startsWith('api/widgets/') && u.endsWith('?node=apolosign'))).toBe(true);
     expect(urls).toContain('api/screen/select?node=apolosign');
@@ -329,29 +332,205 @@ describe('Carousel', () => {
       return active ? Number(active.dataset.screenIndex) : null;
     }
 
-    /** Clicks a dot, lets the slide settle, and returns once the select request has been made. */
-    async function selectAndSettle(): Promise<void> {
-      clickDot(2);
+    /** Clicks a dot, lets the slide settle, and returns once the debounced select request has been made. */
+    async function selectAndSettle(index = 2): Promise<void> {
+      clickDot(index);
       await act(async () => {
         vi.advanceTimersByTime(SETTLE_FALLBACK_MS);
       });
+      await act(async () => {
+        vi.advanceTimersByTime(SCREEN_SELECT_DEBOUNCE_MS);
+      });
     }
 
-    it('sets currentScreen before the select request is made', async () => {
+    it('updates currentScreen immediately and defers the select request by 200 ms', async () => {
       vi.useFakeTimers();
       let seenAtRequest: number | undefined;
-      stubScreensApi(screens, { select: async () => {
+      const fetchMock = stubScreensApi(screens, { select: async () => {
         seenAtRequest = useDisplayStore.getState().screen.currentScreen;
         return new Response('{}', { status: 200 });
       } });
       render(<Carousel />);
       await act(async () => {});
 
-      await selectAndSettle();
+      clickDot(2);
+      await act(async () => {
+        vi.advanceTimersByTime(SETTLE_FALLBACK_MS);
+      });
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(2);
+      expect(activeDot()).toBe(2);
+      expect(fetchMock).not.toHaveBeenCalledWith('api/screen/select', expect.anything());
+
+      await act(async () => {
+        vi.advanceTimersByTime(SCREEN_SELECT_DEBOUNCE_MS - 1);
+      });
+      expect(fetchMock).not.toHaveBeenCalledWith('api/screen/select', expect.anything());
+
+      await act(async () => {
+        vi.advanceTimersByTime(1);
+      });
 
       expect(seenAtRequest).toBe(2);
       expect(useDisplayStore.getState().screen.currentScreen).toBe(2);
       expect(activeDot()).toBe(2);
+    });
+
+    it('coalesces rapid screen selections into one deferred POST and reverts to the original screen on failure', async () => {
+      vi.useFakeTimers();
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const selectBodies: unknown[] = [];
+      const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === 'api/screens') {
+          return new Response(JSON.stringify(screens), { status: 200 });
+        }
+        if (url === 'api/screen/select') {
+          selectBodies.push(JSON.parse(String(init?.body ?? '{}')));
+          return new Response('', { status: 500 });
+        }
+        if (url.endsWith('/render')) {
+          return new Response('<div class="widget-card"><span class="legacy-label">legacy</span></div>', { status: 200 });
+        }
+        const id = decodeURIComponent(url.replace('api/widgets/', ''));
+        return new Response(
+          JSON.stringify({
+            widget_id: id,
+            type: 'clock',
+            origin: [0, 0],
+            dimensions: [1, 1],
+            config: {},
+            state: 'healthy',
+            data: {},
+            timestamp: '2026-10-31T12:00:00Z',
+            online: true,
+            assets_base: '',
+          }),
+          { status: 200 },
+        );
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      render(<Carousel />);
+      await act(async () => {});
+
+      const finishSettle = () => {
+        const track = document.querySelector<HTMLElement>('.carousel-track');
+        if (track) {
+          const event = new Event('transitionend');
+          Object.assign(event, { propertyName: 'transform' });
+          track.dispatchEvent(event);
+        }
+      };
+
+      // Rapid back-and-forth within the 200 ms debounce window: 1 -> 2 -> 0
+      clickDot(2);
+      act(() => {
+        finishSettle();
+      });
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(2);
+
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      clickDot(0);
+      act(() => {
+        finishSettle();
+      });
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(0);
+      expect(selectBodies).toHaveLength(0);
+
+      // Only 100 ms left from the first click must NOT fire; timer was reset by the second click.
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(selectBodies).toHaveLength(0);
+
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+      await act(async () => {});
+
+      expect(selectBodies).toEqual([{ screen_index: 0 }]);
+      expect(consoleError).toHaveBeenCalled();
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
+    });
+
+    it('ignores a stale failed select response after a newer selection starts', async () => {
+      vi.useFakeTimers();
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      let rejectFirst: (err: Error) => void = () => {};
+      let callCount = 0;
+      stubScreensApi(screens, {
+        select: () => {
+          callCount += 1;
+          if (callCount === 1) {
+            return new Promise<Response>((_, reject) => (rejectFirst = reject));
+          }
+          return Promise.resolve(new Response('{}', { status: 200 }));
+        },
+      });
+      render(<Carousel />);
+      await act(async () => {});
+
+      const finishSettle = () => {
+        const track = document.querySelector<HTMLElement>('.carousel-track');
+        if (track) {
+          const event = new Event('transitionend');
+          Object.assign(event, { propertyName: 'transform' });
+          track.dispatchEvent(event);
+        }
+      };
+
+      await selectAndSettle(2);
+      expect(callCount).toBe(1);
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(2);
+
+      // Select 0 and then back to 2 within the debounce window so the final screen matches
+      // the stale in-flight request's index (2): only the generation guard prevents reverting to 1.
+      clickDot(0);
+      act(() => {
+        finishSettle();
+      });
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(0);
+
+      clickDot(2);
+      act(() => {
+        finishSettle();
+      });
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(2);
+
+      await act(async () => {
+        rejectFirst(new TypeError('stale failure'));
+      });
+      expect(consoleError).not.toHaveBeenCalled();
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(2);
+
+      await act(async () => {
+        vi.advanceTimersByTime(SCREEN_SELECT_DEBOUNCE_MS);
+      });
+      expect(callCount).toBe(2);
+      expect(useDisplayStore.getState().screen.currentScreen).toBe(2);
+    });
+
+    it('cancels a pending debounced select POST on unmount', async () => {
+      vi.useFakeTimers();
+      const fetchMock = stubScreensApi(screens);
+      const { unmount } = render(<Carousel />);
+      await act(async () => {});
+
+      clickDot(2);
+      act(() => {
+        const track = document.querySelector<HTMLElement>('.carousel-track');
+        if (track) {
+          const event = new Event('transitionend');
+          Object.assign(event, { propertyName: 'transform' });
+          track.dispatchEvent(event);
+        }
+      });
+      unmount();
+
+      await act(async () => {
+        vi.advanceTimersByTime(SCREEN_SELECT_DEBOUNCE_MS);
+      });
+      expect(fetchMock).not.toHaveBeenCalledWith('api/screen/select', expect.anything());
     });
 
     it('keeps the new screen when the select request succeeds', async () => {

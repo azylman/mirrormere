@@ -43,11 +43,18 @@ const OTHER_BIRTHDAY_SUBJECT_PATTERNS = [
   /\b(?:happy\s+)?(?:birthday|bday|b-day)(?:\s+(?:dinner|lunch|brunch|breakfast|supper|party|bash|celebration|cake|outing|drinks|surprise))?(?:\s+(?:to|for))?[\s,:-]+([\p{L}\p{N}._-]+)\b/iu,
   /(?:^|[^\p{L}\p{N}_-])([\p{L}\p{N}._-]+(?:\s+[\p{L}\p{N}._-]+){0,3})\s+(?:birthday|bday|b-day)\b/iu,
 ];
+const OTHER_BIRTHDAY_CACHE = new Map<string, boolean>();
+const MAX_OTHER_BIRTHDAY_CACHE_SIZE = 512;
 function namesOtherBirthdayPerson(title: string): boolean {
-  return OTHER_BIRTHDAY_SUBJECT_PATTERNS.some((re) => {
+  const cached = OTHER_BIRTHDAY_CACHE.get(title);
+  if (cached !== undefined) return cached;
+  const result = OTHER_BIRTHDAY_SUBJECT_PATTERNS.some((re) => {
     const subject = re.exec(title)?.[1];
     return Boolean(subject?.trim().split(/\s+/).some((t) => /^\p{Lu}/u.test(t) && !GENERIC_BIRTHDAY_WORDS.has(t.toLowerCase()) && !/^\d+(?:st|nd|rd|th)?$/i.test(t)));
   });
+  if (OTHER_BIRTHDAY_CACHE.size >= MAX_OTHER_BIRTHDAY_CACHE_SIZE) OTHER_BIRTHDAY_CACHE.clear();
+  OTHER_BIRTHDAY_CACHE.set(title, result);
+  return result;
 }
 
 interface PreparedFamilyMember { lower: string; initial: string | undefined; titleRe: RegExp; }
