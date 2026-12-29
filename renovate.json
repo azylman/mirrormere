@@ -178,6 +178,15 @@
         "major"
       ],
       "groupName": "docker-dependencies (major)"
+    },
+    {
+      "description": "Apply first-party @azylman/aerial-ui releases immediately (no release-age delay)",
+      "matchPackageNames": [
+        "@azylman/aerial-ui"
+      ],
+      "minimumReleaseAge": "0 days",
+      "automerge": true,
+      "groupName": "aerial-ui"
     }
   ]
 }
