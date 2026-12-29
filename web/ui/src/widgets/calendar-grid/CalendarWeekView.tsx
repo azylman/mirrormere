@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
 import { useDisplayStore } from '../../store';
@@ -20,67 +20,6 @@ import type {
   FamilyViewModel,
   ViewMode,
 } from './types';
-
-function measureDayEventFit(evEl: HTMLElement): boolean {
-  const titleEl = evEl.querySelector<HTMLElement>('.cf-event-title');
-  if (!titleEl) return true;
-
-  if (typeof evEl.clientHeight !== 'number' || evEl.clientHeight <= 0) {
-    return true;
-  }
-
-  const locationEl = evEl.querySelector<HTMLElement>('.cf-event-location');
-  if (locationEl) {
-    const titleH = typeof titleEl.offsetHeight === 'number' ? titleEl.offsetHeight : 0;
-    const locH = typeof locationEl.offsetHeight === 'number' ? locationEl.offsetHeight : 0;
-    if (titleH > 0 && locH > 0 && titleH + locH + 2 > evEl.clientHeight) {
-      return false;
-    }
-    if (typeof evEl.scrollHeight === 'number' && evEl.scrollHeight > evEl.clientHeight + 1) {
-      return false;
-    }
-    return true;
-  }
-
-  if (typeof evEl.scrollHeight === 'number' && evEl.scrollHeight > evEl.clientHeight + 1) {
-    return false;
-  }
-
-  return true;
-}
-
-/**
- * Two-phase ResizeObserver helper for fitting day column events without layout thrashing.
- * Phase 1 clears .cf-event-compact across all columns; Phase 2 reads all geometries into a
- * plain array; Phase 3 applies .cf-event-compact in one write pass.
- */
-function batchFitDayColumns(columns: Iterable<HTMLElement>): void {
-  const allEvents: HTMLElement[] = [];
-  for (const columnEl of columns) {
-    const dayEvents = columnEl.querySelectorAll<HTMLElement>('.cf-day-event');
-    for (const evEl of dayEvents) allEvents.push(evEl);
-  }
-  if (allEvents.length === 0) return;
-
-  for (const evEl of allEvents) {
-    if (evEl.classList.contains('cf-event-compact')) evEl.classList.remove('cf-event-compact');
-  }
-
-  const measurements: { el: HTMLElement; fits: boolean }[] = [];
-  for (const evEl of allEvents) {
-    if (!evEl.querySelector('.cf-event-title')) continue;
-    measurements.push({ el: evEl, fits: measureDayEventFit(evEl) });
-  }
-
-  for (const { el, fits } of measurements) {
-    if (fits) el.classList.remove('cf-event-compact');
-    else el.classList.add('cf-event-compact');
-  }
-}
-
-export function batchFitDayColumnEvents(columnEl: HTMLElement): void {
-  batchFitDayColumns([columnEl]);
-}
 
 function inferTimeFormat(weekVM?: FamilyViewModel): string | undefined {
   if (weekVM?.time_format) return weekVM.time_format;
@@ -146,56 +85,6 @@ export function CalendarWeekView({
   }, [isTimerActive]);
 
   const nowPct = computeNowIndicatorPct(weekVM, now, tz || undefined);
-
-  const canvasRefs = useRef<Map<string, HTMLElement>>(new Map());
-  const registerDayCanvas = (date: string, el: HTMLElement | null) => {
-    if (el) {
-      canvasRefs.current.set(date, el);
-    } else {
-      canvasRefs.current.delete(date);
-    }
-  };
-
-  const lastFitRef = useRef<{ weekVM?: FamilyViewModel | undefined; daysToRender: FamilyDay[] } | null>(null);
-
-  useEffect(() => {
-    if (activeView === 'month') return;
-
-    let rafId: number | null = null;
-    const scheduleFit = () => {
-      if (rafId !== null) return;
-      if (typeof requestAnimationFrame === 'function') {
-        rafId = requestAnimationFrame(() => {
-          rafId = null;
-          batchFitDayColumns(canvasRefs.current.values());
-        });
-      } else {
-        batchFitDayColumns(canvasRefs.current.values());
-      }
-    };
-
-    const prev = lastFitRef.current;
-    const needsFit = !prev || prev.weekVM !== weekVM || prev.daysToRender !== daysToRender;
-    lastFitRef.current = { weekVM, daysToRender };
-    if (needsFit) {
-      scheduleFit();
-    }
-
-    if (typeof ResizeObserver === 'undefined') {
-      return () => {
-        if (rafId !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
-      };
-    }
-
-    const ro = new ResizeObserver(() => { scheduleFit(); });
-    canvasRefs.current.forEach((canvasEl) => {
-      ro.observe(canvasEl);
-    });
-    return () => {
-      ro.disconnect();
-      if (rafId !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
-    };
-  }, [weekVM, activeView, daysToRender]);
 
   const hasTimelineMarkers = Boolean(
     weekVM?.timeline_markers?.length || weekVM?.hour_markers?.length
@@ -322,7 +211,6 @@ export function CalendarWeekView({
 
                     <div
                       className="cf-day-canvas"
-                      ref={(el) => { registerDayCanvas(day.date, el); }}
                       style={{ flex: 1, position: 'relative', minHeight: 0, marginTop: '6px' }}
                     >
                       {collapsedGaps.map((gap, gapIdx) => (

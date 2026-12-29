@@ -5,7 +5,7 @@ import { CalendarEventModal } from './CalendarEventModal';
 import { CalendarHeader } from './CalendarHeader';
 import { CalendarMonthView } from './CalendarMonthView';
 import { CalendarAllDayBand, detectDaySpecialStatus, detectEventFlair, renderEventFlairWatermark, } from './CalendarWeekBands';
-import { batchFitDayColumnEvents, CalendarWeekView } from './CalendarWeekView';
+import { CalendarWeekView } from './CalendarWeekView';
 import { formatISODate as toISODate } from './dateUtils';
 import { useCalendarRangeData } from './useCalendarRangeData';
 import { useInactivityReset } from './useInactivityReset';
@@ -313,59 +313,6 @@ describe('CalendarHeader', () => {
 });
 
 describe('CalendarMonthView & CalendarWeekView', () => {
-
-  describe('batchFitDayColumnEvents', () => {
-    it('returns early when column element is empty', () => {
-      const div = document.createElement('div');
-      expect(() => { batchFitDayColumnEvents(div); }).not.toThrow();
-    });
-
-    it('toggles cf-event-compact on headerless cards based on location and vertical overflow', () => {
-      const column = document.createElement('div');
-      const ev1 = document.createElement('div');
-      ev1.className = 'cf-day-event';
-      const title1 = document.createElement('div');
-      title1.className = 'cf-event-title';
-      const loc1 = document.createElement('div');
-      loc1.className = 'cf-event-location';
-      ev1.appendChild(title1);
-      ev1.appendChild(loc1);
-      column.appendChild(ev1);
-
-      // Height overflow with location -> compacts (hides location, never title)
-      Object.defineProperty(ev1, 'clientHeight', { value: 30, configurable: true });
-      Object.defineProperty(title1, 'offsetHeight', { value: 20, configurable: true });
-      Object.defineProperty(loc1, 'offsetHeight', { value: 16, configurable: true });
-      Object.defineProperty(ev1, 'scrollHeight', { value: 30, configurable: true });
-
-      batchFitDayColumnEvents(column);
-      expect(ev1.classList.contains('cf-event-compact')).toBe(true);
-
-      // Tall enough for title + location -> uncompacts
-      Object.defineProperty(ev1, 'clientHeight', { value: 60, configurable: true });
-      batchFitDayColumnEvents(column);
-      expect(ev1.classList.contains('cf-event-compact')).toBe(false);
-
-      // scrollHeight overflow even when offsetHeights are zero -> compacts
-      Object.defineProperty(title1, 'offsetHeight', { value: 0, configurable: true });
-      Object.defineProperty(loc1, 'offsetHeight', { value: 0, configurable: true });
-      Object.defineProperty(ev1, 'clientHeight', { value: 30, configurable: true });
-      Object.defineProperty(ev1, 'scrollHeight', { value: 48, configurable: true });
-      batchFitDayColumnEvents(column);
-      expect(ev1.classList.contains('cf-event-compact')).toBe(true);
-
-      // Title-only card that fits -> not compact
-      ev1.removeChild(loc1);
-      Object.defineProperty(ev1, 'scrollHeight', { value: 28, configurable: true });
-      batchFitDayColumnEvents(column);
-      expect(ev1.classList.contains('cf-event-compact')).toBe(false);
-
-      // Title-only card overflowing vertically -> compacts to tighten padding
-      Object.defineProperty(ev1, 'scrollHeight', { value: 42, configurable: true });
-      batchFitDayColumnEvents(column);
-      expect(ev1.classList.contains('cf-event-compact')).toBe(true);
-    });
-  });
 
   describe('CalendarMonthView', () => {
     it('renders empty state when no month data or members', () => {
@@ -883,19 +830,43 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(onOpenModal).toHaveBeenCalledTimes(3);
     });
 
-    it('attaches ResizeObserver to day canvas elements and disconnects on unmount', () => {
-      const { observe, disconnect } = stubResizeObserver();
+    it('does not attach a ResizeObserver or trigger layout reads on cold mount', () => {
+      const { observe } = stubResizeObserver();
+      const rafCallbacks: FrameRequestCallback[] = [];
+      const originalRaf = globalThis.requestAnimationFrame;
+      globalThis.requestAnimationFrame = (cb: FrameRequestCallback) => {
+        rafCallbacks.push(cb);
+        return rafCallbacks.length;
+      };
+      const clientHeightSpy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(40);
+      const offsetHeightSpy = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+      const scrollHeightSpy = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(50);
 
-      const daysToRender: FamilyDay[] = [
-        { date: '2026-10-27', day_of_month: 27, is_today: true, is_weekend: false },
-      ];
-      const { unmount } = render(
-        <CalendarWeekView activeView="week" daysToRender={daysToRender} visibleAllDayEvents={[]} members={members} currentDateISO="2026-10-27" onOpenModal={vi.fn()}/>
-      );
+      const daysToRender: FamilyDay[] = [{ date: '2026-10-27', day_of_month: 27, is_today: true, is_weekend: false, events: [{ id: 'ev-fit-1', title: 'Standup', start: '09:00', end: '09:30', location: 'Room A', top_pct: 10, height_pct: 10, left_pct: 0, width_pct: 100, color: '#ff6f59', text_color: '#ffffff' }] }];
 
-      expect(observe).toHaveBeenCalled();
-      unmount();
-      expect(disconnect).toHaveBeenCalled();
+      try {
+        const { container } = render(
+          <CalendarWeekView activeView="week" daysToRender={daysToRender} visibleAllDayEvents={[]} members={members} currentDateISO="2026-10-27" onOpenModal={vi.fn()}/>
+        );
+
+        act(() => {
+          while (rafCallbacks.length > 0) {
+            const cb = rafCallbacks.shift();
+            cb?.(performance.now());
+          }
+        });
+
+        expect(container.querySelector('.cf-day-event .cf-event-location')?.textContent).toBe('Room A');
+        expect(observe).not.toHaveBeenCalled();
+        expect(clientHeightSpy).not.toHaveBeenCalled();
+        expect(offsetHeightSpy).not.toHaveBeenCalled();
+        expect(scrollHeightSpy).not.toHaveBeenCalled();
+      } finally {
+        globalThis.requestAnimationFrame = originalRaf;
+        clientHeightSpy.mockRestore();
+        offsetHeightSpy.mockRestore();
+        scrollHeightSpy.mockRestore();
+      }
     });
   });
 });
@@ -910,19 +881,9 @@ describe('useCalendarRangeData & useInactivityReset', () => {
     const baseWeekStart = new Date(2026, 9, 25, 0, 0, 0);
 
     it('forwards ?node query parameter and respects LRU cache eviction of 20 entries', async () => {
-      const fetchMock = vi.fn().mockImplementation((_url: string) => {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              view_model: {
-                active_view: 'week',
-                week: { range_start: '2026-10-25', days: [] },
-              },
-            }),
-            { status: 200 }
-          )
+        const fetchMock = vi.fn().mockImplementation((_url: string) =>
+          Promise.resolve(new Response(JSON.stringify({ view_model: { active_view: 'week', week: { range_start: '2026-10-25', days: [] } } }), { status: 200 }))
         );
-      });
       vi.stubGlobal('fetch', fetchMock);
 
       // Set window.location.search
@@ -935,16 +896,7 @@ describe('useCalendarRangeData & useInactivityReset', () => {
       };
 
       const { result } = renderHook(() =>
-        useCalendarRangeData({
-          id: 'test-cal',
-          baseDate,
-          baseWeekStart,
-          weekStep: 7,
-          activeView,
-          setActiveView,
-          cachedRangeStartConfig: '2026-01-01',
-          cachedRangeEndConfig: '2026-12-31',
-        })
+        useCalendarRangeData({ id: 'test-cal', baseDate, baseWeekStart, weekStep: 7, activeView, setActiveView, cachedRangeStartConfig: '2026-01-01', cachedRangeEndConfig: '2026-12-31' })
       );
 
       // Load 21 distinct days to verify LRU eviction
@@ -971,29 +923,11 @@ describe('useCalendarRangeData & useInactivityReset', () => {
     });
 
     it('rolls back state and displays "Sync failed" on fetch error', async () => {
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockImplementation(() =>
-          Promise.resolve(new Response('Server Error', { status: 500 }))
-        )
-      );
-
+      vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(new Response('Server Error', { status: 500 }))));
       let activeView: ViewMode = 'week';
-      const setActiveView: React.Dispatch<React.SetStateAction<ViewMode>> = (action) => {
-        activeView = typeof action === 'function' ? action(activeView) : action;
-      };
-
+      const setActiveView: React.Dispatch<React.SetStateAction<ViewMode>> = (action) => { activeView = typeof action === 'function' ? action(activeView) : action; };
       const rollback = vi.fn();
-      const { result } = renderHook(() =>
-        useCalendarRangeData({
-          id: 'test-cal',
-          baseDate,
-          baseWeekStart,
-          weekStep: 7,
-          activeView,
-          setActiveView,
-        })
-      );
+      const { result } = renderHook(() => useCalendarRangeData({ id: 'test-cal', baseDate, baseWeekStart, weekStep: 7, activeView, setActiveView }));
 
       await act(async () => {
         await result.current.loadDateView(new Date('2026-11-03'), 'week', rollback);
@@ -1020,22 +954,8 @@ describe('useCalendarRangeData & useInactivityReset', () => {
       { view: 'month' as ViewMode, action: 'pagePrev' as const, cachedStart: '2026-10-01', cachedEnd: '2026-10-31' },
     ])('enforces cached range boundary and displays "Not synced yet" in $view view on $action', ({ view, action, cachedStart, cachedEnd }) => {
       let activeView: ViewMode = view;
-      const setActiveView: React.Dispatch<React.SetStateAction<ViewMode>> = (fnOrVal) => {
-        activeView = typeof fnOrVal === 'function' ? fnOrVal(activeView) : fnOrVal;
-      };
-
-      const { result } = renderHook(() =>
-        useCalendarRangeData({
-          id: 'test-cal',
-          baseDate,
-          baseWeekStart,
-          weekStep: 7,
-          activeView,
-          setActiveView,
-          cachedRangeStartConfig: cachedStart,
-          cachedRangeEndConfig: cachedEnd,
-        })
-      );
+      const setActiveView: React.Dispatch<React.SetStateAction<ViewMode>> = (fnOrVal) => { activeView = typeof fnOrVal === 'function' ? fnOrVal(activeView) : fnOrVal; };
+      const { result } = renderHook(() => useCalendarRangeData({ id: 'test-cal', baseDate, baseWeekStart, weekStep: 7, activeView, setActiveView, cachedRangeStartConfig: cachedStart, cachedRangeEndConfig: cachedEnd }));
 
       act(() => {
         result.current[action]();
@@ -1043,28 +963,8 @@ describe('useCalendarRangeData & useInactivityReset', () => {
       expect(result.current.syncMessage).toBe('Not synced yet');
     });
 
-    const selectDayEntryVM = {
-      week: {
-        range_start: '2026-10-25',
-        range_end: '2026-10-31',
-        days: [
-          { date: '2026-10-25', day_of_month: 25, is_today: false, is_weekend: true, events: [] },
-          { date: '2026-10-26', day_of_month: 26, is_today: false, is_weekend: false, events: [] },
-          { date: '2026-10-27', day_of_month: 27, is_today: true, is_weekend: false, events: [] },
-          { date: '2026-10-28', day_of_month: 28, is_today: false, is_weekend: false, events: [] },
-        ],
-      },
-    };
-
-    const selectDayNextWeekVM = {
-      week: {
-        range_start: '2026-11-01',
-        range_end: '2026-11-07',
-        days: [
-          { date: '2026-11-02', day_of_month: 2, is_today: false, is_weekend: false, events: [] },
-        ],
-      },
-    };
+    const selectDayEntryVM = { week: { range_start: '2026-10-25', range_end: '2026-10-31', days: [{ date: '2026-10-25', day_of_month: 25, is_today: false, is_weekend: true, events: [] }, { date: '2026-10-26', day_of_month: 26, is_today: false, is_weekend: false, events: [] }, { date: '2026-10-27', day_of_month: 27, is_today: true, is_weekend: false, events: [] }, { date: '2026-10-28', day_of_month: 28, is_today: false, is_weekend: false, events: [] }] } };
+    const selectDayNextWeekVM = { week: { range_start: '2026-11-01', range_end: '2026-11-07', days: [{ date: '2026-11-02', day_of_month: 2, is_today: false, is_weekend: false, events: [] }] } };
 
     it.each([
       { name: 'currentWeek cache hit (base week)', initialVM: undefined, targetDate: '2026-10-27', fetchStatus: 'none', wantActiveView: 'day' as ViewMode, wantPagedDate: '2026-10-27', wantPagedWeekStart: null, wantFetch: false, wantSyncMessage: null },
@@ -1490,6 +1390,36 @@ describe('useCalendarRangeData & useInactivityReset', () => {
         expect(detectDaySpecialStatus([{ id: '14', title: 'Birthday', owners: ['Alpha'], initials: ['A'] }], familyMembers)).toBe('birthday');
         for (const title of ['Birthday Pizza', 'Birthday Bowling', 'Office birthday']) {
           expect(detectDaySpecialStatus([{ id: 'activity', title, owners: ['Alpha'] }], familyMembers)).toBe('birthday');
+        }
+      });
+
+      it('caches compiled per-member birthday regexes and handles whitespace, casing, and metacharacters', () => {
+        const cacheMembers: FamilyMember[] = [
+          { name: '  Zoe-Test  ', initial: 'Z', color: '#ff0000', text_color: '#fff', pattern: 'solid' },
+          { name: '   ', initial: 'B', color: '#00ff00', text_color: '#fff', pattern: 'solid' },
+          { name: 'J.R.', initial: 'J', color: '#0000ff', text_color: '#fff', pattern: 'solid' },
+        ];
+        const OriginalRegExp = globalThis.RegExp;
+        let zoeCompiles = 0;
+        const CountingRegExp = new Proxy(OriginalRegExp, {
+          construct(target, args, newTarget) {
+            if (typeof args[0] === 'string' && args[0].includes('zoe-test')) {
+              zoeCompiles += 1;
+            }
+            return Reflect.construct(target, args, newTarget);
+          },
+        });
+        vi.stubGlobal('RegExp', CountingRegExp);
+        try {
+          expect(detectDaySpecialStatus([{ id: 'z1', title: "ZOE-TEST'S Birthday" }], cacheMembers)).toBe('birthday');
+          expect(detectDaySpecialStatus([{ id: 'z2', title: 'zoe-test’s bday' }], cacheMembers)).toBe('birthday');
+          expect(detectDaySpecialStatus([{ id: 'z3', title: 'Birthday', owners: ['zoe-test'] }], cacheMembers)).toBe('birthday');
+          expect(zoeCompiles).toBe(1);
+          expect(detectDaySpecialStatus([{ id: 'jr1', title: "J.R.'s birthday" }], cacheMembers)).toBe('birthday');
+          expect(detectDaySpecialStatus([{ id: 'jr2', title: "JXRX's birthday" }], cacheMembers)).toBeNull();
+          expect(detectDaySpecialStatus([{ id: 'blank', title: 'Birthday', initials: ['B'] }], cacheMembers)).toBeNull();
+        } finally {
+          vi.unstubAllGlobals();
         }
       });
 

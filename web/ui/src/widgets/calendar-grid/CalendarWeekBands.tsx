@@ -15,29 +15,26 @@ function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+const BIRTHDAY_RE = /\b(birthday|bday|b-day)\b/i;
 const HOLIDAY_RE = /\b(veterans day|thanksgiving|christmas|new year|memorial day|labor day|independence day|4th of july|easter|halloween|valentine|mother's day|father's day|mlk|presidents day|juneteenth|holiday)\b/i;
+const WORK_EXCLUDED_RE = /\(work\)|\bcoworker\b|\bwork\b/i;
+const COWORKER_RE = /\bcoworker\b/i;
+const HOLIDAY_CAL_RE = /holiday/i;
+const FLAIR_RULES: readonly [RegExp, EventFlair][] = [
+  [BIRTHDAY_RE, 'birthday'], [/\b(party|celebration)\b/i, 'party'],
+  [/\b(dentist|orthodontist|dental|doctor|pediatric)\b/i, 'dentist'], [/\b(movie|cinema|film)\b/i, 'movie'],
+  [/\b(flight|airline|airport|fly)\b/i, 'flight'], [/\b(soccer|practice|game|basketball|baseball)\b/i, 'sports'],
+  [HOLIDAY_RE, 'holiday'],
+];
 
 export function detectEventFlair(title?: string): EventFlair | null {
-  if (!title || typeof title !== 'string') return null;
-  const t = title.trim();
+  const t = typeof title === 'string' ? title.trim() : '';
   if (!t) return null;
-  if (/\b(birthday|bday|b-day)\b/i.test(t)) return 'birthday';
-  if (/\b(party|celebration)\b/i.test(t)) return 'party';
-  if (/\b(dentist|orthodontist|dental|doctor|pediatric)\b/i.test(t)) return 'dentist';
-  if (/\b(movie|cinema|film)\b/i.test(t)) return 'movie';
-  if (/\b(flight|airline|airport|fly)\b/i.test(t)) return 'flight';
-  if (/\b(soccer|practice|game|basketball|baseball)\b/i.test(t)) return 'sports';
-  if (HOLIDAY_RE.test(t)) return 'holiday';
-  return null;
+  return FLAIR_RULES.find(([re]) => re.test(t))?.[1] ?? null;
 }
 
 function isWorkExcluded(ev: FamilyEvent): boolean {
-  const title = ev.title || '';
-  return Boolean(
-    /\(work\)|\bcoworker\b|\bwork\b/i.test(title) ||
-      ev.owners?.some((o) => /\(work\)|\bcoworker\b|\bwork\b/i.test(o)) ||
-      (ev.description && /\bcoworker\b/i.test(ev.description)),
-  );
+  return Boolean(WORK_EXCLUDED_RE.test(ev.title || '') || ev.owners?.some((o) => WORK_EXCLUDED_RE.test(o)) || (ev.description && COWORKER_RE.test(ev.description)));
 }
 
 const GENERIC_BIRTHDAY_WORDS = new Set('my our your his her their family kid kids child children son daughter mom mommy mother dad daddy father parent parents grandma grandmother grandpa grandfather nana papa grammy gramps sister brother sibling wife husband spouse partner hubby wifey happy belated early surprise golden half big special annual sweet milestone dinner lunch brunch breakfast supper party bash celebration cake gift gifts present presents card cards trip vacation weekend outing drinks hour shopping decorations prep planning plan plans reminder event eve week month day boy girl today tonight tomorrow the a an at in on for to of with from and or is was pizza bowling office work school class pool park zoo movie movies arcade golf skating swim swimming picnic bbq barbecue cookout potluck tea coffee cocktails dessert cupcakes cookies treats balloons sleepover karaoke games game playdate fiesta luau fun you everyone team staff'.split(' '));
@@ -52,31 +49,48 @@ function namesOtherBirthdayPerson(title: string): boolean {
     return Boolean(subject?.trim().split(/\s+/).some((t) => /^\p{Lu}/u.test(t) && !GENERIC_BIRTHDAY_WORDS.has(t.toLowerCase()) && !/^\d+(?:st|nd|rd|th)?$/i.test(t)));
   });
 }
-function matchesFamilyMember(ev: FamilyEvent, safeMembers: FamilyMember[]): boolean {
-  const title = ev.title || '';
-  const evMember = (ev as unknown as { member?: string }).member?.toLowerCase();
-  if (safeMembers.some((m) => m.name.trim() && new RegExp(`\\b${escapeRegExp(m.name.trim())}(?:'s|’s)?\\b`, 'i').test(title))) return true;
-  if (namesOtherBirthdayPerson(title)) return false;
-  return safeMembers.some((m) => {
-    const lower = m.name.trim().toLowerCase();
-    if (!lower) return false;
-    return (ev.owners?.some((o) => o.toLowerCase().includes(lower)) ?? false) || Boolean(m.initial && ev.initials?.includes(m.initial)) || evMember === lower;
-  });
-}
 
+interface PreparedFamilyMember { lower: string; initial: string | undefined; titleRe: RegExp; }
+const MEMBER_TITLE_RE_CACHE = new Map<string, RegExp>();
+const MAX_MEMBER_RE_CACHE_SIZE = 256;
+function getMemberTitleRegex(lowerName: string): RegExp {
+  const cached = MEMBER_TITLE_RE_CACHE.get(lowerName);
+  if (cached) return cached;
+  const re = new RegExp(`\\b${escapeRegExp(lowerName)}(?:'s|’s)?\\b`, 'i');
+  if (MEMBER_TITLE_RE_CACHE.size >= MAX_MEMBER_RE_CACHE_SIZE) MEMBER_TITLE_RE_CACHE.clear();
+  MEMBER_TITLE_RE_CACHE.set(lowerName, re);
+  return re;
+}
+function prepareFamilyMembers(safeMembers: FamilyMember[]): PreparedFamilyMember[] {
+  const prepared: PreparedFamilyMember[] = [];
+  for (const m of safeMembers) {
+    const lower = m.name.trim().toLowerCase();
+    if (lower) prepared.push({ lower, initial: m.initial, titleRe: getMemberTitleRegex(lower) });
+  }
+  return prepared;
+}
+function matchesFamilyMember(ev: FamilyEvent, preparedMembers: PreparedFamilyMember[]): boolean {
+  if (preparedMembers.length === 0) return false;
+  const title = ev.title || '';
+  if (preparedMembers.some(({ titleRe }) => titleRe.test(title))) return true;
+  if (namesOtherBirthdayPerson(title)) return false;
+  const evMember = (ev as unknown as { member?: string }).member?.toLowerCase();
+  const lowerOwners = ev.owners?.map((o) => o.toLowerCase());
+  return preparedMembers.some(({ lower, initial }) => (lowerOwners?.some((o) => o.includes(lower)) ?? false) || Boolean(initial && ev.initials?.includes(initial)) || evMember === lower);
+}
 export function detectDaySpecialStatus(dayEvents?: FamilyEvent[], members?: FamilyMember[]): 'birthday' | 'holiday' | null {
   if (!dayEvents || dayEvents.length === 0) return null;
-  const safeMembers = members || [];
+  let preparedMembers: PreparedFamilyMember[] | null = null;
   for (const ev of dayEvents) {
-    if (ev.title && /\b(birthday|bday|b-day)\b/i.test(ev.title) && !isWorkExcluded(ev) && matchesFamilyMember(ev, safeMembers)) {
-      return 'birthday';
+    if (ev.title && BIRTHDAY_RE.test(ev.title) && !isWorkExcluded(ev)) {
+      preparedMembers ??= prepareFamilyMembers(members || []);
+      if (matchesFamilyMember(ev, preparedMembers)) return 'birthday';
     }
   }
   for (const ev of dayEvents) {
     if (HOLIDAY_RE.test(ev.title || '')) return 'holiday';
-    const cal = (ev as unknown as { calendar?: string; calendar_name?: string }).calendar ||
-      (ev as unknown as { calendar?: string; calendar_name?: string }).calendar_name || '';
-    if (cal && /holiday/i.test(cal)) return 'holiday';
+    const cal = (ev as unknown as { calendar?: string; calendar_name?: string }).calendar || (ev as unknown as { calendar?: string; calendar_name?: string }).calendar_name || '';
+    if (cal && HOLIDAY_CAL_RE.test(cal)) return 'holiday';
   }
   return null;
 }
@@ -113,25 +127,16 @@ function MealiePillContent({ location, title }: { location?: string | undefined;
   return (
     <>
       <img src={location} alt="" style={{ width: '26px', height: '26px', borderRadius: '5px', objectFit: 'cover', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,0.3)' }} />
-      <svg className="cf-mealie-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
-        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
-        <path d="M7 2v20" />
-        <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
-      </svg>
+      <svg className="cf-mealie-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" /></svg>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 800 }}>{stripMealiePrefix(title)}</span>
     </>
   );
 }
 
 export interface CalendarAllDayBandProps {
-  activeView: ViewMode;
-  weekVM?: FamilyViewModel | undefined;
-  daysToRender: FamilyDay[];
-  visibleAllDayEvents: FamilySpanEvent[];
-  currentDateISO: string;
-  marginLeft?: string | undefined;
-  onOpenModal: (ev: FamilyEvent, startDate?: string, endDate?: string) => void;
-  eventFlair?: boolean;
+  activeView: ViewMode; weekVM?: FamilyViewModel | undefined; daysToRender: FamilyDay[];
+  visibleAllDayEvents: FamilySpanEvent[]; currentDateISO: string; marginLeft?: string | undefined;
+  onOpenModal: (ev: FamilyEvent, startDate?: string, endDate?: string) => void; eventFlair?: boolean;
 }
 
 export function CalendarAllDayBand({
@@ -139,13 +144,7 @@ export function CalendarAllDayBand({
 }: CalendarAllDayBandProps) {
   if (visibleAllDayEvents.length > 0) {
     return (
-      <div
-        className="cf-allday-band cf-week-allday-grid"
-        style={{
-          marginLeft, display: 'grid', gridTemplateColumns: `repeat(${daysToRender.length}, 1fr)`,
-          gridAutoFlow: 'dense', gap: '3px', paddingBottom: '6px', marginBottom: '6px', borderBottom: '1px dashed var(--mm-divider, rgba(90, 60, 30, 0.1))',
-        }}
-      >
+      <div className="cf-allday-band cf-week-allday-grid" style={{ marginLeft, display: 'grid', gridTemplateColumns: `repeat(${daysToRender.length}, 1fr)`, gridAutoFlow: 'dense', gap: '3px', paddingBottom: '6px', marginBottom: '6px', borderBottom: '1px dashed var(--mm-divider, rgba(90, 60, 30, 0.1))' }}>
         {visibleAllDayEvents.map((ev) => {
           const mealieImg = resolveMealieEventImage(ev);
           const isMealie = Boolean(mealieImg);
@@ -188,13 +187,7 @@ export function CalendarAllDayBand({
 
   if (daysToRender.some((d) => d.all_day && d.all_day.length > 0)) {
     return (
-      <div
-        className="cf-allday-band cf-week-allday-grid"
-        style={{
-          marginLeft, display: 'grid', gridTemplateColumns: `repeat(${daysToRender.length}, 1fr)`,
-          gap: '3px', paddingBottom: '6px', marginBottom: '6px', borderBottom: '1px dashed var(--mm-divider, rgba(90, 60, 30, 0.1))',
-        }}
-      >
+      <div className="cf-allday-band cf-week-allday-grid" style={{ marginLeft, display: 'grid', gridTemplateColumns: `repeat(${daysToRender.length}, 1fr)`, gap: '3px', paddingBottom: '6px', marginBottom: '6px', borderBottom: '1px dashed var(--mm-divider, rgba(90, 60, 30, 0.1))' }}>
         {daysToRender.map((day) => (
           <div key={day.date} className="cf-day-allday-col" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
             {day.all_day?.map((ev) => {
@@ -394,7 +387,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
         {minuteBadge ? <span className="cf-event-min-badge">{minuteBadge}</span> : null}
         {ev.title}
       </div>
-      {ev.location ? <div className="cf-event-location" style={{ fontSize: '0.55rem', opacity: 0.9, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 1, minHeight: 0 }}>{ev.location}</div> : null}
+      {ev.location ? <div className="cf-event-location" style={{ fontSize: '0.55rem', opacity: 0.9, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ev.location}</div> : null}
       {flair && renderEventFlairWatermark(flair)}
     </div>
   );
