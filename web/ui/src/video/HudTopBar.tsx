@@ -1,3 +1,4 @@
+import { IconButton, Slider } from '@azylman/aerial-ui';
 import { HudBackIcon, HudHomeIcon, HudMuteIcon, HudUnmuteIcon } from './HudIcons';
 
 export interface HudTopBarProps {
@@ -8,7 +9,7 @@ export interface HudTopBarProps {
   onBack: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onHome: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onDismiss: (e: React.MouseEvent<HTMLButtonElement>) => void;
-  onVolumeInput: (e: React.InputEvent<HTMLInputElement> | React.ChangeEvent<HTMLInputElement>) => void;
+  onVolumeInput: (e: { target: { value: string } }) => void;
   onVolumeCommit: (e?: React.SyntheticEvent | Event) => void;
   onMuteToggle: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }
@@ -42,8 +43,8 @@ export function HudTopBar({
         onPointerDown={stopProp}
         onTouchStart={stopProp}
       >
-        <button
-          type="button"
+        <IconButton
+          variant="ghost"
           id="video-hud-back-btn"
           className="video-hud-btn video-hud-nav-btn"
           aria-label="Back"
@@ -51,9 +52,9 @@ export function HudTopBar({
           onClick={onBack}
         >
           <HudBackIcon />
-        </button>
-        <button
-          type="button"
+        </IconButton>
+        <IconButton
+          variant="ghost"
           id="video-hud-home-btn"
           className="video-hud-btn video-hud-nav-btn"
           aria-label="Home"
@@ -61,7 +62,7 @@ export function HudTopBar({
           onClick={onHome}
         >
           <HudHomeIcon />
-        </button>
+        </IconButton>
       </div>
 
       <span id="video-hud-title" className="video-hud-title">
@@ -75,8 +76,8 @@ export function HudTopBar({
         onPointerDown={stopProp}
         onTouchStart={stopProp}
       >
-        <button
-          type="button"
+        <IconButton
+          variant="ghost"
           id="video-hud-dismiss-btn"
           className="video-hud-btn video-hud-dismiss"
           aria-label="Dismiss Video"
@@ -84,25 +85,33 @@ export function HudTopBar({
           onClick={onDismiss}
         >
           ✕
-        </button>
+        </IconButton>
         <div className="video-hud-volume-container">
-          <input
-            type="range"
+          <Slider.Root
             id="video-hud-volume-slider"
             className={`video-hud-volume-slider${isMuted ? ' muted' : ''}`}
-            min="0"
-            max="100"
+            size="touch"
+            min={0}
+            max={100}
             value={volume}
-            onInput={onVolumeInput}
-            onChange={onVolumeInput}
+            onValueChange={(v) => {
+              onVolumeInput({ target: { value: String(v) } });
+            }}
             onPointerUp={onVolumeCommit}
             onTouchEnd={onVolumeCommit}
             onPointerCancel={onVolumeCommit}
-            aria-label="Master Volume"
-          />
+            data-prevent-screen-swipe=""
+          >
+            <Slider.Control>
+              <Slider.Track>
+                <Slider.Indicator />
+                <Slider.Thumb aria-label="Master Volume" />
+              </Slider.Track>
+            </Slider.Control>
+          </Slider.Root>
         </div>
-        <button
-          type="button"
+        <IconButton
+          variant="ghost"
           id="video-hud-mute-btn"
           className={`video-hud-btn video-hud-mute${isMuted ? ' muted' : ''}`}
           aria-label={isMuted ? 'Unmute' : 'Mute'}
@@ -116,7 +125,7 @@ export function HudTopBar({
           >
             {isMuted ? <HudMuteIcon /> : <HudUnmuteIcon />}
           </span>
-        </button>
+        </IconButton>
       </div>
     </div>
   );

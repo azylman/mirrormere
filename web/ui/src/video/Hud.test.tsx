@@ -678,9 +678,9 @@ describe('Hud component and declarative decomposition', () => {
         </div>,
       );
 
-      const volumeSlider = document.getElementById('video-hud-volume-slider') as HTMLInputElement;
+      const volumeSlider = document.getElementById('video-hud-volume-slider')!.querySelector('input[type="range"]') as HTMLInputElement;
 
-      fireEvent.input(volumeSlider, { target: { value: '80' } });
+      fireEvent.change(volumeSlider, { target: { value: '80' } });
 
       // First input immediately dispatches
       expect(mockFetch).toHaveBeenCalledWith(
@@ -691,7 +691,7 @@ describe('Hud component and declarative decomposition', () => {
       );
 
       // Second input within 50ms is throttled
-      fireEvent.input(volumeSlider, { target: { value: '85' } });
+      fireEvent.change(volumeSlider, { target: { value: '85' } });
       expect(mockFetch).toHaveBeenCalledTimes(1);
 
       // Advance 200ms throttle interval -> flushes pending volume
@@ -739,9 +739,9 @@ describe('Hud component and declarative decomposition', () => {
         </div>,
       );
 
-      const volumeSlider = document.getElementById('video-hud-volume-slider') as HTMLInputElement;
+      const volumeSlider = document.getElementById('video-hud-volume-slider')!.querySelector('input[type="range"]') as HTMLInputElement;
 
-      fireEvent.input(volumeSlider, { target: { value: '92' } });
+      fireEvent.change(volumeSlider, { target: { value: '92' } });
       fireEvent.pointerUp(volumeSlider);
       expect(volumeSlider.value).toBe('92');
 
