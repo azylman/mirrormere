@@ -1024,6 +1024,7 @@ body[data-grid="3x6"] .weather-pill {
   border: none;
   box-shadow: none;
   z-index: 20;
+  contain: layout paint;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -1064,26 +1065,30 @@ body[data-grid="3x6"] .weather-pill {
 .screen-indicator-dot::after {
   content: '';
   display: block;
-  width: 8px;
+  width: 26px;
   height: 8px;
   border-radius: 9999px;
   background: var(--mm-text-dim, #8b819f);
   opacity: 0.4;
-  transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+  transform: scaleX(0.3077);
+  will-change: transform, opacity;
+  transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.25s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .screen-indicator-dot:hover::after {
   opacity: 0.75;
-  transform: scale(1.15);
+  transform: scale(0.354, 1.15);
 }
 
 .screen-indicator-dot.active::after {
-  width: 26px;
-  height: 8px;
-  border-radius: 9999px;
+  transform: scaleX(1);
   background: var(--mm-lavender, #8b60ed);
   opacity: 1;
   box-shadow: 0 0 10px var(--mm-accent-purple-glow, rgba(139, 96, 237, 0.45));
+}
+
+.screen-indicator-dot.active:hover::after {
+  transform: scale(1.05);
 }
 
 :root[data-theme="night"] .screen-indicator-dot.active::after,
