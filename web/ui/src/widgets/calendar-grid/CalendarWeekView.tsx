@@ -21,67 +21,6 @@ import type {
   ViewMode,
 } from './types';
 
-function measureDayEventFit(evEl: HTMLElement): boolean {
-  const titleEl = evEl.querySelector<HTMLElement>('.cf-event-title');
-  if (!titleEl) return true;
-
-  if (typeof evEl.clientHeight !== 'number' || evEl.clientHeight <= 0) {
-    return true;
-  }
-
-  const locationEl = evEl.querySelector<HTMLElement>('.cf-event-location');
-  if (locationEl) {
-    const titleH = typeof titleEl.offsetHeight === 'number' ? titleEl.offsetHeight : 0;
-    const locH = typeof locationEl.offsetHeight === 'number' ? locationEl.offsetHeight : 0;
-    if (titleH > 0 && locH > 0 && titleH + locH + 2 > evEl.clientHeight) {
-      return false;
-    }
-    if (typeof evEl.scrollHeight === 'number' && evEl.scrollHeight > evEl.clientHeight + 1) {
-      return false;
-    }
-    return true;
-  }
-
-  if (typeof evEl.scrollHeight === 'number' && evEl.scrollHeight > evEl.clientHeight + 1) {
-    return false;
-  }
-
-  return true;
-}
-
-/**
- * Two-phase ResizeObserver helper for fitting day column events without layout thrashing.
- * Phase 1 clears .cf-event-compact across all columns; Phase 2 reads all geometries into a
- * plain array; Phase 3 applies .cf-event-compact in one write pass.
- */
-function batchFitDayColumns(columns: Iterable<HTMLElement>): void {
-  const allEvents: HTMLElement[] = [];
-  for (const columnEl of columns) {
-    const dayEvents = columnEl.querySelectorAll<HTMLElement>('.cf-day-event');
-    for (const evEl of dayEvents) allEvents.push(evEl);
-  }
-  if (allEvents.length === 0) return;
-
-  for (const evEl of allEvents) {
-    if (evEl.classList.contains('cf-event-compact')) evEl.classList.remove('cf-event-compact');
-  }
-
-  const measurements: { el: HTMLElement; fits: boolean }[] = [];
-  for (const evEl of allEvents) {
-    if (!evEl.querySelector('.cf-event-title')) continue;
-    measurements.push({ el: evEl, fits: measureDayEventFit(evEl) });
-  }
-
-  for (const { el, fits } of measurements) {
-    if (fits) el.classList.remove('cf-event-compact');
-    else el.classList.add('cf-event-compact');
-  }
-}
-
-export function batchFitDayColumnEvents(columnEl: HTMLElement): void {
-  batchFitDayColumns([columnEl]);
-}
-
 function inferTimeFormat(weekVM?: FamilyViewModel): string | undefined {
   if (weekVM?.time_format) return weekVM.time_format;
   if (

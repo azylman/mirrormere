@@ -5,7 +5,7 @@ import { CalendarEventModal } from './CalendarEventModal';
 import { CalendarHeader } from './CalendarHeader';
 import { CalendarMonthView } from './CalendarMonthView';
 import { CalendarAllDayBand, detectDaySpecialStatus, detectEventFlair, renderEventFlairWatermark, } from './CalendarWeekBands';
-import { batchFitDayColumnEvents, CalendarWeekView } from './CalendarWeekView';
+import { CalendarWeekView } from './CalendarWeekView';
 import { formatISODate as toISODate } from './dateUtils';
 import { useCalendarRangeData } from './useCalendarRangeData';
 import { useInactivityReset } from './useInactivityReset';
@@ -313,59 +313,6 @@ describe('CalendarHeader', () => {
 });
 
 describe('CalendarMonthView & CalendarWeekView', () => {
-
-  describe('batchFitDayColumnEvents', () => {
-    it('returns early when column element is empty', () => {
-      const div = document.createElement('div');
-      expect(() => { batchFitDayColumnEvents(div); }).not.toThrow();
-    });
-
-    it('toggles cf-event-compact on headerless cards based on location and vertical overflow', () => {
-      const column = document.createElement('div');
-      const ev1 = document.createElement('div');
-      ev1.className = 'cf-day-event';
-      const title1 = document.createElement('div');
-      title1.className = 'cf-event-title';
-      const loc1 = document.createElement('div');
-      loc1.className = 'cf-event-location';
-      ev1.appendChild(title1);
-      ev1.appendChild(loc1);
-      column.appendChild(ev1);
-
-      // Height overflow with location -> compacts (hides location, never title)
-      Object.defineProperty(ev1, 'clientHeight', { value: 30, configurable: true });
-      Object.defineProperty(title1, 'offsetHeight', { value: 20, configurable: true });
-      Object.defineProperty(loc1, 'offsetHeight', { value: 16, configurable: true });
-      Object.defineProperty(ev1, 'scrollHeight', { value: 30, configurable: true });
-
-      batchFitDayColumnEvents(column);
-      expect(ev1.classList.contains('cf-event-compact')).toBe(true);
-
-      // Tall enough for title + location -> uncompacts
-      Object.defineProperty(ev1, 'clientHeight', { value: 60, configurable: true });
-      batchFitDayColumnEvents(column);
-      expect(ev1.classList.contains('cf-event-compact')).toBe(false);
-
-      // scrollHeight overflow even when offsetHeights are zero -> compacts
-      Object.defineProperty(title1, 'offsetHeight', { value: 0, configurable: true });
-      Object.defineProperty(loc1, 'offsetHeight', { value: 0, configurable: true });
-      Object.defineProperty(ev1, 'clientHeight', { value: 30, configurable: true });
-      Object.defineProperty(ev1, 'scrollHeight', { value: 48, configurable: true });
-      batchFitDayColumnEvents(column);
-      expect(ev1.classList.contains('cf-event-compact')).toBe(true);
-
-      // Title-only card that fits -> not compact
-      ev1.removeChild(loc1);
-      Object.defineProperty(ev1, 'scrollHeight', { value: 28, configurable: true });
-      batchFitDayColumnEvents(column);
-      expect(ev1.classList.contains('cf-event-compact')).toBe(false);
-
-      // Title-only card overflowing vertically -> compacts to tighten padding
-      Object.defineProperty(ev1, 'scrollHeight', { value: 42, configurable: true });
-      batchFitDayColumnEvents(column);
-      expect(ev1.classList.contains('cf-event-compact')).toBe(true);
-    });
-  });
 
   describe('CalendarMonthView', () => {
     it('renders empty state when no month data or members', () => {
@@ -885,9 +832,15 @@ describe('CalendarMonthView & CalendarWeekView', () => {
 
     it('does not attach a ResizeObserver or trigger layout reads on cold mount', () => {
       const { observe } = stubResizeObserver();
-      const clientHeightSpy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get');
-      const offsetHeightSpy = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get');
-      const scrollHeightSpy = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get');
+      const rafCallbacks: FrameRequestCallback[] = [];
+      const originalRaf = globalThis.requestAnimationFrame;
+      globalThis.requestAnimationFrame = (cb: FrameRequestCallback) => {
+        rafCallbacks.push(cb);
+        return rafCallbacks.length;
+      };
+      const clientHeightSpy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(40);
+      const offsetHeightSpy = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+      const scrollHeightSpy = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(50);
 
       const daysToRender: FamilyDay[] = [{ date: '2026-10-27', day_of_month: 27, is_today: true, is_weekend: false, events: [{ id: 'ev-fit-1', title: 'Standup', start: '09:00', end: '09:30', location: 'Room A', top_pct: 10, height_pct: 10, left_pct: 0, width_pct: 100, color: '#ff6f59', text_color: '#ffffff' }] }];
 
@@ -896,12 +849,20 @@ describe('CalendarMonthView & CalendarWeekView', () => {
           <CalendarWeekView activeView="week" daysToRender={daysToRender} visibleAllDayEvents={[]} members={members} currentDateISO="2026-10-27" onOpenModal={vi.fn()}/>
         );
 
+        act(() => {
+          while (rafCallbacks.length > 0) {
+            const cb = rafCallbacks.shift();
+            cb?.(performance.now());
+          }
+        });
+
         expect(container.querySelector('.cf-day-event .cf-event-location')?.textContent).toBe('Room A');
         expect(observe).not.toHaveBeenCalled();
         expect(clientHeightSpy).not.toHaveBeenCalled();
         expect(offsetHeightSpy).not.toHaveBeenCalled();
         expect(scrollHeightSpy).not.toHaveBeenCalled();
       } finally {
+        globalThis.requestAnimationFrame = originalRaf;
         clientHeightSpy.mockRestore();
         offsetHeightSpy.mockRestore();
         scrollHeightSpy.mockRestore();

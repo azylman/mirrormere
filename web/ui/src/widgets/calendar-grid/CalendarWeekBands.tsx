@@ -387,7 +387,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
         {minuteBadge ? <span className="cf-event-min-badge">{minuteBadge}</span> : null}
         {ev.title}
       </div>
-      {ev.location ? <div className="cf-event-location" style={{ fontSize: '0.55rem', opacity: 0.9, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 1, minHeight: 0 }}>{ev.location}</div> : null}
+      {ev.location ? <div className="cf-event-location" style={{ fontSize: '0.55rem', opacity: 0.9, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ev.location}</div> : null}
       {flair && renderEventFlairWatermark(flair)}
     </div>
   );

@@ -37,7 +37,6 @@ const EMPTY_DAYS: FamilyDay[] = [];
 const EMPTY_SPAN_EVENTS: FamilySpanEvent[] = [];
 
 export type { CalendarGridViewModel } from './types';
-export { batchFitDayColumnEvents } from './CalendarWeekView';
 
 function resolveDefaultView(
   config?: Record<string, unknown>,
