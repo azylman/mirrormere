@@ -321,6 +321,12 @@ class MainActivity : Activity() {
         const val TWA_RELAUNCH_BACKOFF_MS = 2_000L
         const val TWA_STABLE_RESET_MS = 30_000L
 
+        fun shouldResetTwaRelaunchAttempts(
+            nowMs: Long,
+            lastLaunchMs: Long,
+            stableResetMs: Long = TWA_STABLE_RESET_MS
+        ): Boolean = lastLaunchMs > 0L && (nowMs - lastLaunchMs) >= stableResetMs
+
         fun decideTwaResumeAction(
             hasLaunchedTwa: Boolean,
             awaitingPermissions: Boolean,
@@ -328,12 +334,13 @@ class MainActivity : Activity() {
             lastLaunchMs: Long,
             relaunchAttempts: Int,
             maxAttempts: Int = MAX_TWA_RELAUNCH_ATTEMPTS,
-            stableResetMs: Long = TWA_STABLE_RESET_MS
+            stableResetMs: Long = TWA_STABLE_RESET_MS,
+            skipForNewIntent: Boolean = false
         ): Pair<TwaResumeAction, Int> {
-            if (!hasLaunchedTwa || awaitingPermissions) {
+            if (!hasLaunchedTwa || awaitingPermissions || skipForNewIntent) {
                 return Pair(TwaResumeAction.NONE, relaunchAttempts)
             }
-            val effectiveAttempts = if (lastLaunchMs > 0L && (nowMs - lastLaunchMs) >= stableResetMs) {
+            val effectiveAttempts = if (shouldResetTwaRelaunchAttempts(nowMs, lastLaunchMs, stableResetMs)) {
                 0
             } else {
                 relaunchAttempts
@@ -796,6 +803,8 @@ class MainActivity : Activity() {
     private var isWebViewModeInitialized: Boolean = false
     private var twaLaunchedOnce: Boolean = false
     private var awaitingPermissionResult: Boolean = false
+    private var pendingTwaLaunchAfterPermissions: Boolean = false
+    private var skipNextTwaResumeCheck: Boolean = false
     private var twaRelaunchAttempts: Int = 0
     private var lastTwaLaunchMs: Long = 0L
 
@@ -924,7 +933,12 @@ class MainActivity : Activity() {
             warnIfWriteSettingsMissing()
             if (startEmberRuntimeService(initialUrl)) {
                 checkAndRequestPermissions(twaMode = true)
-                launchTwa(initialUrl)
+                if (awaitingPermissionResult) {
+                    pendingTwaLaunchAfterPermissions = true
+                } else {
+                    pendingTwaLaunchAfterPermissions = false
+                    launchTwa(initialUrl)
+                }
             }
         } else {
             isTwaModeActive = false
@@ -969,13 +983,24 @@ class MainActivity : Activity() {
             mainHandler.removeCallbacks(twaRelaunchRunnable)
             warnIfWriteSettingsMissing()
             if (startEmberRuntimeService(effectiveUrl)) {
-                launchTwa(effectiveUrl)
+                if (awaitingPermissionResult) {
+                    pendingTwaLaunchAfterPermissions = true
+                } else {
+                    pendingTwaLaunchAfterPermissions = false
+                    if (shouldResetTwaRelaunchAttempts(System.currentTimeMillis(), lastTwaLaunchMs)) {
+                        twaRelaunchAttempts = 0
+                    }
+                    skipNextTwaResumeCheck = true
+                    launchTwa(effectiveUrl)
+                }
             }
             return
         }
 
         if (isTwaModeActive) {
             isTwaModeActive = false
+            pendingTwaLaunchAfterPermissions = false
+            skipNextTwaResumeCheck = false
             stopEmberRuntimeService()
             twaLauncherHelper.unbind()
         }
@@ -1007,12 +1032,15 @@ class MainActivity : Activity() {
         super.onResume()
         setImmersiveMode()
         if (isTwaModeActive) {
+            val causedByNewIntent = skipNextTwaResumeCheck
+            skipNextTwaResumeCheck = false
             val (action, nextAttempts) = decideTwaResumeAction(
                 hasLaunchedTwa = twaLaunchedOnce,
                 awaitingPermissions = awaitingPermissionResult,
                 nowMs = System.currentTimeMillis(),
                 lastLaunchMs = lastTwaLaunchMs,
-                relaunchAttempts = twaRelaunchAttempts
+                relaunchAttempts = twaRelaunchAttempts,
+                skipForNewIntent = causedByNewIntent
             )
             twaRelaunchAttempts = nextAttempts
             when (action) {
@@ -1040,6 +1068,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        skipNextTwaResumeCheck = false
         mainHandler.removeCallbacks(twaRelaunchRunnable)
         if (isTwaModeActive) {
             // Voice, ambient light, and HTTP bridge stay alive in EmberRuntimeService during TWA mode.
@@ -1937,6 +1966,8 @@ class MainActivity : Activity() {
             isTwaModeActive = false
             twaLaunchedOnce = false
             twaRelaunchAttempts = 0
+            pendingTwaLaunchAfterPermissions = false
+            skipNextTwaResumeCheck = false
             stopEmberRuntimeService()
             ensureWebViewMode(url)
             applyDisplayPolicy(activeDisplayPolicy, persist = false)
@@ -2336,8 +2367,14 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == PERMISSION_REQUEST_CODE) {
             awaitingPermissionResult = false
+            val shouldLaunchTwa = pendingTwaLaunchAfterPermissions
+            pendingTwaLaunchAfterPermissions = false
             if (isTwaModeActive) {
-                startEmberRuntimeService(resolveStartUrl(intent))
+                val targetUrl = resolveStartUrl(intent)
+                if (startEmberRuntimeService(targetUrl) && shouldLaunchTwa) {
+                    skipNextTwaResumeCheck = true
+                    launchTwa(targetUrl)
+                }
                 return
             }
             if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED &&

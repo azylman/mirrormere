@@ -84,6 +84,8 @@ class EmberLocalBridgeServerTest {
         port = server.start()
         assertTrue(port > 0)
         assertTrue(server.isRunning)
+        val boundAddress = server.boundAddress
+        assertTrue("Expected loopback bind address, got $boundAddress", boundAddress?.isLoopbackAddress == true)
     }
 
     @After

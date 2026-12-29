@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
  * - System brightness dimming/wake via [Settings.System] when WRITE_SETTINGS is granted
  * - OTA APK installation via [MainActivity.performOtaInstall]
  *
- * The web client (sibling PR in this build) calls `/ember-bridge/*` over loopback when
+ * The web client (sibling PR in this build) calls `/ember-bridge/` endpoints over loopback when
  * `window.EmberBridge` is absent; touch-based wake and idle-timer reset in TWA mode rely on the
  * web client posting to `/ember-bridge/wake`.
  */
@@ -124,6 +124,7 @@ class EmberRuntimeService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        restoreSystemBrightnessIfSaved()
         ensureNotificationChannel()
 
         ambientLightMonitor = AmbientLightMonitor(

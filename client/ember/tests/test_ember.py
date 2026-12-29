@@ -1414,6 +1414,3 @@ def test_twa_runtime_files_invariants():
         assert not re.search(rfc1918_pattern, content), (
             f"{filename} contains hardcoded private RFC 1918 IP"
         )
-
-    bridge_content = (base / "EmberLocalBridgeServer.kt").read_text(encoding="utf-8")
-    assert 'BIND_HOST = "127.0.0.1"' in bridge_content

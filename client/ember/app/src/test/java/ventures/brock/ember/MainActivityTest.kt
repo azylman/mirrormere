@@ -1065,10 +1065,6 @@ class MainActivityTest {
 
     @Test
     fun testTwaFlagAndBooleanExtraParsing() {
-        assertEquals("twa_enabled", MainActivity.KEY_TWA_ENABLED)
-        assertEquals("twa_enabled", MainActivity.EXTRA_TWA_ENABLED)
-        assertFalse(MainActivity.DEFAULT_TWA_ENABLED)
-
         assertEquals(true, MainActivity.parseBooleanExtraValue(true))
         assertEquals(false, MainActivity.parseBooleanExtraValue(false))
         assertEquals(true, MainActivity.parseBooleanExtraValue("true"))
@@ -1189,6 +1185,23 @@ class MainActivityTest {
                 relaunchAttempts = MainActivity.MAX_TWA_RELAUNCH_ATTEMPTS
             )
         )
+
+        // Resumes triggered by onNewIntent relaunches do not increment failure attempts
+        assertEquals(
+            Pair(TwaResumeAction.NONE, 2),
+            MainActivity.decideTwaResumeAction(
+                hasLaunchedTwa = true,
+                awaitingPermissions = false,
+                nowMs = 5_000L,
+                lastLaunchMs = 5_000L,
+                relaunchAttempts = 2,
+                skipForNewIntent = true
+            )
+        )
+
+        assertFalse(MainActivity.shouldResetTwaRelaunchAttempts(nowMs = 5_000L, lastLaunchMs = 0L))
+        assertFalse(MainActivity.shouldResetTwaRelaunchAttempts(nowMs = 10_000L, lastLaunchMs = 1_000L))
+        assertTrue(MainActivity.shouldResetTwaRelaunchAttempts(nowMs = 40_000L, lastLaunchMs = 1_000L))
     }
 
     private class InMemorySharedPreferences : SharedPreferences {

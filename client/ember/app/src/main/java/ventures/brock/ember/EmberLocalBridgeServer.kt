@@ -166,6 +166,9 @@ class EmberLocalBridgeServer(
     val boundPort: Int
         @Synchronized get() = serverSocket?.localPort ?: -1
 
+    val boundAddress: InetAddress?
+        @Synchronized get() = serverSocket?.inetAddress
+
     @Synchronized
     fun start(): Int {
         if (running.get()) {
