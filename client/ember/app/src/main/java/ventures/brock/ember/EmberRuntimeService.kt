@@ -26,6 +26,10 @@ import kotlin.math.roundToInt
  * - [EmberLocalBridgeServer] on 127.0.0.1:8766
  * - System brightness dimming/wake via [Settings.System] when WRITE_SETTINGS is granted
  * - OTA APK installation via [MainActivity.performOtaInstall]
+ *
+ * The web client (sibling PR in this build) calls `/ember-bridge/*` over loopback when
+ * `window.EmberBridge` is absent; touch-based wake and idle-timer reset in TWA mode rely on the
+ * web client posting to `/ember-bridge/wake`.
  */
 class EmberRuntimeService : Service() {
 
@@ -39,6 +43,10 @@ class EmberRuntimeService : Service() {
 
         const val ACTION_START = "ventures.brock.ember.action.START_RUNTIME"
         const val ACTION_STOP = "ventures.brock.ember.action.STOP_RUNTIME"
+        const val KEY_SAVED_SYSTEM_BRIGHTNESS = "twa_saved_system_brightness"
+        const val KEY_SAVED_SYSTEM_BRIGHTNESS_MODE = "twa_saved_system_brightness_mode"
+        const val WRITE_SETTINGS_GRANT_HINT =
+            "adb shell appops set ventures.brock.ember WRITE_SETTINGS allow"
 
         internal fun normalizedBrightnessToSystemValue(brightness: Float): Int {
             val clamped = brightness.coerceIn(
@@ -48,6 +56,25 @@ class EmberRuntimeService : Service() {
             return (clamped * MAX_SYSTEM_BRIGHTNESS.toFloat())
                 .roundToInt()
                 .coerceIn(MIN_SYSTEM_BRIGHTNESS, MAX_SYSTEM_BRIGHTNESS)
+        }
+
+        internal fun resolveForegroundServiceType(
+            sdkInt: Int,
+            hasAudioPermission: Boolean,
+            hasCameraPermission: Boolean
+        ): Int {
+            var type = if (sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            } else {
+                0
+            }
+            if (hasAudioPermission) {
+                type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            }
+            if (hasCameraPermission) {
+                type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+            }
+            return type
         }
     }
 
@@ -69,8 +96,6 @@ class EmberRuntimeService : Service() {
     @Volatile
     private var displayState: DisplayState = DisplayState.AWAKE
 
-    private var savedSystemBrightness: Int? = null
-    private var savedSystemBrightnessMode: Int? = null
     private var lastWakeTime: Long = 0L
     private var lastTouchOrWakeTime: Long = 0L
     private var wasInNightWindow: Boolean = false
@@ -158,12 +183,20 @@ class EmberRuntimeService : Service() {
                     return true
                 }
 
-                override fun setBrightness(brightness: Float) {
+                override fun setBrightness(brightness: Float): Boolean {
+                    if (!Settings.System.canWrite(this@EmberRuntimeService)) {
+                        Log.w(
+                            TAG,
+                            "WRITE_SETTINGS not granted; rejecting /ember-bridge/brightness. Grant via: $WRITE_SETTINGS_GRANT_HINT"
+                        )
+                        return false
+                    }
                     mainHandler.post {
                         if (!isStopping) {
                             applySystemBrightness(brightness)
                         }
                     }
+                    return true
                 }
 
                 override fun wake() {
@@ -199,7 +232,10 @@ class EmberRuntimeService : Service() {
         }
 
         isStopping = false
-        startForegroundCompat()
+        if (!startForegroundCompat()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
 
         val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
         val savedStartUrl = prefs.getString(MainActivity.KEY_START_URL, null)
@@ -249,6 +285,7 @@ class EmberRuntimeService : Service() {
         stopAmbientLightMonitor(resetState = false)
         stopVoiceEngine(restartAfterStop = false)
         stopNightScheduleCheck()
+        restoreSystemBrightnessIfSaved()
         mainHandler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -260,30 +297,60 @@ class EmberRuntimeService : Service() {
         stopAmbientLightMonitor(resetState = false)
         stopVoiceEngine(restartAfterStop = false)
         stopNightScheduleCheck()
+        restoreSystemBrightnessIfSaved()
         mainHandler.removeCallbacksAndMessages(null)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
-    private fun startForegroundCompat() {
+    private fun startForegroundCompat(): Boolean {
         val notification = buildNotification()
         val hasAudioPermission =
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        if (hasAudioPermission) {
-            try {
-                startForeground(
-                    NOTIFICATION_ID,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-                )
-                return
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Unable to start foreground service with microphone type; falling back", e)
-            }
-        } else {
-            Log.w(TAG, "RECORD_AUDIO not granted yet; starting foreground service without microphone type")
+        val hasCameraPermission =
+            checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        val fgsType = resolveForegroundServiceType(
+            sdkInt = Build.VERSION.SDK_INT,
+            hasAudioPermission = hasAudioPermission,
+            hasCameraPermission = hasCameraPermission
+        )
+        if (!hasAudioPermission) {
+            Log.w(TAG, "RECORD_AUDIO not granted yet; omitting microphone foreground service type")
         }
-        startForeground(NOTIFICATION_ID, notification)
+        if (!hasCameraPermission) {
+            Log.w(TAG, "CAMERA not granted yet; omitting camera foreground service type")
+        }
+
+        try {
+            if (fgsType != 0) {
+                startForeground(NOTIFICATION_ID, notification, fgsType)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+            return true
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Unable to promote foreground service with type=$fgsType", e)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                fgsType != ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            ) {
+                return try {
+                    startForeground(
+                        NOTIFICATION_ID,
+                        notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                    )
+                    Log.i(TAG, "Started foreground service with specialUse type only")
+                    true
+                } catch (fallbackErr: Exception) {
+                    Log.e(TAG, "Failed to start foreground service even with specialUse type", fallbackErr)
+                    false
+                }
+            }
+            return false
+        } catch (e: IllegalStateException) {
+            Log.e(TAG, "Foreground service start disallowed in current state", e)
+            return false
+        }
     }
 
     private fun ensureNotificationChannel() {
@@ -349,50 +416,75 @@ class EmberRuntimeService : Service() {
         if (!Settings.System.canWrite(this)) {
             Log.w(
                 TAG,
-                "WRITE_SETTINGS permission not granted; skipping system brightness change ($brightness)"
+                "WRITE_SETTINGS permission not granted; skipping system brightness change ($brightness). Grant via: $WRITE_SETTINGS_GRANT_HINT"
             )
             return
         }
+        if (brightness < 0f) {
+            restoreSystemBrightnessIfSaved()
+            return
+        }
+        val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
         val resolver = contentResolver
         try {
-            if (brightness < 0f) {
-                val restoreValue = savedSystemBrightness ?: DEFAULT_SYSTEM_BRIGHTNESS
-                val restoreMode = savedSystemBrightnessMode ?: Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
-                savedSystemBrightness = null
-                savedSystemBrightnessMode = null
-                Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, restoreValue)
-                Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, restoreMode)
-                Log.i(TAG, "Restored system brightness (value=$restoreValue, mode=$restoreMode)")
-            } else {
-                if (savedSystemBrightness == null) {
-                    savedSystemBrightness = try {
-                        Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS)
-                    } catch (_: Settings.SettingNotFoundException) {
-                        DEFAULT_SYSTEM_BRIGHTNESS
-                    }
+            if (!prefs.contains(KEY_SAVED_SYSTEM_BRIGHTNESS) || !prefs.contains(KEY_SAVED_SYSTEM_BRIGHTNESS_MODE)) {
+                val origBrightness = try {
+                    Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS)
+                } catch (_: Settings.SettingNotFoundException) {
+                    DEFAULT_SYSTEM_BRIGHTNESS
                 }
-                if (savedSystemBrightnessMode == null) {
-                    savedSystemBrightnessMode = try {
-                        Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE)
-                    } catch (_: Settings.SettingNotFoundException) {
-                        Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
-                    }
+                val origMode = try {
+                    Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE)
+                } catch (_: Settings.SettingNotFoundException) {
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
                 }
-                val systemValue = normalizedBrightnessToSystemValue(brightness)
-                Settings.System.putInt(
-                    resolver,
-                    Settings.System.SCREEN_BRIGHTNESS_MODE,
-                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
-                )
-                Settings.System.putInt(
-                    resolver,
-                    Settings.System.SCREEN_BRIGHTNESS,
-                    systemValue
-                )
-                Log.i(TAG, "Applied system brightness (normalized=$brightness, system=$systemValue)")
+                prefs.edit()
+                    .putInt(KEY_SAVED_SYSTEM_BRIGHTNESS, origBrightness)
+                    .putInt(KEY_SAVED_SYSTEM_BRIGHTNESS_MODE, origMode)
+                    .apply()
             }
+            val systemValue = normalizedBrightnessToSystemValue(brightness)
+            Settings.System.putInt(
+                resolver,
+                Settings.System.SCREEN_BRIGHTNESS_MODE,
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+            )
+            Settings.System.putInt(
+                resolver,
+                Settings.System.SCREEN_BRIGHTNESS,
+                systemValue
+            )
+            Log.i(TAG, "Applied system brightness (normalized=$brightness, system=$systemValue)")
         } catch (e: Exception) {
             Log.w(TAG, "Failed to write system brightness ($brightness)", e)
+        }
+    }
+
+    private fun restoreSystemBrightnessIfSaved() {
+        val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+        if (!prefs.contains(KEY_SAVED_SYSTEM_BRIGHTNESS) && !prefs.contains(KEY_SAVED_SYSTEM_BRIGHTNESS_MODE)) {
+            return
+        }
+        if (!Settings.System.canWrite(this)) {
+            Log.w(TAG, "WRITE_SETTINGS not granted; cannot restore saved system brightness")
+            return
+        }
+        val restoreValue = prefs.getInt(KEY_SAVED_SYSTEM_BRIGHTNESS, DEFAULT_SYSTEM_BRIGHTNESS)
+        val restoreMode = prefs.getInt(
+            KEY_SAVED_SYSTEM_BRIGHTNESS_MODE,
+            Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+        )
+        try {
+            val resolver = contentResolver
+            Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, restoreValue)
+            Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, restoreMode)
+            prefs.edit()
+                .remove(KEY_SAVED_SYSTEM_BRIGHTNESS)
+                .remove(KEY_SAVED_SYSTEM_BRIGHTNESS_MODE)
+                .apply()
+            Log.i(TAG, "Restored system brightness (value=$restoreValue, mode=$restoreMode)")
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to restore system brightness", e)
         }
     }
 

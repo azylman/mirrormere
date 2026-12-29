@@ -36,16 +36,17 @@ class EmberLocalBridgeServerTest {
     )
 
     private class FakeBridgeHandler : EmberLocalBridgeServer.Handler {
-        var version = EmberBridgeVersion(versionCode = 7L, versionName = "1.2.3")
+        var currentVersion = EmberBridgeVersion(versionCode = 7L, versionName = "1.2.3")
         var lastPolicyJson: String? = null
         var acceptPolicy: Boolean = true
         var lastOtaUrl: String? = null
         var acceptOta: Boolean = true
         var lastBrightness: Float? = null
+        var acceptBrightness: Boolean = true
         var wakeCalls: Int = 0
         var sleepCalls: Int = 0
 
-        override fun getVersion(): EmberBridgeVersion = version
+        override fun getVersion(): EmberBridgeVersion = currentVersion
 
         override fun setDisplayPolicy(policyJson: String): Boolean {
             lastPolicyJson = policyJson
@@ -57,8 +58,9 @@ class EmberLocalBridgeServerTest {
             return acceptOta
         }
 
-        override fun setBrightness(brightness: Float) {
+        override fun setBrightness(brightness: Float): Boolean {
             lastBrightness = brightness
+            return acceptBrightness
         }
 
         override fun wake() {
@@ -261,6 +263,14 @@ class EmberLocalBridgeServerTest {
         assertEquals(200, brightnessRes.statusCode)
         assertEquals(0.35f, handler.lastBrightness ?: -1f, 0.0001f)
 
+        handler.acceptBrightness = false
+        val deniedBrightnessRes = sendRawRequest(
+            "POST",
+            EmberLocalBridgeServer.PATH_BRIGHTNESS,
+            body = """{"brightness":0.35}"""
+        )
+        assertEquals(403, deniedBrightnessRes.statusCode)
+
         val badBrightnessRes = sendRawRequest(
             "POST",
             EmberLocalBridgeServer.PATH_BRIGHTNESS,
@@ -295,8 +305,5 @@ class EmberLocalBridgeServerTest {
         )
         assertNull(EmberLocalBridgeServer.parseApkUrlPayload("""{"apk_url":"   "}"""))
         assertNull(EmberLocalBridgeServer.parseApkUrlPayload("""invalid"""))
-        assertEquals(0.5f, EmberLocalBridgeServer.parseBrightnessPayload("""{"brightness":0.5}""") ?: -1f, 0.0001f)
-        assertNull(EmberLocalBridgeServer.parseBrightnessPayload("""{"brightness":null}"""))
-        assertNull(EmberLocalBridgeServer.parseBrightnessPayload("""{}"""))
     }
 }

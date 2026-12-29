@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
 
     <!-- Rockchip Android 16 Wi-Fi Safety Invariant: -->
@@ -63,7 +65,11 @@
         <service
             android:name=".EmberRuntimeService"
             android:exported="false"
-            android:foregroundServiceType="microphone" />
+            android:foregroundServiceType="specialUse|microphone|camera">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Local loopback bridge and ambient display control for kiosk TWA mode" />
+        </service>
 
         <!-- Boot Completed and Package Replaced Receiver to auto-start after reboot or OTA self-update -->
         <receiver

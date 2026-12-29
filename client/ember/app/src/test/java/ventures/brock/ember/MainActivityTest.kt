@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInstaller
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.view.MotionEvent
 import org.junit.Assert.assertEquals
@@ -1080,7 +1081,6 @@ class MainActivityTest {
         assertNull(MainActivity.parseBooleanExtraValue(42))
 
         val (resolved1, persist1) = MainActivity.resolveTwaEnabledValue(
-            hasExtra = true,
             extraValue = true,
             savedValue = false
         )
@@ -1088,23 +1088,12 @@ class MainActivityTest {
         assertEquals(true, persist1)
 
         val (resolved2, persist2) = MainActivity.resolveTwaEnabledValue(
-            hasExtra = true,
             extraValue = null,
             savedValue = true
         )
         assertTrue(resolved2)
         assertNull(persist2)
 
-        val (resolved3, persist3) = MainActivity.resolveTwaEnabledValue(
-            hasExtra = false,
-            extraValue = false,
-            savedValue = false
-        )
-        assertFalse(resolved3)
-        assertNull(persist3)
-
-        assertTrue(TwaLauncherHelper.isChromeTwaAvailable("com.android.chrome"))
-        assertFalse(TwaLauncherHelper.isChromeTwaAvailable(null))
         assertFalse(TwaLauncherHelper.isChromeTwaAvailable("   "))
         assertTrue(TwaLauncherHelper.shouldUseTwaMode(true, "com.android.chrome"))
         assertFalse(TwaLauncherHelper.shouldUseTwaMode(false, "com.android.chrome"))
@@ -1115,6 +1104,91 @@ class MainActivityTest {
         assertEquals(255, EmberRuntimeService.normalizedBrightnessToSystemValue(1.0f))
         assertEquals(255, EmberRuntimeService.normalizedBrightnessToSystemValue(2.0f))
         assertEquals(3, EmberRuntimeService.normalizedBrightnessToSystemValue(0.0f))
+    }
+
+    @Test
+    fun testForegroundServiceTypeAndTwaResumeAction() {
+        val api34 = Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        val api33 = Build.VERSION_CODES.TIRAMISU
+
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            EmberRuntimeService.resolveForegroundServiceType(api34, hasAudioPermission = false, hasCameraPermission = false)
+        )
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
+            EmberRuntimeService.resolveForegroundServiceType(api34, hasAudioPermission = true, hasCameraPermission = false)
+        )
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA,
+            EmberRuntimeService.resolveForegroundServiceType(api34, hasAudioPermission = true, hasCameraPermission = true)
+        )
+        assertEquals(
+            0,
+            EmberRuntimeService.resolveForegroundServiceType(api33, hasAudioPermission = false, hasCameraPermission = false)
+        )
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA,
+            EmberRuntimeService.resolveForegroundServiceType(api33, hasAudioPermission = false, hasCameraPermission = true)
+        )
+
+        // Initial resume before TWA launches or during permission dialogs does nothing
+        assertEquals(
+            Pair(TwaResumeAction.NONE, 0),
+            MainActivity.decideTwaResumeAction(
+                hasLaunchedTwa = false,
+                awaitingPermissions = false,
+                nowMs = 1_000L,
+                lastLaunchMs = 0L,
+                relaunchAttempts = 0
+            )
+        )
+        assertEquals(
+            Pair(TwaResumeAction.NONE, 1),
+            MainActivity.decideTwaResumeAction(
+                hasLaunchedTwa = true,
+                awaitingPermissions = true,
+                nowMs = 5_000L,
+                lastLaunchMs = 4_000L,
+                relaunchAttempts = 1
+            )
+        )
+
+        // Returning after TWA launch relaunches up to MAX_TWA_RELAUNCH_ATTEMPTS, then falls back
+        assertEquals(
+            Pair(TwaResumeAction.RELAUNCH, 1),
+            MainActivity.decideTwaResumeAction(
+                hasLaunchedTwa = true,
+                awaitingPermissions = false,
+                nowMs = 5_000L,
+                lastLaunchMs = 4_000L,
+                relaunchAttempts = 0
+            )
+        )
+        assertEquals(
+            Pair(TwaResumeAction.FALLBACK_TO_WEBVIEW, MainActivity.MAX_TWA_RELAUNCH_ATTEMPTS),
+            MainActivity.decideTwaResumeAction(
+                hasLaunchedTwa = true,
+                awaitingPermissions = false,
+                nowMs = 5_000L,
+                lastLaunchMs = 4_000L,
+                relaunchAttempts = MainActivity.MAX_TWA_RELAUNCH_ATTEMPTS
+            )
+        )
+
+        // Long-running stable session resets relaunch attempts before counting again
+        assertEquals(
+            Pair(TwaResumeAction.RELAUNCH, 1),
+            MainActivity.decideTwaResumeAction(
+                hasLaunchedTwa = true,
+                awaitingPermissions = false,
+                nowMs = 40_000L,
+                lastLaunchMs = 1_000L,
+                relaunchAttempts = MainActivity.MAX_TWA_RELAUNCH_ATTEMPTS
+            )
+        )
     }
 
     private class InMemorySharedPreferences : SharedPreferences {

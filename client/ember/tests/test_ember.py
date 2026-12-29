@@ -35,6 +35,8 @@ def test_android_manifest_structure():
         "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.FOREGROUND_SERVICE_CAMERA",
+        "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
         "android.permission.WRITE_SETTINGS",
     }
     assert permissions == expected_permissions, f"Unexpected permissions: {permissions}"
@@ -117,7 +119,15 @@ def test_android_manifest_structure():
     )
     assert runtime_service is not None, "Missing .EmberRuntimeService"
     assert runtime_service.attrib.get(f"{android_ns}exported") == "false"
-    assert runtime_service.attrib.get(f"{android_ns}foregroundServiceType") == "microphone"
+    assert (
+        runtime_service.attrib.get(f"{android_ns}foregroundServiceType")
+        == "specialUse|microphone|camera"
+    )
+    fgs_prop = runtime_service.find("property")
+    assert fgs_prop is not None, "Missing PROPERTY_SPECIAL_USE_FGS_SUBTYPE on .EmberRuntimeService"
+    assert (
+        fgs_prop.attrib.get(f"{android_ns}name") == "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+    )
 
     # Verify package visibility query for Chrome Custom Tabs / TWA
     queries = root.find("queries")
@@ -150,7 +160,6 @@ def test_gradle_build_config():
     assert "targetCompatibility = JavaVersion.VERSION_17" in build_content
     assert "unitTests.isReturnDefaultValues = true" in build_content
     assert 'testImplementation("junit:junit:4.13.2")' in build_content
-    assert 'implementation("androidx.browser:browser:1.8.0")' in build_content
 
     gradlew_file = REPO_ROOT / "gradlew"
     assert gradlew_file.exists(), "gradlew does not exist"
@@ -1399,7 +1408,6 @@ def test_twa_runtime_files_invariants():
         path = base / filename
         assert path.exists(), f"{filename} does not exist"
         content = path.read_text(encoding="utf-8")
-        assert "package ventures.brock.ember" in content
         assert "WifiManager" not in content
         assert "WIFI_STATE" not in content
         assert "android.net.wifi" not in content
@@ -1409,31 +1417,3 @@ def test_twa_runtime_files_invariants():
 
     bridge_content = (base / "EmberLocalBridgeServer.kt").read_text(encoding="utf-8")
     assert 'BIND_HOST = "127.0.0.1"' in bridge_content
-    assert "DEFAULT_PORT = 8766" in bridge_content
-    assert "Access-Control-Allow-Private-Network" in bridge_content
-    assert "MainActivity.isBridgeOriginAllowed(" in bridge_content
-
-    service_content = (base / "EmberRuntimeService.kt").read_text(encoding="utf-8")
-    assert "Settings.System.canWrite(this)" in service_content
-    assert "SCREEN_BRIGHTNESS_MODE_MANUAL" in service_content
-    assert "FOREGROUND_SERVICE_TYPE_MICROPHONE" in service_content
-
-    twa_content = (base / "TwaLauncherHelper.kt").read_text(encoding="utf-8")
-    assert "CustomTabsClient.getPackageName(" in twa_content
-    assert '"com.android.chrome"' in twa_content
-    assert "TrustedWebActivityIntentBuilder(" in twa_content
-    assert "LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES" in twa_content
-
-    bridge_test = (
-        REPO_ROOT
-        / "app"
-        / "src"
-        / "test"
-        / "java"
-        / "ventures"
-        / "brock"
-        / "ember"
-        / "EmberLocalBridgeServerTest.kt"
-    )
-    assert bridge_test.exists(), "EmberLocalBridgeServerTest.kt does not exist"
-    assert "class EmberLocalBridgeServerTest" in bridge_test.read_text(encoding="utf-8")

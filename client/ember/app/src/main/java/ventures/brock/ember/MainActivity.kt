@@ -18,6 +18,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.util.Log
 import android.view.MotionEvent
 import android.view.View
@@ -74,6 +75,12 @@ enum class DisplayState {
     AWAKE,
     DIM,
     SLEEP
+}
+
+enum class TwaResumeAction {
+    NONE,
+    RELAUNCH,
+    FALLBACK_TO_WEBVIEW
 }
 
 data class NightScheduleConfig(
@@ -310,6 +317,33 @@ class MainActivity : Activity() {
         const val DEFAULT_OTA_ENABLED = true
         const val DEFAULT_ALLOW_MIXED_CONTENT = false
         const val DEFAULT_TWA_ENABLED = false
+        const val MAX_TWA_RELAUNCH_ATTEMPTS = 3
+        const val TWA_RELAUNCH_BACKOFF_MS = 2_000L
+        const val TWA_STABLE_RESET_MS = 30_000L
+
+        fun decideTwaResumeAction(
+            hasLaunchedTwa: Boolean,
+            awaitingPermissions: Boolean,
+            nowMs: Long,
+            lastLaunchMs: Long,
+            relaunchAttempts: Int,
+            maxAttempts: Int = MAX_TWA_RELAUNCH_ATTEMPTS,
+            stableResetMs: Long = TWA_STABLE_RESET_MS
+        ): Pair<TwaResumeAction, Int> {
+            if (!hasLaunchedTwa || awaitingPermissions) {
+                return Pair(TwaResumeAction.NONE, relaunchAttempts)
+            }
+            val effectiveAttempts = if (lastLaunchMs > 0L && (nowMs - lastLaunchMs) >= stableResetMs) {
+                0
+            } else {
+                relaunchAttempts
+            }
+            return if (effectiveAttempts < maxAttempts) {
+                Pair(TwaResumeAction.RELAUNCH, effectiveAttempts + 1)
+            } else {
+                Pair(TwaResumeAction.FALLBACK_TO_WEBVIEW, effectiveAttempts)
+            }
+        }
 
         fun parseBooleanExtraValue(rawExtra: Any?): Boolean? {
             if (rawExtra == null) return null
@@ -337,11 +371,10 @@ class MainActivity : Activity() {
         }
 
         fun resolveTwaEnabledValue(
-            hasExtra: Boolean,
             extraValue: Boolean?,
             savedValue: Boolean
         ): Pair<Boolean, Boolean?> {
-            if (hasExtra && extraValue != null) {
+            if (extraValue != null) {
                 return Pair(extraValue, extraValue)
             }
             return Pair(savedValue, null)
@@ -761,6 +794,19 @@ class MainActivity : Activity() {
         private set
 
     private var isWebViewModeInitialized: Boolean = false
+    private var twaLaunchedOnce: Boolean = false
+    private var awaitingPermissionResult: Boolean = false
+    private var twaRelaunchAttempts: Int = 0
+    private var lastTwaLaunchMs: Long = 0L
+
+    private val twaRelaunchRunnable = Runnable {
+        if (!isTwaModeActive || isFinishing || isDestroyed) {
+            return@Runnable
+        }
+        val targetUrl = resolveStartUrl(intent)
+        Log.i(TAG, "Relaunching Chrome TWA after return to MainActivity (attempt $twaRelaunchAttempts)")
+        launchTwa(targetUrl)
+    }
 
     var voiceEarEngine: VoiceEarEngine? = null
         private set
@@ -875,11 +921,10 @@ class MainActivity : Activity() {
         val chromePackage = if (twaEnabled) twaLauncherHelper.resolveChromePackage(this) else null
         if (TwaLauncherHelper.shouldUseTwaMode(twaEnabled, chromePackage)) {
             isTwaModeActive = true
+            warnIfWriteSettingsMissing()
             if (startEmberRuntimeService(initialUrl)) {
                 checkAndRequestPermissions(twaMode = true)
-                twaLauncherHelper.launch(initialUrl) {
-                    fallBackToWebView(initialUrl)
-                }
+                launchTwa(initialUrl)
             }
         } else {
             isTwaModeActive = false
@@ -921,10 +966,10 @@ class MainActivity : Activity() {
                 stopVoiceEngine()
                 stopNightScheduleCheck()
             }
+            mainHandler.removeCallbacks(twaRelaunchRunnable)
+            warnIfWriteSettingsMissing()
             if (startEmberRuntimeService(effectiveUrl)) {
-                twaLauncherHelper.launch(effectiveUrl) {
-                    fallBackToWebView(effectiveUrl)
-                }
+                launchTwa(effectiveUrl)
             }
             return
         }
@@ -962,6 +1007,25 @@ class MainActivity : Activity() {
         super.onResume()
         setImmersiveMode()
         if (isTwaModeActive) {
+            val (action, nextAttempts) = decideTwaResumeAction(
+                hasLaunchedTwa = twaLaunchedOnce,
+                awaitingPermissions = awaitingPermissionResult,
+                nowMs = System.currentTimeMillis(),
+                lastLaunchMs = lastTwaLaunchMs,
+                relaunchAttempts = twaRelaunchAttempts
+            )
+            twaRelaunchAttempts = nextAttempts
+            when (action) {
+                TwaResumeAction.RELAUNCH -> {
+                    mainHandler.removeCallbacks(twaRelaunchRunnable)
+                    mainHandler.postDelayed(twaRelaunchRunnable, TWA_RELAUNCH_BACKOFF_MS)
+                }
+                TwaResumeAction.FALLBACK_TO_WEBVIEW -> {
+                    Log.w(TAG, "TWA relaunch attempts exhausted; falling back to embedded WebView")
+                    fallBackToWebView(resolveStartUrl(intent))
+                }
+                TwaResumeAction.NONE -> {}
+            }
             return
         }
         if (::webView.isInitialized && !isAsleep) {
@@ -976,6 +1040,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        mainHandler.removeCallbacks(twaRelaunchRunnable)
         if (isTwaModeActive) {
             // Voice, ambient light, and HTTP bridge stay alive in EmberRuntimeService during TWA mode.
             return
@@ -1795,7 +1860,6 @@ class MainActivity : Activity() {
         val parsed = readBooleanExtra(intent, EXTRA_TWA_ENABLED, DEFAULT_TWA_ENABLED)
         val saved = prefs.getBoolean(KEY_TWA_ENABLED, DEFAULT_TWA_ENABLED)
         val (_, toPersist) = resolveTwaEnabledValue(
-            hasExtra = true,
             extraValue = parsed,
             savedValue = saved
         )
@@ -1803,6 +1867,28 @@ class MainActivity : Activity() {
             prefs.edit().putBoolean(KEY_TWA_ENABLED, toPersist).apply()
             Log.i(TAG, "Persisted twa_enabled=$toPersist")
         }
+    }
+
+    private fun warnIfWriteSettingsMissing() {
+        if (!Settings.System.canWrite(this)) {
+            Log.w(
+                TAG,
+                "WRITE_SETTINGS not granted; TWA system brightness dimming disabled. Grant via: ${EmberRuntimeService.WRITE_SETTINGS_GRANT_HINT}"
+            )
+        }
+    }
+
+    private fun launchTwa(url: String) {
+        twaLauncherHelper.launch(
+            url = url,
+            onLaunched = {
+                twaLaunchedOnce = true
+                lastTwaLaunchMs = System.currentTimeMillis()
+            },
+            onFallback = {
+                fallBackToWebView(url)
+            }
+        )
     }
 
     private fun startEmberRuntimeService(startUrl: String): Boolean {
@@ -1847,7 +1933,10 @@ class MainActivity : Activity() {
             if (isFinishing || isDestroyed) return@post
             if (!isTwaModeActive && isWebViewModeInitialized) return@post
             Log.w(TAG, "Falling back from TWA mode to embedded WebView")
+            mainHandler.removeCallbacks(twaRelaunchRunnable)
             isTwaModeActive = false
+            twaLaunchedOnce = false
+            twaRelaunchAttempts = 0
             stopEmberRuntimeService()
             ensureWebViewMode(url)
             applyDisplayPolicy(activeDisplayPolicy, persist = false)
@@ -2234,6 +2323,7 @@ class MainActivity : Activity() {
             }
         }
         if (needed.isNotEmpty()) {
+            awaitingPermissionResult = true
             requestPermissions(needed.toTypedArray(), PERMISSION_REQUEST_CODE)
         }
     }
@@ -2245,6 +2335,7 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == PERMISSION_REQUEST_CODE) {
+            awaitingPermissionResult = false
             if (isTwaModeActive) {
                 startEmberRuntimeService(resolveStartUrl(intent))
                 return

@@ -47,7 +47,7 @@ class EmberLocalBridgeServer(
         fun getVersion(): EmberBridgeVersion
         fun setDisplayPolicy(policyJson: String): Boolean
         fun installOta(apkUrl: String): Boolean
-        fun setBrightness(brightness: Float)
+        fun setBrightness(brightness: Float): Boolean
         fun wake()
         fun sleep()
     }
@@ -402,8 +402,12 @@ class EmberLocalBridgeServer(
                     writeResponse(output, 400, validatedOrigin, """{"ok":false,"error":"invalid_brightness"}""")
                     return
                 }
-                handler.setBrightness(brightness)
-                writeResponse(output, 200, validatedOrigin, """{"ok":true}""")
+                val accepted = handler.setBrightness(brightness)
+                if (accepted) {
+                    writeResponse(output, 200, validatedOrigin, """{"ok":true}""")
+                } else {
+                    writeResponse(output, 403, validatedOrigin, """{"ok":false,"error":"write_settings_not_granted"}""")
+                }
             }
 
             PATH_WAKE -> {
