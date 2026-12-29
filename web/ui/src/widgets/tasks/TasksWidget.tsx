@@ -342,7 +342,8 @@ export function TasksWidget({ id }: WidgetComponentProps) {
     setPendingUndo((prev) => ({ ...prev, [itemId]: true }));
     setOptimisticDone((prev) => ({ ...prev, [itemId]: true }));
 
-    pendingTimersRef.current[itemId] = setTimeout(async () => {
+    pendingTimersRef.current[itemId] = setTimeout(() => {
+      void (async () => {
       delete pendingTimersRef.current[itemId];
       setPendingUndo((prev) => {
         const next = { ...prev };
@@ -379,6 +380,7 @@ export function TasksWidget({ id }: WidgetComponentProps) {
           return next;
         });
       }
+      })();
     }, TASK_UNDO_GRACE_MS);
   };
 
