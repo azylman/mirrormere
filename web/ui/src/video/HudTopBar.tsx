@@ -91,6 +91,7 @@ export function HudTopBar({
             id="video-hud-volume-slider"
             className={`video-hud-volume-slider${isMuted ? ' muted' : ''}`}
             size="touch"
+            orientation="vertical"
             min={0}
             max={100}
             value={volume}
@@ -103,9 +104,9 @@ export function HudTopBar({
             data-prevent-screen-swipe=""
           >
             <Slider.Control>
-              <Slider.Track>
-                <Slider.Indicator />
-                <Slider.Thumb aria-label="Master Volume" />
+              <Slider.Track className="video-hud-volume-track">
+                <Slider.Indicator className="video-hud-volume-indicator" />
+                <Slider.Thumb className="video-hud-volume-thumb" aria-label="Master Volume" />
               </Slider.Track>
             </Slider.Control>
           </Slider.Root>
