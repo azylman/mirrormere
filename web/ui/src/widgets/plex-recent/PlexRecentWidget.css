@@ -47,10 +47,17 @@
   flex-shrink: 0;
 }
 
+.widget-plex-recent .tabs-root {
+  min-width: 0;
+  overflow: hidden;
+  gap: 0;
+}
+
 .widget-plex-recent .tabs {
   display: flex;
   gap: 5px;
   overflow-x: auto;
+  border-bottom: 0;
   scrollbar-width: none;
   touch-action: pan-x;
 }
@@ -60,6 +67,7 @@
 }
 
 .widget-plex-recent .tab-btn {
+  height: auto;
   border: 0;
   background: var(--pr-pill-bg);
   color: var(--pr-text-main);
@@ -79,6 +87,7 @@
 }
 
 .widget-plex-recent .req-open-btn {
+  height: auto;
   border: 0;
   background: #6366f1;
   color: #ffffff;

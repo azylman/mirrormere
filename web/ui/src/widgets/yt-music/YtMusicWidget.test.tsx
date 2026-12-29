@@ -196,7 +196,7 @@ describe('YtMusicWidget', () => {
     const npTitle = container.querySelector('#np-title');
     const npArtist = container.querySelector('#np-artist');
     const playBtn = container.querySelector('#btn-play');
-    const volSlider = container.querySelector('#vol-slider') as HTMLInputElement;
+    const volSlider = container.querySelector('#vol-slider input[type="range"]') as HTMLInputElement;
     expect(npTitle?.textContent).toBe('Starboy');
     expect(npArtist?.textContent).toBe('The Weeknd');
     expect(playBtn?.getAttribute('aria-label')).toBe('Play');
@@ -433,7 +433,7 @@ describe('YtMusicWidget', () => {
       expect(call).toBeDefined();
     });
     // Volume change
-    const volSlider = container.querySelector('#vol-slider') as HTMLInputElement;
+    const volSlider = container.querySelector('#vol-slider input[type="range"]') as HTMLInputElement;
     fireEvent.change(volSlider, { target: { value: '75' } });
     await waitFor(() => {
       const call = fetchMock.mock.calls.find(
@@ -538,7 +538,7 @@ describe('YtMusicWidget', () => {
     });
     fireEvent.click(container.querySelector('#btn-prev')!);
     fireEvent.click(container.querySelector('#btn-next')!);
-    fireEvent.change(container.querySelector('#vol-slider')!, { target: { value: '60' } });
+    fireEvent.change(container.querySelector('#vol-slider input[type="range"]')!, { target: { value: '60' } });
     // Click Browse Library -> transitions to Discovery view
     fireEvent.click(container.querySelector('#btn-browse-library')!);
     await waitFor(() => {

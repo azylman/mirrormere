@@ -1,4 +1,5 @@
-import { memo, type ChangeEvent } from 'react';
+import { Button } from '@azylman/aerial-ui/button';
+import { memo } from 'react';
 import { YtMusicPlayIcon, YtMusicSpeakerIcon } from './YtMusicIcons';
 import { YtMusicTransport } from './YtMusicTransport';
 import {
@@ -19,7 +20,7 @@ export interface YtMusicNowPlayingProps {
   onPlayPause: () => void;
   onNext: () => void;
   onStop: () => void;
-  onVolumeChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onVolumeChange: (value: number) => void;
   onPlayQueueIndex?: ((index: number) => void) | undefined;
   onBrowseLibrary: () => void;
 }
@@ -59,8 +60,8 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
     <div className="ytm-now-playing-view">
       {/* 1. Header Toolbar with Browse Library button and Speaker Output Badge */}
       <div className="np-top-bar">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           className="btn-browse-library"
           id="btn-browse-library"
           aria-label="Browse Library"
@@ -77,7 +78,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
             <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
           </svg>
           Browse Library
-        </button>
+        </Button>
 
         <div className="np-device-badge" id="np-device-badge" title={`Output: ${activeSpeakerName}`}>
           <span className="np-device-dot" aria-hidden="true" />

@@ -1,7 +1,7 @@
 import './YtMusicWidget.css';
 import { Button } from '@azylman/aerial-ui/button';
 import { Select } from '@azylman/aerial-ui/select';
-import { memo, useEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
+import { memo, useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
 import { useWidget } from '../../store/hooks';
@@ -103,7 +103,7 @@ function YtMusicMiniPlayer({
   np, startingPlayback, onShuffle, onPrev, onPlayPause, onNext, onStop, onVolumeChange, onOpenNowPlaying,
 }: {
   np: NowPlaying; startingPlayback: boolean; onShuffle: () => void; onPrev: () => void; onPlayPause: () => void;
-  onNext: () => void; onStop: () => void; onVolumeChange: (e: ChangeEvent<HTMLInputElement>) => void; onOpenNowPlaying: () => void;
+  onNext: () => void; onStop: () => void; onVolumeChange: (value: number) => void; onOpenNowPlaying: () => void;
 }) {
   'use no memo';
   return (
@@ -326,8 +326,7 @@ export const YtMusicWidget = memo(function YtMusicWidget({ id }: WidgetComponent
     await postControl('select_account', { account_id: accountId });
   };
 
-  const handleVolumeChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const val = Number(e.target.value);
+  const handleVolumeChange = (val: number) => {
     setStateData((prev) => ({ ...prev, now_playing: { ...prev.now_playing, volume: val } }));
     void postControl('volume', { value: val });
   };

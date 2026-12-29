@@ -152,6 +152,8 @@ html.dark .cf-modal-popup,
 }
 
 .widget-plex-recent .seerr-btn {
+  width: auto;
+  height: auto;
   border: 0;
   border-radius: 999px;
   padding: 6px 13px;
@@ -170,6 +172,7 @@ html.dark .cf-modal-popup,
 }
 
 .widget-plex-recent .req-action-btn {
+  height: auto;
   margin-top: 4px;
   border: 0;
   border-radius: 6px;
@@ -257,6 +260,7 @@ html.dark .cf-modal-popup,
 }
 
 .widget-plex-recent .tv-play-btn {
+  height: auto;
   border: 0;
   border-radius: 999px;
   padding: 8px 16px;
