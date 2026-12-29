@@ -1,4 +1,5 @@
 import './YtMusicWidget.css';
+import { Button, Select } from '@azylman/aerial-ui';
 import { memo, useEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
@@ -52,19 +53,24 @@ function YtMusicHeader({ accounts, activeAccountId, isLocalSpeaker, onSelectAcco
   onSelectAccount: (id: string) => void; onToggleSpeaker: () => void;
 }) {
   'use no memo';
+  const accountItems = accounts.map((acc) => ({
+    value: acc.id,
+    label: `${acc.name}${acc.handle ? ` (${acc.handle})` : ''}`,
+  }));
   return (
     <div className="ytm-header">
       <div className="ytm-account-wrap">
-        <select id="account-picker" className="ytm-account-select account-pill" aria-label="Select Account" value={activeAccountId ?? accounts[0]?.id ?? ''} onChange={(e) => { onSelectAccount(e.target.value); }}>
-          {accounts.map((acc) => (
-            <option key={acc.id} value={acc.id}>{acc.name}{acc.handle ? ` (${acc.handle})` : ''}</option>
-          ))}
-        </select>
+        <Select.Root animated={false} items={accountItems} value={activeAccountId ?? accounts[0]?.id ?? ''} onValueChange={(v) => { if (v) onSelectAccount(v); }}>
+          <Select.Trigger id="account-picker" className="ytm-account-select account-pill" aria-label="Select Account"><Select.Value /></Select.Trigger>
+          <Select.Portal><Select.Positioner><Select.Popup>
+            {accounts.map((acc) => <Select.Item key={acc.id} value={acc.id}>{acc.name}{acc.handle ? ` (${acc.handle})` : ''}</Select.Item>)}
+          </Select.Popup></Select.Positioner></Select.Portal>
+        </Select.Root>
       </div>
-      <button type="button" id="speaker-toggle-btn" className="mode-btn speaker-toggle-btn" aria-label="Toggle Speaker" onClick={onToggleSpeaker}>
+      <Button variant="ghost" id="speaker-toggle-btn" className="mode-btn speaker-toggle-btn" aria-label="Toggle Speaker" onClick={onToggleSpeaker}>
         <YtMusicSpeakerIcon />
         {isLocalSpeaker ? 'Cast to Speakers' : 'Play on This Device'}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -76,9 +82,9 @@ function YtMusicSpeakerBar({ speakers, activeSpeaker, onSelectSpeaker }: {
   return (
     <div className="speaker-bar" data-prevent-screen-swipe="" id="speaker-bar" style={{ touchAction: 'pan-x' }}>
       {speakers.map((s) => (
-        <button
+        <Button
           key={s.entity_id}
-          type="button"
+          variant="ghost"
           className={`spk-pill ${s.entity_id === 'this_device' || s.entity_id === 'local' ? 'spk-local' : ''} ${s.entity_id === activeSpeaker ? 'active' : ''}`}
           data-spk={s.entity_id}
           aria-label={s.name}
@@ -86,7 +92,7 @@ function YtMusicSpeakerBar({ speakers, activeSpeaker, onSelectSpeaker }: {
         >
           <YtMusicSpeakerIcon />
           {s.name}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -439,15 +445,15 @@ export const YtMusicWidget = memo(function YtMusicWidget({ id }: WidgetComponent
             onVolumeChange={handleVolumeChange} onOpenNowPlaying={() => { if (np.title) setUserBrowsing(false); }}
           />
           <div className="sub-toolbar">
-            <button type="button" className={`mode-btn ${activeTab === 'playlists' || activeTab === 'discovery' ? 'active' : ''}`} data-tab="playlists" aria-label="Playlists" onClick={() => { setActiveTab('playlists'); }}>
+            <Button variant="ghost" className={`mode-btn ${activeTab === 'playlists' || activeTab === 'discovery' ? 'active' : ''}`} data-tab="playlists" aria-label="Playlists" onClick={() => { setActiveTab('playlists'); }}>
               Playlists
-            </button>
-            <button type="button" className={`mode-btn ${activeTab === 'queue' ? 'active' : ''}`} data-tab="queue" aria-label="Queue" onClick={() => { setActiveTab('queue'); }}>
+            </Button>
+            <Button variant="ghost" className={`mode-btn ${activeTab === 'queue' ? 'active' : ''}`} data-tab="queue" aria-label="Queue" onClick={() => { setActiveTab('queue'); }}>
               Queue
-            </button>
+            </Button>
             <form className="search-form" id="search-form" onSubmit={(e) => void handleSearchSubmit(e)}>
               <input type="text" className="search-input" data-prevent-screen-swipe="" id="search-input" aria-label="Search YouTube Music" placeholder="Search YouTube Music songs or artists..." autoComplete="off" value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); }} />
-              <button type="submit" className={`mode-btn ${activeTab === 'search' ? 'active' : ''}`} aria-label="Search">Search</button>
+              <Button variant="ghost" type="submit" className={`mode-btn ${activeTab === 'search' ? 'active' : ''}`} aria-label="Search">Search</Button>
             </form>
           </div>
           {activeTab === 'playlists' || activeTab === 'discovery' ? (

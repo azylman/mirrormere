@@ -170,13 +170,19 @@ describe('YtMusicWidget', () => {
     const { container } = renderWidget(YtMusicWidget, 'yt-1', 'yt-music');
     // Initial state fetch
     await waitFor(() => { expect(fetchMock).toHaveBeenCalledWith('/hearth-api/music/state'); });
-    // Account picker
+    // Account picker (Base UI Select combobox)
     await waitFor(() => {
-      const picker = container.querySelector('#account-picker') as HTMLSelectElement;
+      const picker = container.querySelector('#account-picker') as HTMLButtonElement;
       expect(picker).not.toBeNull();
-      expect(picker.options.length).toBe(2);
-      expect(picker.value).toBe('primary');
+      expect(picker.getAttribute('role')).toBe('combobox');
+      expect(picker.textContent).toContain('Personal Profile (@personal)');
     });
+    const pickerBtn = container.querySelector('#account-picker') as HTMLButtonElement;
+    fireEvent.click(pickerBtn);
+    await waitFor(() => {
+      expect(document.querySelectorAll('[role="option"]').length).toBe(2);
+    });
+    fireEvent.click(pickerBtn);
     // Speakers rendered in speaker-bar
     const spkButtons = container.querySelectorAll('.spk-pill');
     expect(spkButtons.length).toBe(3);
@@ -211,9 +217,17 @@ describe('YtMusicWidget', () => {
 
   it('selects account and sends select_account control POST', async () => {
     const { container } = renderWidget(YtMusicWidget, 'yt-1', 'yt-music');
-    await waitFor(() => { expect(container.querySelector('#account-picker')).not.toBeNull(); });
-    const picker = container.querySelector('#account-picker') as HTMLSelectElement;
-    fireEvent.change(picker, { target: { value: 'brand' } });
+    await waitFor(() => { expect(container.querySelector('#account-picker')?.textContent).toContain('Personal Profile'); });
+    const picker = container.querySelector('#account-picker') as HTMLButtonElement;
+    fireEvent.click(picker);
+    const brandOption = await waitFor(() => {
+      const opts = Array.from(document.querySelectorAll('[role="option"]'));
+      const found = opts.find((o) => o.textContent.includes('Brand Channel'));
+      expect(found).toBeDefined();
+      return found!;
+    });
+    fireEvent.pointerDown(brandOption);
+    fireEvent.click(brandOption);
     await waitFor(() => {
       const calls = fetchMock.mock.calls;
       const controlCall = calls.find((c) => {
@@ -240,12 +254,14 @@ describe('YtMusicWidget', () => {
       getGoogleAccounts: vi.fn(() => JSON.stringify(mockAccounts)),
     };
     const { container } = renderWidget(YtMusicWidget, 'yt-1', 'yt-music');
-    await waitFor(() => {
-      const picker = container.querySelector('#account-picker') as HTMLSelectElement;
-      expect(picker).not.toBeNull();
-      const options = Array.from(picker.options).map((o) => o.value);
-      expect(options).toContain('ember_1');
-    });
+    const getOptionLabels = async () => {
+      const picker = container.querySelector('#account-picker') as HTMLButtonElement;
+      if (picker.getAttribute('aria-expanded') !== 'true') fireEvent.click(picker);
+      await waitFor(() => { expect(document.querySelectorAll('[role="option"]').length).toBeGreaterThan(0); });
+      return Array.from(document.querySelectorAll('[role="option"]')).map((o) => o.textContent);
+    };
+    await waitFor(() => { expect(container.querySelector('#account-picker')).not.toBeNull(); });
+    expect((await getOptionLabels()).some((l) => l.includes('Android Account'))).toBe(true);
     // Fire window.onEmberAccountsUpdated with a new array
     act(() => {
       win.onEmberAccountsUpdated?.([
@@ -253,10 +269,8 @@ describe('YtMusicWidget', () => {
       ]);
     });
     expect(prevSpy).toHaveBeenCalled();
-    await waitFor(() => {
-      const picker = container.querySelector('#account-picker') as HTMLSelectElement;
-      const options = Array.from(picker.options).map((o) => o.value);
-      expect(options).toContain('ember_2');
+    await waitFor(async () => {
+      expect((await getOptionLabels()).some((l) => l.includes('Second Account'))).toBe(true);
     });
     // Fire window.onEmberAccountsUpdated with JSON string
     act(() => {
@@ -264,10 +278,8 @@ describe('YtMusicWidget', () => {
         JSON.stringify([{ id: 'ember_3', name: 'Third Account', type: 'brand' }])
       );
     });
-    await waitFor(() => {
-      const picker = container.querySelector('#account-picker') as HTMLSelectElement;
-      const options = Array.from(picker.options).map((o) => o.value);
-      expect(options).toContain('ember_3');
+    await waitFor(async () => {
+      expect((await getOptionLabels()).some((l) => l.includes('Third Account'))).toBe(true);
     });
     // Fire with invalid JSON string when getGoogleAccounts returns direct array
     win.EmberBridge = {

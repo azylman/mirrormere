@@ -477,8 +477,9 @@ html[data-visible="false"] .widget-cast-control .cast-status-dot.is-playing {
 .cast-volume-slider {
   flex: 1;
   min-width: 80px;
-  height: 28px;
-  accent-color: var(--cast-track-fill);
+  height: auto;
+  justify-content: center;
+  --ae-accent: var(--cast-track-fill);
   cursor: pointer;
   touch-action: none;
 }
