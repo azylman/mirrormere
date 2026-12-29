@@ -1,5 +1,5 @@
 import './HeaderSettingsMenu.css';
-import { IconButton } from '@azylman/aerial-ui';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { fetchLayoutEditor } from '../editor/api';
 import { useDisplayStore } from '../store';

@@ -1,4 +1,7 @@
-import { Button, IconButton, Tabs, Toggle } from '@azylman/aerial-ui';
+import { Button } from '@azylman/aerial-ui/button';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Tabs } from '@azylman/aerial-ui/tabs';
+import { Toggle } from '@azylman/aerial-ui/toggle';
 import type { FamilyMember, ViewMode } from './types';
 
 type CalendarView = ViewMode;

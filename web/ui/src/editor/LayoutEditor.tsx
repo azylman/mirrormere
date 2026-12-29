@@ -1,4 +1,4 @@
-import { Button } from '@azylman/aerial-ui';
+import { Button } from '@azylman/aerial-ui/button';
 import {
   useEffect,
   useRef,

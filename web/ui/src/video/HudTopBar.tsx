@@ -1,4 +1,5 @@
-import { IconButton, Slider } from '@azylman/aerial-ui';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Slider } from '@azylman/aerial-ui/slider';
 import { HudBackIcon, HudHomeIcon, HudMuteIcon, HudUnmuteIcon } from './HudIcons';
 
 export interface HudTopBarProps {

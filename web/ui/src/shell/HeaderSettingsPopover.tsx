@@ -1,4 +1,5 @@
-import { Button, Popover } from '@azylman/aerial-ui';
+import { Button } from '@azylman/aerial-ui/button';
+import { Popover } from '@azylman/aerial-ui/popover';
 import type { RefObject } from 'react';
 import type { ThemeMode } from './theme';
 

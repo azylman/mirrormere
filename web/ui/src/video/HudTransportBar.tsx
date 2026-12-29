@@ -1,4 +1,4 @@
-import { IconButton } from '@azylman/aerial-ui';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { HudFastForwardIcon, HudNextIcon, HudPrevIcon, HudRewindIcon } from './HudIcons';
 
 export interface HudTransportBarProps {
