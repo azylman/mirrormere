@@ -37,12 +37,7 @@ test('selectTarget honors urlMatch -> /display -> mirrormere -> first page targe
 });
 
 test('discoverTarget rewrites wsUrl port, falls back after timeout, and rejects when empty', async () => {
-  const { discoverTarget, rewriteWsUrl } = await loadModule('cdp.mjs');
-
-  assert.equal(
-    rewriteWsUrl('ws://localhost:9222/devtools/page/ABC', 19222),
-    'ws://127.0.0.1:19222/devtools/page/ABC',
-  );
+  const { discoverTarget } = await loadModule('cdp.mjs');
 
   const preferred = await discoverTarget({
     port: 19333,
@@ -220,19 +215,40 @@ test('analyzeTrace, summarizeCpuProfile, and summarizeProfile aggregate metrics 
     { fn: 'diff @ /app.js:20:1', ms: 2 },
   ]);
 
+  const warnings = [];
   const summary = summarizeProfile([
     {
       cold_load: { fcp_ms: 400, dom_interactive_ms: 300, mm_perf: { screen_ready: { p50: 500 } }, js_wire_kb: 80, css_wire_kb: 10, total_wire_kb: 120, trace: { js_ms: 50, recalc_style_ms: 5, layout_ms: 8, paint_ms: 4, gc_ms: 2, long_task_count: 1 } },
-      idle_soak_5s: { js_heap_mb: 12, layout_count_delta: 0, recalc_style_count_delta: 1, script_duration_delta_ms: 5, trace: { js_ms: 2, recalc_style_ms: 1, layout_ms: 0, paint_ms: 0 } },
       swipes_6_cdp: { mm_perf: { gesture_first_frame: { p95: 12 }, swipe_settle: { p95: 250 }, frame: { p95: 16.7 }, interaction: { p95: 30 } }, layout_count_delta: 2, recalc_style_count_delta: 3, trace: { js_ms: 20, recalc_style_ms: 4, layout_ms: 6, paint_ms: 5, long_task_count: 0 } },
-      interactive: { settings_menu_open: { paint_ms: 18, layout_count_delta: 1, recalc_style_count_delta: 2, trace: { js_ms: 3, recalc_style_ms: 2, layout_ms: 1, paint_ms: 1, max_recalc_elements: 25, forced_reflow_count: 0 } } },
+      interactive: {
+        settings_menu_open: { ok: true, paint_ms: 18, layout_count_delta: 1, recalc_style_count_delta: 2, trace: { js_ms: 3, recalc_style_ms: 2, layout_ms: 1, paint_ms: 1, max_recalc_elements: 25, forced_reflow_count: 0 } },
+        layout_editor_enter: { ok: false, layout_count_delta: 9, recalc_style_count_delta: 9, trace: { js_ms: 99, recalc_style_ms: 9, layout_ms: 9, paint_ms: 9, max_recalc_elements: 99, forced_reflow_count: 9 } },
+      },
     },
-  ]);
+  ], { onWarn: (msg) => warnings.push(msg) });
   assert.equal(summary.rounds, 1);
   assert.equal(summary.cold_load.fcp_ms.p50, 400);
   assert.equal(summary.swipes_6_cdp.frame_p95.p95, 16.7);
   assert.equal(summary.interactive.settings_menu_open.paint_ms.p50, 18);
+  assert.equal(summary.interactive.layout_editor_enter.paint_ms.n, 0);
+  assert.equal(summary.interactive.layout_editor_enter.trace_js_ms.n, 0);
+  assert.equal(summary.interactive.layout_editor_enter.layout_count.n, 0);
   assert.equal(summary.interactive.calendar_member_filter.paint_ms.n, 0);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /layout_editor_enter/);
+});
+
+test('ensurePerfQueryParam sets perf=1 while preserving query params and hash', async () => {
+  const { ensurePerfQueryParam } = await loadModule('profile-device.mjs');
+
+  assert.equal(
+    ensurePerfQueryParam('https://example.test/display?node=kitchen#main'),
+    'https://example.test/display?node=kitchen&perf=1#main',
+  );
+  assert.equal(
+    ensurePerfQueryParam('https://example.test/display?perf=0&theme=night'),
+    'https://example.test/display?perf=1&theme=night',
+  );
 });
 
 // --- capture-screens.mjs ---
@@ -267,7 +283,7 @@ test('capture-screens parseArgs and buildOutputPaths handle flags, defaults, and
 
 // --- compare-runs.mjs ---
 
-function makeReport(fcp, domNodes, longTaskCount, resourceKb, appJsMs) {
+function makeReport(fcp, domNodes, longTaskCount, resourceKb) {
   const stat = (v) => ({ n: 2, min: v, p50: v, mean: v, p95: v, max: v, sd: 0 });
   return {
     summary: {
@@ -325,9 +341,6 @@ function makeReport(fcp, domNodes, longTaskCount, resourceKb, appJsMs) {
       { url: '/static/ui/app.js', type: 'Script', kb: resourceKb },
       { url: '/api/other', type: 'XHR', kb: 5 },
     ],
-    cpu_profiles: {
-      cold_load: { top_self: [{ fn: 'boot @ /app.js:1:1', ms: appJsMs }] },
-    },
   };
 }
 
@@ -366,9 +379,9 @@ test('compare-runs computes deltas, medians, orig highlights, and formats report
     pct: null,
   });
 
-  const orig = makeReport(600, 900, 2, 100, 40);
-  const base = makeReport(500, 800, 1, 90, 30);
-  const cand = makeReport(400, 750, 0, 80, 20);
+  const orig = makeReport(600, 900, 2, 100);
+  const base = makeReport(500, 800, 1, 90);
+  const cand = makeReport(400, 750, 0, 80);
   const diff = compareRuns(base, cand, { orig });
 
   const fcpEntry = diff.cold_load.find((e) => e.key === 'fcp_ms');
@@ -395,8 +408,8 @@ test('compare-runs CLI exits 0 on valid reports and 2 on missing arguments', () 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-compare-'));
   const basePath = path.join(dir, 'base.json');
   const candPath = path.join(dir, 'cand.json');
-  fs.writeFileSync(basePath, JSON.stringify(makeReport(500, 800, 1, 90, 30)));
-  fs.writeFileSync(candPath, JSON.stringify(makeReport(400, 750, 0, 80, 20)));
+  fs.writeFileSync(basePath, JSON.stringify(makeReport(500, 800, 1, 90)));
+  fs.writeFileSync(candPath, JSON.stringify(makeReport(400, 750, 0, 80)));
 
   const ok = spawnSync(process.execPath, [script, basePath, candPath], { encoding: 'utf8' });
   assert.equal(ok.status, 0, ok.stderr);

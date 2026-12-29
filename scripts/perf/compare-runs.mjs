@@ -118,23 +118,6 @@ export function compareMetricStat(baseObj, candObj, stat = 'p50') {
   return { base, cand, diff, pct };
 }
 
-/**
- * Formats a single delta comparison line. Pure: no I/O.
- */
-export function formatDeltaRow(
-  name,
-  baseObj,
-  candObj,
-  { unit = '', stat = 'p50', baseLabel = 'base', candLabel = 'cand' } = {},
-) {
-  const { base, cand, diff, pct } = compareMetricStat(baseObj, candObj, stat);
-  const diffStr = diff === null ? 'n/a'.padStart(7) : `${diff >= 0 ? '+' : ''}${diff.toFixed(1)}`.padStart(7);
-  const pctStr = pct === null ? 'n/a' : `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
-  const bStr = String(base).padStart(7);
-  const cStr = String(cand).padStart(7);
-  return `  ${name.padEnd(30)} ${baseLabel}=${bStr}${unit} -> ${candLabel}=${cStr}${unit} (${diffStr}${unit}, ${pctStr})`;
-}
-
 const isHighlightResource = (r) => {
   const url = r?.url || '';
   return (

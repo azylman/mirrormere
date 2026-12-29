@@ -333,10 +333,20 @@ export function stats(vals) {
 }
 
 /**
+ * Ensures the target URL includes `perf=1` while preserving existing query params and hash.
+ */
+export function ensurePerfQueryParam(rawUrl) {
+  const parsed = new URL(rawUrl);
+  parsed.searchParams.set('perf', '1');
+  return parsed.toString();
+}
+
+/**
  * Aggregates per-round profiling payloads into summary statistics for cold load, idle soak,
  * horizontal swipes, and interactive UI flows.
+ * Excludes interactive rounds with `ok === false` from every statistic for that flow.
  */
-export function summarizeProfile(rounds) {
+export function summarizeProfile(rounds, { onWarn = (msg) => process.stderr.write(`${msg}\n`) } = {}) {
   return {
     rounds: rounds.length,
     cold_load: {
@@ -377,22 +387,100 @@ export function summarizeProfile(rounds) {
       long_tasks: stats(rounds.map((r) => r.swipes_6_cdp?.trace?.long_task_count)),
     },
     interactive: Object.fromEntries(
-      INTERACTIVE_FLOWS.map((flow) => [
-        flow,
-        {
-          paint_ms: stats(rounds.map((r) => r.interactive?.[flow]?.paint_ms)),
-          trace_js_ms: stats(rounds.map((r) => r.interactive?.[flow]?.trace?.js_ms)),
-          trace_recalc_ms: stats(rounds.map((r) => r.interactive?.[flow]?.trace?.recalc_style_ms)),
-          trace_layout_ms: stats(rounds.map((r) => r.interactive?.[flow]?.trace?.layout_ms)),
-          trace_paint_ms: stats(rounds.map((r) => r.interactive?.[flow]?.trace?.paint_ms)),
-          layout_count: stats(rounds.map((r) => r.interactive?.[flow]?.layout_count_delta)),
-          recalc_count: stats(rounds.map((r) => r.interactive?.[flow]?.recalc_style_count_delta)),
-          max_recalc_elements: stats(rounds.map((r) => r.interactive?.[flow]?.trace?.max_recalc_elements)),
-          forced_reflows: stats(rounds.map((r) => r.interactive?.[flow]?.trace?.forced_reflow_count)),
-        },
-      ]),
+      INTERACTIVE_FLOWS.map((flow) => {
+        const skipped = rounds.filter((r) => r.interactive?.[flow]?.ok === false).length;
+        if (skipped > 0 && onWarn) {
+          onWarn(`[warn] skipped ${skipped}/${rounds.length} round(s) for interactive flow "${flow}" (control missing)`);
+        }
+        const valid = rounds.filter((r) => {
+          const entry = r.interactive?.[flow];
+          return entry && entry.ok !== false;
+        });
+        return [
+          flow,
+          {
+            paint_ms: stats(valid.map((r) => r.interactive[flow].paint_ms)),
+            trace_js_ms: stats(valid.map((r) => r.interactive[flow].trace?.js_ms)),
+            trace_recalc_ms: stats(valid.map((r) => r.interactive[flow].trace?.recalc_style_ms)),
+            trace_layout_ms: stats(valid.map((r) => r.interactive[flow].trace?.layout_ms)),
+            trace_paint_ms: stats(valid.map((r) => r.interactive[flow].trace?.paint_ms)),
+            layout_count: stats(valid.map((r) => r.interactive[flow].layout_count_delta)),
+            recalc_count: stats(valid.map((r) => r.interactive[flow].recalc_style_count_delta)),
+            max_recalc_elements: stats(valid.map((r) => r.interactive[flow].trace?.max_recalc_elements)),
+            forced_reflows: stats(valid.map((r) => r.interactive[flow].trace?.forced_reflow_count)),
+          },
+        ];
+      }),
     ),
   };
+}
+
+async function sendEscape(client) {
+  await client.send('Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    key: 'Escape',
+    code: 'Escape',
+    windowsVirtualKeyCode: 27,
+    nativeVirtualKeyCode: 27,
+  });
+  await client.send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key: 'Escape',
+    code: 'Escape',
+    windowsVirtualKeyCode: 27,
+    nativeVirtualKeyCode: 27,
+  });
+}
+
+async function dismissOverlay(client, { closeSelector = null, overlaySelector, label, timeoutMs = 600 }) {
+  const isOpen = () => client.eval(`Boolean(document.querySelector(${JSON.stringify(overlaySelector)}))`);
+  if (!(await isOpen())) return true;
+
+  if (closeSelector) {
+    const clicked = await client.eval(`(() => {
+      const btn = document.querySelector(${JSON.stringify(closeSelector)});
+      if (!btn) return false;
+      btn.click();
+      return true;
+    })()`);
+    if (!clicked) await sendEscape(client);
+  } else {
+    await sendEscape(client);
+  }
+
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!(await isOpen())) return true;
+    await sleep(50);
+  }
+  await sendEscape(client);
+  await sleep(100);
+  if (await isOpen()) {
+    process.stderr.write(`[warn] overlay "${overlaySelector}" remained open after closing ${label}\n`);
+    return false;
+  }
+  return true;
+}
+
+async function ensurePerfInstrumentation(client, fallbackUrl) {
+  const hasPerf = () => client.eval('Boolean(window.__mmPerf?.snapshot)');
+  if (await hasPerf()) return fallbackUrl;
+
+  const currentUrl = (await client.eval('location.href')) || fallbackUrl;
+  const perfUrl = ensurePerfQueryParam(currentUrl);
+  process.stderr.write(`[perf] window.__mmPerf missing; navigating to ${perfUrl}\n`);
+  await client.send('Page.navigate', { url: perfUrl });
+
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    await sleep(250);
+    try {
+      if (await hasPerf()) return perfUrl;
+    } catch {}
+  }
+  throw new Error(
+    `window.__mmPerf is unavailable after navigating to ${perfUrl}. Ensure perf instrumentation is enabled (?perf=1 or server perf config).`,
+  );
 }
 
 async function collectTrace(client, categories, fn) {
@@ -633,7 +721,16 @@ async function runSingleRound(client, roundIdx, totalRounds, captureResources) {
       return { ok: true, paint_ms: Math.round(paintMs * 10) / 10 };
     })()`);
     await sleep(250);
-    await client.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await dismissOverlay(client, {
+      closeSelector: '#header-settings-btn',
+      overlaySelector: '#header-settings-menu',
+      label: 'layout_editor_exit',
+    });
+    await dismissOverlay(client, {
+      closeSelector: '.cf-dialog-close',
+      overlaySelector: '.cf-modal-popup',
+      label: 'layout_editor_exit',
+    });
     await sleep(150);
     return r;
   });
@@ -674,7 +771,11 @@ async function runSingleRound(client, roundIdx, totalRounds, captureResources) {
       return { ok: true, paint_ms: Math.round(paintMs * 10) / 10 };
     })()`);
     await sleep(250);
-    await client.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await dismissOverlay(client, {
+      closeSelector: '.cf-dialog-close',
+      overlaySelector: '.cf-modal-popup',
+      label: 'calendar_event_modal_open',
+    });
     await sleep(200);
     return r;
   });
@@ -742,6 +843,8 @@ async function main() {
     await client.send('Profiler.enable');
     await client.send('Profiler.setSamplingInterval', { interval: 200 });
 
+    const activeUrl = await ensurePerfInstrumentation(client, target.url);
+
     const rounds = [];
     for (let r = 1; r <= opts.rounds; r++) {
       rounds.push(await runSingleRound(client, r, opts.rounds, r === 1));
@@ -774,7 +877,11 @@ async function main() {
         })()`);
         await sleep(300);
       }
-      await client.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+      await dismissOverlay(client, {
+        closeSelector: '#header-settings-btn',
+        overlaySelector: '#header-settings-menu',
+        label: 'cpu_theme_toggle',
+      });
       await sleep(150);
     });
 
@@ -804,7 +911,11 @@ async function main() {
       }
       await client.eval(`document.querySelector('.cf-event-clickable')?.click()`);
       await sleep(300);
-      await client.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+      await dismissOverlay(client, {
+        closeSelector: '.cf-dialog-close',
+        overlaySelector: '.cf-modal-popup',
+        label: 'cpu_calendar',
+      });
     });
 
     const summary = summarizeProfile(rounds);
@@ -812,7 +923,7 @@ async function main() {
       timestamp: new Date().toISOString(),
       browser: version.Browser || null,
       user_agent: version['User-Agent'] || null,
-      url: target.url,
+      url: activeUrl,
       summary,
       cpu_profiles: {
         cold_load: cpuColdLoad.cpu,
