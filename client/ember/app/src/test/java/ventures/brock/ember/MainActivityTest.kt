@@ -1062,6 +1062,61 @@ class MainActivityTest {
         assertNull(MainActivity.parseDebugCaptureSecondsValue(true))
     }
 
+    @Test
+    fun testTwaFlagAndBooleanExtraParsing() {
+        assertEquals("twa_enabled", MainActivity.KEY_TWA_ENABLED)
+        assertEquals("twa_enabled", MainActivity.EXTRA_TWA_ENABLED)
+        assertFalse(MainActivity.DEFAULT_TWA_ENABLED)
+
+        assertEquals(true, MainActivity.parseBooleanExtraValue(true))
+        assertEquals(false, MainActivity.parseBooleanExtraValue(false))
+        assertEquals(true, MainActivity.parseBooleanExtraValue("true"))
+        assertEquals(true, MainActivity.parseBooleanExtraValue(" TRUE "))
+        assertEquals(true, MainActivity.parseBooleanExtraValue("1"))
+        assertEquals(false, MainActivity.parseBooleanExtraValue("false"))
+        assertEquals(false, MainActivity.parseBooleanExtraValue("0"))
+        assertNull(MainActivity.parseBooleanExtraValue("maybe"))
+        assertNull(MainActivity.parseBooleanExtraValue(null))
+        assertNull(MainActivity.parseBooleanExtraValue(42))
+
+        val (resolved1, persist1) = MainActivity.resolveTwaEnabledValue(
+            hasExtra = true,
+            extraValue = true,
+            savedValue = false
+        )
+        assertTrue(resolved1)
+        assertEquals(true, persist1)
+
+        val (resolved2, persist2) = MainActivity.resolveTwaEnabledValue(
+            hasExtra = true,
+            extraValue = null,
+            savedValue = true
+        )
+        assertTrue(resolved2)
+        assertNull(persist2)
+
+        val (resolved3, persist3) = MainActivity.resolveTwaEnabledValue(
+            hasExtra = false,
+            extraValue = false,
+            savedValue = false
+        )
+        assertFalse(resolved3)
+        assertNull(persist3)
+
+        assertTrue(TwaLauncherHelper.isChromeTwaAvailable("com.android.chrome"))
+        assertFalse(TwaLauncherHelper.isChromeTwaAvailable(null))
+        assertFalse(TwaLauncherHelper.isChromeTwaAvailable("   "))
+        assertTrue(TwaLauncherHelper.shouldUseTwaMode(true, "com.android.chrome"))
+        assertFalse(TwaLauncherHelper.shouldUseTwaMode(false, "com.android.chrome"))
+        assertFalse(TwaLauncherHelper.shouldUseTwaMode(true, null))
+
+        assertEquals(3, EmberRuntimeService.normalizedBrightnessToSystemValue(0.01f))
+        assertEquals(128, EmberRuntimeService.normalizedBrightnessToSystemValue(0.5f))
+        assertEquals(255, EmberRuntimeService.normalizedBrightnessToSystemValue(1.0f))
+        assertEquals(255, EmberRuntimeService.normalizedBrightnessToSystemValue(2.0f))
+        assertEquals(3, EmberRuntimeService.normalizedBrightnessToSystemValue(0.0f))
+    }
+
     private class InMemorySharedPreferences : SharedPreferences {
         private val data = LinkedHashMap<String, Any?>()
 

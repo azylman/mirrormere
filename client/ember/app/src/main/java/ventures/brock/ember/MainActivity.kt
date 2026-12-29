@@ -304,9 +304,130 @@ class MainActivity : Activity() {
         const val EXTRA_OTA_ENABLED = "ota_enabled"
         const val KEY_ALLOW_MIXED_CONTENT = "allow_mixed_content"
         const val EXTRA_ALLOW_MIXED_CONTENT = "allow_mixed_content"
+        const val KEY_TWA_ENABLED = "twa_enabled"
+        const val EXTRA_TWA_ENABLED = "twa_enabled"
         const val EXTRA_VOICE_DEBUG_CAPTURE_SECONDS = "voice_debug_capture_seconds"
         const val DEFAULT_OTA_ENABLED = true
         const val DEFAULT_ALLOW_MIXED_CONTENT = false
+        const val DEFAULT_TWA_ENABLED = false
+
+        fun parseBooleanExtraValue(rawExtra: Any?): Boolean? {
+            if (rawExtra == null) return null
+            return when (rawExtra) {
+                is Boolean -> rawExtra
+                is String -> when (rawExtra.trim().lowercase()) {
+                    "true", "1", "yes" -> true
+                    "false", "0", "no" -> false
+                    else -> null
+                }
+                else -> null
+            }
+        }
+
+        internal fun readBooleanExtra(intent: Intent, key: String, defaultValue: Boolean): Boolean? {
+            if (!intent.hasExtra(key)) return null
+            @Suppress("DEPRECATION")
+            val raw = intent.extras?.get(key)
+            parseBooleanExtraValue(raw)?.let { return it }
+            return try {
+                intent.getBooleanExtra(key, defaultValue)
+            } catch (_: Exception) {
+                parseBooleanExtraValue(intent.getStringExtra(key))
+            }
+        }
+
+        fun resolveTwaEnabledValue(
+            hasExtra: Boolean,
+            extraValue: Boolean?,
+            savedValue: Boolean
+        ): Pair<Boolean, Boolean?> {
+            if (hasExtra && extraValue != null) {
+                return Pair(extraValue, extraValue)
+            }
+            return Pair(savedValue, null)
+        }
+
+        internal fun performOtaInstall(
+            context: Context,
+            apkUrl: String,
+            startUrl: String,
+            extraOrigins: String?,
+            otaEnabled: Boolean
+        ) {
+            if (!isOtaUrlAllowed(apkUrl, startUrl, extraOrigins, otaEnabled)) {
+                Log.w(
+                    TAG,
+                    "Blocked unauthorized or disabled OTA APK install request: url=$apkUrl, otaEnabled=$otaEnabled"
+                )
+                return
+            }
+
+            Thread {
+                var connection: HttpURLConnection? = null
+                try {
+                    Log.i(TAG, "Starting OTA APK download from: $apkUrl")
+                    val url = URL(apkUrl)
+                    connection = (url.openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 15000
+                        readTimeout = 30000
+                        instanceFollowRedirects = true
+                        connect()
+                    }
+
+                    val code = connection.responseCode
+                    if (code != HttpURLConnection.HTTP_OK) {
+                        connection.errorStream?.use { it.readBytes() }
+                        Log.e(TAG, "OTA APK download failed with HTTP $code")
+                        return@Thread
+                    }
+
+                    val apkFile = File(context.cacheDir, "ember-ota.apk")
+                    if (apkFile.exists()) {
+                        apkFile.delete()
+                    }
+
+                    connection.inputStream.use { input ->
+                        apkFile.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    Log.i(TAG, "OTA APK downloaded successfully: ${apkFile.length()} bytes")
+
+                    val packageName = context.packageName
+                    val packageInstaller = context.packageManager.packageInstaller
+                    val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                    configureOtaSessionParams(params, packageName)
+                    val sessionId = packageInstaller.createSession(params)
+                    val session = packageInstaller.openSession(sessionId)
+
+                    session.use { s ->
+                        apkFile.inputStream().use { fileIn ->
+                            s.openWrite("ember-ota", 0, apkFile.length()).use { out ->
+                                fileIn.copyTo(out)
+                                s.fsync(out)
+                            }
+                        }
+
+                        val statusIntent = Intent(context, OtaInstallReceiver::class.java).apply {
+                            setPackage(packageName)
+                        }
+                        val mutableFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            PendingIntent.FLAG_MUTABLE
+                        } else {
+                            0
+                        }
+                        val flags = PendingIntent.FLAG_UPDATE_CURRENT or mutableFlag
+                        val pendingIntent = PendingIntent.getBroadcast(context, sessionId, statusIntent, flags)
+                        s.commit(pendingIntent.intentSender)
+                        Log.i(TAG, "PackageInstaller session $sessionId committed successfully")
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to install OTA APK from $apkUrl", e)
+                } finally {
+                    connection?.disconnect()
+                }
+            }.start()
+        }
 
         fun resolveDebugCaptureSeconds(hasExtra: Boolean, rawValue: Int): Int? {
             if (!hasExtra || rawValue <= 0) {
@@ -633,6 +754,14 @@ class MainActivity : Activity() {
     lateinit var ambientLightMonitor: AmbientLightMonitor
         private set
 
+    private lateinit var twaLauncherHelper: TwaLauncherHelper
+
+    @Volatile
+    var isTwaModeActive: Boolean = false
+        private set
+
+    private var isWebViewModeInitialized: Boolean = false
+
     var voiceEarEngine: VoiceEarEngine? = null
         private set
 
@@ -710,6 +839,9 @@ class MainActivity : Activity() {
 
         handleNightScheduleIntent(intent)
         handleSecurityConfigIntent(intent)
+        handleTwaConfigIntent(intent)
+
+        twaLauncherHelper = TwaLauncherHelper(this)
 
         motionLumaMonitor = MotionLumaMonitor(
             context = this,
@@ -735,20 +867,29 @@ class MainActivity : Activity() {
             }
         )
 
-        setupViews()
-        setImmersiveMode()
-        configureWebView()
-
         activeDisplayPolicy = resolveDisplayPolicy()
         val initialUrl = resolveStartUrl(intent)
         activeVoiceConfig = resolveVoiceConfig(intent, initialUrl)
-        loadTargetUrl(initialUrl)
 
-        checkAndRequestPermissions()
-        if (savedInstanceState == null) {
-            handleDebugCaptureIntent(intent)
+        val twaEnabled = resolveTwaEnabled()
+        val chromePackage = if (twaEnabled) twaLauncherHelper.resolveChromePackage(this) else null
+        if (TwaLauncherHelper.shouldUseTwaMode(twaEnabled, chromePackage)) {
+            isTwaModeActive = true
+            if (startEmberRuntimeService(initialUrl)) {
+                checkAndRequestPermissions(twaMode = true)
+                twaLauncherHelper.launch(initialUrl) {
+                    fallBackToWebView(initialUrl)
+                }
+            }
+        } else {
+            isTwaModeActive = false
+            ensureWebViewMode(initialUrl)
+            checkAndRequestPermissions(twaMode = false)
+            if (savedInstanceState == null) {
+                handleDebugCaptureIntent(intent)
+            }
+            resetIdleTimer()
         }
-        resetIdleTimer()
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -756,27 +897,59 @@ class MainActivity : Activity() {
         setIntent(intent)
         handleNightScheduleIntent(intent)
         handleSecurityConfigIntent(intent)
+        handleTwaConfigIntent(intent)
         activeDisplayPolicy = resolveDisplayPolicy()
-        applyDisplayPolicy(activeDisplayPolicy, persist = false)
-        if (::webView.isInitialized) {
-            val allowMixed = resolveAllowMixedContent()
-            webView.settings.mixedContentMode = if (allowMixed) {
-                WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            } else {
-                WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            }
-        }
         val newUrl = intent?.getStringExtra(EXTRA_START_URL)
         val effectiveUrl = if (!newUrl.isNullOrBlank()) {
-            saveStartUrl(newUrl)
-            loadTargetUrl(newUrl)
-            newUrl
+            saveStartUrl(newUrl.trim())
+            newUrl.trim()
         } else {
             resolveStartUrl(intent)
         }
         val previousVoiceConfig = activeVoiceConfig
         val updatedVoiceConfig = resolveVoiceConfig(intent, effectiveUrl)
         activeVoiceConfig = updatedVoiceConfig
+
+        val twaEnabled = resolveTwaEnabled()
+        val chromePackage = if (twaEnabled) twaLauncherHelper.resolveChromePackage(this) else null
+        if (TwaLauncherHelper.shouldUseTwaMode(twaEnabled, chromePackage)) {
+            if (!isTwaModeActive) {
+                isTwaModeActive = true
+                mainHandler.removeCallbacks(idleRunnable)
+                stopMotionMonitor()
+                stopAmbientLightMonitor()
+                stopVoiceEngine()
+                stopNightScheduleCheck()
+            }
+            if (startEmberRuntimeService(effectiveUrl)) {
+                twaLauncherHelper.launch(effectiveUrl) {
+                    fallBackToWebView(effectiveUrl)
+                }
+            }
+            return
+        }
+
+        if (isTwaModeActive) {
+            isTwaModeActive = false
+            stopEmberRuntimeService()
+            twaLauncherHelper.unbind()
+        }
+        if (!isWebViewModeInitialized) {
+            ensureWebViewMode(effectiveUrl)
+        } else {
+            applyDisplayPolicy(activeDisplayPolicy, persist = false)
+            if (::webView.isInitialized) {
+                val allowMixed = resolveAllowMixedContent()
+                webView.settings.mixedContentMode = if (allowMixed) {
+                    WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                } else {
+                    WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                }
+            }
+            if (!newUrl.isNullOrBlank()) {
+                loadTargetUrl(effectiveUrl)
+            }
+        }
         if (previousVoiceConfig != updatedVoiceConfig) {
             restartVoiceEngine()
         } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
@@ -788,7 +961,10 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         setImmersiveMode()
-        if (!isAsleep) {
+        if (isTwaModeActive) {
+            return
+        }
+        if (::webView.isInitialized && !isAsleep) {
             webView.onResume()
         }
         activeDisplayPolicy = resolveDisplayPolicy()
@@ -800,7 +976,13 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
-        webView.onPause()
+        if (isTwaModeActive) {
+            // Voice, ambient light, and HTTP bridge stay alive in EmberRuntimeService during TWA mode.
+            return
+        }
+        if (::webView.isInitialized) {
+            webView.onPause()
+        }
         mainHandler.removeCallbacks(idleRunnable)
         stopMotionMonitor()
         stopAmbientLightMonitor()
@@ -810,13 +992,18 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (::twaLauncherHelper.isInitialized) {
+            twaLauncherHelper.unbind()
+        }
         stopMotionMonitor()
         stopAmbientLightMonitor()
         stopVoiceEngine()
         stopNightScheduleCheck()
         cleanupPhotosSync()
         mainHandler.removeCallbacksAndMessages(null)
-        webView.destroy()
+        if (::webView.isInitialized) {
+            webView.destroy()
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -828,7 +1015,7 @@ class MainActivity : Activity() {
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (webView.canGoBack()) {
+        if (::webView.isInitialized && webView.canGoBack()) {
             webView.goBack()
         }
     }
@@ -852,6 +1039,7 @@ class MainActivity : Activity() {
         displayState = state
         val policy = activeDisplayPolicy
         runOnUiThread {
+            if (!::sleepOverlay.isInitialized) return@runOnUiThread
             val lp = window.attributes
             when (state) {
                 DisplayState.AWAKE -> {
@@ -1076,78 +1264,13 @@ class MainActivity : Activity() {
         val startUrl = resolveStartUrl(intent)
         val extraOrigins = resolveBridgeOrigins()
         val otaEnabled = resolveOtaEnabled()
-        if (!isOtaUrlAllowed(apkUrl, startUrl, extraOrigins, otaEnabled)) {
-            Log.w(
-                TAG,
-                "Blocked unauthorized or disabled OTA APK install request: url=$apkUrl, otaEnabled=$otaEnabled"
-            )
-            return
-        }
-
-        Thread {
-            var connection: HttpURLConnection? = null
-            try {
-                Log.i(TAG, "Starting OTA APK download from: $apkUrl")
-                val url = URL(apkUrl)
-                connection = (url.openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 15000
-                    readTimeout = 30000
-                    instanceFollowRedirects = true
-                    connect()
-                }
-
-                val code = connection.responseCode
-                if (code != HttpURLConnection.HTTP_OK) {
-                    connection.errorStream?.use { it.readBytes() }
-                    Log.e(TAG, "OTA APK download failed with HTTP $code")
-                    return@Thread
-                }
-
-                val apkFile = File(cacheDir, "ember-ota.apk")
-                if (apkFile.exists()) {
-                    apkFile.delete()
-                }
-
-                connection.inputStream.use { input ->
-                    apkFile.outputStream().use { output ->
-                        input.copyTo(output)
-                    }
-                }
-                Log.i(TAG, "OTA APK downloaded successfully: ${apkFile.length()} bytes")
-
-                val packageInstaller = packageManager.packageInstaller
-                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-                configureOtaSessionParams(params, packageName)
-                val sessionId = packageInstaller.createSession(params)
-                val session = packageInstaller.openSession(sessionId)
-
-                session.use { s ->
-                    apkFile.inputStream().use { fileIn ->
-                        s.openWrite("ember-ota", 0, apkFile.length()).use { out ->
-                            fileIn.copyTo(out)
-                            s.fsync(out)
-                        }
-                    }
-
-                    val statusIntent = Intent(this, OtaInstallReceiver::class.java).apply {
-                        setPackage(packageName)
-                    }
-                    val mutableFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        PendingIntent.FLAG_MUTABLE
-                    } else {
-                        0
-                    }
-                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or mutableFlag
-                    val pendingIntent = PendingIntent.getBroadcast(this, sessionId, statusIntent, flags)
-                    s.commit(pendingIntent.intentSender)
-                    Log.i(TAG, "PackageInstaller session $sessionId committed successfully")
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to install OTA APK from $apkUrl", e)
-            } finally {
-                connection?.disconnect()
-            }
-        }.start()
+        performOtaInstall(
+            context = applicationContext,
+            apkUrl = apkUrl,
+            startUrl = startUrl,
+            extraOrigins = extraOrigins,
+            otaEnabled = otaEnabled
+        )
     }
 
     private fun runIfBridgeOriginAllowed(methodName: String, action: () -> Unit) {
@@ -1661,6 +1784,78 @@ class MainActivity : Activity() {
         return prefs.getBoolean(KEY_ALLOW_MIXED_CONTENT, DEFAULT_ALLOW_MIXED_CONTENT)
     }
 
+    fun resolveTwaEnabled(): Boolean {
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_TWA_ENABLED, DEFAULT_TWA_ENABLED)
+    }
+
+    fun handleTwaConfigIntent(intent: Intent?) {
+        if (intent == null || !intent.hasExtra(EXTRA_TWA_ENABLED)) return
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val parsed = readBooleanExtra(intent, EXTRA_TWA_ENABLED, DEFAULT_TWA_ENABLED)
+        val saved = prefs.getBoolean(KEY_TWA_ENABLED, DEFAULT_TWA_ENABLED)
+        val (_, toPersist) = resolveTwaEnabledValue(
+            hasExtra = true,
+            extraValue = parsed,
+            savedValue = saved
+        )
+        if (toPersist != null) {
+            prefs.edit().putBoolean(KEY_TWA_ENABLED, toPersist).apply()
+            Log.i(TAG, "Persisted twa_enabled=$toPersist")
+        }
+    }
+
+    private fun startEmberRuntimeService(startUrl: String): Boolean {
+        val serviceIntent = Intent(this, EmberRuntimeService::class.java).apply {
+            action = EmberRuntimeService.ACTION_START
+            putExtra(EXTRA_START_URL, startUrl)
+        }
+        return try {
+            startForegroundService(serviceIntent)
+            Log.i(TAG, "Started EmberRuntimeService for TWA mode")
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start EmberRuntimeService; falling back to WebView", e)
+            fallBackToWebView(startUrl)
+            false
+        }
+    }
+
+    private fun stopEmberRuntimeService() {
+        try {
+            val stopIntent = Intent(this, EmberRuntimeService::class.java).apply {
+                action = EmberRuntimeService.ACTION_STOP
+            }
+            stopService(stopIntent)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to stop EmberRuntimeService", e)
+        }
+    }
+
+    private fun ensureWebViewMode(url: String) {
+        if (!isWebViewModeInitialized) {
+            setupViews()
+            setImmersiveMode()
+            configureWebView()
+            isWebViewModeInitialized = true
+        }
+        loadTargetUrl(url)
+    }
+
+    private fun fallBackToWebView(url: String) {
+        mainHandler.post {
+            if (isFinishing || isDestroyed) return@post
+            if (!isTwaModeActive && isWebViewModeInitialized) return@post
+            Log.w(TAG, "Falling back from TWA mode to embedded WebView")
+            isTwaModeActive = false
+            stopEmberRuntimeService()
+            ensureWebViewMode(url)
+            applyDisplayPolicy(activeDisplayPolicy, persist = false)
+            checkAndRequestPermissions(twaMode = false)
+            resetIdleTimer()
+        }
+    }
+
     fun handleSecurityConfigIntent(intent: Intent?) {
         if (intent == null) return
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -2020,7 +2215,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun checkAndRequestPermissions() {
+    private fun checkAndRequestPermissions(twaMode: Boolean = isTwaModeActive) {
         val needed = mutableListOf<String>()
         val hasCamera = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         val hasAudio = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -2030,11 +2225,13 @@ class MainActivity : Activity() {
         if (!hasAudio) {
             needed.add(Manifest.permission.RECORD_AUDIO)
         }
-        if (hasCamera && shouldRunMotionMonitor(activeDisplayPolicy, ambientLightMonitor.hasLightSensor)) {
-            startMotionMonitor()
-        }
-        if (hasAudio) {
-            startVoiceEngine()
+        if (!twaMode) {
+            if (hasCamera && shouldRunMotionMonitor(activeDisplayPolicy, ambientLightMonitor.hasLightSensor)) {
+                startMotionMonitor()
+            }
+            if (hasAudio) {
+                startVoiceEngine()
+            }
         }
         if (needed.isNotEmpty()) {
             requestPermissions(needed.toTypedArray(), PERMISSION_REQUEST_CODE)
@@ -2048,6 +2245,10 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == PERMISSION_REQUEST_CODE) {
+            if (isTwaModeActive) {
+                startEmberRuntimeService(resolveStartUrl(intent))
+                return
+            }
             if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED &&
                 shouldRunMotionMonitor(activeDisplayPolicy, ambientLightMonitor.hasLightSensor)
             ) {
