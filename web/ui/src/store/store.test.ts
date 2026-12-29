@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BufferedEvent } from '../sse/batch';
 import type { WidgetDetailResponse } from '../sse/types';
-import { needsHydrate, reduceEvents, useDisplayStore } from './index';
+import { needsHydrate, readInitialThemeFromDOM, reduceEvents, useDisplayStore } from './index';
 import { entryAt, itemAt } from '../test-utils/lookup';
 import { seedWidget, widgetMeta } from '../test-utils/widget';
 
@@ -468,6 +468,33 @@ describe('display store', () => {
       expect(needsHydrate('w1', [3, 2])).toBe(true);
       expect(needsHydrate('w1', [2, 2])).toBe(true);
       expect(needsHydrate('w1')).toBe(false);
+    });
+  });
+
+  describe('readInitialThemeFromDOM', () => {
+    it('reads SSR theme from html data-theme, falls back to body data-theme, and defaults to day', () => {
+      const prevHtml = document.documentElement.dataset.theme;
+      const prevBody = document.body.dataset.theme;
+      try {
+        delete document.documentElement.dataset.theme;
+        delete document.body.dataset.theme;
+        expect(readInitialThemeFromDOM(document)).toBe('day');
+
+        document.body.dataset.theme = 'night';
+        expect(readInitialThemeFromDOM(document)).toBe('night');
+
+        document.documentElement.dataset.theme = 'day';
+        expect(readInitialThemeFromDOM(document)).toBe('day');
+
+        document.documentElement.dataset.theme = 'night';
+        delete document.body.dataset.theme;
+        expect(readInitialThemeFromDOM(document)).toBe('night');
+      } finally {
+        if (prevHtml === undefined) delete document.documentElement.dataset.theme;
+        else document.documentElement.dataset.theme = prevHtml;
+        if (prevBody === undefined) delete document.body.dataset.theme;
+        else document.body.dataset.theme = prevBody;
+      }
     });
   });
 });

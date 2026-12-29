@@ -35,11 +35,17 @@ interface DisplayActions {
 
 export type DisplayStore = DisplayData & DisplayActions;
 
+export function readInitialThemeFromDOM(doc?: Document): 'day' | 'night' {
+  const d = doc ?? (typeof document !== 'undefined' ? document : undefined);
+  const raw = d?.documentElement.dataset.theme ?? d?.body.dataset.theme;
+  return raw === 'night' ? 'night' : 'day';
+}
+
 const initialData: DisplayData = {
   screen: { currentScreen: 0, totalScreens: 1, intervalSeconds: 30, widgets: [] },
   widgets: {},
   header: { timestamp: null, timezone: 'UTC', weather: null },
-  theme: { theme: 'day' },
+  theme: { theme: readInitialThemeFromDOM() },
   video: { mode: 'widgets', primary: null, pip: null },
   audio: { volume: 75, muted: false },
   voice: { state: 'idle', transcript: null, reply: null, tts_engine: null, status: null },

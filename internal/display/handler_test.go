@@ -348,8 +348,8 @@ func TestGetDisplay_RepoTemplate(t *testing.T) {
 			`<html lang="en" data-theme="day" class="light">`, faviconLink, `<base href="./">`, `data-hide-cursor="true"`, `class="mm-touch-display"`, `data-remote-url="http://remote.example/display"`, `<div id="root"></div>`, bundle,
 		}, wantNoSubs: []string{perfScript, `data-node=`}},
 		{name: "night_theme_html_class", path: "/display", opts: []display.HandlerOption{display.WithThemeProvider(displayString("night"))}, wantSubs: []string{
-			`<html lang="en" data-theme="night" class="dark">`, `data-theme="night"`, bundle,
-		}},
+			`<html lang="en" data-theme="night" class="dark">`, `<body data-timezone="UTC" data-grid="6x2" data-hide-cursor="false">`, bundle,
+		}, wantNoSubs: []string{`<body data-timezone="UTC" data-theme=`}},
 		{name: "node_portrait_shell", path: "/display?node=%20apolosign%20", opts: nodeProviders, wantSubs: []string{
 			`data-grid="3x6"`, `data-node="apolosign"`, `data-hide-cursor="true"`, `class="mm-touch-display"`, `data-header-video="true"`, `data-stream-id="apolo-cam"`, bundle,
 		}, wantNoSubs: []string{perfScript}},
