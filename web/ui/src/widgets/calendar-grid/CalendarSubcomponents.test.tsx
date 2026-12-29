@@ -1437,6 +1437,35 @@ describe('useCalendarRangeData & useInactivityReset', () => {
         expect(detectDaySpecialStatus([{ id: 'h3', title: 'Regular Team Sync' }], [])).toBeNull();
         expect(detectDaySpecialStatus([], [])).toBeNull();
       });
+
+      it('caches namesOtherBirthdayPerson results in a bounded map to skip repeated regex exec calls', () => {
+        const familyMembers: FamilyMember[] = [
+          { name: 'Alpha', initial: 'A', color: '#ff0000', text_color: '#fff', pattern: 'solid' },
+        ];
+        const execSpy = vi.spyOn(RegExp.prototype, 'exec');
+        const unicodePatternExecCount = () =>
+          execSpy.mock.contexts.filter((re) => re instanceof RegExp && re.source.includes('\\p{L}')).length;
+        try {
+          const title = "UniqueFriend0's birthday";
+          expect(detectDaySpecialStatus([{ id: 'c1', title, owners: ['Alpha'] }], familyMembers)).toBeNull();
+          const callsAfterFirst = unicodePatternExecCount();
+          expect(callsAfterFirst).toBe(1);
+
+          // Second identical title hits the cache without re-running the Unicode subject regexes.
+          expect(detectDaySpecialStatus([{ id: 'c2', title, owners: ['Alpha'] }], familyMembers)).toBeNull();
+          expect(unicodePatternExecCount()).toBe(callsAfterFirst);
+
+          // Fill past the 512-entry bound so the cache clears and the original title executes again.
+          for (let i = 1; i <= 512; i++) {
+            detectDaySpecialStatus([{ id: `fill-${i}`, title: `UniqueFriend${i}'s birthday`, owners: ['Alpha'] }], familyMembers);
+          }
+          const callsBeforeEvictedLookup = unicodePatternExecCount();
+          expect(detectDaySpecialStatus([{ id: 'c3', title, owners: ['Alpha'] }], familyMembers)).toBeNull();
+          expect(unicodePatternExecCount()).toBe(callsBeforeEvictedLookup + 1);
+        } finally {
+          execSpy.mockRestore();
+        }
+      });
     });
 
     describe('renderEventFlairWatermark', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
 import { useDisplayStore } from '../../store';
@@ -47,6 +47,75 @@ export interface CalendarWeekViewProps {
   specialDays?: unknown;
 }
 
+export const NOW_INDICATOR_INTERVAL_MS = 300_000;
+
+function CalendarNowIndicator({
+  activeView,
+  weekVM,
+}: {
+  activeView: ViewMode;
+  weekVM?: FamilyViewModel | undefined;
+}) {
+  const tz = useDisplayStore((s) => s.header.timezone);
+  const isDocVisible = useDocumentVisible();
+  const isPaneActive = useIsCurrentPane();
+  const [now, setNow] = useState(() => new Date());
+  const lastUpdateRef = useRef(now.getTime());
+  const isTimerActive = activeView !== 'month' && isDocVisible && isPaneActive;
+
+  useEffect(() => {
+    if (!isTimerActive) return;
+    const remaining = Math.max(0, NOW_INDICATOR_INTERVAL_MS - (Date.now() - lastUpdateRef.current));
+    let intervalTimer: ReturnType<typeof setInterval> | null = null;
+    const tick = () => {
+      lastUpdateRef.current = Date.now();
+      setNow(new Date());
+    };
+    const syncTimer = setTimeout(() => {
+      tick();
+      intervalTimer = setInterval(tick, NOW_INDICATOR_INTERVAL_MS);
+    }, remaining);
+    return () => {
+      clearTimeout(syncTimer);
+      if (intervalTimer !== null) clearInterval(intervalTimer);
+    };
+  }, [isTimerActive]);
+
+  const nowPct = computeNowIndicatorPct(weekVM, now, tz || undefined);
+  if (nowPct === null) return null;
+
+  return (
+    <div
+      className="cf-now-indicator"
+      aria-hidden="true"
+      data-now-pct={nowPct.toFixed(1)}
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: `${nowPct.toFixed(2)}%`,
+        height: '2px',
+        background: 'var(--mm-coral, #ff6f59)',
+        zIndex: 15,
+        pointerEvents: 'none',
+      }}
+    >
+      <span
+        className="cf-now-dot"
+        style={{
+          position: 'absolute',
+          left: '-3px',
+          top: '-3px',
+          width: '8px',
+          height: '8px',
+          borderRadius: '50%',
+          background: 'var(--mm-coral, #ff6f59)',
+        }}
+      />
+    </div>
+  );
+}
+
 export function CalendarWeekView({
   activeView,
   weekVM,
@@ -61,31 +130,6 @@ export function CalendarWeekView({
   birthdays,
   specialDays,
 }: CalendarWeekViewProps) {
-  const tz = useDisplayStore((s) => s.header.timezone);
-  const isDocVisible = useDocumentVisible();
-  const isPaneActive = useIsCurrentPane();
-  const [now, setNow] = useState(() => new Date());
-
-  const hasToday = daysToRender.some((d) => d.is_today);
-  const isTimerActive = activeView !== 'month' && isDocVisible && isPaneActive && hasToday;
-  const [prevTimerActive, setPrevTimerActive] = useState(isTimerActive);
-  if (isTimerActive !== prevTimerActive) {
-    setPrevTimerActive(isTimerActive);
-    if (isTimerActive) {
-      setNow(new Date());
-    }
-  }
-
-  useEffect(() => {
-    if (!isTimerActive) return;
-    const timer = setInterval(() => {
-      setNow(new Date());
-    }, 60_000);
-    return () => { clearInterval(timer); };
-  }, [isTimerActive]);
-
-  const nowPct = computeNowIndicatorPct(weekVM, now, tz || undefined);
-
   const hasTimelineMarkers = Boolean(
     weekVM?.timeline_markers?.length || weekVM?.hour_markers?.length
   );
@@ -222,22 +266,8 @@ export function CalendarWeekView({
                           style={{ position: 'absolute', left: 0, right: 0, top: `${gap.top_pct}%`, height: `${gap.height_pct}%` }}
                         />
                       ))}
-                      {day.is_today && nowPct !== null && (
-                        <div
-                          className="cf-now-indicator" aria-hidden="true" data-now-pct={nowPct.toFixed(1)}
-                          style={{
-                            position: 'absolute', left: 0, right: 0, top: `${nowPct.toFixed(2)}%`,
-                            height: '2px', background: 'var(--mm-coral, #ff6f59)', zIndex: 15, pointerEvents: 'none',
-                          }}
-                        >
-                          <span
-                            className="cf-now-dot"
-                            style={{
-                              position: 'absolute', left: '-3px', top: '-3px',
-                              width: '8px', height: '8px', borderRadius: '50%', background: 'var(--mm-coral, #ff6f59)',
-                            }}
-                          />
-                        </div>
+                      {day.is_today && (
+                        <CalendarNowIndicator activeView={activeView} weekVM={weekVM} />
                       )}
                       {day.events?.map((ev) => (
                         <CalendarDayEventCard
