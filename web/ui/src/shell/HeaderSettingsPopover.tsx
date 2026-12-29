@@ -112,6 +112,12 @@ const CHEVRON_ICON = (
   </svg>
 );
 
+const POPOVER_COLLISION_AVOIDANCE = {
+  side: 'none',
+  align: 'shift',
+  fallbackAxisSide: 'none',
+} as const;
+
 export function HeaderSettingsPopover({
   anchorRef,
   open,
@@ -144,6 +150,9 @@ export function HeaderSettingsPopover({
         <Popover.Positioner
           anchor={anchorRef}
           className="header-settings-positioner"
+          positionMethod="fixed"
+          disableAnchorTracking
+          collisionAvoidance={POPOVER_COLLISION_AVOIDANCE}
           align="end"
           side="bottom"
           sideOffset={10}

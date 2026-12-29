@@ -51,21 +51,41 @@ export function applyThemeToDOM(activeTheme: ThemeMode, doc?: Document): void {
   const d = doc !== undefined ? doc : (typeof document !== 'undefined' ? document : undefined);
   if (!d) return;
   const normalized = normalizeTheme(activeTheme);
-  d.documentElement.dataset.theme = normalized;
-  d.documentElement.classList.toggle('dark', normalized === 'night');
-  d.documentElement.classList.toggle('light', normalized === 'day');
-  d.body.dataset.theme = normalized;
-  const appEl = d.getElementById('mirrormere-app');
-  if (appEl?.dataset) {
-    appEl.dataset.theme = normalized;
+  const isNight = normalized === 'night';
+  const root = d.documentElement;
+  if (root.dataset.theme !== normalized) {
+    root.dataset.theme = normalized;
   }
+  const addClass = isNight ? 'dark' : 'light';
+  const removeClass = isNight ? 'light' : 'dark';
+  const hasAdd = root.classList.contains(addClass);
+  const hasRemove = root.classList.contains(removeClass);
+  if (hasRemove && !hasAdd) {
+    root.classList.replace(removeClass, addClass);
+  } else {
+    if (hasRemove) root.classList.remove(removeClass);
+    if (!hasAdd) root.classList.add(addClass);
+  }
+  // Keep data-theme solely on <html> (:root) to avoid redundant ancestor style invalidation.
+  // Clear any SSR body[data-theme] (display_react.html) or legacy #mirrormere-app[data-theme]
+  // once so stale [data-theme="day"] widget rules cannot match in night mode.
+  if ('theme' in d.body.dataset) {
+    delete d.body.dataset.theme;
+  }
+  const appEl = d.getElementById('mirrormere-app');
+  if (appEl?.dataset && 'theme' in appEl.dataset) {
+    delete appEl.dataset.theme;
+  }
+  const nextColor = isNight ? '#3b364c' : '#f8f5ee';
   let metaTheme = d.querySelector('meta[name="theme-color"]');
   if (!metaTheme) {
     metaTheme = d.createElement('meta');
     metaTheme.setAttribute('name', 'theme-color');
     d.head.appendChild(metaTheme);
   }
-  metaTheme.setAttribute('content', normalized === 'night' ? '#3b364c' : '#f8f5ee');
+  if (metaTheme.getAttribute('content') !== nextColor) {
+    metaTheme.setAttribute('content', nextColor);
+  }
 }
 
 export interface UseThemeResult {
