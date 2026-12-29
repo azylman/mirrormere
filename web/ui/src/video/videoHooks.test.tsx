@@ -763,6 +763,82 @@ describe('useWebRTCStream', () => {
     expect((receiver as { playoutDelayHint?: number }).playoutDelayHint).toBe(0);
   });
 
+  it('safePlay retries muted once when play() rejects with NotAllowedError on an unmuted video', async () => {
+    const video = document.createElement('video');
+    video.muted = false;
+    const notAllowed = Object.assign(new Error('Autoplay blocked'), { name: 'NotAllowedError' });
+    const playSpy = vi.spyOn(video, 'play')
+      .mockRejectedValueOnce(notAllowed)
+      .mockResolvedValueOnce(undefined);
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    safePlay(video);
+    await flushMicrotasks();
+
+    expect(video.muted).toBe(true);
+    expect(playSpy).toHaveBeenCalledTimes(2);
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
+  it('safePlay logs secondary rejection without re-retrying after muted fallback fails', async () => {
+    const video = document.createElement('video');
+    video.muted = false;
+    const notAllowed = Object.assign(new Error('Autoplay blocked'), { name: 'NotAllowedError' });
+    const secondaryErr = Object.assign(new Error('Still blocked'), { name: 'NotAllowedError' });
+    const playSpy = vi.spyOn(video, 'play')
+      .mockRejectedValueOnce(notAllowed)
+      .mockRejectedValueOnce(secondaryErr);
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    safePlay(video);
+    await flushMicrotasks();
+
+    expect(video.muted).toBe(true);
+    expect(playSpy).toHaveBeenCalledTimes(2);
+    expect(warnSpy).toHaveBeenCalledOnce();
+    expect(warnSpy).toHaveBeenCalledWith(
+      '[MirrormereVideo] Playback prevented by browser autoplay policy:',
+      secondaryErr,
+    );
+  });
+
+  it('safePlay only warns without retrying when video is already muted', async () => {
+    const video = document.createElement('video');
+    video.muted = true;
+    const notAllowed = Object.assign(new Error('Autoplay blocked'), { name: 'NotAllowedError' });
+    const playSpy = vi.spyOn(video, 'play').mockRejectedValueOnce(notAllowed);
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    safePlay(video);
+    await flushMicrotasks();
+
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledOnce();
+    expect(warnSpy).toHaveBeenCalledWith(
+      '[MirrormereVideo] Playback prevented by browser autoplay policy:',
+      notAllowed,
+    );
+  });
+
+  it('safePlay only warns without retrying on non-NotAllowedError rejections', async () => {
+    const video = document.createElement('video');
+    video.muted = false;
+    const abortErr = Object.assign(new Error('Play aborted'), { name: 'AbortError' });
+    const playSpy = vi.spyOn(video, 'play').mockRejectedValueOnce(abortErr);
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    safePlay(video);
+    await flushMicrotasks();
+
+    expect(video.muted).toBe(false);
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledOnce();
+    expect(warnSpy).toHaveBeenCalledWith(
+      '[MirrormereVideo] Playback prevented by browser autoplay policy:',
+      abortErr,
+    );
+  });
+
   it('reconnects once when ICE moves from checking to disconnected to failed', async () => {
     const video = document.createElement('video');
     const videoRef = { current: video };

@@ -28,6 +28,22 @@ export function safePlay(video: HTMLVideoElement | null): void {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- jsdom's play() returns undefined, not a Promise
     if (p !== undefined && typeof p.catch === 'function') {
       p.catch((err: unknown) => {
+        const isNotAllowed = (err as { name?: unknown } | null)?.name === 'NotAllowedError';
+        if (isNotAllowed && !video.muted) {
+          video.muted = true;
+          try {
+            const retry = video.play();
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- jsdom's play() returns undefined, not a Promise
+            if (retry !== undefined && typeof retry.catch === 'function') {
+              retry.catch((retryErr: unknown) => {
+                console.warn('[MirrormereVideo] Playback prevented by browser autoplay policy:', retryErr);
+              });
+            }
+          } catch {
+            // ignore
+          }
+          return;
+        }
         console.warn('[MirrormereVideo] Playback prevented by browser autoplay policy:', err);
       });
     }
