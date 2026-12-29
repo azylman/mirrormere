@@ -64,6 +64,8 @@
 }
 
 .widget-yt-music .ytm-account-select {
+  width: auto;
+  height: auto;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: var(--ytm-pill-bg);
   color: var(--ytm-text-main);
@@ -99,6 +101,7 @@
 }
 
 .widget-yt-music .spk-pill {
+  height: auto;
   border: 0;
   background: var(--ytm-pill-bg);
   color: var(--ytm-text-main);
@@ -239,6 +242,7 @@
 }
 
 .widget-yt-music .mode-btn {
+  height: auto;
   border: 0;
   background: var(--ytm-pill-bg);
   color: var(--ytm-text-main);

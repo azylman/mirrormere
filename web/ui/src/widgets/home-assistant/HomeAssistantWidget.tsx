@@ -1,4 +1,5 @@
 import './HomeAssistantWidget.css';
+import { Button, IconButton } from '@azylman/aerial-ui';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
@@ -129,7 +130,7 @@ export const HomeAssistantWidget = memo(function HomeAssistantWidget({ id }: Wid
       {actionError && (
         <div className="ha-alert-banner" role="alert">
           <span>⚠️ {actionError}</span>
-          <button type="button" className="ha-banner-dismiss" onClick={() => { setActionError(null); }}>✕</button>
+          <IconButton variant="ghost" size="sm" className="ha-banner-dismiss" aria-label="Dismiss error" onClick={() => { setActionError(null); }}>✕</IconButton>
         </div>
       )}
 
@@ -279,9 +280,9 @@ function renderButtonCard(card: LovelaceCard, entityId: string, ctx: Ctx, key?: 
   };
 
   return (
-    <button key={key} type="button" className={`ha-card ha-card-button ha-btn-touch ha-domain-${domain} ${state === 'on' ? 'is-active' : ''}`} data-entity-id={resolvedEntityId} data-domain={domain} data-state={state} data-prevent-screen-swipe="" disabled={inFlight} onClick={handleTap}>
+    <Button key={key} variant="ghost" className={`ha-card ha-card-button ha-btn-touch ha-domain-${domain} ${state === 'on' ? 'is-active' : ''}`} data-entity-id={resolvedEntityId} data-domain={domain} data-state={state} data-prevent-screen-swipe="" disabled={inFlight} onClick={handleTap}>
       <span className="ha-btn-card-icon">{icon}</span><span className="ha-btn-card-name">{name}</span><span className="ha-btn-card-state">{state}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -301,13 +302,13 @@ function renderThermostatCard(entityId: string, ctx: Ctx, title?: string, key?: 
       <div className="ha-thermostat-body">
         {cur !== undefined && <div className="ha-current-temp" title="Current Temperature">Current: <span className="ha-temp-val">{cur}°</span></div>}
         <div className="ha-target-temp-dial" data-prevent-screen-swipe="">
-          <button type="button" className="ha-btn-circle" disabled={inFlight} onClick={() => void act('set_temperature', { temperature: target - 1 })} aria-label="Decrease Temperature">-</button>
+          <IconButton variant="ghost" className="ha-btn-circle" disabled={inFlight} onClick={() => void act('set_temperature', { temperature: target - 1 })} aria-label="Decrease Temperature">-</IconButton>
           <div className="ha-target-display"><span className="ha-target-num">{target}°</span><span className="ha-target-lbl">Target</span></div>
-          <button type="button" className="ha-btn-circle" disabled={inFlight} onClick={() => void act('set_temperature', { temperature: target + 1 })} aria-label="Increase Temperature">+</button>
+          <IconButton variant="ghost" className="ha-btn-circle" disabled={inFlight} onClick={() => void act('set_temperature', { temperature: target + 1 })} aria-label="Increase Temperature">+</IconButton>
         </div>
       </div>
       <div className="ha-thermostat-modes" data-prevent-screen-swipe="">
-        {modes.map((m) => <button key={m} type="button" className={`ha-btn-mode ${state === m ? 'active' : ''}`} disabled={inFlight} onClick={() => void act('set_hvac_mode', { hvac_mode: m })}>{m}</button>)}
+        {modes.map((m) => <Button key={m} variant="ghost" size="sm" className={`ha-btn-mode ${state === m ? 'active' : ''}`} disabled={inFlight} onClick={() => void act('set_hvac_mode', { hvac_mode: m })}>{m}</Button>)}
       </div>
     </div>
   );
@@ -347,11 +348,11 @@ function renderLight(entityId: string, isOn: boolean, attrs: Record<string, unkn
   const b = typeof attrs.brightness === 'number' ? Math.round((attrs.brightness / 255) * 100) : 0;
   return (
     <div className="ha-controls-light">
-      <button type="button" className={`ha-btn ha-btn-toggle ${isOn ? 'is-on' : ''}`} disabled={inFlight} onClick={() => { void sendAction({ domain: 'light', service: 'toggle', entity_id: entityId }); }} data-action="toggle">{isOn ? 'Turn Off' : 'Turn On'}</button>
+      <Button variant="ghost" size="sm" className={`ha-btn ha-btn-toggle ${isOn ? 'is-on' : ''}`} disabled={inFlight} onClick={() => { void sendAction({ domain: 'light', service: 'toggle', entity_id: entityId }); }} data-action="toggle">{isOn ? 'Turn Off' : 'Turn On'}</Button>
       {isOn && (
         <div className="ha-quick-brightness">
           {[25, 50, 100].map((pct) => (
-            <button key={pct} type="button" className={`ha-btn-sub ${b >= pct - 10 && b <= pct + 10 ? 'active' : ''}`} disabled={inFlight} onClick={() => { void sendAction({ domain: 'light', service: 'turn_on', entity_id: entityId, service_data: { brightness: Math.round(pct * 2.55) } }); }}>{pct}%</button>
+            <Button key={pct} variant="ghost" size="sm" className={`ha-btn-sub ${b >= pct - 10 && b <= pct + 10 ? 'active' : ''}`} disabled={inFlight} onClick={() => { void sendAction({ domain: 'light', service: 'turn_on', entity_id: entityId, service_data: { brightness: Math.round(pct * 2.55) } }); }}>{pct}%</Button>
           ))}
         </div>
       )}
@@ -363,11 +364,11 @@ function renderFan(entityId: string, isOn: boolean, attrs: Record<string, unknow
   const pct = typeof attrs.percentage === 'number' ? attrs.percentage : 0;
   return (
     <div className="ha-controls-fan">
-      <button type="button" className={`ha-btn ha-btn-toggle ${isOn ? 'is-on' : ''}`} disabled={inFlight} onClick={() => { void sendAction({ domain: 'fan', service: 'toggle', entity_id: entityId }); }} data-action="toggle">{isOn ? 'Turn Off' : 'Turn On'}</button>
+      <Button variant="ghost" size="sm" className={`ha-btn ha-btn-toggle ${isOn ? 'is-on' : ''}`} disabled={inFlight} onClick={() => { void sendAction({ domain: 'fan', service: 'toggle', entity_id: entityId }); }} data-action="toggle">{isOn ? 'Turn Off' : 'Turn On'}</Button>
       {isOn && (
         <div className="ha-quick-speeds">
           {[33, 66, 100].map((spd) => (
-            <button key={spd} type="button" className={`ha-btn-sub ${pct >= spd - 15 && pct <= spd + 15 ? 'active' : ''}`} disabled={inFlight} onClick={() => { void sendAction({ domain: 'fan', service: 'set_percentage', entity_id: entityId, service_data: { percentage: spd } }); }}>{spd === 33 ? 'Low' : spd === 66 ? 'Med' : 'High'}</button>
+            <Button key={spd} variant="ghost" size="sm" className={`ha-btn-sub ${pct >= spd - 15 && pct <= spd + 15 ? 'active' : ''}`} disabled={inFlight} onClick={() => { void sendAction({ domain: 'fan', service: 'set_percentage', entity_id: entityId, service_data: { percentage: spd } }); }}>{spd === 33 ? 'Low' : spd === 66 ? 'Med' : 'High'}</Button>
           ))}
         </div>
       )}
@@ -379,7 +380,7 @@ function renderCover(entityId: string, inFlight: boolean, sendAction: (p: Action
   return (
     <div className="ha-btn-group">
       {(['open_cover', 'stop_cover', 'close_cover'] as const).map((s) => (
-        <button key={s} type="button" className="ha-btn ha-btn-cover" disabled={inFlight} onClick={() => { void sendAction({ domain: 'cover', service: s, entity_id: entityId }); }} data-action={s.split('_')[0]}>{s === 'open_cover' ? 'Open' : s === 'stop_cover' ? 'Stop' : 'Close'}</button>
+        <Button key={s} variant="ghost" size="sm" className="ha-btn ha-btn-cover" disabled={inFlight} onClick={() => { void sendAction({ domain: 'cover', service: s, entity_id: entityId }); }} data-action={s.split('_')[0]}>{s === 'open_cover' ? 'Open' : s === 'stop_cover' ? 'Stop' : 'Close'}</Button>
       ))}
     </div>
   );
@@ -388,11 +389,11 @@ function renderCover(entityId: string, inFlight: boolean, sendAction: (p: Action
 function renderMedia(entityId: string, isPlaying: boolean, inFlight: boolean, sendAction: (p: ActionPayload) => Promise<void>) {
   return (
     <div className="ha-btn-group ha-media-btn-group">
-      <button type="button" className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'media_previous_track', entity_id: entityId }); }} data-action="prev" title="Previous Track">⏮</button>
-      <button type="button" className="ha-btn ha-btn-icon ha-btn-play" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'media_play_pause', entity_id: entityId }); }} data-action="play-pause" title={isPlaying ? 'Pause' : 'Play'}>{isPlaying ? '⏸' : '▶'}</button>
-      <button type="button" className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'media_next_track', entity_id: entityId }); }} data-action="next" title="Next Track">⏭</button>
-      <button type="button" className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'volume_down', entity_id: entityId }); }} data-action="vol-down" title="Volume Down">🔉</button>
-      <button type="button" className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'volume_up', entity_id: entityId }); }} data-action="vol-up" title="Volume Up">🔊</button>
+      <IconButton variant="ghost" size="sm" className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'media_previous_track', entity_id: entityId }); }} data-action="prev" title="Previous Track" aria-label="Previous Track">⏮</IconButton>
+      <IconButton variant="ghost" size="sm" className="ha-btn ha-btn-icon ha-btn-play" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'media_play_pause', entity_id: entityId }); }} data-action="play-pause" title={isPlaying ? 'Pause' : 'Play'} aria-label={isPlaying ? 'Pause' : 'Play'}>{isPlaying ? '⏸' : '▶'}</IconButton>
+      <IconButton variant="ghost" size="sm" className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'media_next_track', entity_id: entityId }); }} data-action="next" title="Next Track" aria-label="Next Track">⏭</IconButton>
+      <IconButton variant="ghost" size="sm" className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'volume_down', entity_id: entityId }); }} data-action="vol-down" title="Volume Down" aria-label="Volume Down">🔉</IconButton>
+      <IconButton variant="ghost" size="sm" className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'volume_up', entity_id: entityId }); }} data-action="vol-up" title="Volume Up" aria-label="Volume Up">🔊</IconButton>
     </div>
   );
 }
@@ -405,27 +406,27 @@ function renderDomainTouchControls(domain: string, entityId: string, ctx: Ctx, e
 
   switch (domain) {
     case 'light': return renderLight(entityId, isOn, attrs, inFlight, ctx.sendAction);
-    case 'switch': return <button type="button" className={`ha-btn ha-btn-toggle ${isOn ? 'is-on' : ''}`} disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'switch', service: 'toggle', entity_id: entityId }); }} data-action="toggle">{isOn ? 'Turn Off' : 'Turn On'}</button>;
+    case 'switch': return <Button variant="ghost" size="sm" className={`ha-btn ha-btn-toggle ${isOn ? 'is-on' : ''}`} disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'switch', service: 'toggle', entity_id: entityId }); }} data-action="toggle">{isOn ? 'Turn Off' : 'Turn On'}</Button>;
     case 'fan': return renderFan(entityId, isOn, attrs, inFlight, ctx.sendAction);
     case 'cover': return renderCover(entityId, inFlight, ctx.sendAction);
     case 'lock': {
       const isLocked = state === 'locked';
-      return <button type="button" className={`ha-btn ${isLocked ? 'ha-btn-locked' : 'ha-btn-unlocked'}`} disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'lock', service: isLocked ? 'unlock' : 'lock', entity_id: entityId }); }} data-action="toggle-lock">{isLocked ? 'Unlock' : 'Lock'}</button>;
+      return <Button variant="ghost" size="sm" className={`ha-btn ${isLocked ? 'ha-btn-locked' : 'ha-btn-unlocked'}`} disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'lock', service: isLocked ? 'unlock' : 'lock', entity_id: entityId }); }} data-action="toggle-lock">{isLocked ? 'Unlock' : 'Lock'}</Button>;
     }
     case 'climate': {
       const targetTemp = (attrs.temperature as number | undefined) ?? 70;
       return (
         <div className="ha-btn-group">
-          <button type="button" className="ha-btn ha-btn-temp" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'climate', service: 'set_temperature', entity_id: entityId, service_data: { temperature: targetTemp - 1 } }); }} data-action="temp-down">-</button>
+          <Button variant="ghost" size="sm" className="ha-btn ha-btn-temp" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'climate', service: 'set_temperature', entity_id: entityId, service_data: { temperature: targetTemp - 1 } }); }} data-action="temp-down">-</Button>
           <span className="ha-temp-inline">{targetTemp}°</span>
-          <button type="button" className="ha-btn ha-btn-temp" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'climate', service: 'set_temperature', entity_id: entityId, service_data: { temperature: targetTemp + 1 } }); }} data-action="temp-up">+</button>
+          <Button variant="ghost" size="sm" className="ha-btn ha-btn-temp" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'climate', service: 'set_temperature', entity_id: entityId, service_data: { temperature: targetTemp + 1 } }); }} data-action="temp-up">+</Button>
         </div>
       );
     }
     case 'media_player': return renderMedia(entityId, state === 'playing', inFlight, ctx.sendAction);
-    case 'camera': return <button type="button" className="ha-btn ha-btn-camera" disabled={inFlight} onClick={() => { ctx.refreshCamera(entityId); }} data-action="refresh">Refresh</button>;
-    case 'scene': return <button type="button" className="ha-btn ha-btn-primary" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'scene', service: 'turn_on', entity_id: entityId }); }} data-action="activate">Activate</button>;
-    case 'script': return <button type="button" className="ha-btn ha-btn-primary" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'script', service: 'turn_on', entity_id: entityId }); }} data-action="run">Run</button>;
+    case 'camera': return <Button variant="ghost" size="sm" className="ha-btn ha-btn-camera" disabled={inFlight} onClick={() => { ctx.refreshCamera(entityId); }} data-action="refresh">Refresh</Button>;
+    case 'scene': return <Button variant="ghost" size="sm" className="ha-btn ha-btn-primary" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'scene', service: 'turn_on', entity_id: entityId }); }} data-action="activate">Activate</Button>;
+    case 'script': return <Button variant="ghost" size="sm" className="ha-btn ha-btn-primary" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'script', service: 'turn_on', entity_id: entityId }); }} data-action="run">Run</Button>;
     case 'sensor': return <div className="ha-sensor-pill" data-state={state}><span className="ha-sensor-val">{state}</span>{Boolean(attrs.unit_of_measurement) && <span className="ha-sensor-unit">{String(attrs.unit_of_measurement)}</span>}</div>;
     case 'binary_sensor': return <div className={`ha-binary-pill ${isOn ? 'is-active' : 'is-clear'}`} data-state={state}><span className="ha-pill-dot" /><span className="ha-pill-text">{getBinaryLabel(isOn, attrs.device_class as string | undefined)}</span></div>;
     default: return <div className="ha-generic-state">{state}</div>;

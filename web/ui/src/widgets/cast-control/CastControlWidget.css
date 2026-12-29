@@ -136,6 +136,7 @@
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  height: auto;
   min-height: 36px;
   padding: 6px 12px;
   border-radius: 999px;
@@ -477,8 +478,9 @@ html[data-visible="false"] .widget-cast-control .cast-status-dot.is-playing {
 .cast-volume-slider {
   flex: 1;
   min-width: 80px;
-  height: 28px;
-  accent-color: var(--cast-track-fill);
+  height: auto;
+  justify-content: center;
+  --ae-accent: var(--cast-track-fill);
   cursor: pointer;
   touch-action: none;
 }
