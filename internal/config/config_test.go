@@ -1123,3 +1123,41 @@ func TestDisplayVideoConfig_ResolveVolumeScalingMerge(t *testing.T) {
 	assertEq(t, "kiosk temp scale", kioskPolicy.ResolveVolumeScale("yard_cam", "temporary"), 0.5)
 	assertEq(t, "kiosk front_door", kioskPolicy.ResolveVolumeScale("front_door", "temporary"), 1.0)
 }
+
+func TestDisplayEmberTWAConfig(t *testing.T) {
+	t.Parallel()
+
+	const validFP = "eb:d9:92:22:03:4e:eb:34:2b:3b:5f:9a:5f:c9:e8:f8:01:12:2e:df:f9:ae:ec:60:22:a2:43:d7:13:c1:1a:8d"
+	const validFPUpper = "EB:D9:92:22:03:4E:EB:34:2B:3B:5F:9A:5F:C9:E8:F8:01:12:2E:DF:F9:AE:EC:60:22:A2:43:D7:13:C1:1A:8D"
+
+	var nilCfg *config.EmberTWAConfig
+	assertEq(t, "nil enabled", nilCfg.IsEnabled(), false)
+	assertEq(t, "nil pkg", nilCfg.GetPackageName(), config.DefaultEmberTWAPackageName)
+	assertEq(t, "nil fps len", len(nilCfg.GetNormalizedFingerprints()), 0)
+
+	cfg, err := parseConfig(withBaseYAML("  ember_twa:\n    sha256_cert_fingerprints:\n      - "+validFP+"\n"), mockGetenv(nil))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	assertEq(t, "enabled", cfg.Display.EmberTWA.IsEnabled(), true)
+	assertEq(t, "default pkg", cfg.Display.EmberTWA.GetPackageName(), "ventures.brock.ember")
+	fps := cfg.Display.EmberTWA.GetNormalizedFingerprints()
+	assertEq(t, "fps len", len(fps), 1)
+	assertEq(t, "normalized fp", fps[0], validFPUpper)
+
+	for _, tc := range []struct {
+		name, yaml, wantErr string
+	}{
+		{"unknown key", withBaseYAML("  ember_twa:\n    bogus: 1\n"), "unknown key 'bogus' under display.ember_twa"},
+		{"invalid package name", withBaseYAML("  ember_twa:\n    package_name: notapackage\n"), "display ember_twa package_name must be a valid dot-separated Android package name"},
+		{"invalid fingerprint", withBaseYAML("  ember_twa:\n    sha256_cert_fingerprints:\n      - deadbeef\n"), "display ember_twa sha256_cert_fingerprints[0] must be a colon-separated 32-byte hex SHA-256 fingerprint"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := parseConfig(tc.yaml, mockGetenv(nil))
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("parseConfig() err = %v, want substring %q", err, tc.wantErr)
+			}
+		})
+	}
+}
