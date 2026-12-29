@@ -60,14 +60,12 @@ function CalendarNowIndicator({
   const isDocVisible = useDocumentVisible();
   const isPaneActive = useIsCurrentPane();
   const [now, setNow] = useState(() => new Date());
-  const lastUpdateRef = useRef<number>(0);
+  const lastUpdateRef = useRef(now.getTime());
   const isTimerActive = activeView !== 'month' && isDocVisible && isPaneActive;
 
   useEffect(() => {
     if (!isTimerActive) return;
-    const nowMs = Date.now();
-    if (lastUpdateRef.current === 0) lastUpdateRef.current = nowMs;
-    const remaining = Math.max(0, NOW_INDICATOR_INTERVAL_MS - (nowMs - lastUpdateRef.current));
+    const remaining = Math.max(0, NOW_INDICATOR_INTERVAL_MS - (Date.now() - lastUpdateRef.current));
     let intervalTimer: ReturnType<typeof setInterval> | null = null;
     const tick = () => {
       lastUpdateRef.current = Date.now();

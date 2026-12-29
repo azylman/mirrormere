@@ -788,6 +788,56 @@ describe('CalendarGridWidget', () => {
       expect(eventCardSpy.mock.calls.length).toBe(initialEventCardCalls);
       expect(container.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('51.7');
     });
+
+    it('updates immediately when first activated more than 5 minutes after mounting off-screen', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-10-27T13:00:00Z'));
+      useDisplayStore.setState({
+        header: { timestamp: '2026-10-27T13:00:00Z', timezone: 'UTC', weather: null },
+        visibility: { visible: true },
+      });
+
+      const weekVM = mockViewModel.week!;
+      let setCurrentPane: (next: boolean) => void = () => {};
+      const weekEl = (
+        <CalendarWeekView
+          activeView="week"
+          weekVM={weekVM}
+          daysToRender={weekVM.days!}
+          visibleAllDayEvents={[]}
+          members={weekVM.members!}
+          currentDateISO="2026-10-27"
+          onOpenModal={vi.fn()}
+        />
+      );
+      function OffscreenHarness() {
+        const [isCurrentPane, setIsCurrentPane] = useState(false);
+        setCurrentPane = setIsCurrentPane;
+        return (
+          <PaneContext.Provider value={{ isCurrentPane, paneIndex: 1 }}>
+            {weekEl}
+          </PaneContext.Provider>
+        );
+      }
+
+      const { container } = render(<OffscreenHarness />);
+      expect(container.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('50.0');
+
+      // Advance 1 hour while off-screen (14:00:00 -> (840 - 480) / 600 = 60.0%).
+      act(() => {
+        vi.advanceTimersByTime(60 * 60_000);
+      });
+      expect(container.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('50.0');
+
+      // First activation must update immediately on the deferred 0 ms tick.
+      act(() => {
+        setCurrentPane(true);
+      });
+      act(() => {
+        vi.advanceTimersByTime(0);
+      });
+      expect(container.querySelector('.cf-now-indicator')?.getAttribute('data-now-pct')).toBe('60.0');
+    });
   });
 
   describe('member chip filters and day drill-down', () => {
