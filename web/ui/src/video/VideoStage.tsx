@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useAudioController } from '../audio/useAudio';
 import type { VideoSource } from '../sse/types';
 import { useDisplayStore } from '../store';
 import type { VideoHUDController } from './Hud';
-import { Hud } from './Hud';
 import { VideoSlot } from './VideoSlot';
 import { DEFAULT_ASPECT_RATIO, solveMultiCamLayout, type TileRect } from './multicamLayout';
+
+const LazyHud = lazy(() => import('./Hud').then((m) => ({ default: m.Hud })));
 
 /**
  * Explicitly forces a layout reflow and multi-frame damage commit on the compositor.
@@ -430,18 +431,22 @@ export function VideoStage(): React.JSX.Element {
           />
         </>
       )}
-      <Hud
-        controllerRef={handleHudController}
-        videoManager={{
-          isSwapped: effectiveSwapped,
-          serverPrimary: hudPrimaryStream,
-          serverPip: isStreamStack ? null : pipStream,
-          focusedStreamId: effectiveFocusedStreamId,
-          remoteUrl: resolvedRemoteUrl,
-        }}
-        remoteUrl={resolvedRemoteUrl}
-        stageElement={stageNode}
-      />
+      {isActive ? (
+        <Suspense fallback={null}>
+          <LazyHud
+            controllerRef={handleHudController}
+            videoManager={{
+              isSwapped: effectiveSwapped,
+              serverPrimary: hudPrimaryStream,
+              serverPip: isStreamStack ? null : pipStream,
+              focusedStreamId: effectiveFocusedStreamId,
+              remoteUrl: resolvedRemoteUrl,
+            }}
+            remoteUrl={resolvedRemoteUrl}
+            stageElement={stageNode}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }
