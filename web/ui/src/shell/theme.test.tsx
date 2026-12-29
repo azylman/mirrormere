@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useDisplayStore } from '../store';
 import {
   STORAGE_KEY_THEME_OVERRIDE,
@@ -138,32 +138,28 @@ describe('applyThemeToDOM', () => {
   it('skips redundant DOM mutations when theme is already applied', () => {
     applyThemeToDOM('night', document);
 
-    const setAttrSpy = vi.spyOn(document.documentElement, 'setAttribute');
-    const classAddSpy = vi.spyOn(document.documentElement.classList, 'add');
-    const classRemoveSpy = vi.spyOn(document.documentElement.classList, 'remove');
-    const classReplaceSpy = vi.spyOn(document.documentElement.classList, 'replace');
-    const metaSetAttrSpy = vi.spyOn(meta, 'setAttribute');
+    const observer = new MutationObserver(() => {});
+    observer.observe(document.documentElement, { attributes: true });
+    observer.observe(meta, { attributes: true });
 
     try {
       applyThemeToDOM('night', document);
-      expect(setAttrSpy).not.toHaveBeenCalled();
-      expect(classAddSpy).not.toHaveBeenCalled();
-      expect(classRemoveSpy).not.toHaveBeenCalled();
-      expect(classReplaceSpy).not.toHaveBeenCalled();
-      expect(metaSetAttrSpy).not.toHaveBeenCalled();
+      expect(observer.takeRecords()).toHaveLength(0);
 
-      // Switching theme swaps classes in a single replace call without extra add/remove calls.
+      // Switching theme writes data-theme, class, and meta content in one mutation each.
       applyThemeToDOM('day', document);
-      expect(classReplaceSpy).toHaveBeenCalledWith('dark', 'light');
-      expect(classAddSpy).not.toHaveBeenCalled();
-      expect(classRemoveSpy).not.toHaveBeenCalled();
-      expect(metaSetAttrSpy).toHaveBeenCalledWith('content', '#f8f5ee');
+      const records = observer.takeRecords();
+      expect(records.map((r) => [r.target, r.attributeName])).toEqual([
+        [document.documentElement, 'data-theme'],
+        [document.documentElement, 'class'],
+        [meta, 'content'],
+      ]);
+      expect(document.documentElement.dataset.theme).toBe('day');
+      expect(document.documentElement.classList.contains('light')).toBe(true);
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+      expect(meta.getAttribute('content')).toBe('#f8f5ee');
     } finally {
-      setAttrSpy.mockRestore();
-      classAddSpy.mockRestore();
-      classRemoveSpy.mockRestore();
-      classReplaceSpy.mockRestore();
-      metaSetAttrSpy.mockRestore();
+      observer.disconnect();
     }
   });
 });
