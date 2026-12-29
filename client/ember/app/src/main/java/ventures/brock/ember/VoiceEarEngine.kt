@@ -583,10 +583,10 @@ class VoiceEarEngine(
         pendingSherpaReset.set(false)
         interactionInFlight.set(false)
         val executor = Executors.newSingleThreadExecutor { runnable ->
-            Thread(runnable, "ember-voice-io").apply { isDaemon = true }
+            createDefaultPriorityThread("ember-voice-io", runnable)
         }
         val hbExecutor = Executors.newSingleThreadExecutor { runnable ->
-            Thread(runnable, "ember-voice-heartbeat").apply { isDaemon = true }
+            createDefaultPriorityThread("ember-voice-heartbeat", runnable)
         }
         val thread = Thread({ runCaptureLoop() }, "ember-voice-ear").apply {
             isDaemon = true
@@ -684,6 +684,21 @@ class VoiceEarEngine(
         }
         stopper.start()
     }
+
+    private fun createDefaultPriorityThread(name: String, runnable: Runnable): Thread =
+        Thread(
+            {
+                // Explicitly reset priority because lazy executor workers spawned from
+                // processFrame() on ember-voice-ear would otherwise inherit THREAD_PRIORITY_BACKGROUND.
+                try {
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to set default priority for $name", e)
+                }
+                runnable.run()
+            },
+            name
+        ).apply { isDaemon = true }
 
     private fun runCaptureLoop() {
         try {

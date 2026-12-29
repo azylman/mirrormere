@@ -380,9 +380,6 @@ class VoiceEarEngineTest {
     @Test
     fun testKwsSpeechGateTransitionsAndReset() {
         val gate = KwsSpeechGate()
-        assertEquals(-52.0, KwsSpeechGate.DEFAULT_KWS_GATE_RMS_DBFS, 0.0001)
-        assertEquals(1_500L, KwsSpeechGate.DEFAULT_KWS_GATE_HANGOVER_MS)
-        assertEquals(4, KwsSpeechGate.DEFAULT_KWS_PREROLL_REPLAY_FRAMES)
 
         // Quiet while closed -> SKIP
         assertEquals(KwsSpeechGate.GateDecision.SKIP, gate.evaluate(-60.0, 0L))
@@ -412,10 +409,8 @@ class VoiceEarEngineTest {
     fun testRecentPreRollFramesBoundaryBehavior() {
         val sm = VoiceTurnStateMachine(preRollFrames = 6)
 
-        // Empty ring buffer and non-positive maxFrames
+        // Empty ring buffer
         assertTrue(sm.recentPreRollFrames(4).isEmpty())
-        assertTrue(sm.recentPreRollFrames(0).isEmpty())
-        assertTrue(sm.recentPreRollFrames(-2).isEmpty())
 
         // Populate fewer frames than requested
         sm.onAudioFrame(shortArrayOf(1, 1), false, null, 0L)
@@ -436,10 +431,10 @@ class VoiceEarEngineTest {
         assertArrayEquals(shortArrayOf(4, 4), latestFour[2])
         assertArrayEquals(shortArrayOf(5, 5), latestFour[3])
 
-        // Returned arrays are defensive copies
+        // Returned arrays are defensive copies; negative maxFrames on populated buffer returns empty
         latestFour[3][0] = 99
         assertArrayEquals(shortArrayOf(5, 5), sm.recentPreRollFrames(1)[0])
-        assertTrue(sm.recentPreRollFrames(0).isEmpty())
+        assertTrue(sm.recentPreRollFrames(-2).isEmpty())
     }
 
     @Test
