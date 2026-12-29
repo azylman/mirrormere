@@ -1,4 +1,7 @@
 import './PlexRecentWidget.css';
+import { Button } from '@azylman/aerial-ui/button';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Tabs } from '@azylman/aerial-ui/tabs';
 import { memo, useEffect, useMemo, useRef, useState, ViewTransition } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
@@ -277,29 +280,34 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
   return (
     <div className="widget-plex-recent">
       <div className="toolbar">
-        <div className="tabs" data-prevent-screen-swipe="">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.key}
-              type="button"
-              className={`tab-btn ${activeCat === cat.key ? 'active' : ''}`}
-              data-cat={cat.key}
-              aria-label={cat.label}
-              onClick={() => { setActiveCat(cat.key); }}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
+        <Tabs.Root
+          className="tabs-root"
+          value={activeCat}
+          onValueChange={(v) => { setActiveCat(String(v)); }}
+        >
+          <Tabs.List className="tabs" data-prevent-screen-swipe="" aria-label="Media categories">
+            {CATEGORIES.map((cat) => (
+              <Tabs.Tab
+                key={cat.key}
+                value={cat.key}
+                className={`tab-btn ${activeCat === cat.key ? 'active' : ''}`}
+                data-cat={cat.key}
+                aria-label={cat.label}
+              >
+                {cat.label}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+        </Tabs.Root>
+        <Button
+          variant="ghost"
           className="req-open-btn"
           id="open-seerr-btn"
           aria-label="Request media"
           onClick={() => { setIsSeerrOpen(true); }}
         >
           + Request
-        </button>
+        </Button>
       </div>
 
       <div className="plex-poster-grid poster-grid" id="poster-grid">
@@ -366,23 +374,23 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                       {formatDetailSub(selectedItem)}
                     </div>
                   </div>
-                  <button
-                    type="button"
+                  <IconButton
+                    variant="ghost"
                     className="seerr-btn seerr-close"
                     id="close-detail-btn"
                     aria-label="Close details"
                     onClick={() => { setSelectedItem(null); }}
                   >
                     ✕
-                  </button>
+                  </IconButton>
                 </div>
                 <div className="detail-summary" id="detail-summary">
                   {selectedItem.summary || 'No summary available.'}
                 </div>
                 {selectedItem.category !== 'upcoming' && selectedItem.category !== 'audiobook' && (
                   <div className="detail-actions">
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
                       className="tv-play-btn"
                       id="tv-play-btn"
                       aria-label={playBtnAriaLabel}
@@ -390,7 +398,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                       onClick={() => { void handleTvPlay(); /* handles its own errors */ }}
                     >
                       {playBtnContent}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -413,18 +421,18 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
               placeholder="Search Seerr for a movie or TV show..."
               autoComplete="off"
             />
-            <button type="submit" className="seerr-btn" aria-label="Search Seerr">
+            <Button variant="ghost" type="submit" className="seerr-btn" aria-label="Search Seerr">
               Search
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="ghost"
               className="seerr-btn seerr-close"
               id="close-seerr-btn"
               aria-label="Close search"
               onClick={() => { setIsSeerrOpen(false); }}
             >
               Close
-            </button>
+            </Button>
           </form>
           <div className="plex-poster-grid poster-grid" id="seerr-results">
             {seerrSearching && (
@@ -467,8 +475,8 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                     <div className="meta">
                       <div className="title">{item.title}</div>
                       <div className="sub">{item.year || ''}</div>
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
                         className="req-action-btn"
                         data-type={item.media_type}
                         data-id={String(item.tmdb_id)}
@@ -477,7 +485,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                         onClick={() => { void handleSeerrRequest(item); /* handles its own errors */ }}
                       >
                         {btnLabel}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 );
