@@ -1,4 +1,7 @@
+import { Button, IconButton, Tabs, Toggle } from '@azylman/aerial-ui';
 import type { FamilyMember, ViewMode } from './types';
+
+type CalendarView = ViewMode;
 
 export interface CalendarHeaderProps {
   customTitle: string;
@@ -110,8 +113,8 @@ export function CalendarHeader({
             flexShrink: 0,
           }}
         >
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
             className="cf-nav-btn cf-prev-btn"
             aria-label="Previous date range"
             title="Previous"
@@ -129,7 +132,7 @@ export function CalendarHeader({
             >
               <polyline points="15 18 9 12 15 6" />
             </svg>
-          </button>
+          </IconButton>
           <div
             className="cf-subtitle"
             style={{
@@ -167,8 +170,8 @@ export function CalendarHeader({
               {rangeLabelDay}
             </span>
           </div>
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
             className="cf-nav-btn cf-next-btn"
             aria-label="Next date range"
             title="Next"
@@ -186,16 +189,16 @@ export function CalendarHeader({
             >
               <polyline points="9 18 15 12 9 6" />
             </svg>
-          </button>
-          <button
-            type="button"
+          </IconButton>
+          <Button
+            variant="ghost"
             className="cf-today-badge"
             title="Return to today"
             style={{ display: pageOffset !== 0 ? undefined : 'none' }}
             onClick={onResetDate}
           >
             TODAY
-          </button>
+          </Button>
         </div>
 
         {syncMessage && (
@@ -215,16 +218,16 @@ export function CalendarHeader({
             style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
           >
             {members.map((m, i) => (
-              <button
-                type="button"
+              <Toggle
+                variant="pill"
                 key={m.name || i}
                 data-member={m.name}
-                aria-pressed={selectedMember === m.name}
+                pressed={selectedMember === m.name}
+                onPressedChange={() => onSelectMember?.(m.name)}
                 className={`cf-member-chip cf-pattern-${m.pattern || 'solid'}${
                   selectedMember === m.name ? ' active' : ''
                 }${selectedMember && selectedMember !== m.name ? ' dimmed' : ''}`}
                 title={m.name}
-                onClick={() => onSelectMember?.(m.name)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -260,43 +263,45 @@ export function CalendarHeader({
                 >
                   {m.name}
                 </span>
-              </button>
+              </Toggle>
             ))}
           </div>
         )}
 
-        <div className="cf-view-switcher" role="tablist" aria-label="Calendar view">
-          <button
-            type="button"
-            className={`cf-view-btn${activeView === '5day' ? ' active' : ''}`}
-            data-view="5day"
-            role="tab"
-            aria-selected={activeView === '5day' ? 'true' : 'false'}
-            onClick={() => { onViewSwitch('5day'); }}
-          >
-            5-Day
-          </button>
-          <button
-            type="button"
-            className={`cf-view-btn${activeView === 'week' ? ' active' : ''}`}
-            data-view="week"
-            role="tab"
-            aria-selected={activeView === 'week' ? 'true' : 'false'}
-            onClick={() => { onViewSwitch('week'); }}
-          >
-            Week
-          </button>
-          <button
-            type="button"
-            className={`cf-view-btn${activeView === 'month' ? ' active' : ''}`}
-            data-view="month"
-            role="tab"
-            aria-selected={activeView === 'month' ? 'true' : 'false'}
-            onClick={() => { onViewSwitch('month'); }}
-          >
-            Month
-          </button>
-        </div>
+        <Tabs.Root value={activeView} onValueChange={(v) => { onViewSwitch(v as CalendarView); }}>
+          <Tabs.List className="cf-view-switcher" aria-label="Calendar view">
+            <Tabs.Tab
+              value="5day"
+              className={`cf-view-btn${activeView === '5day' ? ' active' : ''}`}
+              data-view="5day"
+              onClick={() => {
+                if (activeView === '5day') onViewSwitch('5day');
+              }}
+            >
+              5-Day
+            </Tabs.Tab>
+            <Tabs.Tab
+              value="week"
+              className={`cf-view-btn${activeView === 'week' ? ' active' : ''}`}
+              data-view="week"
+              onClick={() => {
+                if (activeView === 'week') onViewSwitch('week');
+              }}
+            >
+              Week
+            </Tabs.Tab>
+            <Tabs.Tab
+              value="month"
+              className={`cf-view-btn${activeView === 'month' ? ' active' : ''}`}
+              data-view="month"
+              onClick={() => {
+                if (activeView === 'month') onViewSwitch('month');
+              }}
+            >
+              Month
+            </Tabs.Tab>
+          </Tabs.List>
+        </Tabs.Root>
       </div>
     </div>
   );
