@@ -203,7 +203,7 @@ if (hasAnyEmberSigningVar && !hasEmberSigningConfig) {
 
 android {
     namespace = "ventures.brock.ember"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "ventures.brock.ember"
@@ -261,7 +261,7 @@ android {
 
 dependencies {
     // AndroidX Browser for opt-in Chrome Trusted Web Activity (TWA) rendering mode.
-    implementation("androidx.browser:browser:1.8.0")
+    implementation("androidx.browser:browser:1.10.0")
     implementation(files("libs/sherpa-onnx-2.0.4.aar").builtBy(downloadSherpaAar))
     testImplementation("junit:junit:4.13.2")
 }
