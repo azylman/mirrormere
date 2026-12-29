@@ -522,20 +522,26 @@ describe('PhotoCarouselWidget component', () => {
     expect(container.querySelector('.photo-preload-pool')).toBeNull();
 
     act(() => {
-      vi.advanceTimersByTime(1500);
+      vi.advanceTimersByTime(3999);
+    });
+    expect(container.querySelector('.photo-preload-pool')).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
     });
 
     const preloadImgs = Array.from(container.querySelectorAll('.photo-preload-pool img'));
-    expect(preloadImgs.some((img) => img.getAttribute('src')?.includes('=w1400-h900'))).toBe(true);
+    expect(preloadImgs).toHaveLength(1);
+    expect(preloadImgs[0]?.getAttribute('src')).toContain('=w1400-h900');
   });
 
-  it('defers PhotoPreloadPool past swipes, cancels on quick leave, and latches warm once settled', () => {
+  it('defers PhotoPreloadPool past swipes, cancels on quick leave, latches warm once settled, and hints lazy/low priority off-pane', () => {
     const ro = stubResizeObserver();
     setWidgetPhotos(
       [
-        { id: '1', url: 'https://example.com/p1.jpg' },
-        { id: '2', url: 'https://example.com/p2.jpg' },
-        { id: '3', url: 'https://example.com/p3.jpg' },
+        { id: '1', url: 'https://example.com/p1.jpg', aspect_ratio: 0.97 },
+        { id: '2', url: 'https://example.com/p2.jpg', aspect_ratio: 0.97 },
+        { id: '3', url: 'https://example.com/p3.jpg', aspect_ratio: 0.97 },
       ],
       10,
     );
@@ -548,35 +554,67 @@ describe('PhotoCarouselWidget component', () => {
       ro.resize(687, 708);
     });
 
-    expect(container.querySelector('.photo-layer.photo-current')?.getAttribute('src')).toBe('https://example.com/p1.jpg=w687-h708-p');
+    const offPaneFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
+    const offPaneBackdrop = container.querySelector('.photo-backdrop-current') as HTMLImageElement;
+    expect(offPaneFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w687-h708-p');
+    expect(offPaneFg.getAttribute('loading')).toBe('lazy');
+    expect(offPaneFg.getAttribute('decoding')).toBe('async');
+    expect(offPaneFg.getAttribute('fetchpriority')).toBe('low');
+    expect(offPaneBackdrop.getAttribute('loading')).toBe('lazy');
+    expect(offPaneBackdrop.getAttribute('fetchpriority')).toBe('low');
     expect(container.querySelector('.photo-preload-pool')).toBeNull();
 
     // Quick swipe onto pane and away before settle delay -> preload pool never mounts
     rerender(photoPane(true, 1));
+    expect(offPaneFg.getAttribute('loading')).toBe('eager');
+    expect(offPaneFg.getAttribute('fetchpriority')).toBeNull();
     expect(container.querySelector('.photo-preload-pool')).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(800);
-    });
-    expect(container.querySelector('.photo-preload-pool')).toBeNull();
-
-    rerender(photoPane(false, 1));
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
-    expect(container.querySelector('.photo-preload-pool')).toBeNull();
-
-    // Dwelling past settle delay activates preload pool and keeps it latched across later swipes
-    rerender(photoPane(true, 1));
     act(() => {
       vi.advanceTimersByTime(1500);
     });
+    expect(container.querySelector('.photo-preload-pool')).toBeNull();
+
+    rerender(photoPane(false, 1));
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(container.querySelector('.photo-preload-pool')).toBeNull();
+
+    // Dwelling past settle delay activates preload pool for only the next 1 photo (no extra backdrop for cover fit) and keeps it latched
+    rerender(photoPane(true, 1));
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
     expect(container.querySelector('.photo-preload-pool')).not.toBeNull();
     const preloadImgs = Array.from(container.querySelectorAll('.photo-preload-pool img'));
-    expect(preloadImgs.length).toBeGreaterThan(0);
-    expect(preloadImgs.some((img) => img.getAttribute('src')?.includes('=w687-h708'))).toBe(true);
+    expect(preloadImgs).toHaveLength(1);
+    expect(preloadImgs[0]?.getAttribute('src')).toBe('https://example.com/p2.jpg=w687-h708-p');
 
     rerender(photoPane(false, 1));
     expect(container.querySelector('.photo-preload-pool')).not.toBeNull();
+  });
+
+  it('preloads tiny backdrop thumbnail alongside contain-fit upcoming photo', () => {
+    const ro = stubResizeObserver();
+    setWidgetPhotos(
+      [
+        { id: '1', url: 'https://example.com/p1.jpg', aspect_ratio: 1.5 },
+        { id: '2', url: 'https://example.com/p2.jpg', aspect_ratio: 0.6 },
+      ],
+      10,
+      { fit: 'smart' },
+    );
+
+    const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
+    act(() => {
+      ro.resize(687, 708);
+      vi.advanceTimersByTime(4000);
+    });
+
+    const preloadImgs = Array.from(container.querySelectorAll('.photo-preload-pool img'));
+    expect(preloadImgs).toHaveLength(2);
+    expect(preloadImgs[0]?.getAttribute('src')).toBe('https://example.com/p2.jpg=w96-h54-c');
+    expect(preloadImgs[1]?.getAttribute('src')).toBe('https://example.com/p2.jpg=w687-h708');
   });
 
   it('tracks container size via ResizeObserver when transitioning from loading state to ready photos', () => {

@@ -69,20 +69,25 @@ function PhotoCarouselEmpty({ source, needsAuth, syncError, albumUrl }: PhotoCar
   );
 }
 
-function PhotoBackdrop({ currentUrl, nextUrl, isTransitioning }: { currentUrl: string; nextUrl: string; isTransitioning: boolean }) {
+function imgPriorityProps(isCurrentPane: boolean): { loading: 'eager' | 'lazy'; fetchPriority?: 'low' } {
+  return isCurrentPane ? { loading: 'eager' } : { loading: 'lazy', fetchPriority: 'low' };
+}
+
+function PhotoBackdrop({ currentUrl, nextUrl, isTransitioning, isCurrentPane }: { currentUrl: string; nextUrl: string; isTransitioning: boolean; isCurrentPane: boolean }) {
+  const priority = imgPriorityProps(isCurrentPane);
   return (
     <div className="photo-backdrop-container" aria-hidden="true">
-      <img className="photo-backdrop-layer photo-backdrop-current" src={currentUrl} alt="" style={{ opacity: isTransitioning ? 0 : 1, transition: isTransitioning ? 'opacity 0.85s ease-in-out' : 'none' }} />
-      <img className="photo-backdrop-layer photo-backdrop-next" src={isTransitioning ? nextUrl : undefined} alt="" style={{ opacity: isTransitioning ? 1 : 0, transition: isTransitioning ? 'opacity 0.85s ease-in-out' : 'none' }} />
+      <img className="photo-backdrop-layer photo-backdrop-current" src={currentUrl} alt="" decoding="async" {...priority} style={{ opacity: isTransitioning ? 0 : 1, transition: isTransitioning ? 'opacity 0.85s ease-in-out' : 'none' }} />
+      <img className="photo-backdrop-layer photo-backdrop-next" src={isTransitioning ? nextUrl : undefined} alt="" decoding="async" {...priority} style={{ opacity: isTransitioning ? 1 : 0, transition: isTransitioning ? 'opacity 0.85s ease-in-out' : 'none' }} />
     </div>
   );
 }
 
 function PhotoMediaSlot({
-  url, rawUrl, isVideo, isGif, canPlay, playingVideoUrl, streamSuffixIndex, videoClass, imgClass, slideFit, style,
+  url, rawUrl, isVideo, isGif, canPlay, isCurrentPane, playingVideoUrl, streamSuffixIndex, videoClass, imgClass, slideFit, style,
   onPlayVideo, onStopVideo, onVideoEnded, onVideoError,
 }: {
-  url: string; rawUrl?: string | undefined; isVideo?: boolean | undefined; isGif?: boolean | undefined; canPlay: boolean; playingVideoUrl: string | null; streamSuffixIndex: number;
+  url: string; rawUrl?: string | undefined; isVideo?: boolean | undefined; isGif?: boolean | undefined; canPlay: boolean; isCurrentPane: boolean; playingVideoUrl: string | null; streamSuffixIndex: number;
   videoClass: string; imgClass: string; slideFit?: 'cover' | 'contain'; style?: React.CSSProperties;
   onPlayVideo: (rawUrl?: string) => void; onStopVideo: () => void; onVideoEnded: () => void; onVideoError: () => void;
 }) {
@@ -94,7 +99,16 @@ function PhotoMediaSlot({
       {isPlaying && isVideo ? (
         <video key={rawUrl} className={videoClass} data-slide-fit={slideFit} src={getVideoStreamURL(rawUrl, streamSuffixIndex)} poster={url || undefined} autoPlay playsInline onClick={(e) => { e.stopPropagation(); onStopVideo(); }} onEnded={onVideoEnded} onError={onVideoError} />
       ) : (
-        <img className={imgClass} data-slide-fit={slideFit} src={activeImgUrl || undefined} alt="Photo" style={style} onClick={isPlaying && isGif ? (e) => { e.stopPropagation(); onStopVideo(); } : undefined} />
+        <img
+          className={imgClass}
+          data-slide-fit={slideFit}
+          src={activeImgUrl || undefined}
+          alt="Photo"
+          decoding="async"
+          {...imgPriorityProps(isCurrentPane)}
+          style={style}
+          onClick={isPlaying && isGif ? (e) => { e.stopPropagation(); onStopVideo(); } : undefined}
+        />
       )}
       {canPlay && isPlayable && Boolean(rawUrl) && !isPlaying && (
         <button type="button" className="photo-video-play-btn" aria-label="Play video" onClick={(e) => { e.stopPropagation(); onPlayVideo(rawUrl); }}><HudPlayIcon /></button>
@@ -106,21 +120,22 @@ function PhotoMediaSlot({
 function PhotoForeground({
   currentUrl, currentSecondaryUrl, currentRawUrl, currentSecondaryRawUrl, currentIsVideo, currentSecondaryIsVideo, currentIsGif, currentSecondaryIsGif,
   currentFit, currentDiptychOrientation, nextUrl, nextSecondaryUrl, nextFit, nextDiptychOrientation,
-  isTransitioning, isStepping, playingVideoUrl, streamSuffixIndex, onPlayVideo, onStopVideo, onVideoEnded, onVideoError,
+  isTransitioning, isStepping, isCurrentPane, playingVideoUrl, streamSuffixIndex, onPlayVideo, onStopVideo, onVideoEnded, onVideoError,
 }: {
   currentUrl: string; currentSecondaryUrl?: string | undefined; currentRawUrl?: string | undefined; currentSecondaryRawUrl?: string | undefined;
   currentIsVideo?: boolean; currentSecondaryIsVideo?: boolean; currentIsGif?: boolean; currentSecondaryIsGif?: boolean;
   currentFit: 'cover' | 'contain'; currentDiptychOrientation: DiptychOrientation;
   nextUrl: string; nextSecondaryUrl?: string | undefined; nextFit: 'cover' | 'contain'; nextDiptychOrientation: DiptychOrientation;
-  isTransitioning: boolean; isStepping: boolean; playingVideoUrl: string | null; streamSuffixIndex: number;
+  isTransitioning: boolean; isStepping: boolean; isCurrentPane: boolean; playingVideoUrl: string | null; streamSuffixIndex: number;
   onPlayVideo: (rawUrl?: string) => void; onStopVideo: () => void; onVideoEnded: () => void; onVideoError: () => void;
 }) {
   const canPlay = !isTransitioning && !isStepping;
   const fadeOutStyle = { opacity: isTransitioning ? 0 : 1, transition: isTransitioning ? 'opacity 0.85s ease-in-out' : 'none' };
   const fadeInStyle = { opacity: isTransitioning ? 1 : 0, transition: isTransitioning ? 'opacity 0.85s ease-in-out' : 'none' };
-  const shared = { canPlay, playingVideoUrl, streamSuffixIndex, onPlayVideo, onStopVideo, onVideoEnded, onVideoError };
+  const shared = { canPlay, isCurrentPane, playingVideoUrl, streamSuffixIndex, onPlayVideo, onStopVideo, onVideoEnded, onVideoError };
   const curVert = currentDiptychOrientation === 'vertical' ? ' photo-foreground-diptych--vertical' : '';
   const nextVert = nextDiptychOrientation === 'vertical' ? ' photo-foreground-diptych--vertical' : '';
+  const priority = imgPriorityProps(isCurrentPane);
   return (
     <div className="photo-foreground-container">
       {currentSecondaryUrl ? (
@@ -133,11 +148,11 @@ function PhotoForeground({
       )}
       {nextSecondaryUrl ? (
         <div className={`photo-layer photo-next photo-foreground-diptych${nextVert} dither`} data-slide-fit="cover" style={fadeInStyle}>
-          <img className="photo-diptych-item photo-next dither" src={isTransitioning && nextUrl ? nextUrl : undefined} alt="Photo" />
-          <img className="photo-diptych-item photo-next-secondary dither" src={isTransitioning && nextSecondaryUrl ? nextSecondaryUrl : undefined} alt="Photo" />
+          <img className="photo-diptych-item photo-next dither" src={isTransitioning && nextUrl ? nextUrl : undefined} alt="Photo" decoding="async" {...priority} />
+          <img className="photo-diptych-item photo-next-secondary dither" src={isTransitioning && nextSecondaryUrl ? nextSecondaryUrl : undefined} alt="Photo" decoding="async" {...priority} />
         </div>
       ) : (
-        <img className="photo-layer photo-next dither" data-slide-fit={nextFit} src={isTransitioning && nextUrl ? nextUrl : undefined} alt="Photo" style={fadeInStyle} />
+        <img className="photo-layer photo-next dither" data-slide-fit={nextFit} src={isTransitioning && nextUrl ? nextUrl : undefined} alt="Photo" decoding="async" {...priority} style={fadeInStyle} />
       )}
     </div>
   );
@@ -152,31 +167,29 @@ function isAwaitingContainerMeasure(containerSize: ContainerSize): boolean {
   return containerSize.width === 0 && containerSize.height === 0 && typeof ResizeObserver === 'function';
 }
 
-function PhotoPreloadPool({ photos, baseIndex, companionIndex, widgetId, containerSize, fitMode, diptychOrientation }: {
-  photos: readonly PhotoItem[]; baseIndex: number; companionIndex?: number | null; widgetId: string;
-  containerSize: ContainerSize; fitMode: PhotoFitMode; diptychOrientation: DiptychOrientation;
+function PhotoPreloadPool({ photos, baseIndex, widgetId, containerSize, fitMode }: {
+  photos: readonly PhotoItem[]; baseIndex: number; widgetId: string;
+  containerSize: ContainerSize; fitMode: PhotoFitMode;
 }) {
   if (isAwaitingContainerMeasure(containerSize)) {
     return null;
   }
-  const indices = selectPreloadPhotoIndices(photos, baseIndex, photoDeckStateById.get(widgetId)?.seenKeys, 2);
-  const allIndices = companionIndex !== undefined && companionIndex !== null && !indices.includes(companionIndex)
-    ? [companionIndex, ...indices]
-    : indices;
-  if (allIndices.length === 0) return null;
-  const slotSize = getDiptychSlotSize(containerSize, diptychOrientation);
+  const indices = selectPreloadPhotoIndices(photos, baseIndex, photoDeckStateById.get(widgetId)?.seenKeys, 1).slice(0, 1);
+  if (indices.length === 0) return null;
   return (
     <div className="photo-preload-pool" aria-hidden="true">
-      {allIndices.map((idx) => {
+      {indices.map((idx) => {
         const p = photos[idx];
         const rawUrl = p?.url ?? p?.URL;
         const isGif = isGifPhoto(p);
-        const isComp = idx === companionIndex && diptychOrientation !== null;
-        const smartCrop = resolveSlideRenderFit(fitMode, p, containerSize, isComp) === 'cover';
+        const renderFit = resolveSlideRenderFit(fitMode, p, containerSize, false);
+        const smartCrop = renderFit === 'cover';
         return (
           <span key={getPhotoItemKey(p, idx)}>
-            <img src={getBackdropPhotoURL(rawUrl, isGif)} decoding="async" loading="eager" fetchPriority="low" alt="" />
-            <img src={getSizedPhotoURL(rawUrl, isComp ? slotSize : containerSize, isVideoPhoto(p), isGif, smartCrop)} decoding="async" loading="eager" fetchPriority="low" alt="" />
+            {renderFit === 'contain' ? (
+              <img src={getBackdropPhotoURL(rawUrl, isGif)} decoding="async" loading="eager" fetchPriority="low" alt="" />
+            ) : null}
+            <img src={getSizedPhotoURL(rawUrl, containerSize, isVideoPhoto(p), isGif, smartCrop)} decoding="async" loading="eager" fetchPriority="low" alt="" />
           </span>
         );
       })}
@@ -362,7 +375,7 @@ function shouldClearVideoPlayback({
   );
 }
 
-export const PHOTO_PRELOAD_DELAY_MS = 1500;
+export const PHOTO_PRELOAD_DELAY_MS = 4000;
 
 export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
   const entry = useWidget(id);
@@ -439,7 +452,7 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
         <PhotoCarouselEmpty source={source} needsAuth={needsAuth} syncError={syncError} albumUrl={albumUrl} />
       ) : (
         <div className="photo-viewport dither">
-          <PhotoBackdrop currentUrl={current.backdropUrl} nextUrl={next.backdropUrl} isTransitioning={isTransitioning} />
+          <PhotoBackdrop currentUrl={current.backdropUrl} nextUrl={next.backdropUrl} isTransitioning={isTransitioning} isCurrentPane={isCurrentPane} />
           <PhotoForeground
             currentUrl={current.fgUrl} currentSecondaryUrl={current.companionFgUrl || undefined}
             currentRawUrl={current.rawUrl} currentSecondaryRawUrl={current.companionRawUrl}
@@ -448,12 +461,12 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
             currentFit={current.renderFit} currentDiptychOrientation={current.diptychOrientation}
             nextUrl={next.fgUrl} nextSecondaryUrl={next.companionFgUrl || undefined}
             nextFit={next.renderFit} nextDiptychOrientation={next.diptychOrientation}
-            isTransitioning={isTransitioning} isStepping={isStepping}
+            isTransitioning={isTransitioning} isStepping={isStepping} isCurrentPane={isCurrentPane}
             playingVideoUrl={playingVideoUrl} streamSuffixIndex={streamSuffixIndex}
             onPlayVideo={onPlayVideo} onStopVideo={onStopVideo} onVideoEnded={onVideoEnded} onVideoError={onVideoError}
           />
           {preloadActivated ? (
-            <PhotoPreloadPool photos={photos} baseIndex={activeIndex} companionIndex={active.companionIdx} widgetId={id} containerSize={containerSize} fitMode={fitMode} diptychOrientation={active.diptychOrientation} />
+            <PhotoPreloadPool photos={photos} baseIndex={activeIndex} widgetId={id} containerSize={containerSize} fitMode={fitMode} />
           ) : null}
           <PhotoMetadataOverlay photo={active.photo} secondaryPhoto={active.companionPhoto} showAlbumName={showAlbumName} />
           {photos.length > 1 && (

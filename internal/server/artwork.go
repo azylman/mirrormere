@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -69,9 +71,21 @@ func (h *DefaultWidgetArtworkHandler) GetWidgetArtwork(w http.ResponseWriter, r 
 		return
 	}
 
-	w.Header().Set("Content-Type", contentType)
+	etag := formatArtworkETag(body)
+	cacheControl := "private, max-age=60"
+	if strings.TrimSpace(r.URL.Query().Get("v")) != "" {
+		cacheControl = "private, max-age=3600, immutable"
+	}
+
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "private, max-age=60")
+	w.Header().Set("Cache-Control", cacheControl)
+	w.Header().Set("ETag", etag)
+	if ifNoneMatchMatches(r.Header.Get("If-None-Match"), etag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+
+	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
@@ -79,6 +93,28 @@ func (h *DefaultWidgetArtworkHandler) GetWidgetArtwork(w http.ResponseWriter, r 
 			slog.Error("failed to write widget artwork response", "widget_id", widgetID, "error", err)
 		}
 	}
+}
+
+func formatArtworkETag(body []byte) string {
+	sum := sha256.Sum256(body)
+	return `"` + hex.EncodeToString(sum[:16]) + `"`
+}
+
+func ifNoneMatchMatches(header, etag string) bool {
+	if header == "" {
+		return false
+	}
+	for candidate := range strings.SplitSeq(header, ",") {
+		tag := strings.TrimSpace(candidate)
+		if tag == "*" {
+			return true
+		}
+		tag = strings.TrimPrefix(tag, "W/")
+		if tag == etag {
+			return true
+		}
+	}
+	return false
 }
 
 func mapArtworkError(err error) (int, string) {

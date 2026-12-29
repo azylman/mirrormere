@@ -1,5 +1,6 @@
 import './CastControlWidget.css';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
 import { CastProgressBar } from './CastProgressBar';
@@ -144,8 +145,18 @@ const DevicePillStrip = memo(function DevicePillStrip({
   );
 });
 
+function CastArtwork({ artworkUrl, isCurrentPane, broken, onError }: { artworkUrl: string | undefined; isCurrentPane: boolean; broken: boolean; onError: (url: string) => void }) {
+  const [activated, setActivated] = useState(isCurrentPane);
+  if (isCurrentPane && !activated) setActivated(true);
+  if (!activated || artworkUrl === undefined || broken) {
+    return <div className="cast-art-fallback" role="img" aria-label="No media artwork"><CastArtworkFallbackIcon /></div>;
+  }
+  return <img className="cast-art-img" src={artworkUrl} loading="eager" decoding="async" alt="" onError={() => { onError(artworkUrl); }} />;
+}
+
 export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetComponentProps) {
   const entry = useWidget(id);
+  const isCurrentPane = useIsCurrentPane();
   const snapshot = useMemo(() => parseCastControlSnapshot(entry.data), [entry.data]);
 
   const [pinnedEntityId, setPinnedEntityId] = useState<string | null>(null);
@@ -315,7 +326,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
   const isMuted = activeDevice.is_volume_muted === true;
   const isBusy = inFlight[activeDevice.entity_id] === true;
   const artUrl = activeDevice.artwork_url;
-  const showArtwork = artUrl !== undefined && brokenArtworkUrls[artUrl] !== true;
+  const isArtworkBroken = artUrl !== undefined && brokenArtworkUrls[artUrl] === true;
   const displayTitle = activeDevice.media_title ?? stateDisplayLabel(activeDevice.state);
   const displayArtist = activeDevice.media_artist ?? (activeDevice.media_title !== undefined ? activeDevice.label : undefined);
   const hasVolumeLevel = activeDevice.volume_level !== undefined;
@@ -357,19 +368,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
 
       <div className="cast-hero">
         <div className="cast-art-wrap">
-          {showArtwork ? (
-            <img
-              className="cast-art-img"
-              src={artUrl}
-              decoding="async"
-              alt=""
-              onError={() => { handleArtworkError(artUrl); }}
-            />
-          ) : (
-            <div className="cast-art-fallback" role="img" aria-label="No media artwork">
-              <CastArtworkFallbackIcon />
-            </div>
-          )}
+          <CastArtwork artworkUrl={artUrl} isCurrentPane={isCurrentPane} broken={isArtworkBroken} onError={handleArtworkError} />
         </div>
 
         <div className="cast-meta">
