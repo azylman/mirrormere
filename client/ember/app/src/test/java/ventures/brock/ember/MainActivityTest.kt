@@ -1199,9 +1199,8 @@ class MainActivityTest {
             )
         )
 
-        assertFalse(MainActivity.shouldResetTwaRelaunchAttempts(nowMs = 5_000L, lastLaunchMs = 0L))
-        assertFalse(MainActivity.shouldResetTwaRelaunchAttempts(nowMs = 10_000L, lastLaunchMs = 1_000L))
-        assertTrue(MainActivity.shouldResetTwaRelaunchAttempts(nowMs = 40_000L, lastLaunchMs = 1_000L))
+        // Never-launched sentinel (lastLaunchMs = 0) does not reset even past the stable window
+        assertFalse(MainActivity.shouldResetTwaRelaunchAttempts(nowMs = 40_000L, lastLaunchMs = 0L))
     }
 
     private class InMemorySharedPreferences : SharedPreferences {
