@@ -1100,12 +1100,21 @@ func prepareConfigPollPath(t *testing.T, tmpDir, v1YAML, v2YAML string, useSymli
 	return filepath.Join(linkPath, "config.yaml")
 }
 
+func writeFileAtomic(t *testing.T, path, content string) {
+	t.Helper()
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func mutateConfigPollPath(t *testing.T, tmpDir, configPath, v2YAML string, useSymlink bool) {
 	t.Helper()
 	if !useSymlink {
-		if err := os.WriteFile(configPath, []byte(v2YAML), 0o644); err != nil {
-			t.Fatal(err)
-		}
+		writeFileAtomic(t, configPath, v2YAML)
 		return
 	}
 	nextLink := filepath.Join(tmpDir, "current.next")
@@ -1173,9 +1182,7 @@ func TestRun_ConfigPollInvalidYAMLLKGCAndRecovery(t *testing.T) {
 	}
 	d, stderr := startDaemonAtConfigPath(t, tmpDir, configPath, WithConfigPollInterval(25*time.Millisecond))
 
-	if err := os.WriteFile(configPath, []byte("timezone: [invalid: -"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeFileAtomic(t, configPath, "timezone: [invalid: -")
 	waitReload(t, d.reloadedChan, 2*time.Second)
 	if got := firstScreenWidgetID(t, d.baseURL); got != "spacer-v1" {
 		t.Fatalf("expected LKGC spacer-v1, got %q", got)
@@ -1191,9 +1198,7 @@ func TestRun_ConfigPollInvalidYAMLLKGCAndRecovery(t *testing.T) {
 		t.Fatalf("expected validation error log to stay at 1, got %d: %s", n, stderr.String())
 	}
 
-	if err := os.WriteFile(configPath, []byte(pollWidgetYAML("spacer-v2")), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeFileAtomic(t, configPath, pollWidgetYAML("spacer-v2"))
 	waitReload(t, d.reloadedChan, 2*time.Second)
 	if got := firstScreenWidgetID(t, d.baseURL); got != "spacer-v2" {
 		t.Fatalf("expected recovered spacer-v2, got %q", got)
@@ -1219,9 +1224,7 @@ func TestRun_ConfigPollTransientMissingFile(t *testing.T) {
 		t.Fatalf("expected no error spam on transient missing file, got: %s", stderr.String())
 	}
 
-	if err := os.WriteFile(configPath, []byte(pollWidgetYAML("spacer-v2")), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeFileAtomic(t, configPath, pollWidgetYAML("spacer-v2"))
 	waitReload(t, d.reloadedChan, 2*time.Second)
 	if got := firstScreenWidgetID(t, d.baseURL); got != "spacer-v2" {
 		t.Fatalf("expected restored spacer-v2, got %q", got)
