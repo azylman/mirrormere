@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { checkEmberOtaUpdate, syncEmberPowerPolicy } from './emberBridge';
+import { acquireScreenWakeLock, checkEmberOtaUpdate, syncEmberPowerPolicy } from './emberBridge';
 
 function clearBridge(): void {
   delete (window as unknown as { EmberBridge?: unknown }).EmberBridge;
@@ -52,12 +52,41 @@ describe('syncEmberPowerPolicy', () => {
     expect(setDisplayPolicy).not.toHaveBeenCalled();
   });
 
+  it('falls back to loopback HTTP POST when window.EmberBridge is missing', async () => {
+    const policy = '{"mode":"dim","dim_brightness":0.15}';
+    document.body.dataset.powerPolicy = policy;
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ ok: true }));
+
+    expect(syncEmberPowerPolicy(document, window, fetchMock, 'http://127.0.0.1:8766')).toBe(false);
+    await Promise.resolve();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://127.0.0.1:8766/ember-bridge/display-policy',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: policy,
+      }),
+    );
+  });
+
+  it('silently ignores unreachable loopback HTTP bridge without console spam', async () => {
+    document.body.dataset.powerPolicy = '{"mode":"dim"}';
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new Error('ECONNREFUSED'));
+
+    expect(syncEmberPowerPolicy(document, window, fetchMock)).toBe(false);
+    await Promise.resolve();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('is a no-op when window.EmberBridge or setDisplayPolicy is missing', () => {
     document.body.dataset.powerPolicy = '{"mode":"dim"}';
+    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new Error('offline'));
 
-    expect(syncEmberPowerPolicy(document, window)).toBe(false);
+    expect(syncEmberPowerPolicy(document, window, fetchMock)).toBe(false);
     setBridge({});
-    expect(syncEmberPowerPolicy(document, window)).toBe(false);
+    expect(syncEmberPowerPolicy(document, window, fetchMock)).toBe(false);
   });
 
   it('swallows and logs bridge errors without throwing', () => {
@@ -92,16 +121,49 @@ describe('checkEmberOtaUpdate', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('is a no-op when EmberBridge OTA methods are missing', async () => {
+  it('silently returns false when EmberBridge is missing and loopback bridge is unreachable', async () => {
     document.body.dataset.emberOta = 'true';
-    const fetchMock = vi.fn<typeof fetch>();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new Error('ECONNREFUSED'));
 
     expect(await checkEmberOtaUpdate(document, window, fetchMock)).toBe(false);
-    setBridge({ getVersionCode: () => 1 });
-    expect(await checkEmberOtaUpdate(document, window, fetchMock)).toBe(false);
-    setBridge({ installOta: vi.fn() });
-    expect(await checkEmberOtaUpdate(document, window, fetchMock)).toBe(false);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('falls back to loopback HTTP bridge for OTA version probe and install with dedup', async () => {
+    document.body.dataset.emberOta = 'true';
+    const expectedApkUrl = new URL('/ember/ember.apk', window.location.origin).toString();
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === 'http://127.0.0.1:8766/ember-bridge/version') {
+        return jsonResponse({ version_code: 10, version_name: '1.0.0' });
+      }
+      if (url === '/ember/latest.json') {
+        return jsonResponse({ version_code: 15, version_name: '1.5.0' });
+      }
+      if (url === 'http://127.0.0.1:8766/ember-bridge/install-ota') {
+        return jsonResponse({ ok: true });
+      }
+      return jsonResponse({}, false);
+    });
+
+    expect(await checkEmberOtaUpdate(document, window, fetchMock, 'http://127.0.0.1:8766')).toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://127.0.0.1:8766/ember-bridge/install-ota',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apk_url: expectedApkUrl }),
+      }),
+    );
+
+    // Repeating for the same version_code does not re-POST install-ota.
+    const callCountAfterFirst = fetchMock.mock.calls.length;
+    expect(await checkEmberOtaUpdate(document, window, fetchMock, 'http://127.0.0.1:8766')).toBe(false);
+    expect(fetchMock.mock.calls.slice(callCountAfterFirst).map((c) => String(c[0]))).not.toContain(
+      'http://127.0.0.1:8766/ember-bridge/install-ota',
+    );
   });
 
   it('triggers installOta once per version_code when manifest is newer', async () => {
@@ -200,5 +262,54 @@ describe('checkEmberOtaUpdate', () => {
     expect(await checkEmberOtaUpdate(document, fakeWin, fetchMock)).toBe(true);
     expect(await checkEmberOtaUpdate(document, fakeWin, fetchMock)).toBe(false);
     expect(installOta).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('acquireScreenWakeLock', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is a safe no-op when wakeLock API is unavailable', () => {
+    const cleanup = acquireScreenWakeLock(document, {} as Navigator);
+    expect(() => {
+      cleanup();
+    }).not.toThrow();
+  });
+
+  it('acquires wake lock when visible, re-acquires on visibilitychange, and releases on cleanup', async () => {
+    const release = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+    const request = vi.fn<(type: 'screen') => Promise<{ release: () => Promise<void> }>>().mockResolvedValue({
+      release,
+    });
+    const fakeNav = { wakeLock: { request } } as unknown as Navigator;
+
+    let visibilityState: DocumentVisibilityState = 'visible';
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => visibilityState,
+    });
+
+    const cleanup = acquireScreenWakeLock(document, fakeNav);
+    await Promise.resolve();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledWith('screen');
+
+    visibilityState = 'hidden';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await Promise.resolve();
+    expect(request).toHaveBeenCalledTimes(1);
+
+    visibilityState = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await Promise.resolve();
+    expect(request).toHaveBeenCalledTimes(2);
+
+    cleanup();
+    expect(release).toHaveBeenCalledTimes(1);
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    await Promise.resolve();
+    expect(request).toHaveBeenCalledTimes(2);
   });
 });
