@@ -262,15 +262,16 @@ export function useHudController({
     if (!activeStream?.id) return;
 
     isActionPendingRef.current = true;
-    let timer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
-      timer = null;
+    const timerState = { fired: false };
+    setTimeout(() => {
+      timerState.fired = true;
       isActionPendingRef.current = false;
     }, 300);
 
     try {
       await dispatchHudAction(activeStream, resolvedRemoteUrl, customFetch, actionName, remoteKeyName, value);
     } finally {
-      if (!timer) isActionPendingRef.current = false;
+      if (timerState.fired) isActionPendingRef.current = false;
     }
   };
 

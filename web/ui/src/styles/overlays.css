@@ -1,7 +1,5 @@
 .cf-modal-backdrop {
   background: rgb(var(--ae-ink-rgb, 42 35 56) / 0.42);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 html.dark .cf-modal-backdrop,

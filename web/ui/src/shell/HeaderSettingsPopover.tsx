@@ -132,6 +132,7 @@ export function HeaderSettingsPopover({
 }: HeaderSettingsPopoverProps) {
   return (
     <Popover.Root
+      animated={false}
       open={open}
       onOpenChange={(nextOpen, eventDetails) => {
         if (

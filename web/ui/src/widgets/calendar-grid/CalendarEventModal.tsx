@@ -189,6 +189,7 @@ export function CalendarEventModal({
 
   return (
     <Dialog.Root
+      animated={false}
       open={Boolean(event)}
       onOpenChange={(open) => {
         if (!open) {
