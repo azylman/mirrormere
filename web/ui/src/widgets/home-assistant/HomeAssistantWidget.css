@@ -89,6 +89,8 @@
   cursor: pointer;
   padding: 0 0.25rem;
   font-size: 0.9rem;
+  width: auto;
+  height: auto;
 }
 
 .ha-content {
@@ -250,6 +252,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
+  height: auto;
   padding: 0.75rem 0.5rem;
   cursor: pointer;
   border-radius: 8px;
@@ -379,6 +382,7 @@
 }
 
 .ha-btn-mode {
+  height: auto;
   padding: 0.25rem 0.5rem;
   font-size: 0.75rem;
   border-radius: 4px;
@@ -455,6 +459,7 @@
 }
 
 .ha-btn {
+  height: auto;
   padding: 0.35rem 0.75rem;
   font-size: 0.8rem;
   border-radius: 6px;
@@ -489,6 +494,7 @@
 }
 
 .ha-btn-sub {
+  height: auto;
   padding: 0.2rem 0.4rem;
   font-size: 0.7rem;
   border-radius: 4px;
@@ -528,6 +534,8 @@
 }
 
 .ha-btn-icon {
+  width: auto;
+  height: auto;
   padding: 0.35rem 0.5rem;
   font-size: 0.85rem;
 }

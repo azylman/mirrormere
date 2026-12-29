@@ -1,5 +1,6 @@
 import './CastControlWidget.css';
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { Button, IconButton, Slider } from '@azylman/aerial-ui';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
@@ -126,9 +127,9 @@ const DevicePillStrip = memo(function DevicePillStrip({
         const isSelected = device.entity_id === activeEntityId;
         const dotState = statusDotClass(device.state);
         return (
-          <button
+          <Button
             key={device.entity_id}
-            type="button"
+            variant="ghost"
             className={`cast-pill${isSelected ? ' is-selected' : ''}`}
             data-entity-id={device.entity_id}
             data-device-state={device.state}
@@ -138,7 +139,7 @@ const DevicePillStrip = memo(function DevicePillStrip({
           >
             <span className={`cast-status-dot is-${dotState}`} aria-hidden="true" />
             <span className="cast-pill-label">{device.label}</span>
-          </button>
+          </Button>
         );
       })}
     </div>
@@ -257,18 +258,13 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
   );
 
   const handleVolumeChange = useCallback(
-    (targetDevice: CastDevice, event: ChangeEvent<HTMLInputElement>) => {
-      const parsed = Number(event.target.value);
-      if (!Number.isFinite(parsed)) return;
-      const clamped = Math.max(0, Math.min(1, parsed));
+    (targetDevice: CastDevice, rawValue: number) => {
+      if (!Number.isFinite(rawValue)) return;
+      const clamped = Math.max(0, Math.min(1, rawValue));
       const entityId = targetDevice.entity_id;
-
       setVolumeDrafts((prev) => ({ ...prev, [entityId]: clamped }));
-
       const existingTimer = volumeTimersRef.current[entityId];
-      if (existingTimer !== undefined) {
-        window.clearTimeout(existingTimer);
-      }
+      if (existingTimer !== undefined) window.clearTimeout(existingTimer);
       volumeTimersRef.current[entityId] = window.setTimeout(() => {
         delete volumeTimersRef.current[entityId];
         void sendAction(targetDevice, 'volume_set', { volume_level: clamped });
@@ -277,13 +273,12 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
     [sendAction],
   );
 
-  const handleVolumeRelease = useCallback(
-    (targetDevice: CastDevice) => {
-      const draft = volumeDrafts[targetDevice.entity_id];
-      if (draft === undefined) return;
-      commitVolume(targetDevice, draft);
+  const handleVolumeCommit = useCallback(
+    (targetDevice: CastDevice, rawValue: number) => {
+      if (!Number.isFinite(rawValue)) return;
+      commitVolume(targetDevice, Math.max(0, Math.min(1, rawValue)));
     },
-    [volumeDrafts, commitVolume],
+    [commitVolume],
   );
 
   const handleSelectDevice = useCallback((entityId: string) => {
@@ -355,14 +350,14 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
       {actionError !== null ? (
         <div className="cast-action-error" role="alert">
           <span className="cast-action-error-text">{actionError}</span>
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
             className="cast-action-error-dismiss"
             aria-label="Dismiss error"
             onClick={() => { setActionError(null); }}
           >
             <CastCloseIcon />
-          </button>
+          </IconButton>
         </div>
       ) : null}
 
@@ -402,74 +397,33 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
         data-prevent-screen-swipe=""
       >
         <div className="cast-transport">
-          <button
-            type="button"
-            className="cast-btn"
-            aria-label="Previous track"
-            disabled={isBusy || !supportsPrev}
-            onClick={() => { void sendAction(activeDevice, 'media_previous_track'); }}
-          >
+          <IconButton variant="ghost" className="cast-btn" aria-label="Previous track" disabled={isBusy || !supportsPrev} onClick={() => { void sendAction(activeDevice, 'media_previous_track'); }}>
             <CastPrevIcon />
-          </button>
-          <button
-            type="button"
-            className="cast-btn cast-btn-primary"
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-            disabled={isBusy || !supportsPlayPause}
-            onClick={() => { void sendAction(activeDevice, 'media_play_pause'); }}
-          >
+          </IconButton>
+          <IconButton variant="ghost" className="cast-btn cast-btn-primary" aria-label={isPlaying ? 'Pause' : 'Play'} disabled={isBusy || !supportsPlayPause} onClick={() => { void sendAction(activeDevice, 'media_play_pause'); }}>
             {isPlaying ? <CastPauseIcon /> : <CastPlayIcon />}
-          </button>
-          <button
-            type="button"
-            className="cast-btn"
-            aria-label="Next track"
-            disabled={isBusy || !supportsNext}
-            onClick={() => { void sendAction(activeDevice, 'media_next_track'); }}
-          >
+          </IconButton>
+          <IconButton variant="ghost" className="cast-btn" aria-label="Next track" disabled={isBusy || !supportsNext} onClick={() => { void sendAction(activeDevice, 'media_next_track'); }}>
             <CastNextIcon />
-          </button>
-          <button
-            type="button"
-            className="cast-btn"
-            aria-label="Stop"
-            disabled={isBusy || !supportsStop}
-            onClick={() => { void sendAction(activeDevice, 'media_stop'); }}
-          >
+          </IconButton>
+          <IconButton variant="ghost" className="cast-btn" aria-label="Stop" disabled={isBusy || !supportsStop} onClick={() => { void sendAction(activeDevice, 'media_stop'); }}>
             <CastStopIcon />
-          </button>
+          </IconButton>
         </div>
 
         {supportsVolumeSet || supportsVolumeMute ? (
           <div className="cast-volume" data-prevent-screen-swipe="">
             {supportsVolumeMute ? (
-              <button
-                type="button"
-                className={`cast-btn cast-btn-mute${isMuted ? ' is-muted' : ''}`}
-                aria-label={isMuted ? 'Unmute' : 'Mute'}
-                aria-pressed={isMuted}
-                disabled={isBusy}
-                onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}
-              >
+              <IconButton variant="ghost" className={`cast-btn cast-btn-mute${isMuted ? ' is-muted' : ''}`} aria-label={isMuted ? 'Unmute' : 'Mute'} aria-pressed={isMuted} disabled={isBusy} onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}>
                 {isMuted ? <CastMutedIcon /> : <CastVolumeIcon />}
-              </button>
+              </IconButton>
             ) : null}
             {supportsVolumeSet ? (
               hasVolumeLevel ? (
                 <>
-                  <input
-                    type="range"
-                    className="cast-volume-slider"
-                    min={0}
-                    max={1}
-                    step={0.01}
-                    value={volumeValue}
-                    aria-label="Volume"
-                    data-prevent-screen-swipe=""
-                    onChange={(event) => { handleVolumeChange(activeDevice, event); }}
-                    onPointerUp={() => { handleVolumeRelease(activeDevice); }}
-                    onKeyUp={() => { handleVolumeRelease(activeDevice); }}
-                  />
+                  <Slider.Root className="cast-volume-slider" size="touch" min={0} max={1} step={0.01} value={volumeValue} data-prevent-screen-swipe="" onValueChange={(v) => { handleVolumeChange(activeDevice, v); }} onValueCommitted={(v) => { handleVolumeCommit(activeDevice, v); }}>
+                    <Slider.Control><Slider.Track><Slider.Indicator /><Slider.Thumb aria-label="Volume" /></Slider.Track></Slider.Control>
+                  </Slider.Root>
                   <span className="cast-volume-value">{volumePercent}%</span>
                 </>
               ) : (

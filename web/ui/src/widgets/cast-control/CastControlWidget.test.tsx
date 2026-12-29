@@ -555,42 +555,66 @@ describe('CastControlWidget', () => {
       expect(getByRole('button', { name: 'Unmute' })).toBeTruthy();
     });
 
-    // Volume slider: debounce + release commit
-    const slider = container.querySelector('.cast-volume-slider') as HTMLInputElement;
+    // Volume slider: Base UI Slider root has swipe guard, inner range input drives immediate commits,
+    // and pointer drags on the control exercise the 150ms debounce and unmount cleanup.
+    const slider = container.querySelector('.cast-volume-slider')!;
     expect(slider.hasAttribute('data-prevent-screen-swipe')).toBe(true);
+    const rangeInput = slider.querySelector('input[type="range"]') as HTMLInputElement;
+    expect(rangeInput).not.toBeNull();
+    const control = slider.firstElementChild as HTMLElement;
+    expect(control).not.toBeNull();
+    const controlRect = {
+      left: 0, right: 100, width: 100, top: 0, bottom: 48, height: 48, x: 0, y: 0, toJSON: () => ({}),
+    };
+    vi.spyOn(control, 'getBoundingClientRect').mockReturnValue(controlRect);
     vi.useFakeTimers();
     try {
-      fireEvent.change(slider, { target: { value: '0.82' } });
+      const getVolCalls = () => fetchMock.mock.calls
+        .map((call) => JSON.parse(String((call as unknown as [string, RequestInit])[1].body)) as { service: string; service_data: { volume_level?: number } })
+        .filter((body) => body.service === 'volume_set');
+
+      // Immediate input-change commits synchronously and cancels pending debounce timer (no duplicate send).
+      fireEvent.change(rangeInput, { target: { value: '0.82' } });
       expect(container.querySelector('.cast-volume-value')?.textContent).toBe('82%');
+      expect(getVolCalls()).toHaveLength(1);
+      expect(getVolCalls()[0]?.service_data.volume_level).toBe(0.82);
       await act(async () => {
         vi.advanceTimersByTime(160);
         await Promise.resolve();
       });
-      const volCalls = fetchMock.mock.calls.filter((call) => {
-        const init = (call as unknown as [string, RequestInit])[1];
-        return String(init.body).includes('"service":"volume_set"');
-      });
-      expect(volCalls).toHaveLength(1);
+      expect(getVolCalls()).toHaveLength(1);
 
-      // Immediate commit on pointerUp
-      fireEvent.change(slider, { target: { value: '0.3' } });
-      fireEvent.pointerUp(slider);
+      // Second immediate input-change sends exactly one call with the new volume.
+      fireEvent.change(rangeInput, { target: { value: '0.3' } });
+      expect(getVolCalls()).toHaveLength(2);
+      expect(getVolCalls()[1]?.service_data.volume_level).toBe(0.3);
+
+      // Pointer drag without release is debounced by 150ms.
+      fireEvent.pointerDown(control, { clientX: 40, button: 0, buttons: 1 });
+      fireEvent.pointerMove(document, { clientX: 55, buttons: 1 });
+      expect(container.querySelector('.cast-volume-value')?.textContent).toBe('55%');
       await act(async () => {
+        vi.advanceTimersByTime(100);
         await Promise.resolve();
       });
-      const volCallsAfterRelease = fetchMock.mock.calls.filter((call) => {
-        const init = (call as unknown as [string, RequestInit])[1];
-        return String(init.body).includes('"service":"volume_set"');
+      expect(getVolCalls()).toHaveLength(2);
+      await act(async () => {
+        vi.advanceTimersByTime(60);
+        await Promise.resolve();
       });
-      expect(volCallsAfterRelease).toHaveLength(2);
+      expect(getVolCalls()).toHaveLength(3);
+      expect(getVolCalls()[2]?.service_data.volume_level).toBe(0.55);
 
-      // KeyUp without draft is a safe no-op; keyUp with draft commits
-      fireEvent.keyUp(slider);
-      fireEvent.change(slider, { target: { value: '0.5' } });
-      fireEvent.keyUp(slider);
-      // Pending timer cleanup on unmount
-      fireEvent.change(slider, { target: { value: '0.9' } });
+      // Unmounting while a drag debounce timer is pending cancels the send.
+      fireEvent.pointerMove(document, { clientX: 90, buttons: 1 });
+      expect(container.querySelector('.cast-volume-value')?.textContent).toBe('90%');
+      expect(getVolCalls()).toHaveLength(3);
       unmount();
+      await act(async () => {
+        vi.advanceTimersByTime(200);
+        await Promise.resolve();
+      });
+      expect(getVolCalls()).toHaveLength(3);
     } finally {
       vi.useRealTimers();
     }
