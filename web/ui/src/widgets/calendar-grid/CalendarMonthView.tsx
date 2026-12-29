@@ -57,29 +57,11 @@ export function CalendarMonthView({
   return (
     <div
       className="cf-view-panel cf-view-month"
-      style={{
-        display: activeView === 'month' ? 'flex' : 'none',
-        flex: 1,
-        minHeight: 0,
-        flexDirection: 'column',
-      }}
+      style={{ display: activeView === 'month' ? 'flex' : 'none' }}
     >
       {monthVM?.days && members.length > 0 ? (
         <>
-          <div
-            className="cf-month-weekdays"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(7, 1fr)',
-              gap: '4px',
-              paddingBottom: '4px',
-              borderBottom: '1px solid var(--mm-divider, rgba(255, 255, 255, 0.08))',
-              textAlign: 'center',
-              fontSize: '0.70rem',
-              fontWeight: 700,
-              color: 'var(--mm-text-dim, #94a3b8)',
-            }}
-          >
+          <div className="cf-month-weekdays">
             {monthVM.weekday_headers?.map((header) => (
               <span key={header} className="cf-weekday-header">
                 {header}
@@ -87,18 +69,7 @@ export function CalendarMonthView({
             ))}
           </div>
 
-          <div
-            className="cf-month-grid"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(7, 1fr)',
-              gridTemplateRows: 'repeat(6, 1fr)',
-              gap: '4px',
-              flex: 1,
-              minHeight: 0,
-              marginTop: '4px',
-            }}
-          >
+          <div className="cf-month-grid">
             {monthVM.days.map((day) => {
               const { specialStatus, specialClass, bdayPillText } = resolveMonthDaySpecial(
                 day,
@@ -107,6 +78,7 @@ export function CalendarMonthView({
                 birthdays,
                 specialDays,
               );
+              const isClickable = Boolean((day.events && day.events.length > 0) || day.event_title);
               return (
               <div
                 key={day.date}
@@ -118,6 +90,7 @@ export function CalendarMonthView({
                 data-date={day.date}
                 data-special-day={specialStatus || undefined}
                 data-event-id={day.events?.[0]?.id}
+                data-clickable={isClickable ? 'true' : undefined}
                 onClick={() => {
                   const firstEvent = day.events?.[0];
                   if (firstEvent) {
@@ -126,64 +99,14 @@ export function CalendarMonthView({
                     onOpenModal({ id: day.date, title: day.event_title }, day.date);
                   }
                 }}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  minWidth: 0,
-                  minHeight: 0,
-                  padding: '3px 4px',
-                  borderRadius: '6px',
-                  background: day.is_weekend
-                    ? 'rgba(255, 255, 255, 0.02)'
-                    : 'rgba(255, 255, 255, 0.04)',
-                  border: '1px solid rgba(255, 255, 255, 0.05)',
-                  overflow: 'hidden',
-                  position: 'relative',
-                  opacity: !day.is_current_month ? 0.38 : undefined,
-                  outline: day.is_today
-                    ? '1px solid var(--mm-cal-today-border, var(--mm-lavender, #8b60ed))'
-                    : undefined,
-                  zIndex: day.is_today ? 2 : undefined,
-                  cursor:
-                    (day.events && day.events.length > 0) || day.event_title
-                      ? 'pointer'
-                      : undefined,
-                }}
               >
                 <div
                   className="cf-month-day-header"
                   role="button"
                   tabIndex={0}
                   {...daySelectHandlers(day.date, onSelectDay)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontSize: '0.68rem',
-                    fontWeight: 700,
-                    lineHeight: 1.2,
-                    cursor: 'pointer',
-                  }}
                 >
-                  <span
-                    className={`cf-day-num${day.is_today ? ' cf-today-num' : ''}`}
-                    style={
-                      day.is_today
-                        ? {
-                            background: 'var(--mm-cal-today-badge, var(--mm-lavender, #8b60ed))',
-                            color: 'var(--mm-cal-today-badge-text, #ffffff)',
-                            borderRadius: '50%',
-                            width: '16px',
-                            height: '16px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '0.60rem',
-                            fontWeight: 800,
-                          }
-                        : { color: 'var(--mm-text-title, #ffffff)' }
-                    }
-                  >
+                  <span className={`cf-day-num${day.is_today ? ' cf-today-num' : ''}`}>
                     {day.day_of_month}
                   </span>
                   {specialStatus === 'birthday' && (
@@ -195,16 +118,7 @@ export function CalendarMonthView({
                 </div>
 
                 {day.dots && day.dots.length > 0 && (
-                  <div
-                    className="cf-month-dots"
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: '3px',
-                      alignItems: 'center',
-                      marginTop: '2px',
-                    }}
-                  >
+                  <div className="cf-month-dots">
                     {day.dots.map((dot, dIdx) => (
                       <span
                         key={dIdx}
@@ -213,14 +127,9 @@ export function CalendarMonthView({
                         }`}
                         title={dot.name}
                         style={{
-                          display: 'inline-block',
-                          width: '6px',
-                          height: '6px',
-                          borderRadius: '50%',
                           background: dot.is_shared
                             ? 'var(--mm-cf-shared, #3D405B)'
                             : `var(--mm-member-${dot.member_index}, ${dot.color})`,
-                          flexShrink: 0,
                         }}
                       />
                     ))}
@@ -240,17 +149,6 @@ export function CalendarMonthView({
                             e.stopPropagation();
                             onOpenModal(ev, day.date);
                           }}
-                          style={{
-                            fontSize: '0.60rem',
-                            color: 'var(--mm-text-dim, #cbd5e1)',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                            marginTop: '2px',
-                            lineHeight: 1.2,
-                            cursor: 'pointer',
-                            touchAction: 'manipulation',
-                          }}
                         >
                           {stripMealiePrefix(ev.title)}
                         </div>
@@ -261,13 +159,6 @@ export function CalendarMonthView({
                           role="button"
                           tabIndex={0}
                           {...daySelectHandlers(day.date, onSelectDay)}
-                          style={{
-                            fontSize: '0.55rem',
-                            color: 'var(--mm-text-dim, #94a3b8)',
-                            lineHeight: 1.1,
-                            marginTop: '1px',
-                            cursor: 'pointer',
-                          }}
                         >
                           +{day.events.length - 2} more
                         </div>
@@ -281,17 +172,6 @@ export function CalendarMonthView({
                         e.stopPropagation();
                         onOpenModal({ id: day.date, title: day.event_title ?? '' }, day.date);
                       }}
-                      style={{
-                        fontSize: '0.60rem',
-                        color: 'var(--mm-text-dim, #cbd5e1)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        marginTop: '2px',
-                        lineHeight: 1.2,
-                        cursor: 'pointer',
-                        touchAction: 'manipulation',
-                      }}
                     >
                       {stripMealiePrefix(day.event_title)}
                     </div>
@@ -303,17 +183,7 @@ export function CalendarMonthView({
           </div>
         </>
       ) : (
-        <div
-          className="cf-empty"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flex: 1,
-            color: 'var(--mm-text-dim)',
-            fontSize: '0.9rem',
-          }}
-        >
+        <div className="cf-empty cf-month-empty">
           <span>No calendar data yet</span>
         </div>
       )}
