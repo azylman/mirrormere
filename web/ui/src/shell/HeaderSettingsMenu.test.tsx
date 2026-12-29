@@ -249,6 +249,7 @@ describe('HeaderSettingsMenu component', () => {
       return el!;
     });
     expect(menu.getAttribute('role')).toBe('dialog');
+    expect(menu.getAttribute('data-animated')).toBe('false');
     expect(menu.getAttribute('aria-label')).toBe('Display Settings');
     expect(document.querySelector('#header-layout-btn')).toBeNull();
 
