@@ -425,6 +425,17 @@
   box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.75);
 }
 
+.cf-day-event {
+  container-type: size;
+  container-name: cf-event;
+}
+
+@container cf-event (max-height: 28px) {
+  .cf-event-location {
+    display: none !important;
+  }
+}
+
 .cf-day-event.cf-event-compact {
   padding-top: 1px !important;
   padding-bottom: 1px !important;

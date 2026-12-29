@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
 import { useDisplayStore } from '../../store';
@@ -147,56 +147,6 @@ export function CalendarWeekView({
 
   const nowPct = computeNowIndicatorPct(weekVM, now, tz || undefined);
 
-  const canvasRefs = useRef<Map<string, HTMLElement>>(new Map());
-  const registerDayCanvas = (date: string, el: HTMLElement | null) => {
-    if (el) {
-      canvasRefs.current.set(date, el);
-    } else {
-      canvasRefs.current.delete(date);
-    }
-  };
-
-  const lastFitRef = useRef<{ weekVM?: FamilyViewModel | undefined; daysToRender: FamilyDay[] } | null>(null);
-
-  useEffect(() => {
-    if (activeView === 'month') return;
-
-    let rafId: number | null = null;
-    const scheduleFit = () => {
-      if (rafId !== null) return;
-      if (typeof requestAnimationFrame === 'function') {
-        rafId = requestAnimationFrame(() => {
-          rafId = null;
-          batchFitDayColumns(canvasRefs.current.values());
-        });
-      } else {
-        batchFitDayColumns(canvasRefs.current.values());
-      }
-    };
-
-    const prev = lastFitRef.current;
-    const needsFit = !prev || prev.weekVM !== weekVM || prev.daysToRender !== daysToRender;
-    lastFitRef.current = { weekVM, daysToRender };
-    if (needsFit) {
-      scheduleFit();
-    }
-
-    if (typeof ResizeObserver === 'undefined') {
-      return () => {
-        if (rafId !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
-      };
-    }
-
-    const ro = new ResizeObserver(() => { scheduleFit(); });
-    canvasRefs.current.forEach((canvasEl) => {
-      ro.observe(canvasEl);
-    });
-    return () => {
-      ro.disconnect();
-      if (rafId !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
-    };
-  }, [weekVM, activeView, daysToRender]);
-
   const hasTimelineMarkers = Boolean(
     weekVM?.timeline_markers?.length || weekVM?.hour_markers?.length
   );
@@ -322,7 +272,6 @@ export function CalendarWeekView({
 
                     <div
                       className="cf-day-canvas"
-                      ref={(el) => { registerDayCanvas(day.date, el); }}
                       style={{ flex: 1, position: 'relative', minHeight: 0, marginTop: '6px' }}
                     >
                       {collapsedGaps.map((gap, gapIdx) => (
