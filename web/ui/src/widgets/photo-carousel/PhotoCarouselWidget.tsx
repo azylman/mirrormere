@@ -362,6 +362,8 @@ function shouldClearVideoPlayback({
   );
 }
 
+export const PHOTO_PRELOAD_DELAY_MS = 1500;
+
 export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
   const entry = useWidget(id);
   const isCurrentPane = useIsCurrentPane();
@@ -377,10 +379,21 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
   const cycleIntervalSeconds = Math.max(5, Number(data.cycle_interval_seconds) || DEFAULT_CYCLE_SECONDS);
 
   const [isPaused, setIsPaused] = useState(false);
+  const [preloadActivated, setPreloadActivated] = useState(false);
   const [playingVideoUrl, setPlayingVideoUrl] = useState<string | null>(null);
   const [playingSlideKey, setPlayingSlideKey] = useState<string | null>(null);
   const [steppingRawUrl, setSteppingRawUrl] = useState<string | null>(null);
   const [streamSuffixIndex, setStreamSuffixIndex] = useState(0);
+
+  useEffect(() => {
+    if (!isCurrentPane || preloadActivated || !hasLoaded || photos.length === 0) return;
+    const timer = window.setTimeout(() => {
+      setPreloadActivated(true);
+    }, PHOTO_PRELOAD_DELAY_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [isCurrentPane, preloadActivated, hasLoaded, photos.length]);
   const { controlsVisible, showControls, resetPauseInactivityTimer, togglePause } = usePhotoControls(isPaused, setIsPaused);
   const { rootRef, containerSize, containerSizeRef } = useContainerSize();
   const containerDiptychOrientation = getDiptychOrientation(containerSize, fitMode);
@@ -439,7 +452,7 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
             playingVideoUrl={playingVideoUrl} streamSuffixIndex={streamSuffixIndex}
             onPlayVideo={onPlayVideo} onStopVideo={onStopVideo} onVideoEnded={onVideoEnded} onVideoError={onVideoError}
           />
-          {isCurrentPane ? (
+          {preloadActivated ? (
             <PhotoPreloadPool photos={photos} baseIndex={activeIndex} companionIndex={active.companionIdx} widgetId={id} containerSize={containerSize} fitMode={fitMode} diptychOrientation={active.diptychOrientation} />
           ) : null}
           <PhotoMetadataOverlay photo={active.photo} secondaryPhoto={active.companionPhoto} showAlbumName={showAlbumName} />
