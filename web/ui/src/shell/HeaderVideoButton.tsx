@@ -1,4 +1,4 @@
-import { IconButton } from '@azylman/aerial-ui';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { useVideo } from '../store/hooks';
