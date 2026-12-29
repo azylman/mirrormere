@@ -152,10 +152,10 @@ export function useWebRTCStream({
         reconnectBaseDelay * Math.pow(reconnectBackoffFactor, reconnectAttempts - 1),
       );
 
-      reconnectTimer = setTimeout(async () => {
+      reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
         if (isCancelled()) return;
-        await reconnect();
+        void reconnect();
       }, delay);
       tryUnref(reconnectTimer);
     };

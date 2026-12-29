@@ -51,6 +51,13 @@ function closePeerConnection(pc: RTCPeerConnection): void {
   }
 }
 
+function clearNegotiationTimer(entry: PoolEntry): void {
+  if (entry.negotiationTimer) {
+    clearTimeout(entry.negotiationTimer);
+    entry.negotiationTimer = null;
+  }
+}
+
 function clearEntryTimers(entry: PoolEntry): void {
   if (entry.ttlTimer) {
     clearTimeout(entry.ttlTimer);
@@ -398,10 +405,7 @@ export class WebRTCPrewarmPool {
       const text = await res.text();
       if (isStale()) return;
 
-      if (entry.negotiationTimer) {
-        clearTimeout(entry.negotiationTimer);
-        entry.negotiationTimer = null;
-      }
+      clearNegotiationTimer(entry);
       entry.abortController = null;
 
       await pc.setRemoteDescription({ type: 'answer', sdp: parseAnswerSDP(text) });
