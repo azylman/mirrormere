@@ -89,6 +89,13 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
     setRetryAttempt((n) => n + 1);
   };
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (!nextOpen && !openedByKeyboard) {
+      setPopoverLoaded(false);
+    }
+  };
+
   const handleOpenLayoutEditor = () => {
     setOpen(false);
     setPopoverLoaded(false);
@@ -131,9 +138,10 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
           e.stopPropagation();
           const byKeyboard = lastInputWasKeyboardRef.current;
           lastInputWasKeyboardRef.current = false;
+          const nextOpen = !menuOpen;
           setOpenedByKeyboard(byKeyboard);
-          setPopoverLoaded(true);
-          setOpen((prev) => !prev);
+          setOpen(nextOpen);
+          setPopoverLoaded(nextOpen || byKeyboard);
         }}
       >
         {GEAR_ICON}
@@ -150,7 +158,7 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
               anchorRef={triggerRef}
               open={menuOpen}
               openedByKeyboard={openedByKeyboard}
-              onOpenChange={setOpen}
+              onOpenChange={handleOpenChange}
               override={override}
               themeStatusText={themeStatusText}
               allowLayoutEdit={allowLayoutEdit}
