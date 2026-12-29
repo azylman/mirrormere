@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../store';
+import { safePlay } from '../video/useWebRTCStream';
 import {
   AudioController,
   computeEffectiveVolume,
@@ -277,6 +278,39 @@ describe('useAudio & AudioController', () => {
 
       expect(result.current.isDucked).toBe(false);
       expect(el.volume).toBe(0.60);
+
+      document.body.removeChild(el);
+    });
+
+    it('keeps an autoplay-muted video muted across ducking and audio state updates', async () => {
+      const ctrl = new AudioController({ initialVolume: 75, initialMuted: false });
+      const el = document.createElement('video');
+      el.muted = false;
+      document.body.appendChild(el);
+      ctrl.registerMediaElement(el);
+
+      const notAllowed = Object.assign(new Error('Autoplay blocked'), { name: 'NotAllowedError' });
+      const playSpy = vi.spyOn(el, 'play')
+        .mockRejectedValueOnce(notAllowed)
+        .mockResolvedValueOnce(undefined);
+
+      safePlay(el);
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+
+      expect(playSpy).toHaveBeenCalledTimes(2);
+      expect(el.muted).toBe(true);
+
+      ctrl.setDucked(true);
+      expect(el.muted).toBe(true);
+      expect(el.volume).toBe(0.12);
+
+      ctrl.setDucked(false);
+      expect(el.muted).toBe(true);
+      expect(el.volume).toBe(0.60);
+
+      ctrl.handleAudioState({ volume: 90, muted: false });
+      expect(el.muted).toBe(true);
+      expect(el.volume).toBe(0.72);
 
       document.body.removeChild(el);
     });
