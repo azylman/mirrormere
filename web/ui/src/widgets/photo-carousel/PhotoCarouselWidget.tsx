@@ -149,18 +149,19 @@ function PhotoForeground({
   const curFitCls = currentFit === 'contain' ? LAYER_CONTAIN : LAYER_COVER;
   const nextFitCls = nextFit === 'contain' ? LAYER_CONTAIN : LAYER_COVER;
   const vidCls = 'photo-video-player absolute top-0 left-0 w-full h-full object-cover object-center z-[2] cursor-pointer';
+  const singleVidCls = currentFit === 'contain' ? `photo-layer photo-current photo-video-player ${LAYER_CONTAIN} z-[2] cursor-pointer dither` : `photo-layer photo-current ${vidCls} dither`;
   return (
     <div className="photo-foreground-container absolute inset-0 w-full h-full flex items-center justify-center z-[2] p-0 box-border">
       {currentSecondaryUrl ? (
-        <div className={`photo-layer photo-current photo-foreground-diptych grid gap-0 w-full h-full items-center justify-items-center box-border${curVert} dither ${fade}`} data-slide-fit="cover" style={fadeOutStyle}>
+        <div className={`photo-layer photo-current photo-foreground-diptych absolute inset-0 grid gap-0 w-full h-full items-center justify-items-center box-border${curVert} dither ${fade}`} data-slide-fit="cover" style={fadeOutStyle}>
           <div className="photo-diptych-slot relative w-full h-full overflow-hidden"><PhotoMediaSlot {...shared} url={currentUrl} rawUrl={currentRawUrl} isVideo={currentIsVideo} isGif={currentIsGif} videoClass={`photo-diptych-item ${vidCls} ${DIPTYCH_MEDIA} dither`} imgClass={`photo-diptych-item photo-current ${DIPTYCH_MEDIA} object-[50%_25%] dither`} /></div>
           <div className="photo-diptych-slot relative w-full h-full overflow-hidden"><PhotoMediaSlot {...shared} url={currentSecondaryUrl} rawUrl={currentSecondaryRawUrl} isVideo={currentSecondaryIsVideo} isGif={currentSecondaryIsGif} videoClass={`photo-diptych-item ${vidCls} ${DIPTYCH_MEDIA} dither`} imgClass={`photo-diptych-item photo-current-secondary ${DIPTYCH_MEDIA} object-[50%_25%] dither`} /></div>
         </div>
       ) : (
-        <PhotoMediaSlot {...shared} url={currentUrl} rawUrl={currentRawUrl} isVideo={currentIsVideo} isGif={currentIsGif} videoClass={`photo-layer photo-current ${vidCls} dither`} imgClass={`photo-layer photo-current ${curFitCls} ${fade} dither`} slideFit={currentFit} style={fadeOutStyle} />
+        <PhotoMediaSlot {...shared} url={currentUrl} rawUrl={currentRawUrl} isVideo={currentIsVideo} isGif={currentIsGif} videoClass={singleVidCls} imgClass={`photo-layer photo-current ${curFitCls} ${fade} dither`} slideFit={currentFit} style={fadeOutStyle} />
       )}
       {nextSecondaryUrl ? (
-        <div className={`photo-layer photo-next photo-foreground-diptych grid gap-0 w-full h-full items-center justify-items-center box-border pointer-events-none${nextVert} dither ${fade}`} data-slide-fit="cover" style={fadeInStyle}>
+        <div className={`photo-layer photo-next photo-foreground-diptych absolute inset-0 grid gap-0 w-full h-full items-center justify-items-center box-border pointer-events-none${nextVert} dither ${fade}`} data-slide-fit="cover" style={fadeInStyle}>
           <img className={`photo-diptych-item photo-next ${DIPTYCH_MEDIA} object-[50%_25%] dither`} src={isTransitioning && nextUrl ? nextUrl : undefined} alt="Photo" decoding="async" {...priority} />
           <img className={`photo-diptych-item photo-next-secondary ${DIPTYCH_MEDIA} object-[50%_25%] dither`} src={isTransitioning && nextSecondaryUrl ? nextSecondaryUrl : undefined} alt="Photo" decoding="async" {...priority} />
         </div>
