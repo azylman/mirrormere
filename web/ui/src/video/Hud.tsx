@@ -68,7 +68,7 @@ export function Hud(props: HudProps = {}) {
   return (
     <div
       id="video-hud-overlay"
-      className={`video-hud-overlay${isVisible ? ' visible' : ''}`}
+      className={`video-hud-overlay pointer-events-none absolute inset-0 z-[80] box-border flex flex-col justify-between bg-transparent p-6 transition-[opacity,visibility] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none${isVisible ? ' visible opacity-100' : ' invisible opacity-0'}`}
       ref={overlayRef}
       data-player-state={playerState}
     >
@@ -87,7 +87,7 @@ export function Hud(props: HudProps = {}) {
 
       <button
         id="video-hud-play-btn"
-        className="video-hud-btn video-hud-play video-hud-play-center"
+        className="video-hud-btn video-hud-play video-hud-play-center pointer-events-auto absolute top-1/2 left-1/2 z-[85] inline-flex size-[104px] min-h-[104px] min-w-[104px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-2 border-glass-hairline bg-surface/85 p-0 text-ink shadow-glass transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out hover:scale-[1.06] hover:border-accent active:scale-[0.96] motion-reduce:transition-none [&_svg]:size-[46px]"
         aria-label={isPaused ? 'Play' : 'Pause'}
         title={isPaused ? 'Play' : 'Pause'}
         style={{
@@ -102,7 +102,7 @@ export function Hud(props: HudProps = {}) {
         }}
       >
         <span
-          className="video-hud-icon"
+          className="video-hud-icon pointer-events-none inline-flex size-full items-center justify-center text-[2.5rem]"
           id="video-hud-play-icon"
           data-icon={isPaused ? 'play' : 'pause'}
         >

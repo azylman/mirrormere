@@ -114,10 +114,10 @@ export function VoiceHud() {
 
   return (
     <>
-      <div id="voice-toast-dock" className="voice-toast-dock" aria-live="polite">
+      <div id="voice-toast-dock" className="voice-toast-dock hidden" aria-live="polite">
         <div
           id="voice-toast"
-          className={`voice-toast${visible ? ' visible' : ''}`}
+          className={`voice-toast hidden${visible ? ' visible' : ''}`}
           style={{ display: visible ? 'flex' : 'none' }}
           onClick={handleDismissToast}
         >

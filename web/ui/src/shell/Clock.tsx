@@ -166,17 +166,17 @@ export function Clock({ timezone: propTimezone, locale: propLocale }: ClockProps
   }, [visible, activeTz, propLocale]);
 
   return (
-    <div className="header-time-block">
-      <div className="header-clock" id="header-clock" data-timezone={activeTz}>
+    <div className="header-time-block flex shrink-0 flex-col items-start justify-center gap-[3px]">
+      <div className="header-clock inline-flex items-baseline gap-0.5 font-sans text-[2.15rem] leading-none font-semibold tracking-[-0.04em] text-ink tabular-nums" id="header-clock" data-timezone={activeTz}>
         {parts.time}
-        <span className="header-clock-ampm" style={{ display: parts.ampm ? '' : 'none' }}>
+        <span className="header-clock-ampm ml-0.5 text-[0.95rem] font-medium tracking-[0.01em] text-danger uppercase opacity-80" style={{ display: parts.ampm ? '' : 'none' }}>
           {parts.ampm}
         </span>
       </div>
-      <div className="header-date-stack" id="header-date-stack">
-        <div className="header-date" id="header-date">
-          <span className="header-date-weekday">{parts.weekday}</span>
-          <span className="header-date-full">{parts.fullDate}</span>
+      <div className="header-date-stack flex flex-row items-baseline gap-1.5 leading-[1.15]" id="header-date-stack">
+        <div className="header-date flex flex-row items-baseline gap-1.5 leading-[1.15] dark:text-accent" id="header-date">
+          <span className="header-date-weekday text-[0.85rem] font-semibold tracking-[-0.01em] text-ink">{parts.weekday}</span>
+          <span className="header-date-full text-[0.8rem] font-medium text-ink-muted opacity-75">{parts.fullDate}</span>
         </div>
       </div>
     </div>
