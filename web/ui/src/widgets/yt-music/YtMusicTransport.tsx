@@ -23,12 +23,12 @@ export interface YtMusicTransportProps {
 }
 
 const CTRL_BTN_CLASS =
-  'ctrl-btn inline-flex h-[clamp(38px,7cqmin,52px)] min-h-0! w-[clamp(38px,7cqmin,52px)] min-w-0! cursor-pointer touch-manipulation items-center justify-center gap-0 rounded-full! border-0 bg-transparent p-0 text-[clamp(0.9rem,2cqmin,1.15rem)] font-bold text-ink transition-[transform,background-color] duration-150 ease-out active:scale-94 motion-reduce:transition-none';
+  'ctrl-btn inline-flex h-[clamp(38px,7cqmin,52px)] w-[clamp(38px,7cqmin,52px)] cursor-pointer touch-manipulation items-center justify-center gap-0 rounded-full! border-0 bg-transparent p-0 text-[clamp(0.9rem,2cqmin,1.15rem)] font-bold text-ink transition-[transform,background-color] duration-150 ease-out active:scale-94 motion-reduce:transition-none';
 
 const CTRL_ACTIVE_CLASS = 'active bg-danger-soft text-danger ring-1 ring-inset ring-danger/30';
 
 const PLAY_BTN_CLASS =
-  'ctrl-btn play-main inline-flex h-[clamp(44px,8.2cqmin,60px)] min-h-0! w-[clamp(44px,8.2cqmin,60px)] min-w-0! cursor-pointer touch-manipulation items-center justify-center gap-0 rounded-full! border-0 bg-accent-solid p-0 text-[clamp(1rem,2.2cqmin,1.25rem)] font-bold text-accent-fg shadow-glass-sm transition-[transform,background-color] duration-150 ease-out active:scale-94 motion-reduce:transition-none';
+  'ctrl-btn play-main inline-flex h-[clamp(44px,8.2cqmin,60px)] w-[clamp(44px,8.2cqmin,60px)] cursor-pointer touch-manipulation items-center justify-center gap-0 rounded-full! border-0 bg-accent-solid p-0 text-[clamp(1rem,2.2cqmin,1.25rem)] font-bold text-accent-fg shadow-glass-sm transition-[transform,background-color] duration-150 ease-out active:scale-94 motion-reduce:transition-none';
 
 const SLIDER_STYLE = { '--ae-accent': 'var(--ae-danger)' } as CSSProperties;
 

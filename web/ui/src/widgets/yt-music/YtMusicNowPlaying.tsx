@@ -67,7 +67,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       <div className="np-top-bar flex shrink-0 items-center justify-between gap-2">
         <Button
           variant="ghost"
-          className="btn-browse-library inline-flex h-auto min-h-0! min-w-0! cursor-pointer touch-manipulation items-center gap-0 rounded-full! border-0 bg-ink/6 px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-bold text-ink transition-[background-color,transform] duration-150 hover:bg-ink/12 active:scale-97 motion-reduce:transition-none dark:bg-white/9 dark:hover:bg-white/15"
+          className="btn-browse-library inline-flex h-auto cursor-pointer touch-manipulation items-center gap-0 rounded-full! border-0 bg-ink/6 px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-bold text-ink transition-[background-color,transform] duration-150 hover:bg-ink/12 active:scale-97 motion-reduce:transition-none dark:bg-white/9 dark:hover:bg-white/15"
           id="btn-browse-library"
           aria-label="Browse Library"
           onClick={onBrowseLibrary}
