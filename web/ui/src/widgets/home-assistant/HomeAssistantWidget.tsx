@@ -33,7 +33,7 @@ export {
 const HA_HIT = "before:content-[''] before:absolute before:top-1/2 before:left-1/2 before:-translate-x-1/2 before:-translate-y-1/2";
 const HA_HIT_48 = `${HA_HIT} before:w-12 before:h-12`;
 const HA_HIT_FULL = `${HA_HIT} before:w-full before:h-full before:min-w-12 before:min-h-12`;
-const HA_CARD = 'ha-card bg-glass-card border border-glass-hairline rounded-[14px] p-3 box-border';
+const HA_CARD = 'ha-card bg-glass-card border border-glass-hairline rounded-xl p-3 box-border';
 const HA_BTN = `ha-btn relative min-w-12 min-h-8 h-auto px-3 py-[0.35rem] text-[0.8rem] rounded-full border border-border bg-surface-elevated text-ink cursor-pointer touch-manipulation active:scale-[0.96] ${HA_HIT_FULL}`;
 const HA_BTN_SUB = `ha-btn-sub relative min-w-12 min-h-8 h-auto px-[0.4rem] py-[0.2rem] text-[0.7rem] rounded-full border border-border bg-glass-inset text-ink-muted cursor-pointer ${HA_HIT_FULL}`;
 const HA_BTN_ICON = `${HA_BTN} ha-btn-icon w-auto h-auto px-2 py-[0.35rem] text-[0.85rem]`;
@@ -138,7 +138,7 @@ export const HomeAssistantWidget = memo(function HomeAssistantWidget({ id }: Wid
       </header>
 
       {actionError && (
-        <div className="ha-alert-banner flex items-center justify-between px-3 py-2 mb-3 bg-danger-soft border border-danger/40 rounded-[10px] text-[0.85rem] text-danger" role="alert">
+        <div className="ha-alert-banner flex items-center justify-between px-3 py-2 mb-3 bg-danger-soft border border-danger/40 rounded-lg text-[0.85rem] text-danger" role="alert">
           <span>⚠️ {actionError}</span>
           <IconButton variant="ghost" size="sm" className={`ha-banner-dismiss relative bg-transparent border-0 text-danger cursor-pointer px-1 py-0 text-[0.9rem] min-w-0 min-h-0 w-auto h-auto ${HA_HIT_48}`} aria-label="Dismiss error" onClick={() => { setActionError(null); }}>✕</IconButton>
         </div>
@@ -229,7 +229,7 @@ function renderEntityControlRow(entityId: string, ctx: Ctx, customName?: string,
   const name = getEntityName(entity, entityId, customName);
   const state = entity?.state ?? 'unavailable';
   return (
-    <div key={key} className={`ha-entity-row ha-domain-${domain} flex items-center justify-between px-[0.6rem] py-[0.4rem] rounded-[10px] ${state === 'on' ? 'is-active bg-surface-elevated/70' : 'bg-glass-inset'}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
+    <div key={key} className={`ha-entity-row ha-domain-${domain} flex items-center justify-between px-[0.6rem] py-[0.4rem] rounded-lg ${state === 'on' ? 'is-active bg-surface-elevated/70' : 'bg-glass-inset'}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
       <div className="ha-row-left flex items-center gap-[0.6rem] min-w-0 flex-1"><span className="ha-row-icon text-[1.15rem] shrink-0">{getDomainIcon(domain, state)}</span><div className="ha-row-meta flex flex-col min-w-0"><div className="ha-row-name text-[0.85rem] font-medium truncate">{name}</div><div className="ha-row-state-label text-xs text-ink-muted">{formatStateLabel(domain, state, entity?.attributes)}</div></div></div>
       <div className="ha-row-actions flex items-center shrink-0" data-prevent-screen-swipe="">{renderDomainTouchControls(domain, entityId, ctx, entity)}</div>
     </div>
@@ -290,7 +290,7 @@ function renderButtonCard(card: LovelaceCard, entityId: string, ctx: Ctx, key?: 
   };
 
   return (
-    <Button key={key} variant="ghost" className={`ha-card ha-card-button ha-btn-touch ha-domain-${domain} flex flex-col items-center justify-center gap-[0.35rem] h-auto px-2 py-3 cursor-pointer rounded-[14px] border text-ink touch-manipulation whitespace-normal box-border active:scale-[0.97] ${state === 'on' ? 'is-active border-accent/50 bg-accent-soft' : 'bg-glass-card border-glass-hairline'}`} data-entity-id={resolvedEntityId} data-domain={domain} data-state={state} data-prevent-screen-swipe="" disabled={inFlight} onClick={handleTap}>
+    <Button key={key} variant="ghost" className={`ha-card ha-card-button ha-btn-touch ha-domain-${domain} flex flex-col items-center justify-center gap-[0.35rem] h-auto px-2 py-3 cursor-pointer rounded-xl border text-ink touch-manipulation whitespace-normal box-border active:scale-[0.97] ${state === 'on' ? 'is-active border-accent/50 bg-accent-soft' : 'bg-glass-card border-glass-hairline'}`} data-entity-id={resolvedEntityId} data-domain={domain} data-state={state} data-prevent-screen-swipe="" disabled={inFlight} onClick={handleTap}>
       <span className="ha-btn-card-icon text-2xl">{icon}</span><span className="ha-btn-card-name text-[0.85rem] font-medium">{name}</span><span className="ha-btn-card-state text-[0.7rem] text-ink-muted">{state}</span>
     </Button>
   );
@@ -344,7 +344,7 @@ function renderPictureEntityCard(card: LovelaceCard, entityId: string, ctx: Ctx,
   };
 
   return (
-    <div key={key} className="ha-card ha-card-picture bg-glass-card border border-glass-hairline rounded-[14px] p-0 overflow-hidden cursor-pointer box-border" data-entity-id={entityId} data-domain={getDomain(entityId)} data-state={state} onClick={handleTap}>
+    <div key={key} className="ha-card ha-card-picture bg-glass-card border border-glass-hairline rounded-xl p-0 overflow-hidden cursor-pointer box-border" data-entity-id={entityId} data-domain={getDomain(entityId)} data-state={state} onClick={handleTap}>
       <div className="ha-picture-container relative w-full aspect-video bg-black/40">
         {imageSrc ? <img src={imageSrc} alt={name} className="ha-picture-img w-full h-full object-cover block" loading="lazy" /> : <div className="ha-picture-fallback w-full h-full flex items-center justify-center text-ink-muted text-[0.9rem]"><span>📹 {name}</span></div>}
         <div className="ha-picture-footer absolute bottom-0 left-0 right-0 px-[0.6rem] py-[0.4rem] bg-linear-to-t from-black/80 to-transparent flex justify-between items-center text-[0.8rem] text-white"><span className="ha-picture-name font-medium">{name}</span><span className="ha-picture-state text-[0.7rem] text-white/80">{state}</span></div>

@@ -76,15 +76,18 @@ export function applyThemeToDOM(activeTheme: ThemeMode, doc?: Document): void {
   if (appEl?.dataset && 'theme' in appEl.dataset) {
     delete appEl.dataset.theme;
   }
-  const nextColor = isNight ? '#171324' : '#ebe5da';
-  let metaTheme = d.querySelector('meta[name="theme-color"]');
-  if (!metaTheme) {
-    metaTheme = d.createElement('meta');
-    metaTheme.setAttribute('name', 'theme-color');
-    d.head.appendChild(metaTheme);
-  }
-  if (metaTheme.getAttribute('content') !== nextColor) {
-    metaTheme.setAttribute('content', nextColor);
+  const token = isNight ? '--ae-dark-canvas' : '--ae-light-canvas';
+  const nextColor = d.defaultView?.getComputedStyle(root).getPropertyValue(token).trim() ?? '';
+  if (nextColor) {
+    let metaTheme = d.querySelector('meta[name="theme-color"]');
+    if (!metaTheme) {
+      metaTheme = d.createElement('meta');
+      metaTheme.setAttribute('name', 'theme-color');
+      d.head.appendChild(metaTheme);
+    }
+    if (metaTheme.getAttribute('content') !== nextColor) {
+      metaTheme.setAttribute('content', nextColor);
+    }
   }
 }
 

@@ -365,7 +365,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
             {slotKeys.map(({ col, row }) => (
               <div
                 key={`slot-${col}-${row}`}
-                className="layout-editor-cell pointer-events-none rounded-[18px] border-[1.5px] border-dashed border-border bg-canvas"
+                className="layout-editor-cell pointer-events-none rounded-2xl border-[1.5px] border-dashed border-border bg-canvas"
                 data-col={col}
                 data-row={row}
                 style={{

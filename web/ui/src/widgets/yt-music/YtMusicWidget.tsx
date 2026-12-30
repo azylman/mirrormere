@@ -44,7 +44,7 @@ function MediaTile({
   const imgSrc = thumb || DEFAULT_ART;
   return (
     <div
-      className={`media-tile flex cursor-pointer touch-manipulation items-center gap-[clamp(8px,1.6cqmin,14px)] rounded-[14px] border border-border bg-surface/64 px-[clamp(10px,1.8cqmin,16px)] py-[clamp(8px,1.5cqmin,14px)] active:scale-97 dark:border-white/8 dark:bg-white/6 ${isArtist ? 'kind-artist' : ''}`}
+      className={`media-tile flex cursor-pointer touch-manipulation items-center gap-[clamp(8px,1.6cqmin,14px)] rounded-xl border border-border bg-surface/64 px-[clamp(10px,1.8cqmin,16px)] py-[clamp(8px,1.5cqmin,14px)] active:scale-97 dark:border-white/8 dark:bg-white/6 ${isArtist ? 'kind-artist' : ''}`}
       role="button"
       tabIndex={0}
       aria-label={`Play ${title}`}

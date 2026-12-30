@@ -111,11 +111,9 @@ export function mountHooks(hooks: LegacyOnloadHook[], id: string): LegacyMount[]
 /** The card carousel.js shows when a fragment cannot be fetched on the first render. */
 export function unavailableCard(id: string): HTMLElement {
   const card = document.createElement('div');
-  card.className = 'widget-card';
-  card.style.borderColor = 'var(--mm-status-error)';
+  card.className = 'widget-card border-danger';
   const message = document.createElement('div');
-  message.style.color = 'var(--mm-status-error)';
-  message.style.fontSize = '0.9rem';
+  message.className = 'text-danger text-[0.9rem]';
   message.textContent = `Widget ${id} unavailable`;
   card.appendChild(message);
   return card;

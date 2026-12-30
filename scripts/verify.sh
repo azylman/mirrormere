@@ -348,6 +348,8 @@ run_python_tests() {
 # 8. React UI (web/ui): lint, deadcode, typecheck, tests, build.
 # Runs when web/ui changed; runs npm ci if node_modules is missing.
 run_frontend_checks() {
+    echo "   [frontend] Running zero-carve-out style guard..."
+    bash "$REPO_ROOT/scripts/check-legacy-css.sh"
     echo "   [frontend] Verifying per-widget CSS co-location..."
     if [ -f "$REPO_ROOT/web/ui/src/styles/widgets.css" ]; then
         echo "🚨 [Mirrormere Verify] Error: web/ui/src/styles/widgets.css must not exist (monolithic widget styles are prohibited; co-locate CSS with each widget component)." >&2
@@ -560,8 +562,12 @@ if [ "$MODE" = "staged" ]; then
     check_utf8_bom
     check_gofmt
     check_no_imperative_ddl
-    if echo "$STAGED_FILES" | grep -q -E '^scripts/verify\.sh$'; then
+    if echo "$STAGED_FILES" | grep -q -E '^(scripts/verify\.sh|scripts/check-legacy-css(_test)?\.sh|scripts/lib/check-.*\.awk|web/templates/display_react\.html|.*\.go)$'; then
         run_frontend_checks
+    fi
+    if echo "$STAGED_FILES" | grep -q -E '^(scripts/check-legacy-css(_test)?\.sh|scripts/lib/check-.*\.awk)$'; then
+        echo "   [frontend] Running style guard self-tests..."
+        bash "$REPO_ROOT/scripts/check-legacy-css_test.sh"
     fi
 
     if echo "$STAGED_FILES" | grep -q -E '\.go$|\.code-health-baseline\.json$|\.code-health-config\.json$|^scripts/verify\.sh$'; then

@@ -188,7 +188,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
   return (
     <div
       key={itemId}
-      className={`task-item flex items-center gap-[10px] px-[10px] py-[7px] rounded-[14px] transition-[transform,opacity] duration-150 ease-out select-none ${stateClass}${completingClass}${opacityClass}`}
+      className={`task-item flex items-center gap-[10px] px-[10px] py-[7px] rounded-xl transition-[transform,opacity] duration-150 ease-out select-none ${stateClass}${completingClass}${opacityClass}`}
       role="button"
       tabIndex={0}
       aria-label={`${title}${isPendingUndo ? ', Tap to undo' : isDone ? ', Completed' : ''}`}

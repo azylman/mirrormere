@@ -99,11 +99,11 @@ function computeMemberCssVars(
 ): CSSProperties {
   const vars: Record<string, string> = {};
   const sharedColor = weekVM?.shared_color || monthVM?.shared_color || 'var(--ae-accent)';
-  vars['--mm-cf-shared'] = sharedColor;
+  vars['--cf-shared'] = sharedColor;
   const members = weekVM?.members || monthVM?.members || [];
   members.forEach((m, i) => {
-    if (m.color) vars[`--mm-member-${i}`] = m.color;
-    if (m.text_color) vars[`--mm-member-${i}-text`] = m.text_color;
+    if (m.color) vars[`--cf-member-${i}`] = m.color;
+    if (m.text_color) vars[`--cf-member-${i}-text`] = m.text_color;
   });
   return vars;
 }

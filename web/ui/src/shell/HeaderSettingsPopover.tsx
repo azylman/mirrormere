@@ -221,12 +221,12 @@ export function HeaderSettingsPopover({
                 <Button
                   variant="ghost"
                   id="header-layout-btn"
-                  className="settings-action-btn flex h-auto min-h-[52px] w-full cursor-pointer items-center justify-start gap-3 rounded-[14px] border-[1.5px] border-border bg-canvas px-3 py-2.5 text-left text-ink touch-manipulation select-none transition-[background-color,border-color,transform] duration-150 ease-out hover:border-accent hover:bg-accent-soft hover:text-ink active:scale-[0.98] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                  className="settings-action-btn flex h-auto min-h-[52px] w-full cursor-pointer items-center justify-start gap-3 rounded-xl border-[1.5px] border-border bg-canvas px-3 py-2.5 text-left text-ink touch-manipulation select-none transition-[background-color,border-color,transform] duration-150 ease-out hover:border-accent hover:bg-accent-soft hover:text-ink active:scale-[0.98] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                   type="button"
                   aria-label="Edit Layout"
                   onClick={onOpenLayoutEditor}
                 >
-                  <span className="settings-action-badge inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">{GRID_ICON}</span>
+                  <span className="settings-action-badge inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">{GRID_ICON}</span>
                   <span className="settings-action-copy flex min-w-0 flex-1 flex-col">
                     <span className="settings-action-title font-sans text-[0.9rem] leading-[1.2] font-extrabold">Edit Layout</span>
                     <span className="settings-action-subtitle text-[0.74rem] leading-[1.3] font-semibold text-ink-muted">Rearrange &amp; resize widgets</span>

@@ -93,7 +93,7 @@ export function HudTransportBar({
           {currentTimeStr}
         </span>
         <div
-          className={`video-hud-progress-track group relative -my-[18px] h-2.5 flex-1 cursor-pointer rounded-[5px] bg-ink/15 bg-clip-content py-[18px] touch-none before:absolute before:-inset-y-[18px] before:inset-x-0 before:cursor-pointer before:content-[''] hover:bg-ink/25 dark:bg-accent/20 dark:hover:bg-accent/35${isScrubbing ? ' is-scrubbing bg-ink/25 dark:bg-accent/35' : ''}`}
+          className={`video-hud-progress-track group relative -my-[18px] h-2.5 flex-1 cursor-pointer rounded-sm bg-ink/15 bg-clip-content py-[18px] touch-none before:absolute before:-inset-y-[18px] before:inset-x-0 before:cursor-pointer before:content-[''] hover:bg-ink/25 dark:bg-accent/20 dark:hover:bg-accent/35${isScrubbing ? ' is-scrubbing bg-ink/25 dark:bg-accent/35' : ''}`}
           id="video-hud-progress-track"
           onPointerDown={onTrackPointerDown}
           onPointerMove={onTrackPointerMove}
@@ -101,7 +101,7 @@ export function HudTransportBar({
           onPointerCancel={onTrackPointerCancel}
         >
           <div
-            className={`video-hud-progress-fill relative h-full w-0 rounded-[5px] bg-danger dark:bg-accent ${isScrubbing ? 'transition-none' : 'transition-[width] duration-[250ms] ease-linear motion-reduce:transition-none'}`}
+            className={`video-hud-progress-fill relative h-full w-0 rounded-sm bg-danger dark:bg-accent ${isScrubbing ? 'transition-none' : 'transition-[width] duration-[250ms] ease-linear motion-reduce:transition-none'}`}
             id="video-hud-progress-fill"
             style={{ width: `${progressPercent.toFixed(1)}%` }}
           >
