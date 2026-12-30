@@ -13,7 +13,7 @@
 
 @layer legacy {
 
-@layer base, components;
+@layer theme, base, legacy, components, utilities;
 
 :root {
   /* Surface & Canvas Palette (Apple-Style Pastel Bento) */
@@ -286,6 +286,7 @@ body[data-theme="night"],
   color: var(--mm-lavender);
 }
 
+@layer legacy {
 [data-theme="night"] .calendar-feed-container {
   background: var(--mm-bg-card);
   border-color: var(--mm-card-border);
@@ -304,9 +305,14 @@ body[data-theme="night"],
   outline: 1px solid var(--mm-cal-today-border, var(--mm-lavender));
 }
 
-[data-theme="night"] .cf-today-num {
+[data-theme="night"] .cf-today-num[style*="background"] {
   background: var(--mm-cal-today-badge, var(--mm-lavender)) !important;
   color: var(--mm-cal-today-badge-text, #3b364c) !important;
+}
+
+[data-theme="night"] .cf-today-num {
+  background: var(--mm-cal-today-badge, var(--mm-lavender));
+  color: var(--mm-cal-today-badge-text, #3b364c);
 }
 
 [data-theme="night"] .cf-today-badge {
@@ -333,6 +339,7 @@ body[data-theme="night"],
   color: #3b364c;
   font-weight: 800;
   box-shadow: 0 2px 6px rgba(20, 16, 32, 0.4);
+}
 }
 
 [data-theme="night"] .task-item,
@@ -373,6 +380,7 @@ body[data-theme="night"],
 }
 
 /* Upcoming Calendar Feed in Night Mode */
+@layer legacy {
 [data-theme="night"] .calendar-header-chips {
   background: rgba(255, 255, 255, 0.08);
   border: 0.5px solid rgba(255, 255, 255, 0.10);
@@ -445,11 +453,19 @@ body[data-theme="night"],
   color: rgba(248, 248, 242, 0.62);
 }
 
-[data-theme="night"] .event-calendar-pill {
+[data-theme="night"] .event-calendar-pill[style*="background"] {
   background: transparent !important;
   color: color-mix(in srgb, var(--pill-color, var(--mm-lavender)) 78%, white) !important;
   border: none !important;
   padding-right: 0 !important;
+  opacity: 0.78;
+}
+
+[data-theme="night"] .event-calendar-pill {
+  background: transparent;
+  color: color-mix(in srgb, var(--pill-color, var(--mm-lavender)) 78%, white);
+  border: none;
+  padding-right: 0;
   opacity: 0.78;
 }
 
@@ -474,6 +490,7 @@ body[data-theme="night"],
 
 [data-theme="night"] .day-divider-line {
   background: rgba(255, 255, 255, 0.08);
+}
 }
 
 /* Night Mode Video Overlay & Presentation Controls */
@@ -1196,7 +1213,7 @@ body[data-theme="night"] .screen-indicator-dot.active::after,
   }
 
   /* Interactive Touch Targets */
-  button {
+  button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) {
     min-width: var(--mm-touch-target-min);
     min-height: var(--mm-touch-target-min);
     border-radius: var(--mm-border-radius-sm);
@@ -2122,6 +2139,7 @@ body[data-theme="night"] .screen-indicator-dot.active::after,
    ========================================================================== */
 
 /* Calendar Agenda Widget (Pastel Bento Theme) */
+@layer legacy {
 .widget-calendar {
   background: var(--mm-bg-card);
   display: flex;
@@ -2453,7 +2471,19 @@ body[data-theme="night"] .screen-indicator-dot.active::after,
   text-overflow: ellipsis;
 }
 
-.calendar-empty, .tasks-empty, .widget-card.widget-photo-carousel .photo-empty, .cf-empty {
+.calendar-empty, .cf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  color: var(--mm-text-dim);
+  padding: 24px;
+}
+}
+
+.tasks-empty, .widget-card.widget-photo-carousel .photo-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2485,7 +2515,18 @@ body[data-theme="night"] .screen-indicator-dot.active::after,
 }
 
 /* Tasks Widget */
-.tasks-header, .weather-header, .cf-header {
+@layer legacy {
+.cf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--mm-divider);
+  margin-bottom: 14px;
+}
+}
+
+.tasks-header, .weather-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2514,7 +2555,17 @@ body[data-theme="night"] .screen-indicator-dot.active::after,
   box-shadow: none;
 }
 
-.tasks-title, .weather-header-title, .cf-range-label {
+@layer legacy {
+.cf-range-label {
+  font-size: 1.12rem;
+  font-weight: 650;
+  color: var(--mm-text-title);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+}
+
+.tasks-title, .weather-header-title {
   font-size: 1.12rem;
   font-weight: 650;
   color: var(--mm-text-title);
@@ -2874,6 +2925,7 @@ body[data-theme="night"] .screen-indicator-dot.active::after,
 }
 
 /* Family Calendar Widget (Skylight Style) */
+@layer legacy {
 .cf-week-grid {
   display: grid;
   gap: 6px;
@@ -3017,6 +3069,7 @@ body[data-theme="night"] .screen-indicator-dot.active::after,
   color: var(--mm-text-title, #2a2338);
   font-weight: 800;
   box-shadow: 0 2px 6px rgba(90, 60, 30, 0.08), 0 1px 2px rgba(90, 60, 30, 0.04);
+}
 }
 
 /* Photo Carousel Widget (scoped to server-rendered .widget-card.widget-photo-carousel) */

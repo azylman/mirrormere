@@ -193,7 +193,7 @@ describe('CalendarGridWidget', () => {
     expect(days.length).toBe(5);
     expect(itemAt(days, 0).getAttribute('data-date')).toBe('2026-10-27');
     expect(itemAt(days, 4).getAttribute('data-date')).toBe('2026-10-31');
-    expect((container.querySelector('.cf-range-label.cf-label-5day') as HTMLElement).style.display).toBe('');
+    expect((container.querySelector('.cf-range-label.cf-label-5day') as HTMLElement).classList.contains('hidden')).toBe(false);
     expect(container.querySelector('.cf-range-label.cf-label-5day')?.textContent).toBe('Oct 27 – 31, 2026');
 
     fireEvent.click(container.querySelector('.cf-view-btn[data-view="week"]')!);
@@ -480,9 +480,9 @@ describe('CalendarGridWidget', () => {
     expect(label).toContain(wantLabel);
     const todayBadge = container.querySelector('.cf-today-badge') as HTMLElement;
     if (wantTodayVisible) {
-      expect(todayBadge.style.display).not.toBe('none');
+      expect(todayBadge.classList.contains('hidden')).toBe(false);
     } else {
-      expect(todayBadge.style.display).toBe('none');
+      expect(todayBadge.classList.contains('hidden')).toBe(true);
     }
     expect(fetchMock).toHaveBeenCalledTimes(wantFetchCalls);
     if (checkAbort) {
@@ -861,7 +861,7 @@ describe('CalendarGridWidget', () => {
       expect(alexChip.classList.contains('active')).toBe(true);
       expect(alexChip.getAttribute('aria-pressed')).toBe('true');
       expect(samChip.classList.contains('dimmed')).toBe(true);
-      expect(samChip.style.opacity).toBe('0.45');
+      expect(samChip.classList.contains('opacity-45')).toBe(true);
 
       // Alex event is visible; Sam event is filtered out
       expect(container.querySelector('[data-event-id="ev-timed-1"]')).toBeTruthy();
@@ -881,7 +881,7 @@ describe('CalendarGridWidget', () => {
       expect(samChip.classList.contains('active')).toBe(true);
       expect(samChip.getAttribute('aria-pressed')).toBe('true');
       expect(alexChip.classList.contains('dimmed')).toBe(true);
-      expect(alexChip.style.opacity).toBe('0.45');
+      expect(alexChip.classList.contains('opacity-45')).toBe(true);
 
       expect(container.querySelector('[data-event-id="ev-timed-1"]')).toBeNull();
       expect(container.querySelector('[data-event-id="ev-timed-2"]')).toBeTruthy();
@@ -921,12 +921,12 @@ describe('CalendarGridWidget', () => {
       // Switching to month view mounts month cells while keeping hidden week columns warm
       fireEvent.click(container.querySelector('.cf-view-btn[data-view="month"]')!);
       expect(container.querySelectorAll('.cf-month-day').length).toBeGreaterThan(0);
-      expect((container.querySelector('.cf-view-week') as HTMLElement).style.display).toBe('none');
+      expect((container.querySelector('.cf-view-week') as HTMLElement).classList.contains('hidden')).toBe(true);
       expect(container.querySelectorAll('.cf-day').length).toBeGreaterThan(0);
 
       // Switching back to week view restores week columns and skips month cells
       fireEvent.click(container.querySelector('.cf-view-btn[data-view="week"]')!);
-      expect((container.querySelector('.cf-view-week') as HTMLElement).style.display).not.toBe('none');
+      expect((container.querySelector('.cf-view-week') as HTMLElement).classList.contains('hidden')).toBe(false);
       expect(container.querySelectorAll('.cf-day').length).toBeGreaterThan(0);
       expect(container.querySelectorAll('.cf-month-day').length).toBe(0);
     });
@@ -1242,7 +1242,7 @@ describe('CalendarGridWidget', () => {
 
       const { container } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
       const grid = container.querySelector('.widget-calendar-grid') as HTMLElement;
-      expect(grid.style.getPropertyValue('--mm-cf-shared')).toBe('#3D405B');
+      expect(grid.style.getPropertyValue('--mm-cf-shared')).toBe('var(--ae-accent)');
       expect(grid.style.getPropertyValue('--mm-member-0')).toBe('#111');
       expect(grid.style.getPropertyValue('--mm-member-0-text')).toBe('#fff');
       expect(container.textContent).toContain('Calendar');

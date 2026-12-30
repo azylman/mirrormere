@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice">
+  <path d="M40 90 A 18 18 0 0 1 70 80 A 24 24 0 0 1 110 85 A 14 14 0 0 1 125 95 Z" fill="#ffffff" opacity="0.25" />
+  <path d="M260 85 A 16 16 0 0 1 290 75 A 22 22 0 0 1 325 80 A 16 16 0 0 1 345 92 Z" fill="#ffffff" opacity="0.3" />
+  <path d="M80 85 Q 140 65 190 55" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round" fill="none" opacity="0.65" />
+  <g transform="translate(185, 25) rotate(-15)">
+    <path d="M35 15 L12 2 L8 2 L14 15 L2 15 L0 12 L-4 12 L-2 18 L-4 24 L0 24 L2 21 L14 21 L8 34 L12 34 L35 21 C42 19 42 17 35 15 Z" fill="#ffffff" />
+  </g>
+</svg>

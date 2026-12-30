@@ -1,4 +1,3 @@
-import './CalendarGridWidget.css';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useDocumentVisible } from '../../lifecycle/visibility';
 import { useDisplayStore } from '../../store';
@@ -99,7 +98,7 @@ function computeMemberCssVars(
   monthVM?: FamilyMonthViewModel,
 ): CSSProperties {
   const vars: Record<string, string> = {};
-  const sharedColor = weekVM?.shared_color || monthVM?.shared_color || '#3D405B';
+  const sharedColor = weekVM?.shared_color || monthVM?.shared_color || 'var(--ae-accent)';
   vars['--mm-cf-shared'] = sharedColor;
   const members = weekVM?.members || monthVM?.members || [];
   members.forEach((m, i) => {
@@ -424,7 +423,7 @@ export function CalendarGridWidget({
 
   return (
     <div
-      className={`widget-calendar-grid widget-calendar-family cf-view-${activeView}`}
+      className={`widget-calendar-grid widget-calendar-family cf-view-${activeView} flex flex-col flex-1 min-h-0 w-full h-full touch-pan-y`}
       data-widget-id={id}
       data-widget-type="calendar-grid"
       data-default-view={defaultView}

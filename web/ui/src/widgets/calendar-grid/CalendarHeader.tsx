@@ -25,6 +25,15 @@ export interface CalendarHeaderProps {
   onViewSwitch: (view: ViewMode) => void;
 }
 
+const NAV_BTN_CLASS =
+  'cf-nav-btn bg-transparent border-0 text-ink-muted cursor-pointer min-w-0 min-h-0 w-[22px] h-[22px] p-0 leading-none rounded-full inline-flex items-center justify-center touch-manipulation select-none transition-[color,background-color,transform] duration-150 ease-out hover:text-ink hover:bg-ink/[0.08] active:text-ink active:bg-ink/[0.08] active:scale-[0.92] [&_svg]:block';
+
+const VIEW_BTN_BASE =
+  'cf-view-btn bg-transparent border-0 text-ink/[0.72] text-[0.72rem] font-medium min-w-0 min-h-8 px-[13px] py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink dark:text-ink/[0.65] dark:hover:text-ink';
+
+const VIEW_BTN_ACTIVE =
+  'active bg-white text-ink font-semibold shadow-sm dark:bg-white/[0.18] dark:text-white dark:font-semibold dark:shadow-glass-sm';
+
 export function CalendarHeader({
   customTitle,
   activeView,
@@ -43,36 +52,9 @@ export function CalendarHeader({
   onViewSwitch,
 }: CalendarHeaderProps) {
   return (
-    <div
-      className="cf-header"
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        width: '100%',
-        paddingBottom: '8px',
-        marginBottom: '8px',
-        borderBottom: '1px solid var(--mm-divider, rgba(90, 60, 30, 0.08))',
-      }}
-    >
-      <div
-        className="cf-header-left"
-        style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}
-      >
-        <div
-          className="cf-title-badge"
-          style={{
-            width: '36px',
-            height: '36px',
-            borderRadius: '11px',
-            background: 'rgba(139, 92, 246, 0.12)',
-            color: 'var(--mm-lavender, #8b60ed)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-          }}
-        >
+    <div className="cf-header flex items-center justify-between w-full pb-2 mb-2 border-b border-ink/[0.08] dark:border-border">
+      <div className="cf-header-left flex items-center gap-3 min-w-0">
+        <div className="cf-title-badge bg-transparent border-0 shadow-none w-auto h-auto p-0 rounded-[11px] text-accent flex items-center justify-center shrink-0">
           <svg
             viewBox="0 0 24 24"
             width="18"
@@ -90,36 +72,14 @@ export function CalendarHeader({
           </svg>
         </div>
 
-        <h2
-          className="cf-title"
-          style={{
-            margin: 0,
-            fontSize: '1.1rem',
-            fontWeight: 800,
-            color: 'var(--mm-text-title, #2a2338)',
-            lineHeight: 1,
-            flexShrink: 0,
-          }}
-        >
+        <h2 className="cf-title m-0 text-[1.12rem] font-[650] tracking-[-0.025em] text-ink leading-none shrink-0">
           {customTitle}
         </h2>
 
-        <div
-          className="cf-date-row cf-date-pill"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '2px',
-            background: 'rgba(90, 60, 30, 0.04)',
-            border: '1px solid var(--mm-card-border, rgba(90, 60, 30, 0.08))',
-            borderRadius: '9999px',
-            padding: '2px 4px',
-            flexShrink: 0,
-          }}
-        >
+        <div className="cf-date-row cf-date-pill inline-flex items-center gap-0.5 bg-ink/[0.04] border border-ink/[0.08] dark:border-border rounded-full px-1 py-0.5 shrink-0">
           <IconButton
             variant="ghost"
-            className="cf-nav-btn cf-prev-btn"
+            className={`${NAV_BTN_CLASS} cf-prev-btn`}
             aria-label="Previous date range"
             title="Previous"
             onClick={onPrev}
@@ -137,46 +97,39 @@ export function CalendarHeader({
               <polyline points="15 18 9 12 15 6" />
             </svg>
           </IconButton>
-          <div
-            className="cf-subtitle"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              padding: '0 6px',
-              fontSize: '0.80rem',
-              fontWeight: 700,
-              color: 'var(--mm-text-title, #2a2338)',
-              whiteSpace: 'nowrap',
-            }}
-          >
+          <div className="cf-subtitle flex items-center px-1.5 text-[0.80rem] font-bold text-ink whitespace-nowrap">
             <span
-              className="cf-range-label cf-label-5day"
-              style={{ display: activeView === '5day' ? undefined : 'none', fontWeight: 700 }}
+              className={`cf-range-label cf-label-5day font-bold${
+                activeView === '5day' ? '' : ' hidden'
+              }`}
             >
               {rangeLabel5Day ?? rangeLabelWeek}
             </span>
             <span
-              className="cf-range-label cf-label-week"
-              style={{ display: activeView === 'week' ? undefined : 'none', fontWeight: 700 }}
+              className={`cf-range-label cf-label-week font-bold${
+                activeView === 'week' ? '' : ' hidden'
+              }`}
             >
               {rangeLabelWeek}
             </span>
             <span
-              className="cf-range-label cf-label-month"
-              style={{ display: activeView === 'month' ? undefined : 'none', fontWeight: 700 }}
+              className={`cf-range-label cf-label-month font-bold${
+                activeView === 'month' ? '' : ' hidden'
+              }`}
             >
               {rangeLabelMonth}
             </span>
             <span
-              className="cf-range-label cf-label-day"
-              style={{ display: activeView === 'day' ? undefined : 'none', fontWeight: 700 }}
+              className={`cf-range-label cf-label-day font-bold${
+                activeView === 'day' ? '' : ' hidden'
+              }`}
             >
               {rangeLabelDay}
             </span>
           </div>
           <IconButton
             variant="ghost"
-            className="cf-nav-btn cf-next-btn"
+            className={`${NAV_BTN_CLASS} cf-next-btn`}
             aria-label="Next date range"
             title="Next"
             onClick={onNext}
@@ -196,9 +149,10 @@ export function CalendarHeader({
           </IconButton>
           <Button
             variant="ghost"
-            className="cf-today-badge"
+            className={`cf-today-badge relative ml-1 min-w-0 min-h-0 text-[0.62rem] font-extrabold px-[7px] py-0.5 rounded-full bg-accent-solid text-accent-fg cursor-pointer border-0 touch-manipulation select-none tracking-[0.04em] transition-[transform,filter] duration-150 ease-out active:scale-95 active:brightness-110 before:content-[''] before:absolute before:top-1/2 before:left-1/2 before:w-full before:h-full before:min-w-12 before:min-h-12 before:-translate-x-1/2 before:-translate-y-1/2${
+              pageOffset !== 0 ? '' : ' hidden'
+            }`}
             title="Return to today"
-            style={{ display: pageOffset !== 0 ? undefined : 'none' }}
             onClick={onResetDate}
           >
             TODAY
@@ -206,71 +160,61 @@ export function CalendarHeader({
         </div>
 
         {syncMessage && (
-          <span className="cf-sync-indicator" role="status" aria-live="polite">
+          <span
+            className="cf-sync-indicator inline-flex items-center text-[0.65rem] font-bold px-1.5 py-px rounded-full bg-accent-soft border border-accent text-accent tracking-[0.02em]"
+            role="status"
+            aria-live="polite"
+          >
             {syncMessage}
           </span>
         )}
       </div>
 
-      <div
-        className="cf-header-right"
-        style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}
-      >
+      <div className="cf-header-right flex items-center gap-3 shrink-0">
         {members.length > 0 && (
-          <div
-            className="cf-legend"
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
-          >
-            {members.map((m, i) => (
-              <Toggle
-                variant="pill"
-                key={m.name || i}
-                data-member={m.name}
-                pressed={selectedMember === m.name}
-                onPressedChange={() => onSelectMember?.(m.name)}
-                className={`cf-member-chip cf-pattern-${m.pattern || 'solid'}${
-                  selectedMember === m.name ? ' active' : ''
-                }${selectedMember && selectedMember !== m.name ? ' dimmed' : ''}`}
-                title={m.name}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  background: 'rgba(90, 60, 30, 0.04)',
-                  padding: '3px 9px',
-                  borderRadius: '9999px',
-                  border: '1px solid var(--mm-card-border, rgba(90, 60, 30, 0.08))',
-                  opacity: selectedMember && selectedMember !== m.name ? 0.45 : 1,
-                  cursor: 'pointer',
-                  touchAction: 'manipulation',
-                }}
-              >
-                <StatusDot
-                  className="cf-member-dot"
-                  size="xs"
-                  color={`var(--mm-member-${i}, ${m.color})`}
-                />
-                <span
-                  className="cf-member-name"
-                  style={{
-                    fontSize: '0.70rem',
-                    fontWeight: 700,
-                    color: 'var(--mm-text-primary, #2a2338)',
-                    lineHeight: 1,
-                  }}
+          <div className="cf-legend flex items-center gap-1.5 flex-wrap">
+            {members.map((m, i) => {
+              const isSelected = selectedMember === m.name;
+              const isDimmed = Boolean(selectedMember && selectedMember !== m.name);
+              const patternClass = m.pattern === 'dots'
+                ? 'bg-[radial-gradient(color-mix(in_srgb,white_25%,transparent)_1.5px,transparent_1.5px)] bg-[length:6px_6px]'
+                : m.pattern === 'outline'
+                ? 'border-2 border-dashed border-white/70 shadow-[inset_0_0_0_1px_color-mix(in_srgb,black_40%,transparent)]'
+                : '';
+              return (
+                <Toggle
+                  variant="pill"
+                  key={m.name || i}
+                  data-member={m.name}
+                  pressed={isSelected}
+                  onPressedChange={() => onSelectMember?.(m.name)}
+                  className={`cf-member-chip cf-pattern-${m.pattern || 'solid'} ${patternClass} relative min-w-12 min-h-0 inline-flex items-center justify-center gap-[5px] bg-transparent border-0 shadow-none px-1 py-0.5 rounded-full cursor-pointer touch-manipulation before:content-[''] before:absolute before:top-1/2 before:left-1/2 before:w-full before:h-full before:min-w-12 before:min-h-12 before:-translate-x-1/2 before:-translate-y-1/2${
+                    isSelected ? ' active' : ''
+                  }${isDimmed ? ' dimmed opacity-45' : ' opacity-100'}`}
+                  title={m.name}
                 >
-                  {m.name}
-                </span>
-              </Toggle>
-            ))}
+                  <StatusDot
+                    className="cf-member-dot"
+                    size="xs"
+                    color={`var(--mm-member-${i}, ${m.color})`}
+                  />
+                  <span className="cf-member-name text-[0.70rem] font-bold text-ink leading-none">
+                    {m.name}
+                  </span>
+                </Toggle>
+              );
+            })}
           </div>
         )}
 
         <Tabs.Root value={activeView} onValueChange={(v) => { onViewSwitch(v as CalendarView); }}>
-          <Tabs.List className="cf-view-switcher" aria-label="Calendar view">
+          <Tabs.List
+            className="cf-view-switcher inline-flex items-center bg-ink/[0.06] dark:bg-white/[0.08] rounded-full p-[3px] gap-0.5 border-0 shadow-none"
+            aria-label="Calendar view"
+          >
             <Tabs.Tab
               value="5day"
-              className={`cf-view-btn${activeView === '5day' ? ' active' : ''}`}
+              className={`${VIEW_BTN_BASE}${activeView === '5day' ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
               data-view="5day"
               onClick={() => {
                 if (activeView === '5day') onViewSwitch('5day');
@@ -280,7 +224,7 @@ export function CalendarHeader({
             </Tabs.Tab>
             <Tabs.Tab
               value="week"
-              className={`cf-view-btn${activeView === 'week' ? ' active' : ''}`}
+              className={`${VIEW_BTN_BASE}${activeView === 'week' ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
               data-view="week"
               onClick={() => {
                 if (activeView === 'week') onViewSwitch('week');
@@ -290,7 +234,7 @@ export function CalendarHeader({
             </Tabs.Tab>
             <Tabs.Tab
               value="month"
-              className={`cf-view-btn${activeView === 'month' ? ' active' : ''}`}
+              className={`${VIEW_BTN_BASE}${activeView === 'month' ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
               data-view="month"
               onClick={() => {
                 if (activeView === 'month') onViewSwitch('month');
