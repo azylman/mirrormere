@@ -21,6 +21,8 @@ function cellStyle(origin: [number, number], dimensions: [number, number]): CSSP
   };
 }
 
+const FLUSH_WIDGET_TYPES = new Set(['home-assistant', 'live-view', 'photo-carousel']);
+
 /**
  * One widget cell. Renders its card on the first commit, so the e-ink settle
  * predicate sees the cell before the data arrives. Fetches the widget detail on mount
@@ -77,7 +79,12 @@ export function WidgetHost({ id, origin, dimensions }: WidgetHostProps) {
   const componentFn = type === undefined ? undefined : (widgetComponentFor(type) ?? LEGACY_WIDGET_FALLBACK);
   const placeholder = <div className="widget-card-placeholder">{type ?? ''}</div>;
   return (
-    <div className="widget-card" data-widget-id={id} data-widget-type={type} style={cellStyle(origin, dimensions)}>
+    <div
+      className={type !== undefined && FLUSH_WIDGET_TYPES.has(type) ? 'widget-card p-0 overflow-hidden' : 'widget-card'}
+      data-widget-id={id}
+      data-widget-type={type}
+      style={cellStyle(origin, dimensions)}
+    >
       {componentFn ? (
         <ChunkErrorBoundary label={`widget:${type ?? id}`} fallback={placeholder} resetKey={type}>
           <Suspense fallback={placeholder}>{createElement(componentFn, { id, type: type ?? '' })}</Suspense>
