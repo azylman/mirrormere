@@ -204,19 +204,27 @@ describe('CalendarHeader', () => {
     fireEvent.click(weekBtn);
     expect(onViewSwitch).toHaveBeenCalledWith('week');
 
+    onViewSwitch.mockClear();
     fireEvent.keyDown(weekBtn, { key: 'ArrowRight' });
+    expect(onViewSwitch).toHaveBeenCalledTimes(1);
     expect(onViewSwitch).toHaveBeenCalledWith('month');
     expect(document.activeElement).toBe(monthBtn);
 
+    onViewSwitch.mockClear();
     fireEvent.keyDown(monthBtn, { key: 'ArrowLeft' });
+    expect(onViewSwitch).toHaveBeenCalledTimes(1);
     expect(onViewSwitch).toHaveBeenCalledWith('week');
     expect(document.activeElement).toBe(weekBtn);
 
+    onViewSwitch.mockClear();
     fireEvent.keyDown(weekBtn, { key: 'Home' });
+    expect(onViewSwitch).toHaveBeenCalledTimes(1);
     expect(onViewSwitch).toHaveBeenCalledWith('5day');
     expect(document.activeElement).toBe(fiveDayBtn);
 
+    onViewSwitch.mockClear();
     fireEvent.keyDown(fiveDayBtn, { key: 'End' });
+    expect(onViewSwitch).toHaveBeenCalledTimes(1);
     expect(onViewSwitch).toHaveBeenCalledWith('month');
     expect(document.activeElement).toBe(monthBtn);
   });

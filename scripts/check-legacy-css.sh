@@ -45,22 +45,31 @@ fi
 # 1. Explicit binary override (used by CI or local test harnesses).
 if [ -n "${AERIAL_UI_LINT_BIN:-}" ]; then
   if [ -x "$AERIAL_UI_LINT_BIN" ]; then
-    exec "$AERIAL_UI_LINT_BIN" "${LINT_ARGS[@]}" ${FORWARD_ARGS[@]+"${FORWARD_ARGS[@]}"}
+    LINT_BIN="$AERIAL_UI_LINT_BIN"
+  else
+    echo "🚨 [Mirrormere Style Guard] AERIAL_UI_LINT_BIN is not executable: $AERIAL_UI_LINT_BIN" >&2
+    exit 1
   fi
-  echo "🚨 [Mirrormere Style Guard] AERIAL_UI_LINT_BIN is not executable: $AERIAL_UI_LINT_BIN" >&2
+# 2. Workspace-installed @azylman/aerial-ui CLI binary.
+elif [ -x "$REPO_ROOT/web/ui/node_modules/.bin/aerial-ui-lint" ]; then
+  LINT_BIN="$REPO_ROOT/web/ui/node_modules/.bin/aerial-ui-lint"
+# 3. Globally installed aerial-ui-lint binary.
+elif command -v aerial-ui-lint >/dev/null 2>&1; then
+  LINT_BIN="$(command -v aerial-ui-lint)"
+else
+  echo "🚨 [Mirrormere Style Guard] aerial-ui-lint is not available (run 'npm ci' in web/ui, set AERIAL_UI_LINT_BIN, or install @azylman/aerial-ui)." >&2
   exit 1
 fi
 
-# 2. Workspace-installed @azylman/aerial-ui CLI binary.
-LOCAL_BIN="$REPO_ROOT/web/ui/node_modules/.bin/aerial-ui-lint"
-if [ -x "$LOCAL_BIN" ]; then
-  exec "$LOCAL_BIN" "${LINT_ARGS[@]}" ${FORWARD_ARGS[@]+"${FORWARD_ARGS[@]}"}
-fi
+"$LINT_BIN" "${LINT_ARGS[@]}" ${FORWARD_ARGS[@]+"${FORWARD_ARGS[@]}"}
 
-# 3. Globally installed aerial-ui-lint binary.
-if command -v aerial-ui-lint >/dev/null 2>&1; then
-  exec aerial-ui-lint "${LINT_ARGS[@]}" ${FORWARD_ARGS[@]+"${FORWARD_ARGS[@]}"}
+# @azylman/aerial-ui 0.1.31 skips tsx-ui-component-override for paths starting with
+# "web/ui/src/" (treating them as library internals). Re-run rooted at web/ui so
+# consumer files resolve as "src/..." and component override checks are enforced.
+if [ -d "$REPO_ROOT/web/ui/src" ]; then
+  UI_LINT_ARGS=(--root "$REPO_ROOT/web/ui" --skip-go)
+  if [ -f "$REPO_ROOT/.aerial-ui-lint.json" ]; then
+    UI_LINT_ARGS+=(--config "$REPO_ROOT/.aerial-ui-lint.json")
+  fi
+  "$LINT_BIN" "${UI_LINT_ARGS[@]}"
 fi
-
-echo "🚨 [Mirrormere Style Guard] aerial-ui-lint is not available (run 'npm ci' in web/ui, set AERIAL_UI_LINT_BIN, or install @azylman/aerial-ui)." >&2
-exit 1

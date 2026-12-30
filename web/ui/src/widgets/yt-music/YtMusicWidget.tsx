@@ -83,7 +83,7 @@ function YtMusicHeader({ accounts, activeAccountId, isLocalSpeaker, onSelectAcco
           </Select.Popup></Select.Positioner></Select.Portal>
         </Select.Root>
       </div>
-      <button type="button" id="speaker-toggle-btn" className={`${MODE_BTN_CLS} ${MODE_IDLE_CLS} speaker-toggle-btn`} aria-label="Toggle Speaker" onClick={onToggleSpeaker}>
+      <button type="button" id="speaker-toggle-btn" className={`${MODE_BTN_CLS} ${MODE_IDLE_CLS} speaker-toggle-btn inline-flex items-center justify-center`} aria-label="Toggle Speaker" onClick={onToggleSpeaker}>
         <YtMusicSpeakerIcon />
         {isLocalSpeaker ? 'Cast to Speakers' : 'Play on This Device'}
       </button>
