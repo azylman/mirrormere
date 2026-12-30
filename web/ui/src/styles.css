@@ -162,11 +162,29 @@ body[data-grid="3x6"] .grid-pane {
   padding: 6px;
 }
 
-/* Remove legacy/custom.css .widget-card padding for Tailwind-migrated media widgets that manage their own inset. */
+/* Remove legacy/custom.css .widget-card padding for Tailwind-migrated widgets that manage their own inset. */
 .widget-card[data-widget-type="yt-music"],
 .widget-card[data-widget-type="cast-control"],
-.widget-card[data-widget-type="plex-recent"] {
+.widget-card[data-widget-type="plex-recent"],
+.widget-card[data-widget-type="home-assistant"],
+.widget-card[data-widget-type="live-view"],
+.widget-card[data-widget-type="photo-carousel"] {
   padding: 0;
+}
+
+/* Shared error banner for widgets not yet migrated to inline Tailwind classes (e.g. calendar-feed, calendar-grid). */
+.widget-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--mm-error-bg, rgba(239, 68, 68, 0.15));
+  color: var(--mm-error-text, #ef4444);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  flex-shrink: 0;
 }
 
 .widget-legacy {

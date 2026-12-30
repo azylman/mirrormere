@@ -1,4 +1,3 @@
-import './LiveViewWidget.css';
 import { useEffect, useRef, useState } from 'react';
 import type { WidgetComponentProps } from '../registry';
 import { useWidget } from '../../store/hooks';
@@ -440,36 +439,36 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
   return (
     <div
       ref={rootRef}
-      className={'widget-live-view' + (isLoading ? ' loading' : '')}
+      className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden bg-black rounded-[26px] select-none ${expandOnClick ? 'cursor-pointer' : 'cursor-default'}${isLoading ? ' loading' : ''}`}
       data-fit={fit}
       data-expand={expandOnClick ? 'true' : 'false'}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onClick={handleClick}
     >
-      <div className="live-view-viewport">
+      <div className="live-view-viewport absolute inset-0 w-full h-full overflow-hidden flex items-center justify-center">
         <img
           ref={imgRef}
-          className="live-view-mjpeg"
+          className={`live-view-mjpeg absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`}
           alt={title}
           src={cachedSnapshotUrl ?? undefined}
           style={showImg ? undefined : { display: 'none' }}
         />
         <video
           ref={videoRef}
-          className="live-view-media"
+          className={`live-view-media absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`}
           autoPlay
           playsInline
           muted
           poster={posterUrl || undefined}
           style={videoStyle}
         />
-        <div className="live-view-badge">
-          <span className="live-view-dot" />
-          <span className="live-view-title">{title}</span>
+        <div className="live-view-badge absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-[3px] rounded-full bg-black/80 z-[2] pointer-events-none">
+          <span className="live-view-dot w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_var(--color-emerald-400)]" />
+          <span className="live-view-title text-[0.8rem] font-semibold text-white tracking-[0.03em] text-shadow-sm text-shadow-black/80">{title}</span>
         </div>
-        <div className="live-view-spinner">
-          <div className="video-spinner-ring" />
+        <div className={`live-view-spinner absolute inset-0 items-center justify-center bg-canvas/85 z-10 pointer-events-none ${isLoading ? 'flex' : 'hidden'}`}>
+          <div className="video-spinner-ring w-9 h-9 rounded-full border-[3px] border-accent/20 border-t-accent shadow-[0_0_12px_var(--ae-accent)] animate-spin motion-reduce:animate-none" />
         </div>
       </div>
     </div>
