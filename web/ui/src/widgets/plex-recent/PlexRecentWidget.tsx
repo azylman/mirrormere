@@ -278,13 +278,33 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
     playBtnAriaLabel = 'Launch Error';
   }
 
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const currentIndex = tabs.indexOf(e.target as HTMLButtonElement);
+    if (currentIndex === -1 || tabs.length === 0) return;
+
+    let nextIndex = -1;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex === -1) return;
+
+    e.preventDefault();
+    const nextCat = CATEGORIES[nextIndex];
+    if (nextCat) {
+      setActiveCat(nextCat.key);
+      tabs[nextIndex]?.focus();
+    }
+  };
+
   return (
     <div className="widget-plex-recent relative box-border flex h-full min-h-0 w-full flex-1 select-none flex-col overflow-hidden px-3 pb-2.5 pt-2 font-sans text-ink">
       <div className="toolbar mb-2 flex shrink-0 items-center justify-between gap-1.5">
         <div className="tabs-root min-w-0 gap-0 overflow-hidden">
-          <div className="tabs flex touch-pan-x gap-[5px] overflow-x-auto border-b-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" data-prevent-screen-swipe="" aria-label="Media categories">
+          <div className="tabs flex touch-pan-x gap-[5px] overflow-x-auto border-b-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" data-prevent-screen-swipe="" aria-label="Media categories" onKeyDown={handleTabKeyDown}>
             {CATEGORIES.map((cat) => (
-              <button type="button" role="tab" aria-selected={activeCat === cat.key} key={cat.key} className={`tab-btn h-auto cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-2.5 py-[5px] font-sans text-[0.73rem] font-bold ${activeCat === cat.key ? 'active bg-warn text-white dark:text-canvas' : 'bg-ink/7 text-ink dark:bg-white/8'}`} data-cat={cat.key} aria-label={cat.label} onClick={() => { setActiveCat(cat.key); }}>
+              <button type="button" role="tab" aria-selected={activeCat === cat.key} tabIndex={activeCat === cat.key ? 0 : -1} key={cat.key} className={`tab-btn h-auto cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-2.5 py-[5px] font-sans text-[0.73rem] font-bold ${activeCat === cat.key ? 'active bg-warn text-white dark:text-canvas' : 'bg-ink/7 text-ink dark:bg-white/8'}`} data-cat={cat.key} aria-label={cat.label} onClick={() => { setActiveCat(cat.key); }}>
                 {cat.label}
               </button>
             ))}

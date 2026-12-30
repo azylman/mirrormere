@@ -185,6 +185,25 @@ describe('PlexRecentWidget', () => {
     fireEvent.click(allTab);
     currentTitles = Array.from(container.querySelectorAll('#poster-grid .title')).map((el) => el.textContent);
     expect(currentTitles).toEqual(['Dune: Part Two', 'Fallout', 'Project Hail Mary']);
+
+    // Verify roving tabindex arrow/Home/End keyboard navigation
+    expect(allTab.tabIndex).toBe(0);
+    expect(moviesTab.tabIndex).toBe(-1);
+    fireEvent.keyDown(allTab, { key: 'ArrowRight' });
+    expect(moviesTab.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(moviesTab);
+
+    fireEvent.keyDown(moviesTab, { key: 'ArrowLeft' });
+    expect(allTab.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(allTab);
+
+    fireEvent.keyDown(allTab, { key: 'End' });
+    expect(upcomingTab.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(upcomingTab);
+
+    fireEvent.keyDown(upcomingTab, { key: 'Home' });
+    expect(allTab.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(allTab);
   });
 
   it('opens detail modal on card click, displays metadata, and dispatches TV playback POST', async () => {

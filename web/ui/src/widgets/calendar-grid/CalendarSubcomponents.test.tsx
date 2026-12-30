@@ -203,6 +203,22 @@ describe('CalendarHeader', () => {
 
     fireEvent.click(weekBtn);
     expect(onViewSwitch).toHaveBeenCalledWith('week');
+
+    fireEvent.keyDown(weekBtn, { key: 'ArrowRight' });
+    expect(onViewSwitch).toHaveBeenCalledWith('month');
+    expect(document.activeElement).toBe(monthBtn);
+
+    fireEvent.keyDown(monthBtn, { key: 'ArrowLeft' });
+    expect(onViewSwitch).toHaveBeenCalledWith('week');
+    expect(document.activeElement).toBe(weekBtn);
+
+    fireEvent.keyDown(weekBtn, { key: 'Home' });
+    expect(onViewSwitch).toHaveBeenCalledWith('5day');
+    expect(document.activeElement).toBe(fiveDayBtn);
+
+    fireEvent.keyDown(fiveDayBtn, { key: 'End' });
+    expect(onViewSwitch).toHaveBeenCalledWith('month');
+    expect(document.activeElement).toBe(monthBtn);
   });
 
   it('renders member filter chips and handles clicks with active/dimmed styles', () => {

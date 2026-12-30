@@ -1,3 +1,4 @@
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import type { FamilyMember, ViewMode } from './types';
 
@@ -28,6 +29,12 @@ const VIEW_BTN_BASE =
 const VIEW_BTN_ACTIVE =
   'active bg-white text-ink font-semibold shadow-sm dark:bg-white/[0.18] dark:text-white dark:font-semibold dark:shadow-glass-sm';
 
+const VIEW_TABS: readonly { view: ViewMode; label: string }[] = [
+  { view: '5day', label: '5-Day' },
+  { view: 'week', label: 'Week' },
+  { view: 'month', label: 'Month' },
+];
+
 export function CalendarHeader({
   customTitle,
   activeView,
@@ -45,6 +52,29 @@ export function CalendarHeader({
   onResetDate,
   onViewSwitch,
 }: CalendarHeaderProps) {
+  const activeTabIndex = VIEW_TABS.findIndex((tab) => tab.view === activeView);
+  const rovingIndex = activeTabIndex >= 0 ? activeTabIndex : 0;
+
+  const handleTabKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const currentIndex = tabs.indexOf(e.target as HTMLButtonElement);
+    if (currentIndex === -1 || tabs.length === 0) return;
+
+    let nextIndex = -1;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex === -1) return;
+
+    e.preventDefault();
+    const nextTab = VIEW_TABS[nextIndex];
+    if (nextTab) {
+      onViewSwitch(nextTab.view);
+      tabs[nextIndex]?.focus();
+    }
+  };
+
   return (
     <div className="cf-header flex items-center justify-between w-full pb-2 mb-2 border-b border-ink/[0.08] dark:border-border">
       <div className="cf-header-left flex items-center gap-3 min-w-0">
@@ -205,43 +235,24 @@ export function CalendarHeader({
           className="cf-view-switcher inline-flex items-center bg-ink/[0.06] dark:bg-white/[0.08] rounded-full p-[3px] gap-0.5 border-0 shadow-none"
           role="tablist"
           aria-label="Calendar view"
+          onKeyDown={handleTabKeyDown}
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeView === '5day'}
-            className={`${VIEW_BTN_BASE}${activeView === '5day' ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
-            data-view="5day"
-            onClick={() => {
-              onViewSwitch('5day');
-            }}
-          >
-            5-Day
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeView === 'week'}
-            className={`${VIEW_BTN_BASE}${activeView === 'week' ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
-            data-view="week"
-            onClick={() => {
-              onViewSwitch('week');
-            }}
-          >
-            Week
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeView === 'month'}
-            className={`${VIEW_BTN_BASE}${activeView === 'month' ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
-            data-view="month"
-            onClick={() => {
-              onViewSwitch('month');
-            }}
-          >
-            Month
-          </button>
+          {VIEW_TABS.map(({ view, label }, idx) => (
+            <button
+              key={view}
+              type="button"
+              role="tab"
+              aria-selected={activeView === view}
+              tabIndex={rovingIndex === idx ? 0 : -1}
+              className={`${VIEW_BTN_BASE}${activeView === view ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
+              data-view={view}
+              onClick={() => {
+                onViewSwitch(view);
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
     </div>

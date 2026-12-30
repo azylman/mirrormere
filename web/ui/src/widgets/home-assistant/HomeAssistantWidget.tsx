@@ -32,8 +32,8 @@ const HA_HIT = "before:content-[''] before:absolute before:top-1/2 before:left-1
 const HA_HIT_48 = `${HA_HIT} before:w-12 before:h-12`;
 const HA_HIT_FULL = `${HA_HIT} before:w-full before:h-full before:min-w-12 before:min-h-12`;
 const HA_CARD = 'ha-card bg-glass-card border border-glass-hairline rounded-xl p-3 box-border';
-const HA_BTN = `ha-btn relative min-w-12 min-h-8 h-auto px-3 py-[0.35rem] text-[0.8rem] rounded-full border border-border bg-surface-elevated text-ink cursor-pointer touch-manipulation active:scale-[0.96] ${HA_HIT_FULL}`;
-const HA_BTN_SUB = `ha-btn-sub relative min-w-12 min-h-8 h-auto px-[0.4rem] py-[0.2rem] text-[0.7rem] rounded-full border border-border bg-glass-inset text-ink-muted cursor-pointer ${HA_HIT_FULL}`;
+const HA_BTN = `ha-btn relative min-w-12 min-h-8 h-auto px-3 py-[0.35rem] text-[0.8rem] rounded-full border border-border bg-surface-elevated text-ink cursor-pointer touch-manipulation active:scale-[0.96] disabled:cursor-default disabled:opacity-50 disabled:active:scale-100 ${HA_HIT_FULL}`;
+const HA_BTN_SUB = `ha-btn-sub relative min-w-12 min-h-8 h-auto px-[0.4rem] py-[0.2rem] text-[0.7rem] rounded-full border border-border bg-glass-inset text-ink-muted cursor-pointer disabled:cursor-default disabled:opacity-50 ${HA_HIT_FULL}`;
 const HA_BTN_ICON = `${HA_BTN} ha-btn-icon w-auto h-auto px-2 py-[0.35rem] text-[0.85rem]`;
 const HA_BTN_ON = 'is-on bg-accent-soft border-accent/60 text-accent';
 const HA_SUB_ON = 'active bg-accent-soft border-accent/50 text-accent';
@@ -288,7 +288,7 @@ function renderButtonCard(card: LovelaceCard, entityId: string, ctx: Ctx, key?: 
   };
 
   return (
-    <button type="button" key={key} className={`ha-card ha-card-button ha-btn-touch ha-domain-${domain} flex flex-col items-center justify-center gap-[0.35rem] h-auto px-2 py-3 cursor-pointer rounded-xl border text-ink touch-manipulation whitespace-normal box-border active:scale-[0.97] ${state === 'on' ? 'is-active border-accent/50 bg-accent-soft' : 'bg-glass-card border-glass-hairline'}`} data-entity-id={resolvedEntityId} data-domain={domain} data-state={state} data-prevent-screen-swipe="" disabled={inFlight} onClick={handleTap}>
+    <button type="button" key={key} className={`ha-card ha-card-button ha-btn-touch ha-domain-${domain} flex flex-col items-center justify-center gap-[0.35rem] h-auto px-2 py-3 cursor-pointer rounded-xl border text-ink touch-manipulation whitespace-normal box-border active:scale-[0.97] disabled:cursor-default disabled:opacity-50 disabled:active:scale-100 ${state === 'on' ? 'is-active border-accent/50 bg-accent-soft' : 'bg-glass-card border-glass-hairline'}`} data-entity-id={resolvedEntityId} data-domain={domain} data-state={state} data-prevent-screen-swipe="" disabled={inFlight} onClick={handleTap}>
       <span className="ha-btn-card-icon text-2xl">{icon}</span><span className="ha-btn-card-name text-[0.85rem] font-medium">{name}</span><span className="ha-btn-card-state text-[0.7rem] text-ink-muted">{state}</span>
     </button>
   );
@@ -310,13 +310,13 @@ function renderThermostatCard(entityId: string, ctx: Ctx, title?: string, key?: 
       <div className="ha-thermostat-body flex flex-col items-center gap-[0.4rem]">
         {cur !== undefined && <div className="ha-current-temp text-[0.8rem] text-ink-muted" title="Current Temperature">Current: <span className="ha-temp-val font-semibold text-ink">{cur}°</span></div>}
         <div className="ha-target-temp-dial flex items-center gap-4" data-prevent-screen-swipe="">
-          <button type="button" className={`ha-btn-circle relative min-w-0 min-h-0 w-8 h-8 rounded-full border border-border bg-surface-elevated text-ink text-[1.1rem] flex items-center justify-center cursor-pointer touch-manipulation active:scale-[0.92] ${HA_HIT_48}`} disabled={inFlight} onClick={() => void act('set_temperature', { temperature: target - 1 })} aria-label="Decrease Temperature">-</button>
+          <button type="button" className={`ha-btn-circle relative min-w-0 min-h-0 w-8 h-8 rounded-full border border-border bg-surface-elevated text-ink text-[1.1rem] flex items-center justify-center cursor-pointer touch-manipulation active:scale-[0.92] disabled:cursor-default disabled:opacity-50 disabled:active:scale-100 ${HA_HIT_48}`} disabled={inFlight} onClick={() => void act('set_temperature', { temperature: target - 1 })} aria-label="Decrease Temperature">-</button>
           <div className="ha-target-display flex flex-col items-center"><span className="ha-target-num text-2xl font-bold tabular-nums">{target}°</span><span className="ha-target-lbl text-[0.65rem] text-ink-muted uppercase">Target</span></div>
-          <button type="button" className={`ha-btn-circle relative min-w-0 min-h-0 w-8 h-8 rounded-full border border-border bg-surface-elevated text-ink text-[1.1rem] flex items-center justify-center cursor-pointer touch-manipulation active:scale-[0.92] ${HA_HIT_48}`} disabled={inFlight} onClick={() => void act('set_temperature', { temperature: target + 1 })} aria-label="Increase Temperature">+</button>
+          <button type="button" className={`ha-btn-circle relative min-w-0 min-h-0 w-8 h-8 rounded-full border border-border bg-surface-elevated text-ink text-[1.1rem] flex items-center justify-center cursor-pointer touch-manipulation active:scale-[0.92] disabled:cursor-default disabled:opacity-50 disabled:active:scale-100 ${HA_HIT_48}`} disabled={inFlight} onClick={() => void act('set_temperature', { temperature: target + 1 })} aria-label="Increase Temperature">+</button>
         </div>
       </div>
       <div className="ha-thermostat-modes flex flex-wrap gap-1 gap-y-[18px] justify-center" data-prevent-screen-swipe="">
-        {modes.map((m) => <button type="button" key={m} className={`ha-btn-mode relative min-w-12 min-h-8 h-auto px-2 py-1 text-xs rounded-full border cursor-pointer capitalize ${HA_HIT_FULL} ${state === m ? 'active bg-accent-soft border-accent/60 text-accent' : 'border-border bg-glass-inset text-ink-muted'}`} disabled={inFlight} onClick={() => void act('set_hvac_mode', { hvac_mode: m })}>{m}</button>)}
+        {modes.map((m) => <button type="button" key={m} className={`ha-btn-mode relative min-w-12 min-h-8 h-auto px-2 py-1 text-xs rounded-full border cursor-pointer capitalize disabled:cursor-default disabled:opacity-50 ${HA_HIT_FULL} ${state === m ? 'active bg-accent-soft border-accent/60 text-accent' : 'border-border bg-glass-inset text-ink-muted'}`} disabled={inFlight} onClick={() => void act('set_hvac_mode', { hvac_mode: m })}>{m}</button>)}
       </div>
     </div>
   );
