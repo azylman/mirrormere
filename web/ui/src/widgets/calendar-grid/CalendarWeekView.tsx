@@ -97,8 +97,8 @@ function CalendarNowIndicator({
 }
 
 const SPECIAL_WASH_CLASS = {
-  birthday: ' cf-special-birthday border-t-0 shadow-none bg-gradient-to-b from-pink-400/10 via-pink-400/[0.015] via-45% to-transparent',
-  holiday: ' cf-special-holiday border-t-0 shadow-none bg-gradient-to-b from-amber-400/10 via-amber-400/[0.015] via-45% to-transparent',
+  birthday: ' cf-special-birthday border-t-0 shadow-none bg-gradient-to-b from-accent/10 via-accent/[0.015] via-45% to-transparent',
+  holiday: ' cf-special-holiday border-t-0 shadow-none bg-gradient-to-b from-warn/10 via-warn/[0.015] via-45% to-transparent',
 } as const;
 
 export function CalendarWeekView({
@@ -221,12 +221,12 @@ export function CalendarWeekView({
                         {day.day_of_month}
                       </div>
                       {specialStatus === 'birthday' && (
-                        <div className="cf-special-pill cf-pill-birthday inline-flex items-center justify-center gap-[3px] text-[0.55rem] font-semibold px-1.5 py-px rounded-full leading-[1.15] whitespace-nowrap tracking-[0.01em] mt-0.5 pointer-events-none box-border bg-pink-400/15 text-pink-700 dark:text-pink-300 border-0">
+                        <div className="cf-special-pill cf-pill-birthday inline-flex items-center justify-center gap-[3px] text-[0.55rem] font-semibold px-1.5 py-px rounded-full leading-[1.15] whitespace-nowrap tracking-[0.01em] mt-0.5 pointer-events-none box-border bg-accent-soft text-accent border-0">
                           {bdayPillText}
                         </div>
                       )}
                       {specialStatus === 'holiday' && (
-                        <div className="cf-special-pill cf-pill-holiday inline-flex items-center justify-center gap-[3px] text-[0.55rem] font-semibold px-1.5 py-px rounded-full leading-[1.15] whitespace-nowrap tracking-[0.01em] mt-0.5 pointer-events-none box-border bg-amber-500/15 text-amber-700 dark:text-amber-200 border-0">
+                        <div className="cf-special-pill cf-pill-holiday inline-flex items-center justify-center gap-[3px] text-[0.55rem] font-semibold px-1.5 py-px rounded-full leading-[1.15] whitespace-nowrap tracking-[0.01em] mt-0.5 pointer-events-none box-border bg-warn-soft text-warn border-0">
                           ✨ Holiday
                         </div>
                       )}

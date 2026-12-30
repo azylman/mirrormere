@@ -3,6 +3,7 @@ package server_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -41,8 +42,12 @@ func TestWalkingSkeleton_EndToEnd(t *testing.T) {
 	provider.SetSnapshot(&config.Snapshot{Config: cfg, Packages: map[string]*domain.Package{"spacer": spacerPkg}})
 	provider.SetWidgetState("spacer-1", map[string]any{}, "healthy")
 
+	cssPath := filepath.Join(t.TempDir(), "style.css")
+	if err := os.WriteFile(cssPath, []byte("/* test stylesheet */"), 0o644); err != nil {
+		t.Fatalf("failed to write temp stylesheet: %v", err)
+	}
 	renderEngine := render.NewEngine(loader, provider)
-	renderH := render.NewHandler(renderEngine, loader, render.WithCSSPath(filepath.Join("..", "..", render.DefaultCSSPath)))
+	renderH := render.NewHandler(renderEngine, loader, render.WithCSSPath(cssPath))
 	displayH := display.NewHandler(display.WithTimezoneProvider(func() string {
 		if snap := provider.CurrentSnapshot(); snap != nil && snap.Config != nil {
 			return snap.Config.Timezone

@@ -432,7 +432,7 @@ function CalendarDayMealBar({ meals, dayDate, onOpenModal }: { meals?: FamilyEve
         return (
           <div
             key={ev.id}
-            className={`cf-event cf-mealie-bar cf-mealie-card cf-event-clickable${eventPatternClass(ev.pattern)} relative min-h-[128px] h-[128px] rounded-lg overflow-hidden flex flex-col justify-between bg-orange-700 text-white cursor-pointer touch-manipulation shadow-sm active:brightness-125`}
+            className={`cf-event cf-mealie-bar cf-mealie-card cf-event-clickable${eventPatternClass(ev.pattern)} relative min-h-[128px] h-[128px] rounded-lg overflow-hidden flex flex-col justify-between bg-warn text-accent-fg cursor-pointer touch-manipulation shadow-sm active:brightness-125`}
             role="button" tabIndex={0} title={ev.title} aria-label={ev.title}
             data-event-id={ev.id} data-event-title={ev.title} data-event-allday="true"
             data-event-location={ev.location} data-event-image-url={imgSrc}

@@ -19,7 +19,6 @@ func TestFilesystemContent(t *testing.T) {
 
 	// Verify static assets are present on disk
 	expectedFiles := []string{
-		"static/css/hud.css",
 		"static/js/perf.js",
 	}
 

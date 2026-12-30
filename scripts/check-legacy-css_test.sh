@@ -167,13 +167,43 @@ cat > "$T/web/templates/display_react.html" <<'EOF'
 EOF
 expect_fail "HTML fonts.gstatic.com"
 
-for stale in "#211c30" "#181825" "#f8fafc" "#3b364c" "#f8f5ee"; do
+for disallowed in "#211c30" "#181825" "#f8fafc" "#3b364c" "#f8f5ee" "#000000" "#ffffff" "#123456" "black" ""; do
     new_repo
     cat > "$T/web/templates/display_react.html" <<EOF
-<html><head><meta name="theme-color" content="${stale}"></head><body></body></html>
+<html><head><meta name="theme-color" content="${disallowed}"></head><body></body></html>
 EOF
-    expect_fail "HTML stale theme-color ${stale}"
+    expect_fail "HTML disallowed theme-color '${disallowed}'"
 done
+
+new_repo
+cat > "$T/web/templates/display_react.html" <<'EOF'
+<html><head><meta name="theme-color"></head><body></body></html>
+EOF
+expect_fail "HTML theme-color missing content attribute"
+
+new_repo
+cat > "$T/web/templates/display_react.html" <<'EOF'
+<html><head><meta name="theme-color" content="{{ if eq .Theme "night" }}#171324{{ else }}#ebe5da{{ end }}"></head><body></body></html>
+EOF
+expect_pass "HTML theme-color Go template with allowlisted values"
+
+new_repo
+cat > "$T/web/templates/display_react.html" <<'EOF'
+<html><head><meta content="#EBE5DA" name="theme-color" /></head><body></body></html>
+EOF
+expect_pass "HTML theme-color case-insensitive allowlist with reversed attributes"
+
+new_repo
+cat > "$T/web/templates/display_react.html" <<'EOF'
+<html><head><meta name="theme-color" content="{{ if eq .Theme "night" }}#171324{{ else }}#ffffff{{ end }}"></head><body></body></html>
+EOF
+expect_fail "HTML theme-color Go template with disallowed branch"
+
+new_repo
+cat > "$T/web/templates/display_react.html" <<'EOF'
+<html><head><meta name="theme-color" content="{{ .ThemeColor }}"></head><body></body></html>
+EOF
+expect_fail "HTML theme-color Go template with dynamic expression"
 
 new_repo
 cat > "$T/web/templates/display_react.html" <<'EOF'
@@ -256,15 +286,57 @@ EOF
 expect_fail "TSX arbitrary rounded-[var(--ae-radius-xl)]"
 
 new_repo
+cat > "$T/web/ui/src/Bad.tsx" <<'EOF'
+export const Bad = () => <div className="bg-emerald-400" />;
+EOF
+expect_fail "TSX raw Tailwind palette bg-emerald-400"
+
+new_repo
+cat > "$T/web/ui/src/Bad.tsx" <<'EOF'
+export const Bad = () => <div className="bg-pink-400/15 dark:text-pink-300" />;
+EOF
+expect_fail "TSX raw Tailwind palette bg-pink-400/15"
+
+new_repo
+cat > "$T/web/ui/src/Bad.tsx" <<'EOF'
+export const Bad = () => <div className="from-amber-400/10 bg-orange-700" />;
+EOF
+expect_fail "TSX raw Tailwind palette gradient/bg"
+
+new_repo
+cat > "$T/web/ui/src/Bad.tsx" <<'EOF'
+export const Bad = () => <div className="shadow-[0_0_6px_var(--color-emerald-400)]" />;
+EOF
+expect_fail "TSX raw Tailwind palette var(--color-emerald-400)"
+
+for prop in color background backgroundColor borderColor boxShadow fill stroke fontFamily; do
+    new_repo
+    cat > "$T/web/ui/src/Bad.tsx" <<EOF
+export function mutate(el: HTMLElement) { el.style.${prop} = 'inherit'; }
+EOF
+    expect_fail "TSX imperative DOM style mutation .style.${prop}"
+done
+
+new_repo
+cat > "$T/web/ui/src/Bad.tsx" <<'EOF'
+export function mutate(el?: HTMLElement) { if (el) el?.style.color = 'inherit'; }
+EOF
+expect_fail "TSX optional-chaining DOM style mutation ?.style.color"
+
+new_repo
 cat > "$T/web/ui/src/Good.tsx" <<'EOF'
-// comment mentioning #171324, #803, rgba(1,2,3,0.4), and rounded-[12px]
+// comment mentioning #171324, #803, rgba(1,2,3,0.4), rounded-[12px], bg-emerald-400, el.style.color
 export const Good = () => (
-  <div className="rounded-xl rounded-[inherit] rounded-tl-[inherit] grid-cols-[1fr_2fr] min-h-[48px] bg-[rgb(var(--ae-canvas-rgb)/0.8)]" style={{ width: '50%', '--cf-dot-color': 'var(--ae-accent)' } as React.CSSProperties}>
+  <div className="rounded-xl rounded-[inherit] rounded-tl-[inherit] grid-cols-[1fr_2fr] min-h-[48px] bg-ok bg-accent-soft text-accent bg-warn text-accent-fg shadow-[0_0_6px_var(--ae-ok)] bg-[rgb(var(--ae-canvas-rgb)/0.8)]" style={{ width: '50%', '--cf-dot-color': 'var(--ae-accent)' } as React.CSSProperties}>
     <span>#12345</span>
   </div>
 );
+export function move(el: HTMLElement) {
+  el.style.top = '10px';
+  el.style.transform = 'scale(1)';
+}
 EOF
-expect_pass "TSX comments, rounded-[inherit], layout brackets, and --* vars pass"
+expect_pass "TSX comments, semantic tokens, layout mutations, rounded-[inherit], and --* vars pass"
 
 new_repo
 cat > "$T/web/ui/src/Bad.test.tsx" <<'EOF'
@@ -294,6 +366,62 @@ package pkg
 const HTML = "<div style=\"background-color: red\">hi</div>"
 EOF
 expect_fail "Go file with hyphenated inline CSS rule"
+
+new_repo
+cat > "$T/internal/pkg/bad_inline_any.go" <<'EOF'
+package pkg
+const HTML = "<div style=\"display: block;\">hi</div>"
+EOF
+expect_fail "Go file with any inline style attribute"
+
+new_repo
+cat > "$T/internal/pkg/bad_inline_single.go" <<'EOF'
+package pkg
+const HTML = `<div style='width: 100%'>hi</div>`
+EOF
+expect_fail "Go file with single-quoted inline style attribute"
+
+new_repo
+cat > "$T/internal/pkg/bad_fill_hex.go" <<'EOF'
+package pkg
+const SVG = `<circle fill="#f59e0b"/>`
+EOF
+expect_fail "Go file with raw hex in fill attribute"
+
+new_repo
+cat > "$T/internal/pkg/bad_stroke_hex.go" <<'EOF'
+package pkg
+const SVG = "<line stroke=\"#3b9edd\"/>"
+EOF
+expect_fail "Go file with raw hex in escaped stroke attribute"
+
+new_repo
+cat > "$T/internal/pkg/bad_stop_color_hex.go" <<'EOF'
+package pkg
+const SVG = `<stop stop-color="#ff6f59"/>`
+EOF
+expect_fail "Go file with raw hex in stop-color attribute"
+
+new_repo
+cat > "$T/internal/pkg/bad_mm_var.go" <<'EOF'
+package pkg
+const SVG = `<path stroke="var(--mm-coral)"/>`
+EOF
+expect_fail "Go file with legacy --mm-* variable"
+
+new_repo
+cat > "$T/internal/pkg/bad_hud_var.go" <<'EOF'
+package pkg
+const SVG = `<path fill="var(--hud-bg)"/>`
+EOF
+expect_fail "Go file with legacy --hud-* variable"
+
+new_repo
+cat > "$T/internal/pkg/good_svg.go" <<'EOF'
+package pkg
+const SVG = `<svg width="100%" height="100%" overflow="visible"><text fill="var(--ae-info)" pointer-events="none">ok</text></svg>`
+EOF
+expect_pass "Go file with semantic SVG tokens and presentation attributes"
 
 new_repo
 cat > "$T/internal/pkg/bad_test.go" <<'EOF'
