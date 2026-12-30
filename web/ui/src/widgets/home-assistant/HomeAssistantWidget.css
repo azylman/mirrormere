@@ -83,6 +83,7 @@
 }
 
 .ha-banner-dismiss {
+  position: relative;
   background: none;
   border: none;
   color: #fca5a5;
@@ -93,6 +94,17 @@
   min-height: 0;
   width: auto;
   height: auto;
+}
+
+/* Extend touch hit area to 48x48 while keeping compact visual size */
+.ha-banner-dismiss::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .ha-content {
@@ -290,7 +302,7 @@
 .ha-card-thermostat {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 1rem;
 }
 
 .ha-thermostat-header {
@@ -342,6 +354,7 @@
 }
 
 .ha-btn-circle {
+  position: relative;
   min-width: 0;
   min-height: 0;
   width: 32px;
@@ -356,6 +369,12 @@
   justify-content: center;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.ha-btn-circle::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
 }
 
 .ha-btn-circle:active {
@@ -386,6 +405,7 @@
 }
 
 .ha-btn-mode {
+  position: relative;
   min-width: 0;
   min-height: 32px;
   height: auto;
@@ -397,6 +417,15 @@
   color: var(--text-muted, #94a3b8);
   cursor: pointer;
   text-transform: capitalize;
+}
+
+.ha-btn-mode::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: 0;
+  right: 0;
 }
 
 .ha-btn-mode.active {
@@ -465,6 +494,7 @@
 }
 
 .ha-btn {
+  position: relative;
   min-width: 0;
   min-height: 32px;
   height: auto;
@@ -476,6 +506,15 @@
   color: var(--text-color, #e2e8f0);
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.ha-btn::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: 0;
+  right: 0;
 }
 
 .ha-btn:active {
@@ -502,6 +541,7 @@
 }
 
 .ha-btn-sub {
+  position: relative;
   min-width: 0;
   min-height: 32px;
   height: auto;
@@ -512,6 +552,15 @@
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-muted, #94a3b8);
   cursor: pointer;
+}
+
+.ha-btn-sub::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: 0;
+  right: 0;
 }
 
 .ha-btn-sub.active {
