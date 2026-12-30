@@ -158,16 +158,16 @@ async function executeHaQuickAction(ha: HaLiveIslandActivity): Promise<void> {
   }
 }
 
-const ISLAND_PILL_CLS = 'pill-badge next-event-pill live-island-pill gap-2.5! py-1.5! pr-2.5! pl-2!';
+const ISLAND_PILL_CLS = 'pill-badge next-event-pill live-island-pill gap-2.5 py-1.5 pr-2.5 pl-2';
 const ISLAND_ART_CLS = 'live-island-art h-9 w-9 shrink-0 rounded-full bg-surface-elevated object-cover';
 const ISLAND_META_CLS = 'live-island-meta flex min-w-0 max-w-[220px] flex-1 flex-col justify-center leading-[1.15]';
 const ISLAND_TITLE_CLS = 'live-island-title overflow-hidden text-ellipsis whitespace-nowrap text-[0.82rem] font-extrabold text-ink';
 const ISLAND_SUB_CLS = 'live-island-artist overflow-hidden text-ellipsis whitespace-nowrap text-[0.68rem] font-semibold text-ink-muted';
 const ISLAND_CTRLS_CLS = 'live-island-controls inline-flex shrink-0 items-center gap-1.5';
-const ISLAND_BTN_CLS = "live-island-btn relative inline-flex h-[34px] min-h-0! w-[34px] min-w-0! cursor-pointer touch-manipulation items-center justify-center rounded-full! border-0 bg-accent-soft p-0 text-ink transition-[transform,background-color] duration-120 before:absolute before:-inset-x-[3px] before:-inset-y-[7px] before:content-[''] active:scale-92 motion-reduce:transition-none";
-const ISLAND_PLAY_CLS = "live-island-btn play-pause relative inline-flex h-[34px] min-h-0! w-[34px] min-w-0! cursor-pointer touch-manipulation items-center justify-center rounded-full! border-0 bg-danger p-0 text-white transition-[transform,background-color] duration-120 before:absolute before:-inset-x-[3px] before:-inset-y-[7px] before:content-[''] active:scale-92 motion-reduce:transition-none dark:text-canvas";
-const ISLAND_ACTION_CLS = "live-island-action-pill relative h-[30px] min-h-0! min-w-0! cursor-pointer touch-manipulation whitespace-nowrap rounded-full! border-0 bg-danger px-[11px] py-0 font-sans text-[0.72rem] font-extrabold text-white transition-[transform,opacity] duration-120 before:absolute before:inset-x-0 before:-inset-y-[9px] before:content-[''] active:scale-94 motion-reduce:transition-none dark:text-canvas";
-const ISLAND_CYCLE_CLS = "live-island-btn cycle relative inline-flex h-7 min-h-0! w-auto min-w-8! cursor-pointer touch-manipulation items-center justify-center rounded-full! border-0 bg-accent-soft px-2 py-0 font-sans text-[0.68rem] font-extrabold text-ink transition-[transform,background-color] duration-120 before:absolute before:inset-x-0 before:-inset-y-[10px] before:content-[''] active:scale-92 motion-reduce:transition-none";
+const ISLAND_BTN_CLS = "live-island-btn relative inline-flex h-[34px] min-h-0 w-[34px] min-w-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-accent-soft p-0 text-ink transition-[transform,background-color] duration-120 before:absolute before:-inset-x-[3px] before:-inset-y-[7px] before:content-[''] active:scale-92 motion-reduce:transition-none";
+const ISLAND_PLAY_CLS = "live-island-btn play-pause relative inline-flex h-[34px] min-h-0 w-[34px] min-w-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-danger p-0 text-white transition-[transform,background-color] duration-120 before:absolute before:-inset-x-[3px] before:-inset-y-[7px] before:content-[''] active:scale-92 motion-reduce:transition-none dark:text-canvas";
+const ISLAND_ACTION_CLS = "live-island-action-pill relative h-[30px] min-h-0 min-w-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 bg-danger px-[11px] py-0 font-sans text-[0.72rem] font-extrabold text-white transition-[transform,opacity] duration-120 before:absolute before:inset-x-0 before:-inset-y-[9px] before:content-[''] active:scale-94 motion-reduce:transition-none dark:text-canvas";
+const ISLAND_CYCLE_CLS = "live-island-btn cycle relative inline-flex h-7 min-h-0 w-auto min-w-8 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-accent-soft px-2 py-0 font-sans text-[0.68rem] font-extrabold text-ink transition-[transform,background-color] duration-120 before:absolute before:inset-x-0 before:-inset-y-[10px] before:content-[''] active:scale-92 motion-reduce:transition-none";
 
 function renderYtMusicIsland(
   np: NowPlaying,

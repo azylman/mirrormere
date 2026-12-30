@@ -74,7 +74,6 @@ function buildMultiCamTileStyle(
 ): React.CSSProperties {
   if (isFocused) {
     return {
-      position: 'absolute',
       left: '0%',
       top: '0%',
       width: '100%',
@@ -85,7 +84,6 @@ function buildMultiCamTileStyle(
     };
   }
   return {
-    position: 'absolute',
     left: `${rect?.leftPct ?? 0}%`,
     top: `${rect?.topPct ?? 0}%`,
     width: `${rect?.widthPct ?? 100}%`,

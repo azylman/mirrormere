@@ -47,10 +47,10 @@ function resolveMonthDaySpecial(
 
 function dotPatternClass(pattern?: string): string {
   if (pattern === 'dots') {
-    return 'bg-[radial-gradient(color-mix(in_srgb,white_25%,transparent)_1.5px,transparent_1.5px)] bg-[length:6px_6px]';
+    return 'bg-[radial-gradient(rgb(var(--ae-dark-ink-rgb)/0.25)_1.5px,rgb(var(--ae-dark-ink-rgb)/0)_1.5px)] bg-[length:6px_6px]';
   }
   if (pattern === 'outline') {
-    return 'border-2 border-dashed border-white/70 shadow-[inset_0_0_0_1px_color-mix(in_srgb,black_40%,transparent)]';
+    return 'border-2 border-dashed border-[rgb(var(--ae-dark-ink-rgb)/0.7)] shadow-[inset_0_0_0_1px_rgb(var(--ae-dark-canvas-rgb)/0.4)]';
   }
   return '';
 }
@@ -94,10 +94,10 @@ export function CalendarMonthView({
               return (
               <div
                 key={day.date}
-                className={`cf-month-day flex flex-col min-w-0 min-h-0 px-1 py-[3px] rounded-md bg-white/[0.04] border border-white/[0.05] overflow-hidden relative${
+                className={`cf-month-day flex flex-col min-w-0 min-h-0 px-1 py-[3px] rounded-md bg-[rgb(var(--ae-dark-ink-rgb)/0.04)] border border-[rgb(var(--ae-dark-ink-rgb)/0.05)] overflow-hidden relative${
                   !day.is_current_month ? ' cf-other-month opacity-[0.38]' : ''
                 }${day.is_today ? ' cf-today outline outline-1 outline-accent z-[2]' : ''}${
-                  day.is_weekend ? ' cf-weekend bg-white/[0.02]' : ''
+                  day.is_weekend ? ' cf-weekend bg-[rgb(var(--ae-dark-ink-rgb)/0.02)]' : ''
                 }${day.events_count && day.events_count > 0 ? ' cf-has-events' : ''}${
                   isClickable ? ' cursor-pointer' : ''
                 }${specialClass}`}

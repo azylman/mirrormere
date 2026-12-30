@@ -324,10 +324,10 @@ export function VideoSlot({
   };
 
   const accessibleTileName = getAccessibleTileName(tileLabel, stream, id);
-  const videoStyle: React.CSSProperties =
+  const videoStyle: React.CSSProperties | undefined =
     isWebRTCActive && !isWebRTCFrameReady && !isLoaded
-      ? { touchAction: 'none', opacity: 0 }
-      : { touchAction: 'none' };
+      ? { opacity: 0 }
+      : undefined;
   const interactionProps = isPresentationPrimary ? touchHandlers : {};
 
   return (
@@ -341,7 +341,7 @@ export function VideoSlot({
     >
       {showSpinner && isPresentationPrimary && (
         <div
-          className={`video-stream-spinner pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/90 transition-[opacity,visibility] duration-[400ms] ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
+          className={`video-stream-spinner pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-[rgb(var(--ae-dark-canvas-rgb)/0.9)] transition-[opacity,visibility] duration-[400ms] ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
           aria-label="Waking Stream"
         >
           <div className="video-spinner-ring size-12 animate-spin rounded-full border-[3px] border-accent/20 border-t-accent will-change-transform [html[data-visible='false']_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none" />
@@ -382,7 +382,7 @@ export function VideoSlot({
       {stream && protocol !== 'mjpeg' && (
         <video
           ref={videoRef}
-          className="video-stream-media block size-full bg-black object-contain"
+          className="video-stream-media block size-full touch-none bg-black object-contain"
           autoPlay
           playsInline
           muted={!isPresentationPrimary}

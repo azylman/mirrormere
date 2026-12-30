@@ -18,7 +18,7 @@ import {
 
 export type { MusicState };
 
-const MODE_BTN_CLS = 'mode-btn h-auto shrink-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full! border-0 px-[clamp(12px,2.2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-extrabold';
+const MODE_BTN_CLS = 'mode-btn h-auto shrink-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-[clamp(12px,2.2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-extrabold';
 const MODE_ACTIVE_CLS = 'active bg-accent-solid text-accent-fg shadow-glass-sm';
 const MODE_IDLE_CLS = 'bg-ink/6 text-ink dark:bg-white/9';
 const SCROLLBAR_CLS = 'overscroll-contain pr-1 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-ink/20 dark:[&::-webkit-scrollbar-thumb]:bg-white/18';
@@ -78,7 +78,7 @@ function YtMusicHeader({ accounts, activeAccountId, isLocalSpeaker, onSelectAcco
     <div className="ytm-header flex shrink-0 items-center justify-between gap-[clamp(8px,1.5cqmin,14px)]">
       <div className="ytm-account-wrap flex min-w-0 items-center gap-2">
         <Select.Root animated={false} items={accountItems} value={activeAccountId ?? accounts[0]?.id ?? ''} onValueChange={(v) => { if (v) onSelectAccount(v); }}>
-          <Select.Trigger id="account-picker" className="ytm-account-select account-pill h-auto w-auto max-w-[240px] cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-full! border border-border bg-ink/5 px-[clamp(10px,2cqmin,16px)] py-[clamp(5px,1.1cqmin,9px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-bold text-ink outline-none dark:border-white/14 dark:bg-white/9" aria-label="Select Account"><Select.Value /></Select.Trigger>
+          <Select.Trigger id="account-picker" className="ytm-account-select account-pill h-auto w-auto max-w-[240px] cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-full border border-border bg-ink/5 px-[clamp(10px,2cqmin,16px)] py-[clamp(5px,1.1cqmin,9px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-bold text-ink outline-none dark:border-white/14 dark:bg-white/9" aria-label="Select Account"><Select.Value /></Select.Trigger>
           <Select.Portal><Select.Positioner><Select.Popup>
             {accounts.map((acc) => <Select.Item key={acc.id} value={acc.id}>{acc.name}{acc.handle ? ` (${acc.handle})` : ''}</Select.Item>)}
           </Select.Popup></Select.Positioner></Select.Portal>
@@ -105,7 +105,7 @@ function YtMusicSpeakerBar({ speakers, activeSpeaker, onSelectSpeaker }: {
           <Button
             key={s.entity_id}
             variant="ghost"
-            className={`spk-pill inline-flex h-auto cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full! px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.76rem,1.75cqmin,0.98rem)] transition-[background-color,color] duration-150 motion-reduce:transition-none ${isLocal ? 'spk-local' : ''} ${isActive ? 'active border border-danger/30 bg-danger-soft font-semibold text-danger' : `${isLocal ? 'border border-border' : 'border-0'} bg-ink/6 font-bold text-ink dark:bg-white/9`}`}
+            className={`spk-pill inline-flex h-auto cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.76rem,1.75cqmin,0.98rem)] transition-[background-color,color] duration-150 motion-reduce:transition-none ${isLocal ? 'spk-local' : ''} ${isActive ? 'active border border-danger/30 bg-danger-soft font-semibold text-danger' : `${isLocal ? 'border border-border' : 'border-0'} bg-ink/6 font-bold text-ink dark:bg-white/9`}`}
             data-spk={s.entity_id}
             aria-label={s.name}
             onClick={() => { onSelectSpeaker(s.entity_id); }}
