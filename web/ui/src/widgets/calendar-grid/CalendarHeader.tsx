@@ -1,5 +1,6 @@
 import { Button } from '@azylman/aerial-ui/button';
 import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { Tabs } from '@azylman/aerial-ui/tabs';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import type { FamilyMember, ViewMode } from './types';
@@ -244,16 +245,10 @@ export function CalendarHeader({
                   touchAction: 'manipulation',
                 }}
               >
-                <span
+                <StatusDot
                   className="cf-member-dot"
-                  style={{
-                    display: 'inline-block',
-                    width: '7px',
-                    height: '7px',
-                    borderRadius: '50%',
-                    background: `var(--mm-member-${i}, ${m.color})`,
-                    flexShrink: 0,
-                  }}
+                  size="xs"
+                  color={`var(--mm-member-${i}, ${m.color})`}
                 />
                 <span
                   className="cf-member-name"
