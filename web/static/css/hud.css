@@ -1183,31 +1183,33 @@ body[data-theme="night"] .screen-indicator-dot.active::after,
 }
 
 /* Universal Widget Container Card */
-.widget-card {
-  display: flex;
-  flex-direction: column;
-  background: var(--mm-bg-card);
-  border: var(--mm-border-hud);
-  border-radius: var(--mm-border-radius-lg);
-  padding: 18px;
-  box-sizing: border-box;
-  overflow: hidden;
-  box-shadow: var(--mm-card-shadow);
-  transition-property: transform, box-shadow;
-  transition-duration: 0.22s;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
+@layer components {
+  .widget-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--mm-bg-card);
+    border: var(--mm-border-hud);
+    border-radius: var(--mm-border-radius-lg);
+    padding: 18px;
+    box-sizing: border-box;
+    overflow: hidden;
+    box-shadow: var(--mm-card-shadow);
+    transition-property: transform, box-shadow;
+    transition-duration: 0.22s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
-.widget-card:hover {
-  box-shadow: var(--mm-card-shadow-hover);
-}
+  .widget-card:hover {
+    box-shadow: var(--mm-card-shadow-hover);
+  }
 
-/* Interactive Touch Targets */
-button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) {
-  min-width: var(--mm-touch-target-min);
-  min-height: var(--mm-touch-target-min);
-  border-radius: var(--mm-border-radius-sm);
-  touch-action: manipulation;
+  /* Interactive Touch Targets */
+  button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) {
+    min-width: var(--mm-touch-target-min);
+    min-height: var(--mm-touch-target-min);
+    border-radius: var(--mm-border-radius-sm);
+    touch-action: manipulation;
+  }
 }
 
 /* Spacer Widget */
@@ -1442,7 +1444,7 @@ button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) 
   visibility: hidden;
 }
 
-.video-spinner-ring {
+.video-stream-spinner .video-spinner-ring {
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -2472,7 +2474,7 @@ button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) 
 }
 }
 
-.tasks-empty, .photo-empty {
+.tasks-empty, .widget-card.widget-photo-carousel .photo-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2483,15 +2485,17 @@ button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) 
   padding: 24px;
 }
 
-.empty-icon {
-  font-size: 2.5rem;
-  margin-bottom: 8px;
-}
+@layer components {
+  .empty-icon {
+    font-size: 2.5rem;
+    margin-bottom: 8px;
+  }
 
-.empty-title {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--mm-text-title);
+  .empty-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--mm-text-title);
+  }
 }
 
 .empty-subtitle {
@@ -3059,8 +3063,8 @@ button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) 
 }
 }
 
-/* Photo Carousel Widget */
-.widget-photo-carousel {
+/* Photo Carousel Widget (scoped to server-rendered .widget-card.widget-photo-carousel) */
+.widget-card.widget-photo-carousel {
   position: relative;
   overflow: hidden;
   padding: 0;
@@ -3074,7 +3078,7 @@ button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) 
   -webkit-user-select: none;
 }
 
-.photo-viewport {
+.widget-card.widget-photo-carousel .photo-viewport {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -3087,7 +3091,7 @@ button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) 
   background: var(--mm-bg-card, #ffffff);
 }
 
-.photo-backdrop-container {
+.widget-card.widget-photo-carousel .photo-backdrop-container {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -3097,7 +3101,7 @@ button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) 
   z-index: 1;
 }
 
-.photo-backdrop-layer {
+.widget-card.widget-photo-carousel .photo-backdrop-layer {
   position: absolute;
   inset: -30px;
   width: calc(100% + 60px);
@@ -3111,7 +3115,7 @@ button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) 
   will-change: opacity;
 }
 
-.photo-foreground-container {
+.widget-card.widget-photo-carousel .photo-foreground-container {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -3124,7 +3128,7 @@ button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) 
   box-sizing: border-box;
 }
 
-.photo-layer {
+.widget-card.widget-photo-carousel .photo-layer {
   position: absolute;
   inset: 0;
   margin: auto;
@@ -3141,15 +3145,15 @@ button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) 
   will-change: opacity;
 }
 
-.widget-photo-carousel[data-fit="cover"] .photo-backdrop-container {
+.widget-card.widget-photo-carousel[data-fit="cover"] .photo-backdrop-container {
   display: none;
 }
 
-.widget-photo-carousel[data-fit="cover"] .photo-foreground-container {
+.widget-card.widget-photo-carousel[data-fit="cover"] .photo-foreground-container {
   padding: 0;
 }
 
-.widget-photo-carousel[data-fit="cover"] .photo-layer {
+.widget-card.widget-photo-carousel[data-fit="cover"] .photo-layer {
   max-width: 100%;
   max-height: 100%;
   width: 100%;
@@ -3159,7 +3163,7 @@ button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) 
   box-shadow: none;
 }
 
-.photo-empty {
+.widget-card.widget-photo-carousel .photo-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3169,11 +3173,11 @@ button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) 
   color: var(--mm-text-dim, #8b819f);
 }
 
-.photo-empty .empty-icon {
+.widget-card.widget-photo-carousel .photo-empty .empty-icon {
   font-size: 2rem;
 }
 
-.photo-empty .empty-title {
+.widget-card.widget-photo-carousel .photo-empty .empty-title {
   font-size: 0.85rem;
   font-weight: 700;
 }
