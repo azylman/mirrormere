@@ -119,7 +119,7 @@
   max-width: calc(100vw - 32px);
   padding: 14px;
   box-sizing: border-box;
-  border-radius: var(--mm-border-radius-md, 16px);
+  border-radius: var(--mm-border-radius-lg, 24px);
   background: rgba(255, 255, 255, 0.94);
   border: 0.5px solid var(--mm-card-border, rgba(255, 255, 255, 0.78));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 40px -8px rgba(42, 35, 56, 0.2), 0 4px 12px -2px rgba(42, 35, 56, 0.08);
@@ -198,7 +198,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: 9999px;
   background: var(--mm-bg-canvas, #f8f5ee);
   border: 1px solid var(--mm-card-border, rgba(90, 60, 30, 0.08));
 }
@@ -216,7 +216,7 @@
   min-height: 48px;
   padding: 8px 6px;
   border: 1.5px solid transparent;
-  border-radius: 11px;
+  border-radius: 9999px;
   background: transparent;
   color: var(--mm-text-title, #2a2338);
   font-family: var(--mm-font-display);

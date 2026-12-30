@@ -275,7 +275,7 @@
 
 .widget-yt-music .search-input {
   flex: 1;
-  border-radius: 12px;
+  border-radius: 9999px;
   border: none;
   background: rgba(255, 255, 255, 0.08);
   color: var(--ytm-text-main);
@@ -703,6 +703,8 @@
 
 .live-island-btn {
   border: 0;
+  min-width: 0;
+  min-height: 0;
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -755,6 +757,8 @@
 
 .live-island-action-pill {
   border: 0;
+  min-width: 0;
+  min-height: 0;
   height: 30px;
   padding: 0 11px;
   border-radius: 999px;
@@ -776,6 +780,7 @@
 .live-island-btn.cycle {
   width: auto;
   min-width: 32px;
+  min-height: 0;
   height: 28px;
   padding: 0 8px;
   border-radius: 999px;

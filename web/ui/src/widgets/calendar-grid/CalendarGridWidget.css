@@ -75,6 +75,8 @@
 }
 
 .cf-today-badge {
+  min-width: 0;
+  min-height: 0;
   font-size: 0.62rem;
   font-weight: 800;
   padding: 2px 7px;
@@ -130,6 +132,8 @@
 }
 
 .cf-member-chip {
+  min-width: 0;
+  min-height: 0;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
