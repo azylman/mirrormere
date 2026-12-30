@@ -1,6 +1,7 @@
 import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { Slider } from '@azylman/aerial-ui/slider';
 import { Toggle } from '@azylman/aerial-ui/toggle';
+import type { CSSProperties } from 'react';
 import {
   YtMusicNextIcon,
   YtMusicPauseIcon,
@@ -21,6 +22,16 @@ export interface YtMusicTransportProps {
   onVolumeChange: (value: number) => void;
 }
 
+const CTRL_BTN_CLASS =
+  'ctrl-btn inline-flex h-[clamp(38px,7cqmin,52px)] w-[clamp(38px,7cqmin,52px)] cursor-pointer touch-manipulation items-center justify-center gap-0 rounded-full! border-0 bg-transparent p-0 text-[clamp(0.9rem,2cqmin,1.15rem)] font-bold text-ink transition-[transform,background-color] duration-150 ease-out active:scale-94 motion-reduce:transition-none';
+
+const CTRL_ACTIVE_CLASS = 'active bg-danger-soft text-danger ring-1 ring-inset ring-danger/30';
+
+const PLAY_BTN_CLASS =
+  'ctrl-btn play-main inline-flex h-[clamp(44px,8.2cqmin,60px)] w-[clamp(44px,8.2cqmin,60px)] cursor-pointer touch-manipulation items-center justify-center gap-0 rounded-full! border-0 bg-accent-solid p-0 text-[clamp(1rem,2.2cqmin,1.25rem)] font-bold text-accent-fg shadow-glass-sm transition-[transform,background-color] duration-150 ease-out active:scale-94 motion-reduce:transition-none';
+
+const SLIDER_STYLE = { '--ae-accent': 'var(--ae-danger)' } as CSSProperties;
+
 /**
  * Transport row (shuffle, prev, play/pause, next, stop) plus the speaker-badged
  * volume slider, shared by the mini player and the full Now Playing view.
@@ -38,10 +49,10 @@ export function YtMusicTransport({
   const isPlaying = np.state === 'playing';
   return (
     <>
-      <div className="transport">
+      <div className="transport flex shrink-0 items-center gap-[clamp(6px,1.3cqmin,12px)]">
         <Toggle
           variant="pill"
-          className={`ctrl-btn${np.shuffle ? ' active' : ''}`}
+          className={`${CTRL_BTN_CLASS}${np.shuffle ? ` ${CTRL_ACTIVE_CLASS}` : ''}`}
           id="btn-shuffle"
           title="Shuffle"
           aria-label="Shuffle"
@@ -66,12 +77,12 @@ export function YtMusicTransport({
             <line x1="4" y1="4" x2="9" y2="9" />
           </svg>
         </Toggle>
-        <IconButton variant="ghost" className="ctrl-btn" id="btn-prev" title="Previous" aria-label="Previous" onClick={onPrev}>
+        <IconButton variant="ghost" className={CTRL_BTN_CLASS} id="btn-prev" title="Previous" aria-label="Previous" onClick={onPrev}>
           <YtMusicPrevIcon />
         </IconButton>
         <IconButton
           variant="ghost"
-          className="ctrl-btn play-main"
+          className={PLAY_BTN_CLASS}
           id="btn-play"
           title={isPlaying ? 'Pause' : 'Play'}
           aria-label={isPlaying ? 'Pause' : 'Play'}
@@ -79,20 +90,21 @@ export function YtMusicTransport({
         >
           {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
         </IconButton>
-        <IconButton variant="ghost" className="ctrl-btn" id="btn-next" title="Next" aria-label="Next" onClick={onNext}>
+        <IconButton variant="ghost" className={CTRL_BTN_CLASS} id="btn-next" title="Next" aria-label="Next" onClick={onNext}>
           <YtMusicNextIcon />
         </IconButton>
-        <IconButton variant="ghost" className="ctrl-btn" id="btn-stop" title="Stop" aria-label="Stop" onClick={onStop}>
+        <IconButton variant="ghost" className={CTRL_BTN_CLASS} id="btn-stop" title="Stop" aria-label="Stop" onClick={onStop}>
           <YtMusicStopIcon />
         </IconButton>
       </div>
-      <div className="vol-wrap" data-prevent-screen-swipe="">
-        <span style={{ fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
+      <div className="vol-wrap flex w-[clamp(110px,17cqw,175px)] shrink-0 items-center gap-1.5" data-prevent-screen-swipe="">
+        <span className="inline-flex items-center text-xs" aria-hidden="true">
           <YtMusicSpeakerIcon />
         </span>
         <Slider.Root
           id="vol-slider"
-          className="vol-slider"
+          className="vol-slider h-auto w-full min-w-0 cursor-pointer touch-none justify-center"
+          style={SLIDER_STYLE}
           size="touch"
           min={0}
           max={100}
