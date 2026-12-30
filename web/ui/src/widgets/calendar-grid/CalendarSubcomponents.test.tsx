@@ -117,7 +117,7 @@ describe('CalendarEventModal', () => {
     const locEl = document.body.querySelector('.cf-modal-location');
     expect(locEl).not.toBeNull();
     expect(locEl?.textContent).toContain('Medical Center Suite 400');
-    expect(document.body.querySelector('img')).toBeNull();
+    expect(document.body.querySelector('.cf-modal-popup img:not(.cf-modal-flair-banner img)')).toBeNull();
   });
 
   it('renders owner chips with initials, colors, and pattern classes', () => {
@@ -233,8 +233,8 @@ describe('CalendarHeader', () => {
     // Verify day view label is visible and week/month hidden
     const dayLabel = anonContainer.querySelector('.cf-label-day') as HTMLElement;
     const weekLabel = anonContainer.querySelector('.cf-label-week') as HTMLElement;
-    expect(dayLabel.style.display).toBe('');
-    expect(weekLabel.style.display).toBe('none');
+    expect(dayLabel.classList.contains('hidden')).toBe(false);
+    expect(weekLabel.classList.contains('hidden')).toBe(true);
   });
 
   it('toggles TODAY reset badge visibility according to pageOffset', () => {
@@ -244,13 +244,13 @@ describe('CalendarHeader', () => {
     );
 
     const todayBtn = container.querySelector('.cf-today-badge') as HTMLElement;
-    expect(todayBtn.style.display).toBe('none');
+    expect(todayBtn.classList.contains('hidden')).toBe(true);
 
     rerender(
       <CalendarHeader customTitle="Family Calendar" activeView="week" pageOffset={1} rangeLabelWeek="Nov 1 – 7, 2026" rangeLabelMonth="November 2026" rangeLabelDay="Tuesday, Nov 3" syncMessage={null} members={members} onPrev={vi.fn()} onNext={vi.fn()} onResetDate={onResetDate} onViewSwitch={vi.fn()}/>
     );
 
-    expect(todayBtn.style.display).toBe('');
+    expect(todayBtn.classList.contains('hidden')).toBe(false);
     fireEvent.click(todayBtn);
     expect(onResetDate).toHaveBeenCalledTimes(1);
   });
@@ -291,10 +291,10 @@ describe('CalendarHeader', () => {
     const props = { customTitle: 'Family Calendar', activeView: 'day' as const, pageOffset: 0, rangeLabelWeek: 'Oct 25 – 31, 2026', rangeLabelMonth: 'October 2026', rangeLabelDay: 'Tuesday, Oct 27', syncMessage: null, members: [], onPrev: vi.fn(), onNext: vi.fn(), onResetDate: vi.fn(), onViewSwitch: vi.fn() };
     const { container, rerender } = render(<CalendarHeader {...props} />);
     const dayLabel = container.querySelector('.cf-label-day') as HTMLElement;
-    expect(dayLabel.style.display).toBe('');
+    expect(dayLabel.classList.contains('hidden')).toBe(false);
     expect(dayLabel.textContent).toBe('Tuesday, Oct 27');
-    expect((container.querySelector('.cf-label-week') as HTMLElement).style.display).toBe('none');
-    expect((container.querySelector('.cf-label-month') as HTMLElement).style.display).toBe('none');
+    expect((container.querySelector('.cf-label-week') as HTMLElement).classList.contains('hidden')).toBe(true);
+    expect((container.querySelector('.cf-label-month') as HTMLElement).classList.contains('hidden')).toBe(true);
     expect(container.querySelector('.cf-legend')).toBeNull();
     rerender(<CalendarHeader {...props} />);
     expect(container.querySelector('.cf-label-day')?.textContent).toBe('Tuesday, Oct 27');
@@ -304,10 +304,10 @@ describe('CalendarHeader', () => {
     const props = { customTitle: 'Family Calendar', activeView: 'month' as const, pageOffset: 0, rangeLabelWeek: 'Oct 25 – 31, 2026', rangeLabelMonth: 'October 2026', rangeLabelDay: 'Tuesday, Oct 27', syncMessage: null, members: [], onPrev: vi.fn(), onNext: vi.fn(), onResetDate: vi.fn(), onViewSwitch: vi.fn() };
     const { container, rerender } = render(<CalendarHeader {...props} />);
     const monthLabel = container.querySelector('.cf-label-month') as HTMLElement;
-    expect(monthLabel.style.display).toBe('');
+    expect(monthLabel.classList.contains('hidden')).toBe(false);
     expect(monthLabel.textContent).toBe('October 2026');
-    expect((container.querySelector('.cf-label-week') as HTMLElement).style.display).toBe('none');
-    expect((container.querySelector('.cf-label-day') as HTMLElement).style.display).toBe('none');
+    expect((container.querySelector('.cf-label-week') as HTMLElement).classList.contains('hidden')).toBe(true);
+    expect((container.querySelector('.cf-label-day') as HTMLElement).classList.contains('hidden')).toBe(true);
     rerender(<CalendarHeader {...props} />);
     expect(container.querySelector('.cf-label-month')?.textContent).toBe('October 2026');
   });
@@ -618,7 +618,7 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       markers = container.querySelectorAll('.cf-hour-marker');
       expect(markers.length).toBe(3);
       expect(itemAt(markers, 0).textContent).toBe('08:00');
-      expect((container.querySelector('.cf-timeline-axis') as HTMLElement).style.width).toBe('38px');
+      expect((container.querySelector('.cf-timeline-axis') as HTMLElement).classList.contains('w-[38px]')).toBe(true);
 
       const weekVM12h: FamilyViewModel = {
         range_start: '2026-10-25',
@@ -642,7 +642,7 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(itemAt(markers, 0).textContent).toBe('9a');
       expect(itemAt(markers, 1).textContent).toBe('12p');
       expect(itemAt(markers, 2).textContent).toBe('8p');
-      expect((container.querySelector('.cf-timeline-axis') as HTMLElement).style.width).toBe('28px');
+      expect((container.querySelector('.cf-timeline-axis') as HTMLElement).classList.contains('w-7')).toBe(true);
     });
 
     it('renders headerless event cards with off-hour minute badges and multi-owner dots only', () => {
@@ -733,8 +733,8 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(multiCard.querySelector('.cf-event-min-badge')).toBeNull();
       const dots = multiCard.querySelectorAll('.cf-event-owner-dot');
       expect(dots.length).toBe(2);
-      expect((itemAt(dots, 0) as HTMLElement).style.backgroundColor).toBe('rgb(255, 111, 89)');
-      expect((itemAt(dots, 1) as HTMLElement).style.backgroundColor).toBe('rgb(139, 96, 237)');
+      expect((itemAt(dots, 0) as HTMLElement).style.getPropertyValue('--cf-dot-color')).toBe('#ff6f59');
+      expect((itemAt(dots, 1) as HTMLElement).style.getPropertyValue('--cf-dot-color')).toBe('#8b60ed');
       expect(multiCard.getAttribute('aria-label')).toContain('Family Dinner, 6:30pm to 8pm, Home');
 
       // Multi-owner fallback via initials -> resolves member colors
@@ -742,8 +742,8 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(fallbackCard.querySelector('.cf-event-min-badge')?.textContent).toBe(':15');
       const fallbackDots = fallbackCard.querySelectorAll('.cf-event-owner-dot');
       expect(fallbackDots.length).toBe(2);
-      expect((itemAt(fallbackDots, 0) as HTMLElement).style.backgroundColor).toBe('rgb(255, 111, 89)');
-      expect((itemAt(fallbackDots, 1) as HTMLElement).style.backgroundColor).toBe('rgb(139, 96, 237)');
+      expect((itemAt(fallbackDots, 0) as HTMLElement).style.getPropertyValue('--cf-dot-color')).toBe('#ff6f59');
+      expect((itemAt(fallbackDots, 1) as HTMLElement).style.getPropertyValue('--cf-dot-color')).toBe('#8b60ed');
     });
 
     it('renders column all_day events when visibleAllDayEvents is empty', () => {
@@ -803,10 +803,10 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       const firstPill = mealPills[0] as HTMLElement;
       expect(firstPill.classList.contains('cf-pattern-dots')).toBe(true);
       expect(firstPill.classList.contains('cf-mealie-card')).toBe(true);
-      expect(firstPill.style.minHeight).toBe('128px');
-      expect(firstPill.style.height).toBe('128px');
-      expect(firstPill.style.borderRadius).toBe('12px');
-      expect(firstPill.style.backgroundColor).toBe('rgb(217, 119, 87)');
+      expect(firstPill.classList.contains('min-h-[128px]')).toBe(true);
+      expect(firstPill.classList.contains('h-[128px]')).toBe(true);
+      expect(firstPill.classList.contains('rounded-[12px]')).toBe(true);
+      expect(firstPill.classList.contains('bg-orange-700')).toBe(true);
       expect(firstPill.getAttribute('data-event-id')).toBe('meal-1');
       expect(firstPill.getAttribute('data-event-allday')).toBe('true');
       expect(firstPill.getAttribute('data-event-location')).toBe('Kitchen');
@@ -817,10 +817,10 @@ describe('CalendarMonthView & CalendarWeekView', () => {
 
       const thumb = firstPill.querySelector('img.cf-mealie-photo') as HTMLImageElement;
       expect(thumb.getAttribute('src')).toBe('/hearth-api/mealie/image/tuscan.jpg');
-      expect(thumb.style.position).toBe('absolute');
-      expect(thumb.style.objectFit).toBe('cover');
+      expect(thumb.classList.contains('absolute')).toBe(true);
+      expect(thumb.classList.contains('object-cover')).toBe(true);
       expect((mealPills[1] as HTMLElement).querySelector('img')).toBeNull();
-      expect((mealPills[1] as HTMLElement).style.backgroundColor).toBe('rgb(217, 119, 87)');
+      expect((mealPills[1] as HTMLElement).classList.contains('bg-orange-700')).toBe(true);
       expect(itemAt(mealPills, 1).querySelector('.cf-mealie-title')?.textContent).toBe('Tacos Night');
 
       fireEvent.click(firstPill);

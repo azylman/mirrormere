@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bgB1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f472b6" /><stop offset="100%" stop-color="#db2777" /></linearGradient>
+    <linearGradient id="bgB2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8" /><stop offset="100%" stop-color="#0284c7" /></linearGradient>
+    <linearGradient id="bgB3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#facc15" /><stop offset="100%" stop-color="#eab308" /></linearGradient>
+  </defs>
+  <circle cx="30" cy="30" r="3" fill="#ffffff" opacity="0.8" />
+  <circle cx="80" cy="20" r="2.5" fill="#fde047" opacity="0.9" />
+  <circle cx="140" cy="40" r="3.5" fill="#67e8f9" opacity="0.75" />
+  <circle cx="280" cy="25" r="3" fill="#fde047" opacity="0.85" />
+  <circle cx="340" cy="35" r="2.5" fill="#ffffff" opacity="0.8" />
+  <circle cx="370" cy="70" r="3" fill="#f472b6" opacity="0.9" />
+  <path d="M50 70 L52 76 L58 77 L53 81 L55 87 L50 83 L45 87 L47 81 L42 77 L48 76 Z" fill="#ffffff" opacity="0.75" />
+  <path d="M320 80 L322 84 L326 85 L323 88 L324 92 L320 89 L316 92 L317 88 L314 85 L318 84 Z" fill="#fde047" opacity="0.8" />
+  <path d="M185 85 Q 180 105 170 120" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" fill="none" />
+  <path d="M200 90 Q 200 110 205 120" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" fill="none" />
+  <path d="M215 85 Q 220 105 230 120" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" fill="none" />
+  <ellipse cx="178" cy="52" rx="20" ry="26" fill="url(#bgB2)" />
+  <ellipse cx="173" cy="44" rx="4" ry="7" fill="#ffffff" opacity="0.4" transform="rotate(-15 173 44)" />
+  <polygon points="175,77 181,77 178,82" fill="#0284c7" />
+  <ellipse cx="222" cy="52" rx="20" ry="26" fill="url(#bgB3)" />
+  <ellipse cx="217" cy="44" rx="4" ry="7" fill="#ffffff" opacity="0.4" transform="rotate(-15 217 44)" />
+  <polygon points="219,77 225,77 222,82" fill="#ca8a04" />
+  <ellipse cx="200" cy="45" rx="22" ry="28" fill="url(#bgB1)" />
+  <ellipse cx="194" cy="36" rx="5" ry="8" fill="#ffffff" opacity="0.5" transform="rotate(-15 194 36)" />
+  <polygon points="197,72 203,72 200,77" fill="#be185d" />
+</svg>

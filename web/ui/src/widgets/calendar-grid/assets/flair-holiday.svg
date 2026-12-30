@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice">
+  <circle cx="60" cy="40" r="3" fill="#ffffff" opacity="0.8" />
+  <circle cx="100" cy="20" r="2" fill="#ffffff" opacity="0.9" />
+  <circle cx="300" cy="30" r="3.5" fill="#ffffff" opacity="0.85" />
+  <circle cx="350" cy="50" r="2" fill="#ffffff" opacity="0.75" />
+  <path d="M200 20 L203 35 L218 38 L203 41 L200 56 L197 41 L182 38 L197 35 Z" fill="#ffffff" />
+  <path d="M150 45 L152 54 L161 56 L152 58 L150 67 L148 58 L139 56 L148 54 Z" fill="#fde047" opacity="0.9" />
+  <path d="M250 45 L252 54 L261 56 L252 58 L250 67 L248 58 L239 56 L248 54 Z" fill="#fde047" opacity="0.9" />
+</svg>

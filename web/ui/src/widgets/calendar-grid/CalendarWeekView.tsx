@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
 import { useDisplayStore } from '../../store';
@@ -86,35 +86,20 @@ function CalendarNowIndicator({
 
   return (
     <div
-      className="cf-now-indicator"
+      className="cf-now-indicator absolute left-0 right-0 h-0.5 bg-danger z-[15] pointer-events-none"
       aria-hidden="true"
       data-now-pct={nowPct.toFixed(1)}
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        top: `${nowPct.toFixed(2)}%`,
-        height: '2px',
-        background: 'var(--mm-coral, #ff6f59)',
-        zIndex: 15,
-        pointerEvents: 'none',
-      }}
+      style={{ top: `${nowPct.toFixed(2)}%` }}
     >
-      <span
-        className="cf-now-dot"
-        style={{
-          position: 'absolute',
-          left: '-3px',
-          top: '-3px',
-          width: '8px',
-          height: '8px',
-          borderRadius: '50%',
-          background: 'var(--mm-coral, #ff6f59)',
-        }}
-      />
+      <span className="cf-now-dot absolute -left-[3px] -top-[3px] w-2 h-2 rounded-full bg-danger" />
     </div>
   );
 }
+
+const SPECIAL_WASH_CLASS = {
+  birthday: ' cf-special-birthday border-t-0 shadow-none bg-gradient-to-b from-pink-400/10 via-pink-400/[0.015] via-45% to-transparent',
+  holiday: ' cf-special-holiday border-t-0 shadow-none bg-gradient-to-b from-amber-400/10 via-amber-400/[0.015] via-45% to-transparent',
+} as const;
 
 export function CalendarWeekView({
   activeView,
@@ -135,31 +120,33 @@ export function CalendarWeekView({
   );
   const inferredTimeFormat = inferTimeFormat(weekVM);
   const is12h = inferredTimeFormat?.toLowerCase() === '12h';
-  const marginLeft = hasTimelineMarkers ? (is12h ? '32px' : '42px') : undefined;
+  const marginLeftClass = hasTimelineMarkers ? (is12h ? 'ml-8' : 'ml-[42px]') : undefined;
+  const overlayLeftClass = hasTimelineMarkers ? (is12h ? 'left-8' : 'left-[42px]') : 'left-0';
   const collapsedGaps: CollapsedHoursGap[] = weekVM?.collapsed_gaps ?? [];
   const canSelectDay = activeView === 'week' || activeView === '5day';
 
   return (
     <div
-      className="cf-view-panel cf-view-week"
-      style={{ display: activeView !== 'month' ? 'flex' : 'none', flex: 1, minHeight: 0, flexDirection: 'column' }}
+      className={`cf-view-panel cf-view-week relative flex-1 min-h-0 flex-col${
+        activeView !== 'month' ? ' flex' : ' hidden'
+      }`}
     >
       {daysToRender.length > 0 && members.length > 0 ? (
         <>
           <CalendarAllDayBand
             activeView={activeView} weekVM={weekVM} daysToRender={daysToRender}
             visibleAllDayEvents={visibleAllDayEvents} currentDateISO={currentDateISO}
-            marginLeft={marginLeft} onOpenModal={onOpenModal} eventFlair={eventFlair}
+            marginLeftClass={marginLeftClass} onOpenModal={onOpenModal} eventFlair={eventFlair}
           />
           <CalendarEdgeEventsBand
             edge="early" daysToRender={daysToRender} inferredTimeFormat={inferredTimeFormat}
-            marginLeft={marginLeft} onOpenModal={onOpenModal}
+            marginLeftClass={marginLeftClass} onOpenModal={onOpenModal}
           />
-          <div className="cf-week-body" style={{ display: 'flex', flex: 1, minHeight: 0, gap: '4px', position: 'relative' }}>
+          <div className="cf-week-body flex flex-1 min-h-0 gap-1 relative">
             {hasTimelineMarkers ? <CalendarTimelineAxis weekVM={weekVM} timeFormat={inferredTimeFormat} /> : null}
             <div
-              className="cf-week-grid"
-              style={{ display: 'grid', gridTemplateColumns: `repeat(${daysToRender.length}, 1fr)`, gap: '3px', flex: 1, minHeight: 0 }}
+              className="cf-week-grid grid grid-cols-[repeat(var(--cf-cols),minmax(0,1fr))] gap-[3px] flex-1 min-h-0"
+              style={{ '--cf-cols': daysToRender.length } as CSSProperties}
             >
               {daysToRender.map((day) => {
                 const dayAllEvents: FamilyEvent[] = [
@@ -189,27 +176,26 @@ export function CalendarWeekView({
                 const bdayPillText = day.special_label
                   ? `🎂 ${day.special_label}`
                   : configuredBdayLabel || '🎂 Family Bday';
-                const specialClass = specialStatus === 'birthday' ? ' cf-special-birthday' : specialStatus === 'holiday' ? ' cf-special-holiday' : '';
-                const dayBg = day.is_today ? 'var(--mm-cal-today-bg, var(--mm-lavender-light, #f3effe))'
-                  : day.is_weekend ? 'var(--mm-cal-weekend-bg, rgba(90, 60, 30, 0.02))'
-                  : 'var(--mm-cal-day-bg, rgba(90, 60, 30, 0.03))';
-                const dayBorder = day.is_today
-                  ? '1px solid var(--mm-cal-today-border, var(--mm-lavender, #8b60ed))'
-                  : '1px solid var(--mm-card-border, rgba(90, 60, 30, 0.08))';
+                const specialClass = specialStatus ? SPECIAL_WASH_CLASS[specialStatus] : '';
+                const daySurfaceClass = day.is_today
+                  ? 'cf-today bg-accent-soft rounded-[14px] border-l-0'
+                  : 'border-l-[0.5px] border-l-ink/[0.07] dark:border-l-white/[0.07] first:border-l-0 bg-transparent rounded-none';
+
                 return (
                   <div
                     key={day.date}
-                    className={`cf-day${day.is_today ? ' cf-today' : ''}${day.is_weekend ? ' cf-weekend' : ''}${specialClass}`}
+                    className={`cf-day flex flex-col min-w-0 min-h-0 px-0.5 py-1 border-0 shadow-none overflow-hidden relative ${daySurfaceClass}${
+                      day.is_weekend ? ' cf-weekend' : ''
+                    }${specialClass}`}
                     data-date={day.date}
                     data-special-day={specialStatus || undefined}
-                    style={{
-                      display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0,
-                      borderRadius: '14px', padding: '4px 2px', background: dayBg, border: dayBorder,
-                      overflow: 'hidden', position: 'relative',
-                    }}
                   >
                     <div
-                      className="cf-day-header"
+                      className={`cf-day-header min-h-[44px] h-auto relative z-[2] box-border text-center pb-1.5 shrink-0 bg-transparent border-b${
+                        day.is_today
+                          ? ' border-accent/25 rounded-none'
+                          : ' border-ink/[0.07] dark:border-white/[0.07]'
+                      }${canSelectDay ? ' cursor-pointer' : ''}`}
                       role={canSelectDay ? 'button' : undefined}
                       tabIndex={canSelectDay ? 0 : undefined}
                       onClick={() => { if (canSelectDay && day.date) onSelectDay?.(day.date); }}
@@ -219,51 +205,42 @@ export function CalendarWeekView({
                           if (day.date) onSelectDay?.(day.date);
                         }
                       }}
-                      style={{
-                        minHeight: '44px', height: 'auto', boxSizing: 'border-box', textAlign: 'center', paddingBottom: '6px',
-                        borderBottom: day.is_today
-                          ? '1px solid var(--mm-cal-today-header-border, rgba(139, 96, 237, 0.25))'
-                          : '1px solid var(--mm-divider, rgba(90, 60, 30, 0.07))',
-                        flexShrink: 0, background: 'transparent', cursor: canSelectDay ? 'pointer' : undefined,
-                      }}
                     >
                       <div
-                        className="cf-day-weekday"
-                        style={{
-                          fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em',
-                          color: day.is_today ? 'var(--mm-cal-today-text, var(--mm-lavender, #8b60ed))' : 'var(--mm-text-dim, #8b819f)',
-                        }}
+                        className={`cf-day-weekday text-[0.68rem] font-extrabold uppercase tracking-[0.04em]${
+                          day.is_today ? ' text-accent' : ' text-ink-muted'
+                        }`}
                       >
                         {day.is_today ? 'Today' : day.weekday_abbr || ''}
                       </div>
                       <div
-                        className="cf-day-num"
-                        style={{
-                          fontSize: '1.15rem', fontWeight: 900, lineHeight: 1.1,
-                          color: day.is_today ? 'var(--mm-cal-today-text, var(--mm-lavender, #8b60ed))' : 'var(--mm-text-title, #2a2338)',
-                        }}
+                        className={`cf-day-num text-[1.15rem] font-black leading-[1.1]${
+                          day.is_today ? ' text-accent' : ' text-ink'
+                        }`}
                       >
                         {day.day_of_month}
                       </div>
                       {specialStatus === 'birthday' && (
-                        <div className="cf-special-pill cf-pill-birthday">{bdayPillText}</div>
+                        <div className="cf-special-pill cf-pill-birthday inline-flex items-center justify-center gap-[3px] text-[0.55rem] font-semibold px-1.5 py-px rounded-full leading-[1.15] whitespace-nowrap tracking-[0.01em] mt-0.5 pointer-events-none box-border bg-pink-400/15 text-pink-700 dark:text-pink-300 border-0">
+                          {bdayPillText}
+                        </div>
                       )}
                       {specialStatus === 'holiday' && (
-                        <div className="cf-special-pill cf-pill-holiday">✨ Holiday</div>
+                        <div className="cf-special-pill cf-pill-holiday inline-flex items-center justify-center gap-[3px] text-[0.55rem] font-semibold px-1.5 py-px rounded-full leading-[1.15] whitespace-nowrap tracking-[0.01em] mt-0.5 pointer-events-none box-border bg-amber-500/15 text-amber-700 dark:text-amber-200 border-0">
+                          ✨ Holiday
+                        </div>
                       )}
                     </div>
 
-                    <div
-                      className="cf-day-canvas"
-                      style={{ flex: 1, position: 'relative', minHeight: 0, marginTop: '6px' }}
-                    >
+                    <div className="cf-day-canvas flex-1 relative min-h-0 mt-1.5">
                       {collapsedGaps.map((gap, gapIdx) => (
                         <div
                           key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}
-                          className="cf-collapsed-gap" aria-hidden="true"
+                          className="cf-collapsed-gap absolute left-0 right-0 border-y border-dashed border-ink/[0.14] bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ae-ink)_4%,transparent),color-mix(in_srgb,var(--ae-ink)_4%,transparent)_3px,transparent_3px,transparent_6px)] pointer-events-none select-none box-border overflow-hidden z-[1] before:content-[''] before:absolute before:left-0 before:right-0 before:top-1/2 before:border-t-[1.5px] before:border-dashed before:border-ink/[0.35] before:pointer-events-none"
+                          aria-hidden="true"
                           data-gap-start={gap.start_str || `${String(gap.start_hour).padStart(2, '0')}:00`}
                           data-gap-end={gap.end_str || `${String(gap.end_hour).padStart(2, '0')}:00`}
-                          style={{ position: 'absolute', left: 0, right: 0, top: `${gap.top_pct}%`, height: `${gap.height_pct}%` }}
+                          style={{ top: `${gap.top_pct}%`, height: `${gap.height_pct}%` }}
                         />
                       ))}
                       {day.is_today && (
@@ -283,28 +260,14 @@ export function CalendarWeekView({
             </div>
             {collapsedGaps.length > 0 ? (
               <div
-                className="cf-collapsed-gap-overlay"
+                className={`cf-collapsed-gap-overlay absolute ${overlayLeftClass} right-0 top-[54px] bottom-1 pointer-events-none select-none z-[4]`}
                 aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  left: marginLeft ?? '0px',
-                  right: 0,
-                  top: '54px',
-                  bottom: '4px',
-                  pointerEvents: 'none',
-                  zIndex: 4,
-                }}
               >
                 {collapsedGaps.map((gap, gapIdx) => (
                   <span
                     key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}
-                    className="cf-collapsed-gap-label"
-                    style={{
-                      position: 'absolute',
-                      left: '50%',
-                      top: `${gap.top_pct + gap.height_pct / 2}%`,
-                      transform: 'translate(-50%, -50%)',
-                    }}
+                    className="cf-collapsed-gap-label absolute left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-surface border border-ink/[0.25] dark:border-white/[0.22] font-mono tabular-nums text-[0.56rem] font-bold text-ink-muted leading-none whitespace-nowrap tracking-[0.02em] pointer-events-none shadow-sm"
+                    style={{ top: `${gap.top_pct + gap.height_pct / 2}%` }}
                   >
                     {gap.label}
                   </span>
@@ -315,19 +278,16 @@ export function CalendarWeekView({
 
           <CalendarEdgeEventsBand
             edge="late" daysToRender={daysToRender} inferredTimeFormat={inferredTimeFormat}
-            marginLeft={marginLeft} onOpenModal={onOpenModal}
+            marginLeftClass={marginLeftClass} onOpenModal={onOpenModal}
           />
           <CalendarWeekMealRow
             daysToRender={daysToRender}
-            marginLeft={marginLeft}
+            marginLeftClass={marginLeftClass}
             onOpenModal={onOpenModal}
           />
         </>
       ) : (
-        <div
-          className="cf-empty"
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, color: 'var(--mm-text-dim)', fontSize: '0.9rem' }}
-        >
+        <div className="cf-empty flex items-center justify-center flex-1 text-ink-muted text-[0.9rem]">
           <span>No calendar data yet</span>
         </div>
       )}

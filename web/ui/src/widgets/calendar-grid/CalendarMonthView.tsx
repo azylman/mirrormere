@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { detectDaySpecialStatus } from './CalendarWeekBands';
 import { resolveConfiguredSpecialDayLabel, stripMealiePrefix } from './dateUtils';
 import type { FamilyEvent, FamilyMember, FamilyMonthViewModel, ViewMode } from './types';
@@ -12,6 +13,11 @@ export interface CalendarMonthViewProps {
   birthdays?: unknown;
   specialDays?: unknown;
 }
+
+const SPECIAL_MONTH_CLASS = {
+  birthday: ' cf-special-birthday border-t-0 shadow-none bg-gradient-to-b from-pink-400/10 via-pink-400/[0.015] via-45% to-transparent',
+  holiday: ' cf-special-holiday border-t-0 shadow-none bg-gradient-to-b from-amber-400/10 via-amber-400/[0.015] via-45% to-transparent',
+} as const;
 
 function resolveMonthDaySpecial(
   day: { date: string; events?: FamilyEvent[] | undefined; event_title?: string | undefined; special_label?: string | undefined },
@@ -35,13 +41,18 @@ function resolveMonthDaySpecial(
   const bdayPillText = day.special_label
     ? `🎂 ${day.special_label}`
     : configuredBdayLabel || '🎂 Family Bday';
-  const specialClass =
-    specialStatus === 'birthday'
-      ? ' cf-special-birthday'
-      : specialStatus === 'holiday'
-      ? ' cf-special-holiday'
-      : '';
+  const specialClass = specialStatus ? SPECIAL_MONTH_CLASS[specialStatus] : '';
   return { specialStatus, specialClass, bdayPillText };
+}
+
+function dotPatternClass(pattern?: string): string {
+  if (pattern === 'dots') {
+    return 'bg-[radial-gradient(color-mix(in_srgb,white_25%,transparent)_1.5px,transparent_1.5px)] bg-[length:6px_6px]';
+  }
+  if (pattern === 'outline') {
+    return 'border-2 border-dashed border-white/70 shadow-[inset_0_0_0_1px_color-mix(in_srgb,black_40%,transparent)]';
+  }
+  return '';
 }
 
 export function CalendarMonthView({
@@ -56,12 +67,13 @@ export function CalendarMonthView({
 }: CalendarMonthViewProps) {
   return (
     <div
-      className="cf-view-panel cf-view-month"
-      style={{ display: activeView === 'month' ? 'flex' : 'none' }}
+      className={`cf-view-panel cf-view-month relative flex-1 min-h-0 flex-col${
+        activeView === 'month' ? ' flex' : ' hidden'
+      }`}
     >
       {monthVM?.days && members.length > 0 ? (
         <>
-          <div className="cf-month-weekdays">
+          <div className="cf-month-weekdays grid grid-cols-7 gap-1 pb-1 border-b border-ink/[0.08] dark:border-border text-center text-[0.70rem] font-bold text-ink-muted">
             {monthVM.weekday_headers?.map((header) => (
               <span key={header} className="cf-weekday-header">
                 {header}
@@ -69,7 +81,7 @@ export function CalendarMonthView({
             ))}
           </div>
 
-          <div className="cf-month-grid">
+          <div className="cf-month-grid grid grid-cols-7 grid-rows-6 gap-1 flex-1 min-h-0 mt-1">
             {monthVM.days.map((day) => {
               const { specialStatus, specialClass, bdayPillText } = resolveMonthDaySpecial(
                 day,
@@ -82,10 +94,12 @@ export function CalendarMonthView({
               return (
               <div
                 key={day.date}
-                className={`cf-month-day${!day.is_current_month ? ' cf-other-month' : ''}${
-                  day.is_today ? ' cf-today' : ''
-                }${day.is_weekend ? ' cf-weekend' : ''}${
-                  day.events_count && day.events_count > 0 ? ' cf-has-events' : ''
+                className={`cf-month-day flex flex-col min-w-0 min-h-0 px-1 py-[3px] rounded-md bg-white/[0.04] border border-white/[0.05] overflow-hidden relative${
+                  !day.is_current_month ? ' cf-other-month opacity-[0.38]' : ''
+                }${day.is_today ? ' cf-today outline outline-1 outline-accent z-[2]' : ''}${
+                  day.is_weekend ? ' cf-weekend bg-white/[0.02]' : ''
+                }${day.events_count && day.events_count > 0 ? ' cf-has-events' : ''}${
+                  isClickable ? ' cursor-pointer' : ''
                 }${specialClass}`}
                 data-date={day.date}
                 data-special-day={specialStatus || undefined}
@@ -101,38 +115,49 @@ export function CalendarMonthView({
                 }}
               >
                 <div
-                  className="cf-month-day-header"
+                  className="cf-month-day-header flex items-center justify-between text-[0.68rem] font-bold leading-[1.2] cursor-pointer"
                   role="button"
                   tabIndex={0}
                   {...daySelectHandlers(day.date, onSelectDay)}
                 >
-                  <span className={`cf-day-num${day.is_today ? ' cf-today-num' : ''}`}>
+                  <span
+                    className={`cf-day-num${
+                      day.is_today
+                        ? ' cf-today-num bg-accent-solid text-accent-fg rounded-full w-4 h-4 inline-flex items-center justify-center text-[0.60rem] font-extrabold'
+                        : ' text-ink'
+                    }`}
+                  >
                     {day.day_of_month}
                   </span>
                   {specialStatus === 'birthday' && (
-                    <span className="cf-special-pill cf-pill-birthday">{bdayPillText}</span>
+                    <span className="cf-special-pill cf-pill-birthday inline-flex items-center justify-center gap-[3px] text-[0.55rem] font-semibold px-1.5 py-px rounded-full leading-[1.15] whitespace-nowrap tracking-[0.01em] mt-0.5 pointer-events-none box-border bg-pink-400/15 text-pink-700 dark:text-pink-300 border-0">
+                      {bdayPillText}
+                    </span>
                   )}
                   {specialStatus === 'holiday' && (
-                    <span className="cf-special-pill cf-pill-holiday">✨ Holiday</span>
+                    <span className="cf-special-pill cf-pill-holiday inline-flex items-center justify-center gap-[3px] text-[0.55rem] font-semibold px-1.5 py-px rounded-full leading-[1.15] whitespace-nowrap tracking-[0.01em] mt-0.5 pointer-events-none box-border bg-amber-500/15 text-amber-700 dark:text-amber-200 border-0">
+                      ✨ Holiday
+                    </span>
                   )}
                 </div>
 
                 {day.dots && day.dots.length > 0 && (
-                  <div className="cf-month-dots">
-                    {day.dots.map((dot, dIdx) => (
-                      <span
-                        key={dIdx}
-                        className={`cf-month-dot cf-pattern-${dot.pattern || 'solid'}${
-                          dot.is_shared ? ' cf-dot-shared' : ` cf-member-${dot.member_index}`
-                        }`}
-                        title={dot.name}
-                        style={{
-                          background: dot.is_shared
-                            ? 'var(--mm-cf-shared, #3D405B)'
-                            : `var(--mm-member-${dot.member_index}, ${dot.color})`,
-                        }}
-                      />
-                    ))}
+                  <div className="cf-month-dots flex flex-wrap gap-[3px] items-center mt-0.5">
+                    {day.dots.map((dot, dIdx) => {
+                      const dotColor = dot.is_shared
+                        ? 'var(--mm-cf-shared, var(--ae-accent))'
+                        : `var(--mm-member-${dot.member_index}, ${dot.color})`;
+                      return (
+                        <span
+                          key={dIdx}
+                          className={`cf-month-dot cf-pattern-${dot.pattern || 'solid'} ${dotPatternClass(dot.pattern)} inline-block w-1.5 h-1.5 rounded-full shrink-0 bg-[var(--cf-dot-color)]${
+                            dot.is_shared ? ' cf-dot-shared' : ` cf-member-${dot.member_index}`
+                          }`}
+                          title={dot.name}
+                          style={{ '--cf-dot-color': dotColor } as CSSProperties}
+                        />
+                      );
+                    })}
                   </div>
                 )}
 
@@ -142,7 +167,7 @@ export function CalendarMonthView({
                       {day.events.slice(0, 2).map((ev) => (
                         <div
                           key={ev.id}
-                          className="cf-month-event-title cf-event-clickable"
+                          className="cf-month-event-title cf-event-clickable text-[0.60rem] text-ink-muted overflow-hidden text-ellipsis whitespace-nowrap mt-0.5 leading-[1.2] cursor-pointer touch-manipulation active:brightness-125"
                           data-event-id={ev.id}
                           title={ev.title}
                           onClick={(e) => {
@@ -155,7 +180,7 @@ export function CalendarMonthView({
                       ))}
                       {day.events.length > 2 && (
                         <div
-                          className="cf-month-more"
+                          className="cf-month-more text-[0.55rem] text-ink-muted leading-[1.1] mt-px cursor-pointer"
                           role="button"
                           tabIndex={0}
                           {...daySelectHandlers(day.date, onSelectDay)}
@@ -166,7 +191,7 @@ export function CalendarMonthView({
                     </>
                   ) : (
                     <div
-                      className="cf-month-event-title cf-event-clickable"
+                      className="cf-month-event-title cf-event-clickable text-[0.60rem] text-ink-muted overflow-hidden text-ellipsis whitespace-nowrap mt-0.5 leading-[1.2] cursor-pointer touch-manipulation active:brightness-125"
                       title={day.event_title}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -183,7 +208,7 @@ export function CalendarMonthView({
           </div>
         </>
       ) : (
-        <div className="cf-empty cf-month-empty">
+        <div className="cf-empty cf-month-empty flex items-center justify-center flex-1 text-ink-muted text-[0.9rem]">
           <span>No calendar data yet</span>
         </div>
       )}
