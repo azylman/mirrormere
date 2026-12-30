@@ -26,10 +26,6 @@ export function WeatherHourlyGraph({
     <svg
       className="weather-hourly-graph block h-full w-full max-w-full overflow-visible [&_text]:select-none [&_text]:pointer-events-none"
       viewBox={`0 0 ${layout.totalWidth.toFixed(1)} ${layout.svgHeight.toFixed(1)}`}
-      style={{
-        width: '100%',
-        maxWidth: '100%',
-      }}
     >
       <defs>
         <linearGradient id={layout.gradientId} x1="0" y1="0" x2="0" y2="1">

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../store';
 import type { ScreenLayout, ScreensResponse } from '../sse/types';
 import captureSource from '../../../../sidecars/eink-renderer/src/capture.js?raw';
-import stylesSource from '../styles.css?raw';
+import stylesSource from '../index.css?raw';
 import { Carousel, panesFor, paneKey, SCREEN_SELECT_DEBOUNCE_MS } from './Carousel';
 import { SETTLE_FALLBACK_MS } from './track';
 import { PaneContext } from './PaneContext';
@@ -1323,15 +1323,27 @@ describe('Carousel', () => {
       expect(Number(activeDot2?.dataset.screenIndex)).toBe(2);
     });
 
-    it('enforces 800x480 zero-overflow bounds and touch target CSS for .screen-indicator-pin', () => {
-      expect(stylesSource).toMatch(/\.screen-indicator-pin\s*\{[^}]*min-width:\s*36px\s*;/);
-      expect(stylesSource).toMatch(/\.screen-indicator-pin\s*\{[^}]*min-height:\s*0\s*;/);
-      expect(stylesSource).toMatch(/\.screen-indicator-pin\s*\{[^}]*height:\s*100%\s*;/);
-      expect(stylesSource).toMatch(/\.screen-indicator-pin\s*\{[^}]*padding:\s*0\s*;/);
-      expect(stylesSource).toMatch(/\.screen-indicator-pin\s*\{[^}]*margin:\s*0\s*;/);
-      expect(stylesSource).toMatch(/\.screen-indicator-pin::before\s*\{[^}]*top:\s*-8px\s*;/);
-      expect(stylesSource).toMatch(/\.screen-indicator-pin::before\s*\{[^}]*bottom:\s*-8px\s*;/);
-      expect(stylesSource).toMatch(/\.screen-indicator-pin\.active\s*\{[^}]*color:\s*var\(--mm-lavender/);
+    it('enforces 800x480 zero-overflow bounds and touch target classes for .screen-indicator-pin', async () => {
+      fakeIdleClock();
+      stubScreensApi(screens);
+      render(<Carousel />);
+      await act(async () => {});
+
+      const pinBtn = document.querySelector<HTMLButtonElement>('.screen-indicator-pin');
+      expect(pinBtn).not.toBeNull();
+      expect(pinBtn?.className).toContain('min-w-9');
+      expect(pinBtn?.className).toContain('min-h-0');
+      expect(pinBtn?.className).toContain('h-full');
+      expect(pinBtn?.className).toContain('p-0');
+      expect(pinBtn?.className).toContain('m-0');
+      expect(pinBtn?.className).toContain('before:-top-2');
+      expect(pinBtn?.className).toContain('before:-bottom-2');
+      expect(pinBtn?.className).toContain('text-ink-muted');
+
+      act(() => {
+        pinBtn?.click();
+      });
+      expect(pinBtn?.className).toContain('text-accent');
     });
 
     it('settles two-screen ScreenIndicator prev pill swipe with translate3d(1000px,0,0)', async () => {

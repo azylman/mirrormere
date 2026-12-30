@@ -121,7 +121,7 @@ export function CalendarFeedWidget({
   return (
     <div className="widget-calendar widget-calendar-feed flex flex-col flex-1 min-h-0 w-full h-full relative overflow-hidden p-0 bg-transparent border-0 shadow-none box-border">
       {isError && (
-        <div className="widget-error-banner">
+        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-[0.85rem] font-semibold mb-[6px] shrink-0">
           <span className="error-icon">⚠</span>
           <span>Widget Error</span>
         </div>

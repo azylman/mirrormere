@@ -45,12 +45,9 @@ export function HudTransportBar({
 
   return (
     <div
-      className="video-hud-controls video-hud-bottom-bar pointer-events-auto absolute bottom-8 left-1/2 z-[85] box-border flex w-[calc(100%-64px)] max-w-[960px] [transform:translateX(-50%)] flex-row items-center justify-center gap-3 rounded-full border-[1.5px] border-border bg-surface/95 px-5 py-2.5 shadow-glass"
+      className={`video-hud-controls video-hud-bottom-bar absolute bottom-8 left-1/2 z-[85] box-border flex w-[calc(100%-64px)] max-w-[960px] [transform:translateX(-50%)] flex-row items-center justify-center gap-3 rounded-full border-[1.5px] border-border bg-surface/95 px-5 py-2.5 shadow-glass${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
       id="video-hud-bottom-bar"
-      style={{
-        display: isPlaybackActive ? '' : 'none',
-        pointerEvents: isPlaybackActive ? undefined : 'none',
-      }}
+      style={{ display: isPlaybackActive ? '' : 'none' }}
       onPointerDown={stopProp}
       onTouchStart={stopProp}
     >

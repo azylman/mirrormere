@@ -385,7 +385,6 @@ func reloadConfigOnSIGHUP(
 func finishReload(
 	trigger string,
 	assetReloader *AssetReloader,
-	renderHandler *render.Handler,
 	onReload func(),
 	logger *slog.Logger,
 ) {
@@ -393,7 +392,6 @@ func finishReload(
 		cssReloaded, widgetsReloaded := assetReloader.Reload()
 		webReloaded := assetReloader.ReloadWeb()
 		logger.Info("asset reload on "+trigger+" complete", "css_reloaded", cssReloaded, "widgets_reloaded", widgetsReloaded, "web_reloaded", webReloaded)
-		renderHandler.SetCSSPath(resolveCSSPath())
 	}
 	if onReload != nil {
 		onReload()
@@ -404,11 +402,11 @@ func handleSIGHUP(
 	configPath string, configManager *config.Manager, hub *events.Hub,
 	stateProvider *events.InMemoryStateProvider, currentTheme func() string,
 	initialHost string, initialPort int, assetReloader *AssetReloader,
-	renderHandler *render.Handler, voiceHub *voice.Hub, onReload func(), logger *slog.Logger,
+	voiceHub *voice.Hub, onReload func(), logger *slog.Logger,
 ) []byte {
 	logger.Info("received SIGHUP, reloading configuration and assets", "path", configPath)
 	data := reloadConfigOnSIGHUP(configPath, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, voiceHub, logger)
-	finishReload(reloadTriggerSIGHUP, assetReloader, renderHandler, onReload, logger)
+	finishReload(reloadTriggerSIGHUP, assetReloader, onReload, logger)
 	return data
 }
 
@@ -503,7 +501,6 @@ func loadInitialConfigAndAssets(configPath string, args []string) (initialAssets
 
 func pollAssets(
 	assetReloader *AssetReloader,
-	renderHandler *render.Handler,
 	onReload func(),
 	logger *slog.Logger,
 ) {
@@ -516,7 +513,6 @@ func pollAssets(
 		return
 	}
 	logger.Info("asset reload on "+reloadTriggerConfigPoll+" complete", "css_reloaded", cssReloaded, "widgets_reloaded", widgetsReloaded, "web_reloaded", webReloaded)
-	renderHandler.SetCSSPath(resolveCSSPath())
 	if onReload != nil {
 		onReload()
 	}
@@ -532,7 +528,6 @@ func startReloadWatchers(
 	initialHost string,
 	initialPort int,
 	assetReloader *AssetReloader,
-	renderHandler *render.Handler,
 	voiceHub *voice.Hub,
 	hupChan <-chan os.Signal,
 	onReload func(),
@@ -576,17 +571,17 @@ func startReloadWatchers(
 					return
 				}
 				if sig == syscall.SIGHUP {
-					data := handleSIGHUP(configPath, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, assetReloader, renderHandler, voiceHub, onReload, logger)
+					data := handleSIGHUP(configPath, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, assetReloader, voiceHub, onReload, logger)
 					hashWatcher.record(data)
 				}
 			case <-pollChan:
 				if data, changed := hashWatcher.check(configPath); changed {
 					logger.Info("configuration change detected on config poll, reloading configuration and assets", "path", configPath)
 					reloadConfigData(reloadTriggerConfigPoll, data, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, voiceHub, logger)
-					finishReload(reloadTriggerConfigPoll, assetReloader, renderHandler, onReload, logger)
+					finishReload(reloadTriggerConfigPoll, assetReloader, onReload, logger)
 					continue
 				}
-				pollAssets(assetReloader, renderHandler, onReload, logger)
+				pollAssets(assetReloader, onReload, logger)
 			}
 		}
 	}()
@@ -699,7 +694,7 @@ func RunWithReady(ctx context.Context, args []string, stdout, stderr io.Writer, 
 		render.WithNowFunc(householdNowFunc(stateProvider)),
 		render.WithNodeDataFunc(chatLogNodeData(stateProvider, chatStore)),
 	)
-	renderHandler := render.NewHandler(renderEngine, loader, render.WithCSSPath(resolveCSSPath()), render.WithCustomCSSPath(assets.customCSSPath))
+	renderHandler := render.NewHandler(renderEngine, loader, render.WithCSSPath(""), render.WithCustomCSSPath(assets.customCSSPath))
 	assetReloader := NewAssetReloader(assets.customCSSPath, loader, assets.builtinDir, assets.customDir, renderEngine, configManager, hub, logger, WithWebDir(resolveWebDir(configPath)))
 
 	var hupChan <-chan os.Signal
@@ -713,7 +708,7 @@ func RunWithReady(ctx context.Context, args []string, stdout, stderr io.Writer, 
 	}
 
 	hashWatcher := newConfigHashWatcher(assets.initialYAML)
-	hupCancel := startReloadWatchers(ctx, configPath, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, assetReloader, renderHandler, voiceHub, hupChan, rcfg.onReload, rcfg.configPollInterval, hashWatcher, logger)
+	hupCancel := startReloadWatchers(ctx, configPath, configManager, hub, stateProvider, currentTheme, initialHost, initialPort, assetReloader, voiceHub, hupChan, rcfg.onReload, rcfg.configPollInterval, hashWatcher, logger)
 	defer hupCancel()
 
 	portVal := initialPort
@@ -774,15 +769,6 @@ func RunWithReady(ctx context.Context, args []string, stdout, stderr io.Writer, 
 	case err := <-errChan:
 		return err
 	}
-}
-
-func resolveCSSPath() string {
-	for _, c := range []string{render.DefaultCSSPath, filepath.Join("..", "..", render.DefaultCSSPath)} {
-		if fi, err := os.Stat(c); err == nil && !fi.IsDir() {
-			return c
-		}
-	}
-	return render.DefaultCSSPath
 }
 
 func resolveWebDir(configPath string) string {

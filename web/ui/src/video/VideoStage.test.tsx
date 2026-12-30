@@ -503,9 +503,9 @@ describe('VideoStage Declarative Suite', () => {
         expect(primaryPoster.getAttribute('src')).toBe('blob:poster-1');
         expect(primaryPoster.getAttribute('alt')).toBe('');
         expect(primaryPoster.getAttribute('aria-hidden')).toBe('true');
-        expect(primaryPoster.style.position).toBe('absolute');
-        expect(primaryPoster.style.inset).toBe('0px');
-        expect(primaryPoster.style.pointerEvents).toBe('none');
+        expect(primaryPoster.className).toContain('absolute');
+        expect(primaryPoster.className).toContain('inset-0');
+        expect(primaryPoster.className).toContain('pointer-events-none');
         expect(pipPoster).not.toBeNull();
         expect(pipPoster.getAttribute('src')).toBe('blob:poster-2');
 
