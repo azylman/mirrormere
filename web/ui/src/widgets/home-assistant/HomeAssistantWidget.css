@@ -77,20 +77,34 @@
   margin-bottom: 0.75rem;
   background: rgba(239, 68, 68, 0.15);
   border: 1px solid rgba(239, 68, 68, 0.4);
-  border-radius: 6px;
+  border-radius: 10px;
   font-size: 0.85rem;
   color: #fca5a5;
 }
 
 .ha-banner-dismiss {
+  position: relative;
   background: none;
   border: none;
   color: #fca5a5;
   cursor: pointer;
   padding: 0 0.25rem;
   font-size: 0.9rem;
+  min-width: 0;
+  min-height: 0;
   width: auto;
   height: auto;
+}
+
+/* Extend touch hit area to 48x48 while keeping compact visual size */
+.ha-banner-dismiss::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .ha-content {
@@ -123,7 +137,7 @@
 .ha-card {
   background: var(--ae-glass-card, rgba(255, 255, 255, 0.05));
   border: 1px solid var(--ae-glass-hairline, rgba(255, 255, 255, 0.1));
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 0.75rem;
   box-sizing: border-box;
 }
@@ -160,7 +174,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.4rem 0.6rem;
-  border-radius: 6px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.03);
 }
 
@@ -255,7 +269,7 @@
   height: auto;
   padding: 0.75rem 0.5rem;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--ae-glass-card, rgba(255, 255, 255, 0.05));
   border: 1px solid var(--ae-glass-hairline, rgba(255, 255, 255, 0.1));
   color: var(--text-color, #e2e8f0);
@@ -288,7 +302,7 @@
 .ha-card-thermostat {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 1rem;
 }
 
 .ha-thermostat-header {
@@ -311,7 +325,7 @@
 .ha-thermostat-state-badge {
   font-size: 0.7rem;
   padding: 0.15rem 0.4rem;
-  border-radius: 4px;
+  border-radius: 9999px;
   background: rgba(255, 255, 255, 0.1);
   font-weight: 600;
 }
@@ -340,6 +354,9 @@
 }
 
 .ha-btn-circle {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -352,6 +369,16 @@
   justify-content: center;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.ha-btn-circle::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .ha-btn-circle:active {
@@ -377,20 +404,37 @@
 
 .ha-thermostat-modes {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
+  row-gap: 18px;
   justify-content: center;
 }
 
 .ha-btn-mode {
+  position: relative;
+  min-width: 48px;
+  min-height: 32px;
   height: auto;
   padding: 0.25rem 0.5rem;
   font-size: 0.75rem;
-  border-radius: 4px;
+  border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-muted, #94a3b8);
   cursor: pointer;
   text-transform: capitalize;
+}
+
+.ha-btn-mode::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .ha-btn-mode.active {
@@ -459,15 +503,30 @@
 }
 
 .ha-btn {
+  position: relative;
+  min-width: 48px;
+  min-height: 32px;
   height: auto;
   padding: 0.35rem 0.75rem;
   font-size: 0.8rem;
-  border-radius: 6px;
+  border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-color, #e2e8f0);
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.ha-btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .ha-btn:active {
@@ -483,25 +542,44 @@
 .ha-controls-light,
 .ha-controls-fan {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+  row-gap: 18px;
 }
 
 .ha-quick-brightness,
 .ha-quick-speeds {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.2rem;
+  row-gap: 18px;
 }
 
 .ha-btn-sub {
+  position: relative;
+  min-width: 48px;
+  min-height: 32px;
   height: auto;
   padding: 0.2rem 0.4rem;
   font-size: 0.7rem;
-  border-radius: 4px;
+  border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-muted, #94a3b8);
   cursor: pointer;
+}
+
+.ha-btn-sub::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .ha-btn-sub.active {
@@ -512,7 +590,9 @@
 
 .ha-btn-group {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
+  row-gap: 18px;
   align-items: center;
 }
 
