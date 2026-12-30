@@ -318,7 +318,7 @@
   display: inline-flex;
   align-items: center;
   background: rgba(42, 35, 56, 0.06);
-  border-radius: 10px;
+  border-radius: 9999px;
   padding: 3px;
   gap: 2px;
   border: none;
@@ -331,8 +331,10 @@
   color: rgba(42, 35, 56, 0.72);
   font-size: 0.72rem;
   font-weight: 500;
-  padding: 3px 9px;
-  border-radius: 8px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 13px;
+  border-radius: 9999px;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
