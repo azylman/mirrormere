@@ -347,9 +347,25 @@ run_python_tests() {
 
 # 8. React UI (web/ui): lint, deadcode, typecheck, tests, build.
 # Runs when web/ui changed; runs npm ci if node_modules is missing.
+ensure_aerial_ui_lint() {
+    if [ -n "${AERIAL_UI_LINT_BIN:-}" ]; then
+        return 0
+    fi
+    if [ -x "$REPO_ROOT/web/ui/node_modules/.bin/aerial-ui-lint" ] || has_cmd aerial-ui-lint; then
+        return 0
+    fi
+    if ! has_cmd npm; then
+        echo "🚨 [Mirrormere Verify] Error: aerial-ui-lint is not available and npm was not found in PATH." >&2
+        exit 1
+    fi
+    echo "   [ui] Installing dependencies in web/ui..."
+    (cd "$REPO_ROOT/web/ui" && npm ci --no-audit --no-fund)
+}
+
 run_frontend_checks() {
+    ensure_aerial_ui_lint
     echo "   [frontend] Running design-system AST style guard..."
-    bash "$REPO_ROOT/scripts/check-legacy-css.sh"
+    bash "$REPO_ROOT/scripts/check-legacy-css.sh" --source-only
     echo "   [frontend] Verifying per-widget CSS co-location..."
     if [ -f "$REPO_ROOT/web/ui/src/styles/widgets.css" ]; then
         echo "🚨 [Mirrormere Verify] Error: web/ui/src/styles/widgets.css must not exist (monolithic widget styles are prohibited; co-locate CSS with each widget component)." >&2
@@ -416,8 +432,11 @@ run_ui_checks() {
     else
         (cd "$REPO_ROOT/web/ui" && npm run test:coverage)
     fi
-    if [ "$MODE" != "staged" ] || echo "$STAGED_FILES" | grep -q -E '^(web/ui/(.*\.css|index\.html|vite\.config\.ts|tsconfig\.json|package(-lock)?\.json)|scripts/verify\.sh)$'; then
+    non_test_ui_src=$(echo "$STAGED_FILES" | grep -E '^web/ui/src/.*\.(ts|tsx)$' | grep -v -E '\.(test|stories|d)\.(ts|tsx)$' || true)
+    if [ "$MODE" != "staged" ] || [ -n "$non_test_ui_src" ] || echo "$STAGED_FILES" | grep -q -E '^(web/ui/(.*\.css|index\.html|vite\.config\.ts|tsconfig\.json|package(-lock)?\.json)|scripts/verify\.sh)$'; then
         (cd "$REPO_ROOT/web/ui" && npm run build)
+        echo "   [ui] Running compiled CSS style guard..."
+        bash "$REPO_ROOT/scripts/check-legacy-css.sh" --dist "$REPO_ROOT/web/static/ui/app.css"
     fi
 }
 
