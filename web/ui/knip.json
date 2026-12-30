@@ -1,4 +1,4 @@
 {
   "entry": ["src/widgets/*/*Widget.tsx"],
-  "project": ["src/**/*.{ts,tsx}"]
+  "project": ["src/**/*.{ts,tsx,css}"]
 }
