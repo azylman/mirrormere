@@ -2,7 +2,16 @@
    Mirrormere Default Stylesheet: Pastel Bento Theme (Touch Kiosk / Desktop)
    Complies with SPEC-001, SPEC-003, SPEC-004, SPEC-007, SPEC-010, SPEC-011
    Base stylesheet; /config/custom.css is layered on top when present
+   Wrapped in @layer legacy (above Tailwind @layer base, below @layer components
+   and @layer utilities) so migrated Tailwind/Aerial UI utilities win cleanly
+   while unmigrated widgets keep their legacy styles. /config/custom.css remains
+   unlayered so its normal (non-!important) declarations win over both layers;
+   per CSS Cascade Layers, !important declarations inside @layer legacy beat
+   unlayered !important overrides until hud.css is purged.
    ========================================================================== */
+@layer theme, base, legacy, components, utilities;
+
+@layer legacy {
 
 @layer base, components;
 
@@ -3175,4 +3184,6 @@ body[data-theme="night"] .screen-indicator-dot.active::after,
   fill: none;
   stroke-width: 1.4;
   stroke-linecap: round;
+}
+
 }

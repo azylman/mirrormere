@@ -1,4 +1,3 @@
-import './WidgetHost.css';
 import { createElement, Suspense, useEffect, useRef, type CSSProperties } from 'react';
 import { ChunkErrorBoundary } from '../shell/ChunkErrorBoundary';
 import { hydratedReloadCount, needsHydrate, useDisplayStore } from '../store';
@@ -20,8 +19,6 @@ function cellStyle(origin: [number, number], dimensions: [number, number]): CSSP
     gridRow: `${origin[1] + 1} / span ${rowSpan}`,
   };
 }
-
-const FLUSH_WIDGET_TYPES = new Set(['home-assistant', 'live-view', 'photo-carousel']);
 
 /**
  * One widget cell. Renders its card on the first commit, so the e-ink settle
@@ -80,7 +77,7 @@ export function WidgetHost({ id, origin, dimensions }: WidgetHostProps) {
   const placeholder = <div className="widget-card-placeholder">{type ?? ''}</div>;
   return (
     <div
-      className={type !== undefined && FLUSH_WIDGET_TYPES.has(type) ? 'widget-card p-0 overflow-hidden' : 'widget-card'}
+      className="widget-card flex flex-col box-border overflow-hidden rounded-[26px] border border-glass-hairline bg-glass-card p-[18px] shadow-glass-sm transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-glass data-[widget-type=weather-forecast]:has-[.weather-school-day-strip]:p-[6px] data-[widget-type=yt-music]:p-0 data-[widget-type=cast-control]:p-0 data-[widget-type=plex-recent]:p-0 data-[widget-type=home-assistant]:p-0 data-[widget-type=live-view]:p-0 data-[widget-type=photo-carousel]:p-0 data-[widget-type=spacer]:p-0 data-[widget-type=spacer]:bg-transparent data-[widget-type=spacer]:border-none data-[widget-type=spacer]:shadow-none data-[widget-type=spacer]:pointer-events-none has-[>.widget-spacer]:p-0 has-[>.widget-spacer]:bg-transparent has-[>.widget-spacer]:border-none has-[>.widget-spacer]:shadow-none has-[>.widget-spacer]:pointer-events-none has-[>.widget-legacy]:p-0 has-[>.widget-legacy]:bg-transparent has-[>.widget-legacy]:border-none has-[>.widget-legacy]:shadow-none"
       data-widget-id={id}
       data-widget-type={type}
       style={cellStyle(origin, dimensions)}

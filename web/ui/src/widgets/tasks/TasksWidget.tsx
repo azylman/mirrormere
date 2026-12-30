@@ -1,4 +1,3 @@
-import './TasksWidget.css';
 import { useEffect, useRef, useState } from 'react';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
@@ -86,9 +85,9 @@ function buildEffectiveItems(
 
 function renderTasksHeader(title: string, stats?: { remaining: number; total: number }) {
   return (
-    <div className="tasks-header">
-      <div className="tasks-header-left">
-        <div className="tasks-icon-box" aria-hidden="true">
+    <div className="tasks-header flex items-center justify-between pb-3 border-b border-border mb-[14px]">
+      <div className="tasks-header-left flex items-center gap-[10px] min-w-0">
+        <div className="tasks-icon-box flex items-center justify-center shrink-0 bg-transparent text-ok" aria-hidden="true">
           <svg
             width="15"
             height="15"
@@ -102,17 +101,17 @@ function renderTasksHeader(title: string, stats?: { remaining: number; total: nu
             <polyline points="20 6 9 17 4 12" />
           </svg>
         </div>
-        <span className="tasks-title">{title}</span>
+        <span className="tasks-title text-[1.12rem] font-[650] text-ink leading-[1.2] tracking-[-0.025em]">{title}</span>
       </div>
       {stats && (
-        <span className="tasks-progress tasks-summary">
+        <span className="tasks-progress tasks-summary text-[0.72rem] font-[650] bg-glass-inset text-ink-muted px-[11px] py-1 rounded-full tracking-[0.01em] shrink-0 inline-flex items-center gap-1 border border-border">
           {stats.remaining === 0 && stats.total > 0 ? 'All done' : `${stats.remaining} left`}
           <svg
             width="9"
             height="9"
             viewBox="0 0 24 24"
             fill="currentColor"
-            className="tasks-sparkle-icon"
+            className="tasks-sparkle-icon shrink-0"
             aria-hidden="true"
           >
             <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
@@ -125,14 +124,14 @@ function renderTasksHeader(title: string, stats?: { remaining: number; total: nu
 
 function renderTasksEmptyState() {
   return (
-    <div className="tasks-empty">
-      <div className="tasks-empty-icon" aria-hidden="true">
+    <div className="tasks-empty flex flex-col items-center justify-center h-full text-center gap-1 p-3">
+      <div className="tasks-empty-icon w-11 h-11 rounded-full bg-ok-soft flex items-center justify-center mb-1" aria-hidden="true">
         <svg
           width="26"
           height="26"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="var(--mm-mint)"
+          stroke="var(--ae-ok)"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -141,8 +140,8 @@ function renderTasksEmptyState() {
           <polyline points="22 4 12 14.01 9 11.01" />
         </svg>
       </div>
-      <span className="empty-title">All tasks completed!</span>
-      <span className="empty-subtitle">Time to put your feet up</span>
+      <span className="empty-title text-[1.05rem] font-extrabold text-ink">All tasks completed!</span>
+      <span className="empty-subtitle text-[0.82rem] font-semibold text-ink-muted mt-1">Time to put your feet up</span>
     </div>
   );
 }
@@ -170,10 +169,26 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
   const dueDate = item.due_date ?? item.DueDate ?? item.due ?? item.Due;
   const hasTags = Boolean(section || assignee || dueDate);
 
+  const opacityClass = isPendingUndo
+    ? ' opacity-[0.82]'
+    : isCompleting
+      ? ' opacity-50'
+      : isDone
+        ? ' opacity-[0.62]'
+        : '';
+  const stateClass = isDone
+    ? 'task-item-done bg-surface-elevated border border-border dark:bg-glass-inset dark:border-none'
+    : 'task-item-active bg-surface border-[1.5px] border-accent/35 shadow-glass-sm cursor-pointer active:scale-[0.98] dark:bg-glass-inset dark:border-[0.5px] dark:border-border dark:shadow-none';
+  const completingClass = isPendingUndo
+    ? ' completing pending-undo pointer-events-auto cursor-pointer'
+    : isCompleting
+      ? ' completing pointer-events-none'
+      : '';
+
   return (
     <div
       key={itemId}
-      className={`task-item ${isDone ? 'task-item-done' : 'task-item-active'}${isCompleting ? ' completing' : ''}${isPendingUndo ? ' pending-undo' : ''}`}
+      className={`task-item flex items-center gap-[10px] px-[10px] py-[7px] rounded-[14px] transition-[transform,opacity] duration-150 ease-out select-none ${stateClass}${completingClass}${opacityClass}`}
       role="button"
       tabIndex={0}
       aria-label={`${title}${isPendingUndo ? ', Tap to undo' : isDone ? ', Completed' : ''}`}
@@ -190,9 +205,9 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
         }
       }}
     >
-      <div className="task-check-glyph">
+      <div className="task-check-glyph flex items-center justify-center shrink-0">
         {isDone ? (
-          <div className="task-checkbox-done" aria-hidden="true">
+          <div className="task-checkbox-done w-[19px] h-[19px] rounded-full bg-ok text-accent-fg flex items-center justify-center shadow-[0_1px_3px_rgb(var(--ae-ok-rgb)/0.25)]" aria-hidden="true">
             <svg
               width="11"
               height="11"
@@ -207,27 +222,27 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
             </svg>
           </div>
         ) : (
-          <div className="task-checkbox-ring" aria-hidden="true" />
+          <div className="task-checkbox-ring w-[19px] h-[19px] rounded-full border-2 border-accent bg-surface shadow-[0_1px_3px_rgb(var(--ae-accent-rgb)/0.15)] dark:bg-canvas/50" aria-hidden="true" />
         )}
       </div>
-      <div className="task-body">
-        <span className="task-title">{title}</span>
+      <div className="task-body flex flex-col overflow-hidden flex-1 min-w-0 gap-[2px]">
+        <span className={`task-title text-[0.82rem] font-bold leading-[1.25] whitespace-nowrap overflow-hidden text-ellipsis ${isDone ? 'line-through text-ink-muted' : 'text-ink'}`}>{title}</span>
         {hasTags && (
-          <div className="task-tags">
+          <div className="task-tags flex flex-wrap gap-[6px] text-[0.68rem] font-bold items-center mt-[1px]">
             {section ? (
-              <span className="task-tag-section">#{section}</span>
+              <span className="task-tag-section text-accent">#{section}</span>
             ) : null}
             {assignee ? (
-              <span className="task-tag-assignee">@{assignee}</span>
+              <span className="task-tag-assignee text-ink-muted">@{assignee}</span>
             ) : null}
             {dueDate ? (
-              <span className="task-tag-due">{dueDate}</span>
+              <span className="task-tag-due inline-flex items-center px-[6px] py-[1px] rounded-full bg-danger-soft text-danger text-[0.68rem] font-extrabold">{dueDate}</span>
             ) : null}
           </div>
         )}
       </div>
       {isPendingUndo && (
-        <span className="task-undo-badge" aria-label="Tap to undo">
+        <span className="task-undo-badge ml-auto text-[0.72rem] font-bold px-2 py-[2px] rounded-full bg-accent-soft text-accent border border-accent shrink-0" aria-label="Tap to undo">
           Undo
         </span>
       )}
@@ -243,8 +258,8 @@ interface TaskGroupSectionProps {
 
 function TaskGroupSection({ items, defaultListId, onItemClick }: TaskGroupSectionProps) {
   return (
-    <div className="tasks-items-container">
-      <div className="tasks-list">
+    <div className="tasks-items-container flex flex-col flex-1 min-h-0 h-[calc(100%-58px)] overflow-y-auto gap-[6px] touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="tasks-list flex flex-col gap-[6px] overscroll-contain">
         {items.map((item) => (
           <TaskRow
             key={item.itemId}
@@ -385,9 +400,9 @@ export function TasksWidget({ id }: WidgetComponentProps) {
   };
 
   return (
-    <div className="widget-tasks">
+    <div className="widget-tasks flex flex-col flex-1 min-h-0 w-full h-full">
       {isError && (
-        <div className="widget-error-banner">
+        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-[0.85rem] font-semibold mb-[6px] shrink-0">
           <span className="error-icon">⚠</span>
           <span>Widget Error</span>
         </div>
@@ -396,7 +411,7 @@ export function TasksWidget({ id }: WidgetComponentProps) {
       {!isHydrated ? (
         <>
           {customTitle ? renderTasksHeader(customTitle) : null}
-          <div className="tasks-loading">
+          <div className="tasks-loading flex items-center justify-center h-full text-ink-muted text-[0.85rem] font-semibold">
             <span>Loading checklist...</span>
           </div>
         </>
