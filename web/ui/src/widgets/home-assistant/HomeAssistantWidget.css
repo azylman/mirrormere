@@ -374,7 +374,11 @@
 .ha-btn-circle::before {
   content: '';
   position: absolute;
-  inset: -8px;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .ha-btn-circle:active {
@@ -400,13 +404,15 @@
 
 .ha-thermostat-modes {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
+  row-gap: 18px;
   justify-content: center;
 }
 
 .ha-btn-mode {
   position: relative;
-  min-width: 0;
+  min-width: 48px;
   min-height: 32px;
   height: auto;
   padding: 0.25rem 0.5rem;
@@ -422,10 +428,13 @@
 .ha-btn-mode::before {
   content: '';
   position: absolute;
-  top: -8px;
-  bottom: -8px;
-  left: 0;
-  right: 0;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .ha-btn-mode.active {
@@ -495,7 +504,7 @@
 
 .ha-btn {
   position: relative;
-  min-width: 0;
+  min-width: 48px;
   min-height: 32px;
   height: auto;
   padding: 0.35rem 0.75rem;
@@ -511,10 +520,13 @@
 .ha-btn::before {
   content: '';
   position: absolute;
-  top: -8px;
-  bottom: -8px;
-  left: 0;
-  right: 0;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .ha-btn:active {
@@ -530,19 +542,23 @@
 .ha-controls-light,
 .ha-controls-fan {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+  row-gap: 18px;
 }
 
 .ha-quick-brightness,
 .ha-quick-speeds {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.2rem;
+  row-gap: 18px;
 }
 
 .ha-btn-sub {
   position: relative;
-  min-width: 0;
+  min-width: 48px;
   min-height: 32px;
   height: auto;
   padding: 0.2rem 0.4rem;
@@ -557,10 +573,13 @@
 .ha-btn-sub::before {
   content: '';
   position: absolute;
-  top: -8px;
-  bottom: -8px;
-  left: 0;
-  right: 0;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .ha-btn-sub.active {
@@ -571,7 +590,9 @@
 
 .ha-btn-group {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
+  row-gap: 18px;
   align-items: center;
 }
 

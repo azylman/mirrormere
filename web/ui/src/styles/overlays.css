@@ -508,10 +508,11 @@ html.dark .cf-modal-popup,
 }
 
 .layout-editor-pin-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 0;
+  min-width: 48px;
   min-height: 0;
   white-space: nowrap;
   border: 1.5px solid var(--mm-card-border);
@@ -525,6 +526,19 @@ html.dark .cf-modal-popup,
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+/* Extend touch hit area to >=48x48 inside the 50px+ card header without clipping */
+.layout-editor-pin-btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .layout-editor-pin-btn:hover {
@@ -557,14 +571,16 @@ html.dark .cf-modal-popup,
 .layout-editor-card-footer {
   display: flex;
   gap: 6px;
+  row-gap: 22px;
   flex-wrap: wrap;
-  padding: 10px 14px;
+  padding: 12px 14px;
   background: var(--mm-bg-surface);
   border-top: 1.5px solid var(--mm-divider);
 }
 
 .size-chip {
-  min-width: 0;
+  position: relative;
+  min-width: 48px;
   min-height: 0;
   border: 1.5px solid var(--mm-card-border);
   background: var(--mm-bg-card);
@@ -577,6 +593,19 @@ html.dark .cf-modal-popup,
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Extend touch hit area to >=48x48 inside the 50px+ card footer without clipping */
+.size-chip::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .size-chip:hover {
