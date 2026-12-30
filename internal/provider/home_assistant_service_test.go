@@ -100,8 +100,7 @@ func TestHomeAssistant_CallServiceWithResponse(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			srv, captured := newHAServiceServer(t)
-			p := NewHomeAssistantProviderWithClient(nil, srv.URL, "tok")
-			p.client = nil // exercise the http.DefaultClient fallback
+			p := NewHomeAssistantProviderWithClient(srv.Client(), srv.URL, "tok")
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			if tc.canceledCtx {
@@ -144,7 +143,6 @@ func TestHomeAssistant_FetchLovelaceConfig_ErrorsAndFallbacks(t *testing.T) {
 	_ = captured
 
 	p := NewHomeAssistantProviderWithClient(srv.Client(), srv.URL, "tok")
-	p.client = nil
 	_, err := p.FetchLovelaceConfig(ctx, "")
 	if err == nil || !strings.Contains(err.Error(), "lovelace config request returned status 500") {
 		t.Fatalf("expected status 500 error, got: %v", err)

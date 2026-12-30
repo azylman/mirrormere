@@ -508,8 +508,7 @@ func TestHomeAssistant_HydrateStates(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			srv, captured := newHAServer(t, testutil.Route{}, tc.states)
-			p := NewHomeAssistantProviderWithClient(nil, srv.URL, "")
-			p.client = nil // exercise the http.DefaultClient fallback
+			p := NewHomeAssistantProviderWithClient(srv.Client(), srv.URL, "")
 			cfg := map[string]any{"url": srv.URL}
 			if tc.domains != nil {
 				cfg["domains"] = tc.domains

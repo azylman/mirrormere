@@ -1,6 +1,4 @@
-import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { Slider } from '@azylman/aerial-ui/slider';
-import { Toggle } from '@azylman/aerial-ui/toggle';
 import type { CSSProperties } from 'react';
 import {
   YtMusicNextIcon,
@@ -50,14 +48,14 @@ export function YtMusicTransport({
   return (
     <>
       <div className="transport flex shrink-0 items-center gap-[clamp(6px,1.3cqmin,12px)]">
-        <Toggle
-          variant="pill"
+        <button
+          type="button"
           className={`${CTRL_BTN_CLASS}${np.shuffle ? ` ${CTRL_ACTIVE_CLASS}` : ''}`}
           id="btn-shuffle"
           title="Shuffle"
           aria-label="Shuffle"
-          pressed={Boolean(np.shuffle)}
-          onPressedChange={() => { onShuffle?.(); }}
+          aria-pressed={Boolean(np.shuffle)}
+          onClick={() => { onShuffle?.(); }}
         >
           <svg
             viewBox="0 0 24 24"
@@ -76,12 +74,12 @@ export function YtMusicTransport({
             <line x1="15" y1="15" x2="21" y2="21" />
             <line x1="4" y1="4" x2="9" y2="9" />
           </svg>
-        </Toggle>
-        <IconButton variant="ghost" className={CTRL_BTN_CLASS} id="btn-prev" title="Previous" aria-label="Previous" onClick={onPrev}>
+        </button>
+        <button type="button" className={CTRL_BTN_CLASS} id="btn-prev" title="Previous" aria-label="Previous" onClick={onPrev}>
           <YtMusicPrevIcon />
-        </IconButton>
-        <IconButton
-          variant="ghost"
+        </button>
+        <button
+          type="button"
           className={PLAY_BTN_CLASS}
           id="btn-play"
           title={isPlaying ? 'Pause' : 'Play'}
@@ -89,13 +87,13 @@ export function YtMusicTransport({
           onClick={onPlayPause}
         >
           {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
-        </IconButton>
-        <IconButton variant="ghost" className={CTRL_BTN_CLASS} id="btn-next" title="Next" aria-label="Next" onClick={onNext}>
+        </button>
+        <button type="button" className={CTRL_BTN_CLASS} id="btn-next" title="Next" aria-label="Next" onClick={onNext}>
           <YtMusicNextIcon />
-        </IconButton>
-        <IconButton variant="ghost" className={CTRL_BTN_CLASS} id="btn-stop" title="Stop" aria-label="Stop" onClick={onStop}>
+        </button>
+        <button type="button" className={CTRL_BTN_CLASS} id="btn-stop" title="Stop" aria-label="Stop" onClick={onStop}>
           <YtMusicStopIcon />
-        </IconButton>
+        </button>
       </div>
       <div className="vol-wrap flex w-[clamp(110px,17cqw,175px)] shrink-0 items-center gap-1.5" data-prevent-screen-swipe="">
         <span className="inline-flex items-center text-xs" aria-hidden="true">
@@ -103,7 +101,7 @@ export function YtMusicTransport({
         </span>
         <Slider.Root
           id="vol-slider"
-          className="vol-slider h-auto w-full min-w-0 cursor-pointer touch-none justify-center"
+          className="vol-slider w-full min-w-0 cursor-pointer touch-none justify-center"
           style={SLIDER_STYLE}
           size="touch"
           min={0}

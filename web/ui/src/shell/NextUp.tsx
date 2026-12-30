@@ -1,5 +1,3 @@
-import { Button } from '@azylman/aerial-ui/button';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { useEffect, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { useDocumentVisible } from '../lifecycle/visibility';
@@ -190,12 +188,12 @@ function renderYtMusicIsland(
           <span className={ISLAND_SUB_CLS} id="live-island-artist">{trackArtist}</span>
         </div>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
-          <IconButton variant="ghost" className={ISLAND_PLAY_CLS} id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('play_pause', ytmState); }}>
+          <button type="button" className={ISLAND_PLAY_CLS} id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('play_pause', ytmState); }}>
             {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
-          </IconButton>
-          <IconButton variant="ghost" className={`${ISLAND_BTN_CLS} next`} id="live-island-next" aria-label="Next" title="Next" onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('next', ytmState); }}>
+          </button>
+          <button type="button" className={`${ISLAND_BTN_CLS} next`} id="live-island-next" aria-label="Next" title="Next" onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('next', ytmState); }}>
             <YtMusicNextIcon />
-          </IconButton>
+          </button>
           {cycleButton}
         </div>
       </div>
@@ -219,9 +217,9 @@ function renderHaIsland(
           <span className={ISLAND_SUB_CLS} id="live-island-artist">{ha.subtitle}</span>
         </div>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
-          <Button variant="ghost" className={ISLAND_ACTION_CLS} id="live-island-action" aria-label={`${ha.actionLabel} ${ha.title}`} title={`${ha.actionLabel} ${ha.title}`} onClick={(e) => { e.stopPropagation(); void executeHaQuickAction(ha); }}>
+          <button type="button" className={ISLAND_ACTION_CLS} id="live-island-action" aria-label={`${ha.actionLabel} ${ha.title}`} title={`${ha.actionLabel} ${ha.title}`} onClick={(e) => { e.stopPropagation(); void executeHaQuickAction(ha); }}>
             {ha.actionLabel}
-          </Button>
+          </button>
           {cycleButton}
         </div>
       </div>
@@ -266,12 +264,12 @@ function renderPlexIsland(
           <span className={ISLAND_SUB_CLS} id="live-island-artist">{subtitle}</span>
         </div>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
-          <IconButton variant="ghost" className={ISLAND_PLAY_CLS} id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('play_pause', plex); }}>
+          <button type="button" className={ISLAND_PLAY_CLS} id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('play_pause', plex); }}>
             {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
-          </IconButton>
-          <IconButton variant="ghost" className={`${ISLAND_BTN_CLS} stop`} id="live-island-stop" aria-label="Stop" title="Stop" onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('stop', plex); }}>
+          </button>
+          <button type="button" className={`${ISLAND_BTN_CLS} stop`} id="live-island-stop" aria-label="Stop" title="Stop" onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('stop', plex); }}>
             ✕
-          </IconButton>
+          </button>
           {cycleButton}
         </div>
       </div>
@@ -395,8 +393,8 @@ export function NextUp(props: NextUpProps = {}) {
 
   const cycleButton =
     activities.length > 1 ? (
-      <Button
-        variant="ghost"
+      <button
+        type="button"
         className={ISLAND_CYCLE_CLS}
         id="live-island-cycle"
         aria-label={`Switch live activity (${effectiveIdx + 1} of ${activities.length})`}
@@ -407,7 +405,7 @@ export function NextUp(props: NextUpProps = {}) {
         }}
       >
         {effectiveIdx + 1}/{activities.length}
-      </Button>
+      </button>
     ) : null;
 
   if (activeItem?.kind === 'yt-music') {

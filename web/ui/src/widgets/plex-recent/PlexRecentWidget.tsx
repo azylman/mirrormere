@@ -1,6 +1,3 @@
-import { Button } from '@azylman/aerial-ui/button';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
-import { Tabs } from '@azylman/aerial-ui/tabs';
 import { memo, useEffect, useMemo, useRef, useState, ViewTransition } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
@@ -281,21 +278,41 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
     playBtnAriaLabel = 'Launch Error';
   }
 
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const currentIndex = tabs.indexOf(e.target as HTMLButtonElement);
+    if (currentIndex === -1 || tabs.length === 0) return;
+
+    let nextIndex = -1;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex === -1) return;
+
+    e.preventDefault();
+    const nextCat = CATEGORIES[nextIndex];
+    if (nextCat) {
+      setActiveCat(nextCat.key);
+      tabs[nextIndex]?.focus();
+    }
+  };
+
   return (
     <div className="widget-plex-recent relative box-border flex h-full min-h-0 w-full flex-1 select-none flex-col overflow-hidden px-3 pb-2.5 pt-2 font-sans text-ink">
       <div className="toolbar mb-2 flex shrink-0 items-center justify-between gap-1.5">
-        <Tabs.Root className="tabs-root min-w-0 gap-0 overflow-hidden" value={activeCat} onValueChange={(v) => { setActiveCat(String(v)); }}>
-          <Tabs.List className="tabs flex touch-pan-x gap-[5px] overflow-x-auto border-b-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-prevent-screen-swipe="" aria-label="Media categories">
+        <div className="tabs-root min-w-0 gap-0 overflow-hidden">
+          <div className="tabs flex touch-pan-x gap-[5px] overflow-x-auto border-b-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" data-prevent-screen-swipe="" aria-label="Media categories" onKeyDown={handleTabKeyDown}>
             {CATEGORIES.map((cat) => (
-              <Tabs.Tab key={cat.key} value={cat.key} className={`tab-btn h-auto cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-2.5 py-[5px] font-sans text-[0.73rem] font-bold ${activeCat === cat.key ? 'active bg-warn text-white dark:text-canvas' : 'bg-ink/7 text-ink dark:bg-white/8'}`} data-cat={cat.key} aria-label={cat.label}>
+              <button type="button" role="tab" aria-selected={activeCat === cat.key} tabIndex={activeCat === cat.key ? 0 : -1} key={cat.key} className={`tab-btn h-auto cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-2.5 py-[5px] font-sans text-[0.73rem] font-bold ${activeCat === cat.key ? 'active bg-warn text-white dark:text-canvas' : 'bg-ink/7 text-ink dark:bg-white/8'}`} data-cat={cat.key} aria-label={cat.label} onClick={() => { setActiveCat(cat.key); }}>
                 {cat.label}
-              </Tabs.Tab>
+              </button>
             ))}
-          </Tabs.List>
-        </Tabs.Root>
-        <Button variant="ghost" className="req-open-btn h-auto shrink-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 bg-accent-solid px-[11px] py-[5px] font-sans text-[0.73rem] font-extrabold text-accent-fg" id="open-seerr-btn" aria-label="Request media" onClick={() => { setIsSeerrOpen(true); }}>
+          </div>
+        </div>
+        <button type="button" className="req-open-btn h-auto shrink-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 bg-accent-solid px-[11px] py-[5px] font-sans text-[0.73rem] font-extrabold text-accent-fg" id="open-seerr-btn" aria-label="Request media" onClick={() => { setIsSeerrOpen(true); }}>
           + Request
-        </Button>
+        </button>
       </div>
 
       <div className={POSTER_GRID_CLS} id="poster-grid">
@@ -331,16 +348,16 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                     <div className="detail-title text-[1.02rem] font-extrabold leading-[1.2] text-ink" id="detail-title">{selectedItem.title || 'Untitled'}</div>
                     <div className="detail-sub text-[0.78rem] font-bold text-warn" id="detail-sub">{formatDetailSub(selectedItem)}</div>
                   </div>
-                  <IconButton variant="ghost" className={SEERR_CLOSE_CLS} id="close-detail-btn" aria-label="Close details" onClick={() => { setSelectedItem(null); }}>
+                  <button type="button" className={SEERR_CLOSE_CLS} id="close-detail-btn" aria-label="Close details" onClick={() => { setSelectedItem(null); }}>
                     ✕
-                  </IconButton>
+                  </button>
                 </div>
                 <div className="detail-summary flex-1 touch-pan-y overflow-y-auto overscroll-contain pr-1 text-[0.78rem] leading-[1.42] text-ink-muted [scrollbar-width:thin]" id="detail-summary">{selectedItem.summary || 'No summary available.'}</div>
                 {selectedItem.category !== 'upcoming' && selectedItem.category !== 'audiobook' && (
                   <div className="detail-actions mt-1.5 flex shrink-0 gap-2">
-                    <Button variant="ghost" className="tv-play-btn inline-flex h-auto cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border-0 bg-warn px-4 py-2 font-sans text-[0.80rem] font-extrabold text-white disabled:cursor-default disabled:bg-ok-soft disabled:text-ok dark:text-canvas" id="tv-play-btn" aria-label={playBtnAriaLabel} disabled={tvPlayState === 'loading' || tvPlayState === 'success'} onClick={() => { void handleTvPlay(); /* handles its own errors */ }}>
+                    <button type="button" className="tv-play-btn inline-flex h-auto cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border-0 bg-warn px-4 py-2 font-sans text-[0.80rem] font-extrabold text-white disabled:cursor-default disabled:bg-ok-soft disabled:text-ok dark:text-canvas" id="tv-play-btn" aria-label={playBtnAriaLabel} disabled={tvPlayState === 'loading' || tvPlayState === 'success'} onClick={() => { void handleTvPlay(); /* handles its own errors */ }}>
                       {playBtnContent}
-                    </Button>
+                    </button>
                   </div>
                 )}
               </div>
@@ -354,8 +371,8 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
         <div className={`${MODAL_CLS} ${isSeerrOpen ? 'open flex' : 'hidden'}`} id="seerr-modal" data-prevent-screen-swipe="">
           <form className="seerr-bar mb-2.5 flex shrink-0 gap-2" id="seerr-form" onSubmit={(e) => { void handleSeerrSearch(e); /* handles its own errors */ }}>
             <input ref={seerrInputRef} type="text" className="seerr-input flex-1 rounded-full border border-border bg-surface px-3.5 py-[7px] font-sans text-[0.82rem] text-ink outline-none dark:bg-canvas/35" data-prevent-screen-swipe="" id="seerr-input" value={seerrQuery} onChange={(e) => { setSeerrQuery(e.target.value); }} placeholder="Search Seerr for a movie or TV show..." autoComplete="off" />
-            <Button variant="ghost" type="submit" className={SEERR_BTN_CLS} aria-label="Search Seerr">Search</Button>
-            <Button variant="ghost" className={SEERR_CLOSE_CLS} id="close-seerr-btn" aria-label="Close search" onClick={() => { setIsSeerrOpen(false); }}>Close</Button>
+            <button type="submit" className={SEERR_BTN_CLS} aria-label="Search Seerr">Search</button>
+            <button type="button" className={SEERR_CLOSE_CLS} id="close-seerr-btn" aria-label="Close search" onClick={() => { setIsSeerrOpen(false); }}>Close</button>
           </form>
           <div className={POSTER_GRID_CLS} id="seerr-results">
             {seerrSearching && <div className="text-[0.8rem] text-ink-muted opacity-70">Searching Seerr...</div>}
@@ -378,9 +395,9 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                   <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
                     <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-[0.74rem] font-extrabold leading-[1.2] text-ink">{item.title}</div>
                     <div className="sub overflow-hidden text-ellipsis whitespace-nowrap text-[0.65rem] font-semibold text-ink-muted">{item.year || ''}</div>
-                    <Button variant="ghost" className="req-action-btn mt-1 h-auto cursor-pointer touch-manipulation rounded-sm border-0 bg-accent-solid px-1.5 py-1 font-sans text-[0.66rem] font-extrabold text-accent-fg disabled:cursor-default disabled:bg-ok-soft disabled:text-ok" data-type={item.media_type} data-id={String(item.tmdb_id)} aria-label={btnLabel} disabled={isDisabled} onClick={() => { void handleSeerrRequest(item); /* handles its own errors */ }}>
+                    <button type="button" className="req-action-btn mt-1 h-auto cursor-pointer touch-manipulation rounded-sm border-0 bg-accent-solid px-1.5 py-1 font-sans text-[0.66rem] font-extrabold text-accent-fg disabled:cursor-default disabled:bg-ok-soft disabled:text-ok" data-type={item.media_type} data-id={String(item.tmdb_id)} aria-label={btnLabel} disabled={isDisabled} onClick={() => { void handleSeerrRequest(item); /* handles its own errors */ }}>
                       {btnLabel}
-                    </Button>
+                    </button>
                   </div>
                 </div>
               );

@@ -1,4 +1,3 @@
-import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { Slider } from '@azylman/aerial-ui/slider';
 import { HudBackIcon, HudHomeIcon, HudMuteIcon, HudUnmuteIcon } from './HudIcons';
 
@@ -44,8 +43,8 @@ export function HudTopBar({
         onPointerDown={stopProp}
         onTouchStart={stopProp}
       >
-        <IconButton
-          variant="ghost"
+        <button
+          type="button"
           id="video-hud-back-btn"
           className="video-hud-btn video-hud-nav-btn inline-flex size-[42px] min-h-[42px] min-w-[42px] items-center justify-center rounded-full border border-border bg-surface-elevated p-0 text-[1.25rem] font-extrabold text-ink touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
           aria-label="Back"
@@ -53,9 +52,9 @@ export function HudTopBar({
           onClick={onBack}
         >
           <HudBackIcon />
-        </IconButton>
-        <IconButton
-          variant="ghost"
+        </button>
+        <button
+          type="button"
           id="video-hud-home-btn"
           className="video-hud-btn video-hud-nav-btn inline-flex size-[42px] min-h-[42px] min-w-[42px] items-center justify-center rounded-full border border-border bg-surface-elevated p-0 text-[1.25rem] font-extrabold text-ink touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
           aria-label="Home"
@@ -63,7 +62,7 @@ export function HudTopBar({
           onClick={onHome}
         >
           <HudHomeIcon />
-        </IconButton>
+        </button>
       </div>
 
       <span id="video-hud-title" className="video-hud-title pointer-events-auto absolute top-6 left-1/2 z-[85] box-border inline-flex h-[54px] min-h-[54px] max-w-[50vw] [transform:translateX(-50%)] items-center justify-center overflow-hidden rounded-full border-[1.5px] border-border bg-surface/95 px-6 font-sans text-[1.15rem] font-bold text-ellipsis whitespace-nowrap text-ink shadow-glass">
@@ -77,8 +76,8 @@ export function HudTopBar({
         onPointerDown={stopProp}
         onTouchStart={stopProp}
       >
-        <IconButton
-          variant="ghost"
+        <button
+          type="button"
           id="video-hud-dismiss-btn"
           className="video-hud-btn video-hud-dismiss inline-flex size-[42px] min-h-[42px] min-w-[42px] items-center justify-center rounded-full border border-border bg-surface-elevated p-0 text-[1rem] font-extrabold text-ink touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
           aria-label="Dismiss Video"
@@ -86,11 +85,11 @@ export function HudTopBar({
           onClick={onDismiss}
         >
           ✕
-        </IconButton>
-        <div className="video-hud-volume-container my-1.5 box-border flex h-[110px] w-8 items-center justify-center py-1">
+        </button>
+        <div className={`video-hud-volume-container my-1.5 box-border flex h-[110px] w-8 items-center justify-center py-1 transition-opacity duration-200 ease-out motion-reduce:transition-none${isMuted ? ' opacity-40' : ''}`}>
           <Slider.Root
             id="video-hud-volume-slider"
-            className={`video-hud-volume-slider relative m-0 flex h-full w-7 justify-center touch-none transition-opacity duration-200 ease-out focus-within:outline-none motion-reduce:transition-none${isMuted ? ' muted opacity-40' : ''}`}
+            className={`video-hud-volume-slider relative m-0 flex h-full w-7 justify-center touch-none${isMuted ? ' muted' : ''}`}
             size="touch"
             orientation="vertical"
             min={0}
@@ -105,15 +104,15 @@ export function HudTopBar({
             data-prevent-screen-swipe=""
           >
             <Slider.Control>
-              <Slider.Track className="video-hud-volume-track relative h-full w-2 rounded-full border-0 bg-border">
-                <Slider.Indicator className="video-hud-volume-indicator rounded-full bg-danger dark:bg-accent" />
-                <Slider.Thumb className="video-hud-volume-thumb box-border size-6 rounded-full border-[3px] border-surface bg-danger shadow-glass-sm active:scale-[1.15] dark:bg-accent" aria-label="Master Volume" />
+              <Slider.Track className="video-hud-volume-track relative w-2">
+                <Slider.Indicator className="video-hud-volume-indicator" />
+                <Slider.Thumb className="video-hud-volume-thumb" aria-label="Master Volume" />
               </Slider.Track>
             </Slider.Control>
           </Slider.Root>
         </div>
-        <IconButton
-          variant="ghost"
+        <button
+          type="button"
           id="video-hud-mute-btn"
           className={`video-hud-btn video-hud-mute inline-flex size-[42px] min-h-[42px] min-w-[42px] items-center justify-center rounded-full border bg-surface-elevated p-0 text-[1rem] touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none${isMuted ? ' muted border-border text-ink-muted' : ' border-border text-ink'}`}
           aria-label={isMuted ? 'Unmute' : 'Mute'}
@@ -127,7 +126,7 @@ export function HudTopBar({
           >
             {isMuted ? <HudMuteIcon /> : <HudUnmuteIcon />}
           </span>
-        </IconButton>
+        </button>
       </div>
     </div>
   );

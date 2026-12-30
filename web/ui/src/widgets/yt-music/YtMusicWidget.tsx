@@ -1,4 +1,3 @@
-import { Button } from '@azylman/aerial-ui/button';
 import { Select } from '@azylman/aerial-ui/select';
 import { memo, useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
@@ -77,17 +76,17 @@ function YtMusicHeader({ accounts, activeAccountId, isLocalSpeaker, onSelectAcco
   return (
     <div className="ytm-header flex shrink-0 items-center justify-between gap-[clamp(8px,1.5cqmin,14px)]">
       <div className="ytm-account-wrap flex min-w-0 items-center gap-2">
-        <Select.Root animated={false} items={accountItems} value={activeAccountId ?? accounts[0]?.id ?? ''} onValueChange={(v) => { if (v) onSelectAccount(v); }}>
-          <Select.Trigger id="account-picker" className="ytm-account-select account-pill h-auto w-auto max-w-[240px] cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-full border border-border bg-ink/5 px-[clamp(10px,2cqmin,16px)] py-[clamp(5px,1.1cqmin,9px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-bold text-ink outline-none dark:border-white/14 dark:bg-white/9" aria-label="Select Account"><Select.Value /></Select.Trigger>
+        <Select.Root animated={false} size="sm" items={accountItems} value={activeAccountId ?? accounts[0]?.id ?? ''} onValueChange={(v) => { if (v) onSelectAccount(v); }}>
+          <Select.Trigger id="account-picker" className="ytm-account-select account-pill w-auto max-w-[240px]" aria-label="Select Account"><Select.Value /></Select.Trigger>
           <Select.Portal><Select.Positioner><Select.Popup>
             {accounts.map((acc) => <Select.Item key={acc.id} value={acc.id}>{acc.name}{acc.handle ? ` (${acc.handle})` : ''}</Select.Item>)}
           </Select.Popup></Select.Positioner></Select.Portal>
         </Select.Root>
       </div>
-      <Button variant="ghost" id="speaker-toggle-btn" className={`${MODE_BTN_CLS} ${MODE_IDLE_CLS} speaker-toggle-btn`} aria-label="Toggle Speaker" onClick={onToggleSpeaker}>
+      <button type="button" id="speaker-toggle-btn" className={`${MODE_BTN_CLS} ${MODE_IDLE_CLS} speaker-toggle-btn inline-flex items-center justify-center`} aria-label="Toggle Speaker" onClick={onToggleSpeaker}>
         <YtMusicSpeakerIcon />
         {isLocalSpeaker ? 'Cast to Speakers' : 'Play on This Device'}
-      </Button>
+      </button>
     </div>
   );
 }
@@ -102,9 +101,9 @@ function YtMusicSpeakerBar({ speakers, activeSpeaker, onSelectSpeaker }: {
         const isLocal = s.entity_id === 'this_device' || s.entity_id === 'local';
         const isActive = s.entity_id === activeSpeaker;
         return (
-          <Button
+          <button
+            type="button"
             key={s.entity_id}
-            variant="ghost"
             className={`spk-pill inline-flex h-auto cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.76rem,1.75cqmin,0.98rem)] transition-[background-color,color] duration-150 motion-reduce:transition-none ${isLocal ? 'spk-local' : ''} ${isActive ? 'active border border-danger/30 bg-danger-soft font-semibold text-danger' : `${isLocal ? 'border border-border' : 'border-0'} bg-ink/6 font-bold text-ink dark:bg-white/9`}`}
             data-spk={s.entity_id}
             aria-label={s.name}
@@ -112,7 +111,7 @@ function YtMusicSpeakerBar({ speakers, activeSpeaker, onSelectSpeaker }: {
           >
             <YtMusicSpeakerIcon />
             {s.name}
-          </Button>
+          </button>
         );
       })}
     </div>
@@ -442,11 +441,11 @@ export const YtMusicWidget = memo(function YtMusicWidget({ id }: WidgetComponent
           <YtMusicSpeakerBar speakers={speakers} activeSpeaker={currentActiveSpeaker} onSelectSpeaker={(spkId) => void handleSelectSpeaker(spkId)} />
           <YtMusicMiniPlayer np={np} startingPlayback={startingPlayback} onShuffle={handleShuffle} onPrev={() => void postControl('prev')} onPlayPause={() => void handlePlayPause()} onNext={() => void postControl('next')} onStop={() => void handleStop()} onVolumeChange={handleVolumeChange} onOpenNowPlaying={() => { if (np.title) setUserBrowsing(false); }} />
           <div className="sub-toolbar flex shrink-0 items-center gap-[clamp(8px,1.5cqmin,14px)]">
-            <Button variant="ghost" className={`${MODE_BTN_CLS} ${activeTab === 'playlists' || activeTab === 'discovery' ? MODE_ACTIVE_CLS : MODE_IDLE_CLS}`} data-tab="playlists" aria-label="Playlists" onClick={() => { setActiveTab('playlists'); }}>Playlists</Button>
-            <Button variant="ghost" className={`${MODE_BTN_CLS} ${activeTab === 'queue' ? MODE_ACTIVE_CLS : MODE_IDLE_CLS}`} data-tab="queue" aria-label="Queue" onClick={() => { setActiveTab('queue'); }}>Queue</Button>
+            <button type="button" className={`${MODE_BTN_CLS} ${activeTab === 'playlists' || activeTab === 'discovery' ? MODE_ACTIVE_CLS : MODE_IDLE_CLS}`} data-tab="playlists" aria-label="Playlists" onClick={() => { setActiveTab('playlists'); }}>Playlists</button>
+            <button type="button" className={`${MODE_BTN_CLS} ${activeTab === 'queue' ? MODE_ACTIVE_CLS : MODE_IDLE_CLS}`} data-tab="queue" aria-label="Queue" onClick={() => { setActiveTab('queue'); }}>Queue</button>
             <form className="search-form flex flex-1 gap-2" id="search-form" onSubmit={(e) => void handleSearchSubmit(e)}>
               <input type="text" className="search-input flex-1 rounded-full border-0 bg-ink/5 px-[clamp(12px,2.2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.8rem,1.8cqmin,1.02rem)] text-ink outline-none dark:bg-white/8" data-prevent-screen-swipe="" id="search-input" aria-label="Search YouTube Music" placeholder="Search YouTube Music songs or artists..." autoComplete="off" value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); }} />
-              <Button variant="ghost" type="submit" className={`${MODE_BTN_CLS} ${activeTab === 'search' ? MODE_ACTIVE_CLS : MODE_IDLE_CLS}`} aria-label="Search">Search</Button>
+              <button type="submit" className={`${MODE_BTN_CLS} ${activeTab === 'search' ? MODE_ACTIVE_CLS : MODE_IDLE_CLS}`} aria-label="Search">Search</button>
             </form>
           </div>
           {activeTab === 'playlists' || activeTab === 'discovery' ? (

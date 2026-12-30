@@ -1,4 +1,3 @@
-import { Button } from '@azylman/aerial-ui/button';
 import { Popover } from '@azylman/aerial-ui/popover';
 import type { RefObject } from 'react';
 import type { ThemeMode } from './theme';
@@ -162,79 +161,77 @@ export function HeaderSettingsPopover({
         >
           <Popover.Popup
             id="header-settings-menu"
-            className="header-settings-popover box-border flex w-[296px] max-w-[calc(100vw-32px)] flex-col gap-3 rounded-3xl border-[0.5px] border-glass-hairline bg-surface p-[14px] font-sans text-ink shadow-[var(--ae-glass-highlight),var(--ae-glass-shadow)] overscroll-contain [contain:layout_style] animate-none transition-none focus:outline-none data-[starting-style]:scale-100 data-[starting-style]:opacity-100 data-[ending-style]:scale-100 data-[ending-style]:opacity-100 dark:border-accent/25 dark:bg-surface-elevated motion-reduce:transition-none motion-reduce:animate-none"
+            className="header-settings-popover flex w-[296px] max-w-[calc(100vw-32px)] flex-col"
             aria-label="Display Settings"
             data-prevent-screen-swipe="true"
             initialFocus={openedByKeyboard}
             finalFocus={openedByKeyboard ? anchorRef : false}
           >
-            <div className="settings-section flex flex-col gap-2.5">
-              <div className="settings-section-header flex items-center justify-between gap-2 px-0.5">
-                <span className="settings-section-label font-sans text-[0.78rem] font-extrabold tracking-[0.05em] uppercase text-ink-muted">Theme</span>
-                <span className="settings-section-badge rounded-full bg-canvas px-[9px] py-0.5 text-[0.74rem] font-bold text-ink-muted" id="settings-theme-status">
-                  {themeStatusText}
-                </span>
-              </div>
-              <div className="settings-theme-segment grid grid-cols-3 gap-1.5 rounded-full border border-border bg-canvas p-1" role="group" aria-label="Color Theme">
-                <Button
-                  variant="ghost"
-                  id="settings-theme-day"
-                  type="button"
-                  className={`settings-theme-option inline-flex h-auto min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] px-1.5 py-2 font-sans text-[0.82rem] font-extrabold touch-manipulation select-none transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.96] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none${override === 'day' ? ' active border-accent-solid bg-accent-solid text-accent-fg shadow-glass-sm hover:bg-accent-solid hover:text-accent-fg' : ' border-transparent bg-transparent text-ink hover:bg-accent-soft hover:text-ink'}`}
-                  aria-pressed={override === 'day'}
-                  onClick={() => {
-                    onSelectTheme('day');
-                  }}
-                >
-                  {SUN_ICON}
-                  <span>Day</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  id="settings-theme-night"
-                  type="button"
-                  className={`settings-theme-option inline-flex h-auto min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] px-1.5 py-2 font-sans text-[0.82rem] font-extrabold touch-manipulation select-none transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.96] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none${override === 'night' ? ' active border-accent-solid bg-accent-solid text-accent-fg shadow-glass-sm hover:bg-accent-solid hover:text-accent-fg' : ' border-transparent bg-transparent text-ink hover:bg-accent-soft hover:text-ink'}`}
-                  aria-pressed={override === 'night'}
-                  onClick={() => {
-                    onSelectTheme('night');
-                  }}
-                >
-                  {MOON_ICON}
-                  <span>Night</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  id="settings-theme-auto"
-                  type="button"
-                  className={`settings-theme-option inline-flex h-auto min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] px-1.5 py-2 font-sans text-[0.82rem] font-extrabold touch-manipulation select-none transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.96] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none${override === null ? ' active border-accent-solid bg-accent-solid text-accent-fg shadow-glass-sm hover:bg-accent-solid hover:text-accent-fg' : ' border-transparent bg-transparent text-ink hover:bg-accent-soft hover:text-ink'}`}
-                  aria-pressed={override === null}
-                  onClick={onResetAuto}
-                >
-                  {AUTO_ICON}
-                  <span>Auto</span>
-                </Button>
-              </div>
-            </div>
-
-            {allowLayoutEdit ? (
-              <div className="settings-section settings-section-divider flex flex-col gap-2.5 border-t border-border pt-3">
-                <Button
-                  variant="ghost"
-                  id="header-layout-btn"
-                  className="settings-action-btn flex h-auto min-h-[52px] w-full cursor-pointer items-center justify-start gap-3 rounded-xl border-[1.5px] border-border bg-canvas px-3 py-2.5 text-left text-ink touch-manipulation select-none transition-[background-color,border-color,transform] duration-150 ease-out hover:border-accent hover:bg-accent-soft hover:text-ink active:scale-[0.98] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-                  type="button"
-                  aria-label="Edit Layout"
-                  onClick={onOpenLayoutEditor}
-                >
-                  <span className="settings-action-badge inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">{GRID_ICON}</span>
-                  <span className="settings-action-copy flex min-w-0 flex-1 flex-col">
-                    <span className="settings-action-title font-sans text-[0.9rem] leading-[1.2] font-extrabold">Edit Layout</span>
-                    <span className="settings-action-subtitle text-[0.74rem] leading-[1.3] font-semibold text-ink-muted">Rearrange &amp; resize widgets</span>
+            <div className="flex flex-col gap-3 p-[14px] font-sans text-ink [contain:layout_style]">
+              <div className="settings-section flex flex-col gap-2.5">
+                <div className="settings-section-header flex items-center justify-between gap-2 px-0.5">
+                  <span className="settings-section-label font-sans text-[0.78rem] font-extrabold tracking-[0.05em] uppercase text-ink-muted">Theme</span>
+                  <span className="settings-section-badge rounded-full bg-canvas px-[9px] py-0.5 text-[0.74rem] font-bold text-ink-muted" id="settings-theme-status">
+                    {themeStatusText}
                   </span>
-                  {CHEVRON_ICON}
-                </Button>
+                </div>
+                <div className="settings-theme-segment grid grid-cols-3 gap-1.5 rounded-full border border-border bg-canvas p-1" role="group" aria-label="Color Theme">
+                  <button
+                    id="settings-theme-day"
+                    type="button"
+                    className={`settings-theme-option inline-flex h-auto min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] px-1.5 py-2 font-sans text-[0.82rem] font-extrabold touch-manipulation select-none transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.96] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none${override === 'day' ? ' active border-accent-solid bg-accent-solid text-accent-fg shadow-glass-sm hover:bg-accent-solid hover:text-accent-fg' : ' border-transparent bg-transparent text-ink hover:bg-accent-soft hover:text-ink'}`}
+                    aria-pressed={override === 'day'}
+                    onClick={() => {
+                      onSelectTheme('day');
+                    }}
+                  >
+                    {SUN_ICON}
+                    <span>Day</span>
+                  </button>
+                  <button
+                    id="settings-theme-night"
+                    type="button"
+                    className={`settings-theme-option inline-flex h-auto min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] px-1.5 py-2 font-sans text-[0.82rem] font-extrabold touch-manipulation select-none transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.96] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none${override === 'night' ? ' active border-accent-solid bg-accent-solid text-accent-fg shadow-glass-sm hover:bg-accent-solid hover:text-accent-fg' : ' border-transparent bg-transparent text-ink hover:bg-accent-soft hover:text-ink'}`}
+                    aria-pressed={override === 'night'}
+                    onClick={() => {
+                      onSelectTheme('night');
+                    }}
+                  >
+                    {MOON_ICON}
+                    <span>Night</span>
+                  </button>
+                  <button
+                    id="settings-theme-auto"
+                    type="button"
+                    className={`settings-theme-option inline-flex h-auto min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] px-1.5 py-2 font-sans text-[0.82rem] font-extrabold touch-manipulation select-none transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.96] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none${override === null ? ' active border-accent-solid bg-accent-solid text-accent-fg shadow-glass-sm hover:bg-accent-solid hover:text-accent-fg' : ' border-transparent bg-transparent text-ink hover:bg-accent-soft hover:text-ink'}`}
+                    aria-pressed={override === null}
+                    onClick={onResetAuto}
+                  >
+                    {AUTO_ICON}
+                    <span>Auto</span>
+                  </button>
+                </div>
               </div>
-            ) : null}
+
+              {allowLayoutEdit ? (
+                <div className="settings-section settings-section-divider flex flex-col gap-2.5 border-t border-border pt-3">
+                  <button
+                    id="header-layout-btn"
+                    className="settings-action-btn flex h-auto min-h-[52px] w-full cursor-pointer items-center justify-start gap-3 rounded-xl border-[1.5px] border-border bg-canvas px-3 py-2.5 text-left text-ink touch-manipulation select-none transition-[background-color,border-color,transform] duration-150 ease-out hover:border-accent hover:bg-accent-soft hover:text-ink active:scale-[0.98] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                    type="button"
+                    aria-label="Edit Layout"
+                    onClick={onOpenLayoutEditor}
+                  >
+                    <span className="settings-action-badge inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">{GRID_ICON}</span>
+                    <span className="settings-action-copy flex min-w-0 flex-1 flex-col">
+                      <span className="settings-action-title font-sans text-[0.9rem] leading-[1.2] font-extrabold">Edit Layout</span>
+                      <span className="settings-action-subtitle text-[0.74rem] leading-[1.3] font-semibold text-ink-muted">Rearrange &amp; resize widgets</span>
+                    </span>
+                    {CHEVRON_ICON}
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

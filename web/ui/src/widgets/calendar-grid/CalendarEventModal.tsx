@@ -101,21 +101,24 @@ export function CalendarEventModal({
     >
       {event ? (
         <Dialog.Portal>
-          <Dialog.Backdrop className="cf-modal-backdrop bg-ink/[0.42] dark:bg-black/70" />
+          <Dialog.Backdrop className="cf-modal-backdrop" />
           <Dialog.Popup
-            className="cf-modal-popup p-4 gap-2.5 w-[min(440px,calc(100vw-32px))] bg-surface border border-accent text-ink shadow-glass"
+            size="sm"
+            flush
+            className="cf-modal-popup w-[min(440px,calc(100vw-32px))]"
             aria-label={modalTitle}
           >
-            {flair && renderModalFlairBanner(flair)}
-            <div className="cf-dialog-header flex items-start justify-between gap-2">
-              <Dialog.Title className="cf-modal-title text-[1.05rem] font-extrabold text-ink leading-[1.3] break-words m-0">
-                {modalTitle}
-              </Dialog.Title>
-              <Dialog.Close
-                className="cf-dialog-close w-12 h-12 min-w-12 min-h-12 -my-1 -mr-1.5 shrink-0 touch-manipulation"
-                aria-label="Close"
-              />
-            </div>
+            <div className="flex flex-col gap-2.5 p-4">
+              {flair && renderModalFlairBanner(flair)}
+              <div className="cf-dialog-header flex items-start justify-between gap-2">
+                <Dialog.Title className="cf-modal-title m-0 min-w-0 break-words">
+                  {modalTitle}
+                </Dialog.Title>
+                <Dialog.Close
+                  className="cf-dialog-close -my-1 -mr-1.5 shrink-0 touch-manipulation"
+                  aria-label="Close"
+                />
+              </div>
 
             {/* Date & Time */}
             {modalDateTimeDisplay ? (
@@ -236,6 +239,7 @@ export function CalendarEventModal({
                 </div>
               );
             })() : null}
+            </div>
           </Dialog.Popup>
         </Dialog.Portal>
       ) : null}
