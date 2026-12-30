@@ -18,7 +18,7 @@ import {
 
 export type { MusicState };
 
-const MODE_BTN_CLS = 'mode-btn h-auto shrink-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-[clamp(12px,2.2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-extrabold';
+const MODE_BTN_CLS = 'mode-btn h-auto min-h-0! min-w-0! shrink-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full! border-0 px-[clamp(12px,2.2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-extrabold';
 const MODE_ACTIVE_CLS = 'active bg-accent-solid text-accent-fg shadow-glass-sm';
 const MODE_IDLE_CLS = 'bg-ink/6 text-ink dark:bg-white/9';
 const SCROLLBAR_CLS = 'overscroll-contain pr-1 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-ink/20 dark:[&::-webkit-scrollbar-thumb]:bg-white/18';
@@ -105,7 +105,7 @@ function YtMusicSpeakerBar({ speakers, activeSpeaker, onSelectSpeaker }: {
           <Button
             key={s.entity_id}
             variant="ghost"
-            className={`spk-pill inline-flex h-auto cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.76rem,1.75cqmin,0.98rem)] transition-[background-color,color] duration-150 motion-reduce:transition-none ${isLocal ? 'spk-local' : ''} ${isActive ? 'active border border-danger/30 bg-danger-soft font-semibold text-danger' : `${isLocal ? 'border border-border' : 'border-0'} bg-ink/6 font-bold text-ink dark:bg-white/9`}`}
+            className={`spk-pill inline-flex h-auto min-h-0! min-w-0! cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full! px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.76rem,1.75cqmin,0.98rem)] transition-[background-color,color] duration-150 motion-reduce:transition-none ${isLocal ? 'spk-local' : ''} ${isActive ? 'active border border-danger/30 bg-danger-soft font-semibold text-danger' : `${isLocal ? 'border border-border' : 'border-0'} bg-ink/6 font-bold text-ink dark:bg-white/9`}`}
             data-spk={s.entity_id}
             aria-label={s.name}
             onClick={() => { onSelectSpeaker(s.entity_id); }}
@@ -431,7 +431,8 @@ export const YtMusicWidget = memo(function YtMusicWidget({ id }: WidgetComponent
   useYtMusicLocalAudio(audioRef, prematureEndRetryRef, shouldPlayLocal, isPrimaryInstance, isLocalSpeaker, np, activeVideoId, apiBase);
 
   return (
-    <div className="widget-yt-music relative box-border flex h-full min-h-0 w-full flex-1 select-none flex-col gap-[clamp(8px,1.8cqmin,16px)] overflow-hidden px-[clamp(12px,2.5cqmin,24px)] py-[clamp(10px,2.2cqmin,20px)] font-sans text-ink [container-type:size]">
+    <div className="widget-yt-music box-border h-full min-h-0 w-full flex-1 overflow-hidden [container-type:size]">
+      <div className="flex h-full min-h-0 w-full flex-1 select-none flex-col gap-[clamp(8px,1.8cqmin,16px)] px-[clamp(12px,2.5cqmin,24px)] py-[clamp(10px,2.2cqmin,20px)] font-sans text-ink">
       <audio ref={audioRef} id="ytm-local-audio" preload="none" className="hidden" onEnded={(e) => { handleLocalAudioEnded(e.currentTarget, prematureEndRetryRef, playbackSessionRef, shouldPlayLocal, activeVideoId, apiBase, stateData.queue?.length ?? 0, postControl); }} />
       {showNowPlaying ? (
         <YtMusicNowPlaying nowPlaying={stateData.now_playing} queue={stateData.queue} activeSpeaker={currentActiveSpeaker} speakers={speakers} startingPlayback={startingPlayback} onShuffle={handleShuffle} onPrev={() => void postControl('prev')} onPlayPause={() => void handlePlayPause()} onNext={() => void postControl('next')} onStop={() => void handleStop()} onVolumeChange={handleVolumeChange} onPlayQueueIndex={(idx) => { setUserBrowsing(false); void postControl('play_index', { index: idx }); }} onBrowseLibrary={() => { setUserBrowsing(true); }} />
@@ -455,6 +456,7 @@ export const YtMusicWidget = memo(function YtMusicWidget({ id }: WidgetComponent
           )}
         </>
       )}
+      </div>
     </div>
   );
 });

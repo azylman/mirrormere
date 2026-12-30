@@ -9,6 +9,10 @@ import {
   type Speaker,
 } from './ytMusicTypes';
 
+function fallbackArtFilter(src: string): string {
+  return src.includes('ytube_music_player') ? ' [filter:hue-rotate(12deg)_saturate(0.75)_brightness(1.06)]' : '';
+}
+
 export interface YtMusicNowPlayingProps {
   nowPlaying?: NowPlaying | undefined;
   queue?: QueueItem[] | undefined;
@@ -55,6 +59,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
     (activeSpeaker === 'this_device' || activeSpeaker === 'local'
       ? 'This Device'
       : (activeSpeaker || 'This Device'));
+  const artSrc = np.thumb || DEFAULT_ART;
 
   return (
     <div className="ytm-now-playing-view flex h-full min-h-0 w-full flex-1 flex-col gap-[clamp(10px,2cqmin,18px)] overflow-hidden">
@@ -62,7 +67,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       <div className="np-top-bar flex shrink-0 items-center justify-between gap-2">
         <Button
           variant="ghost"
-          className="btn-browse-library inline-flex h-auto cursor-pointer touch-manipulation items-center gap-0 rounded-full border-0 bg-ink/6 px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-bold text-ink transition-[background-color,transform] duration-150 hover:bg-ink/12 active:scale-97 motion-reduce:transition-none dark:bg-white/9 dark:hover:bg-white/15"
+          className="btn-browse-library inline-flex h-auto min-h-0! min-w-0! cursor-pointer touch-manipulation items-center gap-0 rounded-full! border-0 bg-ink/6 px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-bold text-ink transition-[background-color,transform] duration-150 hover:bg-ink/12 active:scale-97 motion-reduce:transition-none dark:bg-white/9 dark:hover:bg-white/15"
           id="btn-browse-library"
           aria-label="Browse Library"
           onClick={onBrowseLibrary}
@@ -92,9 +97,9 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       {/* 2. Hero Player Deck */}
       <div className="player-deck flex shrink-0 items-center gap-[clamp(12px,2.2cqmin,20px)] rounded-2xl border border-border bg-surface/64 px-[clamp(14px,2.6cqmin,24px)] py-[clamp(12px,2.2cqmin,20px)] dark:border-white/8 dark:bg-white/6">
         <img
-          className="art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover"
+          className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover${fallbackArtFilter(artSrc)}`}
           id="np-art"
-          src={np.thumb || DEFAULT_ART}
+          src={artSrc}
           alt={np.title || 'Now Playing'}
         />
         <div className="np-meta flex min-w-0 flex-1 flex-col gap-1">
@@ -131,6 +136,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
             queue.map((t, idx) => {
               const isCurrent = idx === np.queue_index;
               const queueKey = t.id ?? t.video_id ?? `${t.title}:${t.artist}:${idx}`;
+              const queueThumb = t.thumb || DEFAULT_ART;
               return (
                 <div
                   key={queueKey}
@@ -148,8 +154,8 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                   }}
                 >
                   <img
-                    className="np-queue-thumb h-[clamp(42px,8cqmin,60px)] w-[clamp(42px,8cqmin,60px)] shrink-0 rounded-lg bg-surface-elevated object-cover"
-                    src={t.thumb || DEFAULT_ART}
+                    className={`np-queue-thumb h-[clamp(42px,8cqmin,60px)] w-[clamp(42px,8cqmin,60px)] shrink-0 rounded-lg bg-surface-elevated object-cover${fallbackArtFilter(queueThumb)}`}
+                    src={queueThumb}
                     loading="lazy"
                     alt=""
                   />
