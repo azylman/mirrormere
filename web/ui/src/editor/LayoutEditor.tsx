@@ -397,7 +397,6 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                   style={{
                     gridColumn: `${w.origin[0] + 1} / span ${w.dimensions[0]}`,
                     gridRow: `${w.origin[1] + 1} / span ${w.dimensions[1]}`,
-                    touchAction: 'none',
                   }}
                   onPointerDown={(e) => { handlePointerDown(e, w); }}
                   onPointerMove={handlePointerMove}

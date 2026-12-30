@@ -515,8 +515,8 @@ describe('WeatherHourlyGraph component', () => {
     const svg = container.querySelector('svg.weather-hourly-graph') as SVGSVGElement;
     expect(svg).not.toBeNull();
     expect(svg.style.minWidth).toBe('');
-    expect(svg.style.width).toBe('100%');
-    expect(svg.style.maxWidth).toBe('100%');
+    expect(svg.classList.contains('w-full')).toBe(true);
+    expect(svg.classList.contains('max-w-full')).toBe(true);
     expect(svg.getAttribute('viewBox')).toBe('0 0 480.0 270.0');
 
     const labels = Array.from(svg.querySelectorAll('text'));

@@ -288,7 +288,8 @@ func tryServeCombinedStyle(w http.ResponseWriter, r *http.Request, cssPath, cust
 	return true
 }
 
-// ServeStyle handles GET /style.css requests, serving the configured stylesheet from disk.
+// ServeStyle handles GET /style.css requests, serving optional custom overrides
+// (or the configured base stylesheet layered with overrides when cssPath is set).
 func (h *Handler) ServeStyle(w http.ResponseWriter, r *http.Request) {
 	if !api.AllowMethods(w, r, http.MethodGet, http.MethodHead) {
 		return
@@ -302,6 +303,14 @@ func (h *Handler) ServeStyle(w http.ResponseWriter, r *http.Request) {
 	h.mu.RUnlock()
 
 	if cssPath == "" {
+		if customCSSPath != "" {
+			if customFi, statErr := os.Stat(customCSSPath); statErr == nil && !customFi.IsDir() {
+				http.ServeFile(w, r, customCSSPath)
+				return
+			}
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 		api.WriteError(w, http.StatusNotFound, "stylesheet not configured")
 		return
 	}

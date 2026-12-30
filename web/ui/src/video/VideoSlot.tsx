@@ -369,11 +369,10 @@ export function VideoSlot({
 
       {posterSrc && (
         <img
-          className="video-stream-poster video-stream-media block size-full bg-black object-contain"
+          className="video-stream-poster video-stream-media pointer-events-none absolute inset-0 block size-full bg-black object-contain"
           src={posterSrc}
           alt=""
           aria-hidden="true"
-          style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
           onError={() => {
             setPosterFailed(true);
           }}

@@ -87,13 +87,10 @@ export function Hud(props: HudProps = {}) {
 
       <button
         id="video-hud-play-btn"
-        className="video-hud-btn video-hud-play video-hud-play-center pointer-events-auto absolute top-1/2 left-1/2 z-[85] inline-flex size-[104px] min-h-[104px] min-w-[104px] [transform:translate(-50%,-50%)] cursor-pointer items-center justify-center rounded-full border-2 border-glass-hairline bg-surface/85 p-0 text-ink shadow-glass transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out hover:scale-[1.06] hover:border-accent active:scale-[0.96] motion-reduce:transition-none [&_svg]:size-[46px]"
+        className={`video-hud-btn video-hud-play video-hud-play-center absolute top-1/2 left-1/2 z-[85] inline-flex size-[104px] min-h-[104px] min-w-[104px] [transform:translate(-50%,-50%)] cursor-pointer items-center justify-center rounded-full border-2 border-glass-hairline bg-surface/85 p-0 text-ink shadow-glass transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out hover:scale-[1.06] hover:border-accent active:scale-[0.96] motion-reduce:transition-none [&_svg]:size-[46px]${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
         aria-label={isPaused ? 'Play' : 'Pause'}
         title={isPaused ? 'Play' : 'Pause'}
-        style={{
-          display: isPlaybackActive ? '' : 'none',
-          pointerEvents: isPlaybackActive ? undefined : 'none',
-        }}
+        style={{ display: isPlaybackActive ? '' : 'none' }}
         onPointerDown={(e) => { e.stopPropagation(); }}
         onClick={(e) => {
           e.stopPropagation();
