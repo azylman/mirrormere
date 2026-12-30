@@ -458,7 +458,7 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
   const showAlbumName = (Array.isArray(config?.albums) && config.albums.length > 1) || hasMultiplePhotoAlbums(photos);
 
   return (
-    <div ref={rootRef} className="widget-photo-carousel dither relative overflow-hidden p-0 bg-surface border border-border rounded-[26px] shadow-glass-sm box-border cursor-pointer select-none" data-fit={active.renderFit} data-has-backdrop={hasBackdrop ? 'true' : 'false'} onClick={hasLoaded && photos.length > 0 ? handleClick : undefined}>
+    <div ref={rootRef} className="widget-photo-carousel dither relative flex-1 w-full h-full min-h-0 overflow-hidden p-0 bg-surface border-0 rounded-[26px] shadow-none box-border cursor-pointer select-none" data-fit={active.renderFit} data-has-backdrop={hasBackdrop ? 'true' : 'false'} onClick={hasLoaded && photos.length > 0 ? handleClick : undefined}>
       {!hasLoaded ? (
         <PhotoCarouselLoading />
       ) : photos.length === 0 ? (

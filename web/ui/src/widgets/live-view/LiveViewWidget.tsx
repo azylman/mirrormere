@@ -439,7 +439,7 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
   return (
     <div
       ref={rootRef}
-      className={`widget-live-view relative w-full h-full overflow-hidden bg-black rounded-[26px] select-none ${expandOnClick ? 'cursor-pointer' : 'cursor-default'}${isLoading ? ' loading' : ''}`}
+      className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden bg-black rounded-[26px] select-none ${expandOnClick ? 'cursor-pointer' : 'cursor-default'}${isLoading ? ' loading' : ''}`}
       data-fit={fit}
       data-expand={expandOnClick ? 'true' : 'false'}
       onPointerDown={handlePointerDown}
