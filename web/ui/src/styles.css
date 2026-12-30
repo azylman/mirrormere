@@ -147,6 +147,21 @@ body[data-grid="3x6"] .grid-pane {
   box-shadow: none;
 }
 
+/* Spacer cells stay bare even when /config/custom.css (e.g. eink.css) styles .widget-card. */
+.widget-card[data-widget-type="spacer"],
+.widget-card:has(> .widget-spacer) {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* School-day weather strip keeps 6px card padding even when /config/custom.css styles .widget-card. */
+.widget-card[data-widget-type="weather-forecast"]:has(.weather-school-day-strip) {
+  padding: 6px;
+}
+
 .widget-legacy {
   display: flex;
   flex: 1;
