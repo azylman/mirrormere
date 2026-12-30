@@ -198,7 +198,7 @@ export function CalendarFeedWidget({
                 </span>
                 <div className="day-divider-line flex-1 h-px bg-border" />
               </div>
-              <div className="calendar-day-card flex flex-col rounded-[16px] bg-surface-elevated border border-border shadow-sm overflow-hidden dark:bg-white/[0.045] dark:border-white/[0.07] dark:shadow-none">
+              <div className="calendar-day-card flex flex-col rounded-2xl bg-surface-elevated border border-border shadow-sm overflow-hidden dark:bg-white/[0.045] dark:border-white/[0.07] dark:shadow-none">
                 {group.events.map((ev, evIdx) => {
                   const evId = ev.id || `${ev.title}-${ev.start}-${evIdx}`;
                   const isAllDay = Boolean(ev.all_day || ev.allDay);
@@ -225,7 +225,7 @@ export function CalendarFeedWidget({
                         }
                       }}
                     >
-                      <div className="event-time-col w-[52px] min-w-[52px] py-[3px] flex flex-col items-center justify-center rounded-[10px] bg-surface border border-border shadow-sm shrink-0 dark:bg-accent-soft dark:border-0 dark:shadow-none">
+                      <div className="event-time-col w-[52px] min-w-[52px] py-[3px] flex flex-col items-center justify-center rounded-lg bg-surface border border-border shadow-sm shrink-0 dark:bg-accent-soft dark:border-0 dark:shadow-none">
                         {isAllDay ? (
                           <span className="event-time-chip event-time-allday text-[0.65rem] font-extrabold text-danger leading-[1.2] text-center px-1 py-0.5 tabular-nums">
                             All Day

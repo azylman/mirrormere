@@ -178,7 +178,7 @@ export function CalendarWeekView({
                   : configuredBdayLabel || '🎂 Family Bday';
                 const specialClass = specialStatus ? SPECIAL_WASH_CLASS[specialStatus] : '';
                 const daySurfaceClass = day.is_today
-                  ? 'cf-today bg-accent-soft rounded-[14px] border-l-0'
+                  ? 'cf-today bg-accent-soft rounded-xl border-l-0'
                   : 'border-l-[0.5px] border-l-ink/[0.07] dark:border-l-white/[0.07] first:border-l-0 bg-transparent rounded-none';
 
                 return (

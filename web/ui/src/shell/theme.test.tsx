@@ -96,6 +96,9 @@ describe('applyThemeToDOM', () => {
     appEl = document.createElement('div');
     appEl.id = 'mirrormere-app';
     document.body.appendChild(appEl);
+
+    document.documentElement.style.setProperty('--ae-dark-canvas', '#171324');
+    document.documentElement.style.setProperty('--ae-light-canvas', '#ebe5da');
   });
 
   afterEach(() => {
@@ -103,6 +106,8 @@ describe('applyThemeToDOM', () => {
     if (appEl.parentNode) appEl.parentNode.removeChild(appEl);
     delete document.documentElement.dataset.theme;
     document.documentElement.classList.remove('dark', 'light');
+    document.documentElement.style.removeProperty('--ae-dark-canvas');
+    document.documentElement.style.removeProperty('--ae-light-canvas');
     delete document.body.dataset.theme;
   });
 
@@ -161,6 +166,13 @@ describe('applyThemeToDOM', () => {
     } finally {
       observer.disconnect();
     }
+  });
+
+  it('leaves meta theme-color untouched when canvas CSS token is absent', () => {
+    document.documentElement.style.removeProperty('--ae-dark-canvas');
+    meta.setAttribute('content', '#171324');
+    applyThemeToDOM('night', document);
+    expect(meta.getAttribute('content')).toBe('#171324');
   });
 });
 

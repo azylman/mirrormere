@@ -369,7 +369,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
       </div>
 
       {actionError !== null ? (
-        <div className="cast-action-error flex shrink-0 items-center justify-between gap-2 rounded-[10px] border border-danger/35 bg-danger-soft px-2.5 py-1.5 text-[0.78rem] font-semibold text-danger" role="alert">
+        <div className="cast-action-error flex shrink-0 items-center justify-between gap-2 rounded-lg border border-danger/35 bg-danger-soft px-2.5 py-1.5 text-[0.78rem] font-semibold text-danger" role="alert">
           <span className="cast-action-error-text min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{actionError}</span>
           <IconButton
             variant="ghost"
@@ -383,7 +383,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
       ) : null}
 
       <div className="cast-hero flex min-h-0 min-w-0 flex-1 items-center gap-3.5">
-        <div className="cast-art-wrap flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-ink/8 @min-[480px]:h-[104px] @min-[480px]:w-[104px] @min-[480px]:rounded-2xl dark:bg-white/8">
+        <div className="cast-art-wrap flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink/8 @min-[480px]:h-[104px] @min-[480px]:w-[104px] @min-[480px]:rounded-2xl dark:bg-white/8">
           <CastArtwork artworkUrl={artUrl} isCurrentPane={isCurrentPane} broken={isArtworkBroken} onError={handleArtworkError} />
         </div>
 

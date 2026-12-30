@@ -304,11 +304,11 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
           const numRating = item.rating !== undefined && item.rating !== null && item.rating !== '' ? Number(item.rating) : null;
           const ratingStr = numRating !== null && !isNaN(numRating) ? numRating.toFixed(1) : null;
           return (
-            <div key={`${item.id}-${idx}`} className="item-card flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-[10px] border border-border bg-surface/72 transition-[transform] duration-120 ease-out active:scale-96 motion-reduce:transition-none dark:border-white/8 dark:bg-surface/55" role="button" tabIndex={0} aria-label={item.title} data-idx={idx} onClick={() => { setSelectedItem(item); setTvPlayState('idle'); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedItem(item); setTvPlayState('idle'); } }}>
+            <div key={`${item.id}-${idx}`} className="item-card flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-lg border border-border bg-surface/72 transition-[transform] duration-120 ease-out active:scale-96 motion-reduce:transition-none dark:border-white/8 dark:bg-surface/55" role="button" tabIndex={0} aria-label={item.title} data-idx={idx} onClick={() => { setSelectedItem(item); setTvPlayState('idle'); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedItem(item); setTvPlayState('idle'); } }}>
               <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-canvas/60">
                 {item.thumb ? <img src={item.thumb} loading="lazy" alt="" className="block h-full w-full object-cover" /> : null}
-                <span className="type-pill absolute left-1.5 top-1.5 rounded-[5px] bg-canvas/85 px-1.5 py-0.5 text-[0.60rem] font-extrabold uppercase text-ink">{badge}</span>
-                {ratingStr ? <span className="rating-pill absolute right-1.5 top-1.5 rounded-[5px] bg-warn/92 px-1.5 py-0.5 text-[0.62rem] font-extrabold text-white dark:text-canvas">★ {ratingStr}</span> : null}
+                <span className="type-pill absolute left-1.5 top-1.5 rounded-sm bg-canvas/85 px-1.5 py-0.5 text-[0.60rem] font-extrabold uppercase text-ink">{badge}</span>
+                {ratingStr ? <span className="rating-pill absolute right-1.5 top-1.5 rounded-sm bg-warn/92 px-1.5 py-0.5 text-[0.62rem] font-extrabold text-white dark:text-canvas">★ {ratingStr}</span> : null}
               </div>
               <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
                 <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-[0.74rem] font-extrabold leading-[1.2] text-ink">{item.title}</div>
@@ -324,7 +324,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
         <div className={`${MODAL_CLS} ${selectedItem ? 'open flex' : 'hidden'}`} id="detail-modal" data-prevent-screen-swipe="">
           {selectedItem && (
             <div className="detail-content flex flex-1 items-start gap-3.5 overflow-hidden">
-              <img className="detail-poster aspect-[2/3] w-[120px] shrink-0 rounded-[10px] bg-canvas/50 object-cover shadow-glass-sm" id="detail-poster" src={selectedItem.thumb || ''} alt="" />
+              <img className="detail-poster aspect-[2/3] w-[120px] shrink-0 rounded-lg bg-canvas/50 object-cover shadow-glass-sm" id="detail-poster" src={selectedItem.thumb || ''} alt="" />
               <div className="detail-info flex h-full flex-1 flex-col gap-1.5 overflow-hidden">
                 <div className="detail-header flex items-start justify-between gap-2">
                   <div>
@@ -370,15 +370,15 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
               else if (reqStatus === 'requesting') btnLabel = 'Requesting...';
               else if (reqStatus === 'error') btnLabel = 'Error';
               return (
-                <div key={`${item.tmdb_id}-${idx}`} className="item-card flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-[10px] border border-border bg-surface/72 transition-[transform] duration-120 ease-out active:scale-96 motion-reduce:transition-none dark:border-white/8 dark:bg-surface/55">
+                <div key={`${item.tmdb_id}-${idx}`} className="item-card flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-lg border border-border bg-surface/72 transition-[transform] duration-120 ease-out active:scale-96 motion-reduce:transition-none dark:border-white/8 dark:bg-surface/55">
                   <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-canvas/60">
                     {item.thumb ? <img src={item.thumb} loading="lazy" alt="" className="block h-full w-full object-cover" /> : null}
-                    <span className="type-pill absolute left-1.5 top-1.5 rounded-[5px] bg-canvas/85 px-1.5 py-0.5 text-[0.60rem] font-extrabold uppercase text-ink">{(item.media_type || '').toUpperCase()}</span>
+                    <span className="type-pill absolute left-1.5 top-1.5 rounded-sm bg-canvas/85 px-1.5 py-0.5 text-[0.60rem] font-extrabold uppercase text-ink">{(item.media_type || '').toUpperCase()}</span>
                   </div>
                   <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
                     <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-[0.74rem] font-extrabold leading-[1.2] text-ink">{item.title}</div>
                     <div className="sub overflow-hidden text-ellipsis whitespace-nowrap text-[0.65rem] font-semibold text-ink-muted">{item.year || ''}</div>
-                    <Button variant="ghost" className="req-action-btn mt-1 h-auto cursor-pointer touch-manipulation rounded-[6px]! border-0 bg-accent-solid px-1.5 py-1 font-sans text-[0.66rem] font-extrabold text-accent-fg disabled:cursor-default disabled:bg-ok-soft disabled:text-ok" data-type={item.media_type} data-id={String(item.tmdb_id)} aria-label={btnLabel} disabled={isDisabled} onClick={() => { void handleSeerrRequest(item); /* handles its own errors */ }}>
+                    <Button variant="ghost" className="req-action-btn mt-1 h-auto cursor-pointer touch-manipulation rounded-sm! border-0 bg-accent-solid px-1.5 py-1 font-sans text-[0.66rem] font-extrabold text-accent-fg disabled:cursor-default disabled:bg-ok-soft disabled:text-ok" data-type={item.media_type} data-id={String(item.tmdb_id)} aria-label={btnLabel} disabled={isDisabled} onClick={() => { void handleSeerrRequest(item); /* handles its own errors */ }}>
                       {btnLabel}
                     </Button>
                   </div>

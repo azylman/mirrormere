@@ -145,8 +145,8 @@ export function CalendarMonthView({
                   <div className="cf-month-dots flex flex-wrap gap-[3px] items-center mt-0.5">
                     {day.dots.map((dot, dIdx) => {
                       const dotColor = dot.is_shared
-                        ? 'var(--mm-cf-shared, var(--ae-accent))'
-                        : `var(--mm-member-${dot.member_index}, ${dot.color})`;
+                        ? 'var(--cf-shared, var(--ae-accent))'
+                        : `var(--cf-member-${dot.member_index}, ${dot.color})`;
                       return (
                         <span
                           key={dIdx}

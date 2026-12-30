@@ -261,7 +261,7 @@ function renderCurrentHeader(props: WeatherCurrentHeaderProps) {
   return (
     <div className="weather-header flex items-center justify-between pb-3 border-b border-border mb-[6px] shrink-0 group-has-[.weather-school-day-strip]/weather:hidden">
       <div className="weather-header-left flex items-center gap-3 min-w-0">
-        <div className="weather-icon-badge w-11 h-11 rounded-[14px] bg-warn-soft text-warn flex items-center justify-center shrink-0" title={conditionText}>
+        <div className="weather-icon-badge w-11 h-11 rounded-xl bg-warn-soft text-warn flex items-center justify-center shrink-0" title={conditionText}>
           <WeatherIcon name={iconName} size={20} />
         </div>
         <div className="weather-header-titles flex flex-col min-w-0">
@@ -302,7 +302,7 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
       {slots.map((item) => (
         <div
           key={item.slot}
-          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-[14px] rounded-[20px] overflow-hidden bg-[var(--ae-dark-canvas)] shadow-none border-2 border-[rgb(var(--ae-dark-ink-rgb)/0.32)] [contain:layout_paint] data-[birthday=true]:shadow-[inset_0_0_0_2px_rgb(var(--ae-warn-rgb)/0.72)] before:content-[''] before:absolute before:inset-0 before:z-[1] before:pointer-events-none before:opacity-[var(--weather-scrim-opacity,1)] before:bg-[linear-gradient(90deg,rgb(var(--ae-dark-canvas-rgb)/0.92)_0%,rgb(var(--ae-dark-canvas-rgb)/0.82)_28%,rgb(var(--ae-dark-canvas-rgb)/0.58)_44%,rgb(var(--ae-dark-canvas-rgb)/0.22)_56%,transparent_66%)]`}
+          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-[14px] rounded-2xl overflow-hidden bg-[var(--ae-dark-canvas)] shadow-none border-2 border-[rgb(var(--ae-dark-ink-rgb)/0.32)] [contain:layout_paint] data-[birthday=true]:shadow-[inset_0_0_0_2px_rgb(var(--ae-warn-rgb)/0.72)] before:content-[''] before:absolute before:inset-0 before:z-[1] before:pointer-events-none before:opacity-[var(--weather-scrim-opacity,1)] before:bg-[linear-gradient(90deg,rgb(var(--ae-dark-canvas-rgb)/0.92)_0%,rgb(var(--ae-dark-canvas-rgb)/0.82)_28%,rgb(var(--ae-dark-canvas-rgb)/0.58)_44%,rgb(var(--ae-dark-canvas-rgb)/0.22)_56%,transparent_66%)]`}
           data-slot={item.slot}
           data-day={item.isTomorrow ? 'tomorrow' : 'today'}
           data-birthday={item.birthdayBanner ? 'true' : undefined}

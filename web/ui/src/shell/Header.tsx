@@ -30,11 +30,11 @@ export function HeaderVoice() {
 
   return (
     <div
-      className={`header-voice absolute inset-0 z-10 flex items-center justify-between rounded-[26px] border-2 border-danger bg-surface px-6 shadow-inner transition-[opacity,visibility] duration-[250ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none${isActive ? ' visible pointer-events-auto opacity-100' : ' pointer-events-none invisible opacity-0'}`}
+      className={`header-voice absolute inset-0 z-10 flex items-center justify-between rounded-3xl border-2 border-danger bg-surface px-6 shadow-inner transition-[opacity,visibility] duration-[250ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none${isActive ? ' visible pointer-events-auto opacity-100' : ' pointer-events-none invisible opacity-0'}`}
       id="header-voice"
     >
       <div
-        className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-[18px] shadow-glass-sm transition-[background-color] duration-[250ms] ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
+        className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-2xl shadow-glass-sm transition-[background-color] duration-[250ms] ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
         id="voice-indicator"
       >
         <span
@@ -107,7 +107,7 @@ export function Header({ timezone: propTimezone }: HeaderProps = {}) {
   }, [timezone]);
 
   return (
-    <header className="header-zone relative mb-4 box-border flex h-[88px] shrink-0 items-center justify-between overflow-visible rounded-[26px] border-none bg-transparent px-2.5 pt-1 pb-0.5 shadow-none">
+    <header className="header-zone relative mb-4 box-border flex h-[88px] shrink-0 items-center justify-between overflow-visible rounded-3xl border-none bg-transparent px-2.5 pt-1 pb-0.5 shadow-none">
       <Clock timezone={propTimezone} />
       <NextUp timezone={propTimezone} />
       <div className="header-right-cluster flex shrink-0 items-center gap-5">

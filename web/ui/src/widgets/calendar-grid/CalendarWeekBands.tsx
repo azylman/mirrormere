@@ -32,7 +32,7 @@ const PATTERN_OUTLINE_CLASS = 'border-2 border-dashed border-white/70 shadow-[in
 // --ae-light-ink (#2a2338) is defined unconditionally on :root in @azylman/aerial-ui/tokens.css
 // (loaded via src/index.css -> @azylman/aerial-ui/theme.css), whereas --ae-ink defaults to dark ink on :root.
 const TINTED_EVENT_CLASS =
-  'bg-[color-mix(in_srgb,var(--cf-event-color)_14%,transparent)] dark:bg-[color-mix(in_srgb,var(--cf-event-color)_24%,transparent)] border-0 border-l-[3.5px] border-l-[var(--cf-event-color)] rounded-[9px] shadow-none text-[color-mix(in_srgb,var(--cf-event-color)_52%,var(--ae-light-ink))] dark:text-[color-mix(in_srgb,var(--cf-event-color)_36%,white)]';
+  'bg-[color-mix(in_srgb,var(--cf-event-color)_14%,transparent)] dark:bg-[color-mix(in_srgb,var(--cf-event-color)_24%,transparent)] border-0 border-l-[3.5px] border-l-[var(--cf-event-color)] rounded-lg shadow-none text-[color-mix(in_srgb,var(--cf-event-color)_52%,var(--ae-light-ink))] dark:text-[color-mix(in_srgb,var(--cf-event-color)_36%,white)]';
 
 function eventPatternClass(pattern?: string): string {
   if (!pattern) return '';
@@ -147,7 +147,7 @@ export function renderEventFlairWatermark(flair: EventFlair, isAllDay = false): 
 function MealiePillContent({ location, title }: { location?: string | undefined; title?: string }) {
   return (
     <>
-      <img src={location} alt="" className="w-[26px] h-[26px] rounded-[5px] object-cover shrink-0 shadow-sm" />
+      <img src={location} alt="" className="w-[26px] h-[26px] rounded-sm object-cover shrink-0 shadow-sm" />
       <svg className="cf-mealie-icon shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" /></svg>
       <span className="overflow-hidden text-ellipsis whitespace-nowrap font-extrabold">{stripMealiePrefix(title)}</span>
     </>
@@ -432,7 +432,7 @@ function CalendarDayMealBar({ meals, dayDate, onOpenModal }: { meals?: FamilyEve
         return (
           <div
             key={ev.id}
-            className={`cf-event cf-mealie-bar cf-mealie-card cf-event-clickable${eventPatternClass(ev.pattern)} relative min-h-[128px] h-[128px] rounded-[12px] overflow-hidden flex flex-col justify-between bg-orange-700 text-white cursor-pointer touch-manipulation shadow-sm active:brightness-125`}
+            className={`cf-event cf-mealie-bar cf-mealie-card cf-event-clickable${eventPatternClass(ev.pattern)} relative min-h-[128px] h-[128px] rounded-lg overflow-hidden flex flex-col justify-between bg-orange-700 text-white cursor-pointer touch-manipulation shadow-sm active:brightness-125`}
             role="button" tabIndex={0} title={ev.title} aria-label={ev.title}
             data-event-id={ev.id} data-event-title={ev.title} data-event-allday="true"
             data-event-location={ev.location} data-event-image-url={imgSrc}

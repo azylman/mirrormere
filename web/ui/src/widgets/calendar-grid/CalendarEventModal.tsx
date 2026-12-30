@@ -141,7 +141,7 @@ export function CalendarEventModal({
 
             {/* Location or Mealie Hero Image */}
             {heroImg ? (
-              <div className="w-full h-[190px] rounded-[12px] overflow-hidden mt-2 mb-2.5 bg-surface-elevated">
+              <div className="w-full h-[190px] rounded-lg overflow-hidden mt-2 mb-2.5 bg-surface-elevated">
                 <img
                   src={heroImg}
                   alt={modalTitle}
@@ -189,7 +189,7 @@ export function CalendarEventModal({
                   return (
                     <span
                       key={i}
-                      className={`cf-modal-owner-chip cf-pattern-${pattern}${patternExtra} inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-[12px] text-[0.72rem] font-semibold bg-surface-elevated border border-border text-ink`}
+                      className={`cf-modal-owner-chip cf-pattern-${pattern}${patternExtra} inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-lg text-[0.72rem] font-semibold bg-surface-elevated border border-border text-ink`}
                     >
                       <span
                         className="cf-modal-owner-badge inline-flex items-center justify-center w-[18px] h-[18px] rounded-full text-[0.65rem] font-extrabold bg-[var(--cf-owner-color)]"

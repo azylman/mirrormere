@@ -54,7 +54,7 @@ export function CalendarHeader({
   return (
     <div className="cf-header flex items-center justify-between w-full pb-2 mb-2 border-b border-ink/[0.08] dark:border-border">
       <div className="cf-header-left flex items-center gap-3 min-w-0">
-        <div className="cf-title-badge bg-transparent border-0 shadow-none w-auto h-auto p-0 rounded-[11px] text-accent flex items-center justify-center shrink-0">
+        <div className="cf-title-badge bg-transparent border-0 shadow-none w-auto h-auto p-0 rounded-lg text-accent flex items-center justify-center shrink-0">
           <svg
             viewBox="0 0 24 24"
             width="18"
@@ -196,7 +196,7 @@ export function CalendarHeader({
                   <StatusDot
                     className="cf-member-dot"
                     size="xs"
-                    color={`var(--mm-member-${i}, ${m.color})`}
+                    color={`var(--cf-member-${i}, ${m.color})`}
                   />
                   <span className="cf-member-name text-[0.70rem] font-bold text-ink leading-none">
                     {m.name}
