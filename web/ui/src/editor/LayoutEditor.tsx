@@ -320,8 +320,9 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
         {error && <div className="layout-editor-error rounded-full border-[1.5px] border-danger bg-danger-soft px-3 py-1 text-[0.8rem] font-bold text-danger">{error}</div>}
         <div className="layout-editor-actions flex gap-2.5">
           <Button
-            variant="ghost"
-            className="layout-editor-btn layout-editor-btn-reset h-auto cursor-pointer rounded-full border-[1.5px] border-danger bg-danger-soft px-[18px] py-2 font-sans text-[0.85rem] font-extrabold text-ink shadow-glass-sm touch-manipulation transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150 ease-out hover:bg-danger hover:text-canvas disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+            variant="danger"
+            size="md"
+            className="layout-editor-btn layout-editor-btn-reset"
             type="button"
             aria-label="Reset to Default"
             onClick={() => void handleReset()}
@@ -330,8 +331,9 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
             Reset to Default
           </Button>
           <Button
-            variant="ghost"
-            className="layout-editor-btn layout-editor-btn-cancel h-auto cursor-pointer rounded-full border-[1.5px] border-border bg-surface px-[18px] py-2 font-sans text-[0.85rem] font-extrabold text-ink shadow-glass-sm touch-manipulation transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150 ease-out hover:border-accent hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+            variant="secondary"
+            size="md"
+            className="layout-editor-btn layout-editor-btn-cancel"
             type="button"
             aria-label="Cancel"
             onClick={() => { useDisplayStore.getState().setLayoutEditorOpen(false); }}
@@ -340,8 +342,9 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
             Cancel
           </Button>
           <Button
-            variant="ghost"
-            className="layout-editor-btn layout-editor-btn-save h-auto cursor-pointer rounded-full border-[1.5px] border-accent-solid bg-accent-solid px-[18px] py-2 font-sans text-[0.85rem] font-extrabold text-accent-fg shadow-glass-sm touch-manipulation transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150 ease-out hover:-translate-y-px hover:bg-accent-solid-hover hover:text-accent-fg disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+            variant="primary"
+            size="md"
+            className="layout-editor-btn layout-editor-btn-save"
             type="button"
             aria-label="Save Layout"
             onClick={() => void handleSave()}
@@ -406,8 +409,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                   <div className="layout-editor-card-header flex items-center gap-2 border-b-[1.5px] border-border bg-surface-elevated px-4 py-3">
                     <span className="layout-editor-card-title min-w-0 flex-1 overflow-hidden font-sans text-[0.9rem] font-extrabold text-ellipsis whitespace-nowrap text-ink">{w.widget_id}</span>
                     <span className="layout-editor-card-type rounded-full bg-accent-soft px-2 py-0.5 text-[0.68rem] font-extrabold tracking-[0.05em] text-ink-muted uppercase">{w.type}</span>
-                    <Button
-                      variant="ghost"
+                    <button
                       className={`layout-editor-pin-btn relative inline-flex h-auto min-h-0 min-w-12 cursor-pointer items-center justify-center rounded-full border-[1.5px] px-2.5 py-1 font-sans text-[0.7rem] font-extrabold whitespace-nowrap touch-manipulation transition-[background-color,border-color,color] duration-150 ease-out before:absolute before:top-1/2 before:left-1/2 before:h-full before:min-h-12 before:w-full before:min-w-12 before:[transform:translate(-50%,-50%)] before:content-[''] hover:border-accent hover:text-ink motion-reduce:transition-none ${w.pinned ? 'active border-warn bg-warn-soft text-ink' : 'border-border bg-surface text-ink'}`}
                       type="button"
                       aria-label={w.pinned ? 'Unpin Widget' : 'Pin Widget'}
@@ -426,7 +428,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                           Pin <PinOutlineIcon />
                         </>
                       )}
-                    </Button>
+                    </button>
                   </div>
                   <div className="layout-editor-card-body flex flex-1 items-center justify-center p-3">
                     <span className="layout-editor-card-dim font-sans text-[1.35rem] font-extrabold tracking-[0.04em] text-ink">
@@ -437,8 +439,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                     {w.supported_dimensions.map(([cols, rows]) => {
                       const isActive = w.dimensions[0] === cols && w.dimensions[1] === rows;
                       return (
-                        <Button
-                          variant="ghost"
+                        <button
                           key={`${cols}x${rows}`}
                           className={`size-chip relative h-auto min-h-0 min-w-12 cursor-pointer rounded-full border-[1.5px] px-2.5 py-1 font-sans text-[0.72rem] font-extrabold touch-manipulation transition-[background-color,border-color,color,box-shadow] duration-150 ease-out before:absolute before:top-1/2 before:left-1/2 before:h-full before:min-h-12 before:w-full before:min-w-12 before:[transform:translate(-50%,-50%)] before:content-[''] motion-reduce:transition-none ${isActive ? 'active border-accent-solid bg-accent-solid text-accent-fg hover:bg-accent-solid hover:text-accent-fg' : 'border-border bg-surface text-ink hover:border-accent hover:bg-accent-soft hover:text-ink'}`}
                           type="button"
@@ -449,7 +450,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                           }}
                         >
                           {cols}×{rows}
-                        </Button>
+                        </button>
                       );
                     })}
                   </div>
@@ -462,8 +463,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
       <footer className="layout-editor-dock flex shrink-0 items-center justify-center gap-2.5 border-t-[1.5px] border-border bg-surface px-6 py-3 shadow-glass-sm">
         {Array.from({ length: totalScreens }, (_, s) => (
-          <Button
-            variant="ghost"
+          <button
             key={`dock-screen-${s}`}
             className={`layout-editor-screen-pill h-auto cursor-pointer rounded-full border-[1.5px] px-5 py-2 font-sans text-[0.85rem] font-extrabold shadow-glass-sm touch-manipulation transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${activeScreen === s ? 'active border-accent-solid bg-accent-solid text-accent-fg hover:bg-accent-solid hover:text-accent-fg' : 'border-border bg-surface text-ink hover:border-accent hover:bg-accent-soft hover:text-ink'} ${dragHoverScreen === s ? 'dock-drop-hover scale-105 border-ok bg-ok-soft text-ink' : ''}`}
             type="button"
@@ -472,10 +472,9 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
             onClick={() => { setActiveScreen(s); }}
           >
             Screen {s + 1}
-          </Button>
+          </button>
         ))}
-        <Button
-          variant="ghost"
+        <button
           key="dock-screen-new"
           className={`layout-editor-screen-pill new-screen-pill h-auto cursor-pointer rounded-full border-[1.5px] border-dashed px-5 py-2 font-sans text-[0.85rem] font-extrabold shadow-glass-sm touch-manipulation transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:border-accent hover:text-ink motion-reduce:transition-none ${dragHoverScreen === totalScreens ? 'dock-drop-hover scale-105 border-ok bg-ok-soft text-ink' : 'border-border bg-canvas text-ink-muted'}`}
           type="button"
@@ -484,7 +483,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
           onClick={() => { setActiveScreen(totalScreens); }}
         >
           + New Screen
-        </Button>
+        </button>
       </footer>
     </div>
   );

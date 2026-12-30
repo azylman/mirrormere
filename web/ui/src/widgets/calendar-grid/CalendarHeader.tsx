@@ -1,11 +1,5 @@
-import { Button } from '@azylman/aerial-ui/button';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
-import { Tabs } from '@azylman/aerial-ui/tabs';
-import { Toggle } from '@azylman/aerial-ui/toggle';
 import type { FamilyMember, ViewMode } from './types';
-
-type CalendarView = ViewMode;
 
 export interface CalendarHeaderProps {
   customTitle: string;
@@ -77,8 +71,8 @@ export function CalendarHeader({
         </h2>
 
         <div className="cf-date-row cf-date-pill inline-flex items-center gap-0.5 bg-ink/[0.04] border border-ink/[0.08] dark:border-border rounded-full px-1 py-0.5 shrink-0">
-          <IconButton
-            variant="ghost"
+          <button
+            type="button"
             className={`${NAV_BTN_CLASS} cf-prev-btn`}
             aria-label="Previous date range"
             title="Previous"
@@ -96,7 +90,7 @@ export function CalendarHeader({
             >
               <polyline points="15 18 9 12 15 6" />
             </svg>
-          </IconButton>
+          </button>
           <div className="cf-subtitle flex items-center px-1.5 text-[0.80rem] font-bold text-ink whitespace-nowrap">
             <span
               className={`cf-range-label cf-label-5day font-bold${
@@ -127,8 +121,8 @@ export function CalendarHeader({
               {rangeLabelDay}
             </span>
           </div>
-          <IconButton
-            variant="ghost"
+          <button
+            type="button"
             className={`${NAV_BTN_CLASS} cf-next-btn`}
             aria-label="Next date range"
             title="Next"
@@ -146,9 +140,9 @@ export function CalendarHeader({
             >
               <polyline points="9 18 15 12 9 6" />
             </svg>
-          </IconButton>
-          <Button
-            variant="ghost"
+          </button>
+          <button
+            type="button"
             className={`cf-today-badge relative ml-1 min-w-0 min-h-0 text-[0.62rem] font-extrabold px-[7px] py-0.5 rounded-full bg-accent-solid text-accent-fg cursor-pointer border-0 touch-manipulation select-none tracking-[0.04em] transition-[transform,filter] duration-150 ease-out active:scale-95 active:brightness-110 before:content-[''] before:absolute before:top-1/2 before:left-1/2 before:w-full before:h-full before:min-w-12 before:min-h-12 before:-translate-x-1/2 before:-translate-y-1/2${
               pageOffset !== 0 ? '' : ' hidden'
             }`}
@@ -156,7 +150,7 @@ export function CalendarHeader({
             onClick={onResetDate}
           >
             TODAY
-          </Button>
+          </button>
         </div>
 
         {syncMessage && (
@@ -182,12 +176,12 @@ export function CalendarHeader({
                 ? 'border-2 border-dashed border-[rgb(var(--ae-dark-ink-rgb)/0.7)] shadow-[inset_0_0_0_1px_rgb(var(--ae-dark-canvas-rgb)/0.4)]'
                 : '';
               return (
-                <Toggle
-                  variant="pill"
+                <button
+                  type="button"
                   key={m.name || i}
                   data-member={m.name}
-                  pressed={isSelected}
-                  onPressedChange={() => onSelectMember?.(m.name)}
+                  aria-pressed={isSelected}
+                  onClick={() => onSelectMember?.(m.name)}
                   className={`cf-member-chip cf-pattern-${m.pattern || 'solid'} ${patternClass} relative min-w-12 min-h-0 inline-flex items-center justify-center gap-[5px] bg-transparent border-0 shadow-none px-1 py-0.5 rounded-full cursor-pointer touch-manipulation before:content-[''] before:absolute before:top-1/2 before:left-1/2 before:w-full before:h-full before:min-w-12 before:min-h-12 before:-translate-x-1/2 before:-translate-y-1/2${
                     isSelected ? ' active' : ''
                   }${isDimmed ? ' dimmed opacity-45' : ' opacity-100'}`}
@@ -201,49 +195,54 @@ export function CalendarHeader({
                   <span className="cf-member-name text-[0.70rem] font-bold text-ink leading-none">
                     {m.name}
                   </span>
-                </Toggle>
+                </button>
               );
             })}
           </div>
         )}
 
-        <Tabs.Root value={activeView} onValueChange={(v) => { onViewSwitch(v as CalendarView); }}>
-          <Tabs.List
-            className="cf-view-switcher inline-flex items-center bg-ink/[0.06] dark:bg-white/[0.08] rounded-full p-[3px] gap-0.5 border-0 shadow-none"
-            aria-label="Calendar view"
+        <div
+          className="cf-view-switcher inline-flex items-center bg-ink/[0.06] dark:bg-white/[0.08] rounded-full p-[3px] gap-0.5 border-0 shadow-none"
+          role="tablist"
+          aria-label="Calendar view"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === '5day'}
+            className={`${VIEW_BTN_BASE}${activeView === '5day' ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
+            data-view="5day"
+            onClick={() => {
+              onViewSwitch('5day');
+            }}
           >
-            <Tabs.Tab
-              value="5day"
-              className={`${VIEW_BTN_BASE}${activeView === '5day' ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
-              data-view="5day"
-              onClick={() => {
-                if (activeView === '5day') onViewSwitch('5day');
-              }}
-            >
-              5-Day
-            </Tabs.Tab>
-            <Tabs.Tab
-              value="week"
-              className={`${VIEW_BTN_BASE}${activeView === 'week' ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
-              data-view="week"
-              onClick={() => {
-                if (activeView === 'week') onViewSwitch('week');
-              }}
-            >
-              Week
-            </Tabs.Tab>
-            <Tabs.Tab
-              value="month"
-              className={`${VIEW_BTN_BASE}${activeView === 'month' ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
-              data-view="month"
-              onClick={() => {
-                if (activeView === 'month') onViewSwitch('month');
-              }}
-            >
-              Month
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.Root>
+            5-Day
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === 'week'}
+            className={`${VIEW_BTN_BASE}${activeView === 'week' ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
+            data-view="week"
+            onClick={() => {
+              onViewSwitch('week');
+            }}
+          >
+            Week
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === 'month'}
+            className={`${VIEW_BTN_BASE}${activeView === 'month' ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
+            data-view="month"
+            onClick={() => {
+              onViewSwitch('month');
+            }}
+          >
+            Month
+          </button>
+        </div>
       </div>
     </div>
   );
