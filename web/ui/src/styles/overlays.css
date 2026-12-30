@@ -91,14 +91,11 @@ html.dark .cf-modal-popup,
 }
 
 .cf-modal-description {
-  font-size: 0.78rem;
-  line-height: 1.4;
   color: var(--ae-ink-muted, var(--mm-text-dim, #655b7a));
   background: var(--ae-surface-elevated, rgba(0, 0, 0, 0.25));
   border-radius: 6px;
   padding: 8px 10px;
   border: 1px solid var(--ae-border, rgba(255, 255, 255, 0.05));
-  max-height: 120px;
   overflow-y: auto;
   word-break: break-word;
   white-space: pre-wrap;

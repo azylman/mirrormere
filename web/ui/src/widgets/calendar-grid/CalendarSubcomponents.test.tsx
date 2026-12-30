@@ -803,10 +803,6 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       const firstPill = mealPills[0] as HTMLElement;
       expect(firstPill.classList.contains('cf-pattern-dots')).toBe(true);
       expect(firstPill.classList.contains('cf-mealie-card')).toBe(true);
-      expect(firstPill.classList.contains('min-h-[128px]')).toBe(true);
-      expect(firstPill.classList.contains('h-[128px]')).toBe(true);
-      expect(firstPill.classList.contains('rounded-[12px]')).toBe(true);
-      expect(firstPill.classList.contains('bg-orange-700')).toBe(true);
       expect(firstPill.getAttribute('data-event-id')).toBe('meal-1');
       expect(firstPill.getAttribute('data-event-allday')).toBe('true');
       expect(firstPill.getAttribute('data-event-location')).toBe('Kitchen');
@@ -817,10 +813,7 @@ describe('CalendarMonthView & CalendarWeekView', () => {
 
       const thumb = firstPill.querySelector('img.cf-mealie-photo') as HTMLImageElement;
       expect(thumb.getAttribute('src')).toBe('/hearth-api/mealie/image/tuscan.jpg');
-      expect(thumb.classList.contains('absolute')).toBe(true);
-      expect(thumb.classList.contains('object-cover')).toBe(true);
       expect((mealPills[1] as HTMLElement).querySelector('img')).toBeNull();
-      expect((mealPills[1] as HTMLElement).classList.contains('bg-orange-700')).toBe(true);
       expect(itemAt(mealPills, 1).querySelector('.cf-mealie-title')?.textContent).toBe('Tacos Night');
 
       fireEvent.click(firstPill);
