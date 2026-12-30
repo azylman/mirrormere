@@ -7,6 +7,128 @@ function count_newlines(s,    n, p) {
     return n
 }
 
+function trim(s) {
+    gsub(/^[ \t\r\n]+|[ \t\r\n]+$/, "", s)
+    return s
+}
+
+function is_allowed_theme_color(val,    lv) {
+    lv = tolower(trim(val))
+    return (lv == "#171324" || lv == "#ebe5da")
+}
+
+function extract_attr(tag, attr_name,    tlen, i, c, q, kstart, key, vstart, val, in_tmpl, found, target) {
+    tlen = length(tag)
+    target = tolower(attr_name)
+    i = 1
+    # Skip leading '<tagname'
+    while (i <= tlen && substr(tag, i, 1) !~ /^[ \t\r\n\/>]$/) i++
+    while (i <= tlen) {
+        while (i <= tlen && substr(tag, i, 1) ~ /^[ \t\r\n\/]$/) i++
+        if (i > tlen || substr(tag, i, 1) == ">") break
+        if (substr(tag, i, 2) == "{{") {
+            i += 2
+            while (i <= tlen && substr(tag, i, 2) != "}}") i++
+            i += 2
+            continue
+        }
+        kstart = i
+        while (i <= tlen && substr(tag, i, 1) !~ /^[ \t\r\n=\/>]$/) i++
+        key = tolower(substr(tag, kstart, i - kstart))
+        while (i <= tlen && substr(tag, i, 1) ~ /^[ \t\r\n]$/) i++
+        val = ""
+        if (i <= tlen && substr(tag, i, 1) == "=") {
+            i++
+            while (i <= tlen && substr(tag, i, 1) ~ /^[ \t\r\n]$/) i++
+            c = substr(tag, i, 1)
+            if (c == "\"" || c == "\047") {
+                q = c
+                i++
+                vstart = i
+                in_tmpl = 0
+                while (i <= tlen) {
+                    if (in_tmpl) {
+                        if (substr(tag, i, 2) == "}}") {
+                            in_tmpl = 0
+                            i += 2
+                            continue
+                        }
+                        i++
+                        continue
+                    }
+                    if (substr(tag, i, 2) == "{{") {
+                        in_tmpl = 1
+                        i += 2
+                        continue
+                    }
+                    if (substr(tag, i, 1) == q) break
+                    i++
+                }
+                val = substr(tag, vstart, i - vstart)
+                if (i <= tlen) i++
+            } else {
+                vstart = i
+                while (i <= tlen && substr(tag, i, 1) !~ /^[ \t\r\n>]$/) i++
+                val = substr(tag, vstart, i - vstart)
+            }
+        }
+        if (key == target) return "1:" val
+    }
+    return "0:"
+}
+
+function check_theme_color(tag, tag_start_line,    name_res, content_res, val, rest, open_pos, close_pos, chunk, static_count, bad_count) {
+    name_res = extract_attr(tag, "name")
+    if (substr(name_res, 1, 2) != "1:") return
+    if (tolower(trim(substr(name_res, 3))) != "theme-color") return
+
+    content_res = extract_attr(tag, "content")
+    if (substr(content_res, 1, 2) != "1:") {
+        emit(tag_start_line, "meta theme-color is missing content attribute (must be #171324 or #ebe5da)")
+        return
+    }
+    val = trim(substr(content_res, 3))
+    if (index(val, "{{") == 0) {
+        if (!is_allowed_theme_color(val)) {
+            emit(tag_start_line, "disallowed theme-color value \"" val "\" (strict allowlist: #171324 for dark or #ebe5da for light)")
+        }
+        return
+    }
+
+    # Go template expression: every static literal chunk between {{ ... }} must be #171324 or #ebe5da.
+    rest = val
+    static_count = 0
+    bad_count = 0
+    while ((open_pos = index(rest, "{{")) > 0) {
+        chunk = trim(substr(rest, 1, open_pos - 1))
+        if (chunk != "") {
+            static_count++
+            if (!is_allowed_theme_color(chunk)) {
+                emit(tag_start_line, "disallowed theme-color value \"" chunk "\" (strict allowlist: #171324 for dark or #ebe5da for light)")
+                bad_count++
+            }
+        }
+        rest = substr(rest, open_pos + 2)
+        close_pos = index(rest, "}}")
+        if (close_pos == 0) {
+            emit(tag_start_line, "unterminated template expression in theme-color content")
+            return
+        }
+        rest = substr(rest, close_pos + 2)
+    }
+    chunk = trim(rest)
+    if (chunk != "") {
+        static_count++
+        if (!is_allowed_theme_color(chunk)) {
+            emit(tag_start_line, "disallowed theme-color value \"" chunk "\" (strict allowlist: #171324 for dark or #ebe5da for light)")
+            bad_count++
+        }
+    }
+    if (static_count == 0 && bad_count == 0) {
+        emit(tag_start_line, "dynamic theme-color template expression is not statically allowlisted (use #171324 or #ebe5da)")
+    }
+}
+
 function emit(line, msg) {
     printf "🚨 [Mirrormere Style Guard] %s:%d: %s\n", file, line, msg > "/dev/stderr"
     errors++
@@ -65,14 +187,33 @@ END {
         c = substr(clean, i, 1)
         if (c == "<") {
             tag_start_line = cur_line
-            # Check <meta ...> for stale theme-color values.
+            # Check <meta ...> for strict theme-color allowlist (#171324 or #ebe5da).
             if (tolower(substr(clean, i, 5)) == "<meta") {
                 after = (i + 5 <= clen) ? substr(clean, i + 5, 1) : ""
                 if (after ~ /^[ \t\r\n\/>]$/) {
                     tag = ""
                     quote = ""
+                    in_tmpl = 0
                     while (i <= clen) {
                         tc = substr(clean, i, 1)
+                        if (in_tmpl) {
+                            if (substr(clean, i, 2) == "}}") {
+                                tag = tag "}}"
+                                in_tmpl = 0
+                                i += 2
+                                continue
+                            }
+                            tag = tag tc
+                            if (tc == "\n") cur_line++
+                            i++
+                            continue
+                        }
+                        if (substr(clean, i, 2) == "{{") {
+                            tag = tag "{{"
+                            in_tmpl = 1
+                            i += 2
+                            continue
+                        }
                         tag = tag tc
                         if (tc == "\n") cur_line++
                         if (quote != "") {
@@ -84,18 +225,7 @@ END {
                         }
                         i++
                     }
-                    low_tag = tolower(tag)
-                    if (low_tag ~ /name[ \t\r\n]*=[ \t\r\n]*["']theme-color["']/) {
-                        ts = low_tag
-                        toff = 0
-                        while (match(ts, /#(211c30|181825|f8fafc|3b364c|f8f5ee)([^0-9a-f]|$)/)) {
-                            stale = substr(ts, RSTART, 7)
-                            hit_line = tag_start_line + count_newlines(substr(low_tag, 1, toff + RSTART - 1))
-                            emit(hit_line, "stale theme-color value \"" stale "\" is forbidden (use #171324 for dark or #ebe5da for light)")
-                            toff += RSTART + RLENGTH - 1
-                            ts = substr(ts, RSTART + RLENGTH)
-                        }
-                    }
+                    check_theme_color(tag, tag_start_line)
                     i++
                     continue
                 }

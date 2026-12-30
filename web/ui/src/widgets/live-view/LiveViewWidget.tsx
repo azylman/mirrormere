@@ -464,7 +464,7 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
           style={videoStyle}
         />
         <div className="live-view-badge absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-[3px] rounded-full bg-black/80 z-[2] pointer-events-none">
-          <span className="live-view-dot w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_var(--color-emerald-400)]" />
+          <span className="live-view-dot w-1.5 h-1.5 rounded-full bg-ok shadow-[0_0_6px_var(--ae-ok)]" />
           <span className="live-view-title text-[0.8rem] font-semibold text-white tracking-[0.03em] text-shadow-sm text-shadow-black/80">{title}</span>
         </div>
         <div className={`live-view-spinner absolute inset-0 items-center justify-center bg-canvas/85 z-10 pointer-events-none ${isLoading ? 'flex' : 'hidden'}`}>

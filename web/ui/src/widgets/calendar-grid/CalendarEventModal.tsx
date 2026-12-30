@@ -25,31 +25,31 @@ export interface CalendarEventModalProps {
 const FLAIR_BANNER_META: Record<EventFlair, { src: string; gradientClass: string }> = {
   birthday: {
     src: birthdayBanner,
-    gradientClass: 'bg-gradient-to-br from-pink-500 via-purple-500 to-indigo-500',
+    gradientClass: 'bg-gradient-to-br from-danger via-accent to-accent-solid',
   },
   party: {
     src: birthdayBanner,
-    gradientClass: 'bg-gradient-to-br from-pink-500 via-purple-500 to-indigo-500',
+    gradientClass: 'bg-gradient-to-br from-danger via-accent to-accent-solid',
   },
   dentist: {
     src: dentistBanner,
-    gradientClass: 'bg-gradient-to-br from-cyan-500 to-blue-500',
+    gradientClass: 'bg-gradient-to-br from-info to-accent',
   },
   movie: {
     src: movieBanner,
-    gradientClass: 'bg-gradient-to-br from-pink-900 via-purple-900 to-indigo-950',
+    gradientClass: 'bg-gradient-to-br from-accent-solid via-info to-danger',
   },
   flight: {
     src: flightBanner,
-    gradientClass: 'bg-gradient-to-br from-sky-600 to-blue-800',
+    gradientClass: 'bg-gradient-to-br from-info to-accent-solid',
   },
   sports: {
     src: sportsBanner,
-    gradientClass: 'bg-gradient-to-br from-green-700 to-emerald-700',
+    gradientClass: 'bg-gradient-to-br from-ok to-info',
   },
   holiday: {
     src: holidayBanner,
-    gradientClass: 'bg-gradient-to-br from-amber-700 via-amber-600 to-amber-500',
+    gradientClass: 'bg-gradient-to-br from-warn via-danger to-accent',
   },
 };
 

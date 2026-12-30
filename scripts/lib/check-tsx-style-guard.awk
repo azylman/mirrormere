@@ -95,6 +95,57 @@ function check_legacy_vars(text,    s, off, tok) {
     }
 }
 
+function check_tailwind_palette(text,    s, off, mstart, tok) {
+    # 1. Raw Tailwind palette color utilities (e.g. bg-emerald-400, from-pink-400/10, dark:text-pink-300)
+    s = text
+    off = 0
+    while (match(s, /(^|[^a-zA-Z0-9_-])(bg|text|border(-[trblxyse])?|outline|ring(-offset)?|drop-shadow|inset-shadow|inset-ring|shadow|from|via|to|fill|stroke|accent|caret|decoration|divide|placeholder|text-shadow)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(50|100|200|300|400|500|600|700|800|900|950)([^a-zA-Z0-9_-]|$)/)) {
+        mstart = RSTART
+        tok = substr(s, RSTART, RLENGTH)
+        if (substr(tok, 1, 1) ~ /[^a-zA-Z]/) {
+            mstart++
+            tok = substr(tok, 2)
+        }
+        if (substr(tok, length(tok), 1) ~ /[^0-9]/) {
+            tok = substr(tok, 1, length(tok) - 1)
+        }
+        emit(1 + count_newlines(substr(text, 1, off + mstart - 1)),
+            "raw Tailwind palette utility \"" tok "\" is forbidden (use canonical @azylman/aerial-ui semantic tokens)")
+        off += RSTART + RLENGTH - 1
+        s = substr(s, RSTART + RLENGTH)
+        if (off > 0 && substr(text, off, 1) ~ /[^a-zA-Z0-9_-]/) {
+            s = substr(text, off, 1) s
+            off--
+        }
+    }
+
+    # 2. CSS variable references to Tailwind palette colors (e.g. var(--color-emerald-400))
+    s = text
+    off = 0
+    while (match(s, /var\([ \t\r\n]*--color-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[a-zA-Z0-9_-]*/)) {
+        tok = substr(s, RSTART, RLENGTH)
+        emit(1 + count_newlines(substr(text, 1, off + RSTART - 1)),
+            "raw Tailwind palette CSS variable \"" tok ")\" is forbidden (use canonical --ae-* tokens)")
+        off += RSTART + RLENGTH - 1
+        s = substr(s, RSTART + RLENGTH)
+    }
+}
+
+function check_dom_style_mutations(text,    s, off, tok) {
+    s = text
+    off = 0
+    while (match(s, /(\?\.|\.)style\.(color|background|backgroundColor|borderColor|boxShadow|fill|stroke|fontFamily)([^a-zA-Z0-9_-]|$)/)) {
+        tok = substr(s, RSTART, RLENGTH)
+        if (substr(tok, length(tok), 1) ~ /[^a-zA-Z]/) {
+            tok = substr(tok, 1, length(tok) - 1)
+        }
+        emit(1 + count_newlines(substr(text, 1, off + RSTART - 1)),
+            "imperative DOM visual style mutation \"" tok "\" is forbidden (use Tailwind utilities or semantic CSS classes)")
+        off += RSTART + RLENGTH - 1
+        s = substr(s, RSTART + RLENGTH)
+    }
+}
+
 function check_arbitrary_rounded(text,    s, off, mstart, mlen, tok, bpos, inner) {
     s = text
     off = 0
@@ -237,6 +288,8 @@ END {
     check_color_literals(clean)
     check_font_brackets(clean)
     check_legacy_vars(clean)
+    check_tailwind_palette(clean)
+    check_dom_style_mutations(clean)
     check_arbitrary_rounded(clean)
     check_inline_style_visual_props(clean)
     exit (errors > 0 ? 1 : 0)

@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	// DefaultCSSPath is the standard filesystem path for the core HUD stylesheet.
-	DefaultCSSPath = "web/static/css/hud.css"
+	// DefaultCSSPath is empty by default; callers opting into a base stylesheet pass render.WithCSSPath.
+	DefaultCSSPath = ""
 
 	// DefaultCustomCSSPath is the standard volume mount location for custom CSS (for backward compatibility).
 	DefaultCustomCSSPath = "/config/custom.css"

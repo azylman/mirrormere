@@ -257,29 +257,29 @@ const (
 func weatherIconPath(token string) string {
 	switch token {
 	case "weather-sunny":
-		return `<circle cx="12" cy="12" r="5" fill="#f59e0b" stroke="#f59e0b" stroke-width="1"/><g stroke="#f59e0b" stroke-width="2" stroke-linecap="round"><line x1="12" y1="1.5" x2="12" y2="3.5"/><line x1="12" y1="20.5" x2="12" y2="22.5"/><line x1="4.5" y1="4.5" x2="6" y2="6"/><line x1="18" y1="18" x2="19.5" y2="19.5"/><line x1="1.5" y1="12" x2="3.5" y2="12"/><line x1="20.5" y1="12" x2="22.5" y2="12"/><line x1="4.5" y1="19.5" x2="6" y2="18"/><line x1="18" y1="6" x2="19.5" y2="4.5"/></g>`
+		return `<circle cx="12" cy="12" r="5" fill="var(--ae-warn)" stroke="var(--ae-warn)" stroke-width="1"/><g stroke="var(--ae-warn)" stroke-width="2" stroke-linecap="round"><line x1="12" y1="1.5" x2="12" y2="3.5"/><line x1="12" y1="20.5" x2="12" y2="22.5"/><line x1="4.5" y1="4.5" x2="6" y2="6"/><line x1="18" y1="18" x2="19.5" y2="19.5"/><line x1="1.5" y1="12" x2="3.5" y2="12"/><line x1="20.5" y1="12" x2="22.5" y2="12"/><line x1="4.5" y1="19.5" x2="6" y2="18"/><line x1="18" y1="6" x2="19.5" y2="4.5"/></g>`
 	case "weather-clear-night":
-		return `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`
+		return `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="var(--ae-surface)" stroke="var(--ae-ink-muted)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`
 	case "weather-partly-cloudy":
-		return `<circle cx="16" cy="9" r="4" fill="#f59e0b"/><g stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"><line x1="16" y1="2" x2="16" y2="3.5"/><line x1="21.5" y1="6" x2="20" y2="7"/><line x1="21.5" y1="12" x2="20" y2="11"/><line x1="11.5" y1="4" x2="12.5" y2="5"/></g><path d="M15.5 19H7a4.5 4.5 0 0 1-.8-8.9A5.5 5.5 0 0 1 16.8 11 3.5 3.5 0 0 1 15.5 19z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/>`
+		return `<circle cx="16" cy="9" r="4" fill="var(--ae-warn)"/><g stroke="var(--ae-warn)" stroke-width="1.8" stroke-linecap="round"><line x1="16" y1="2" x2="16" y2="3.5"/><line x1="21.5" y1="6" x2="20" y2="7"/><line x1="21.5" y1="12" x2="20" y2="11"/><line x1="11.5" y1="4" x2="12.5" y2="5"/></g><path d="M15.5 19H7a4.5 4.5 0 0 1-.8-8.9A5.5 5.5 0 0 1 16.8 11 3.5 3.5 0 0 1 15.5 19z" fill="var(--ae-surface)" stroke="var(--ae-ink-muted)" stroke-width="1.6" stroke-linejoin="round"/>`
 	case "weather-night-partly-cloudy":
-		return `<path d="M19 10.5A6 6 0 0 1 12.5 4a5 5 0 0 0 6.5 6.5z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.5 19H7a4.5 4.5 0 0 1-.8-8.9A5.5 5.5 0 0 1 16.8 11 3.5 3.5 0 0 1 15.5 19z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/>`
+		return `<path d="M19 10.5A6 6 0 0 1 12.5 4a5 5 0 0 0 6.5 6.5z" fill="var(--ae-surface-elevated)" stroke="var(--ae-ink-muted)" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.5 19H7a4.5 4.5 0 0 1-.8-8.9A5.5 5.5 0 0 1 16.8 11 3.5 3.5 0 0 1 15.5 19z" fill="var(--ae-surface)" stroke="var(--ae-ink-muted)" stroke-width="1.6" stroke-linejoin="round"/>`
 	case weatherIconCloudy:
-		return `<path d="M17.5 19H7a5 5 0 0 1-1-9.9A6 6 0 0 1 17.8 11 4 4 0 0 1 17.5 19z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.7" stroke-linejoin="round"/>`
+		return `<path d="M17.5 19H7a5 5 0 0 1-1-9.9A6 6 0 0 1 17.8 11 4 4 0 0 1 17.5 19z" fill="var(--ae-surface)" stroke="var(--ae-ink-muted)" stroke-width="1.7" stroke-linejoin="round"/>`
 	case "weather-fog":
-		return `<g stroke="#94a3b8" stroke-width="2" stroke-linecap="round"><line x1="4" y1="10" x2="20" y2="10"/><line x1="3" y1="14" x2="21" y2="14"/><line x1="5" y1="18" x2="19" y2="18"/><line x1="7" y1="6" x2="17" y2="6"/></g>`
+		return `<g stroke="var(--ae-ink-muted)" stroke-width="2" stroke-linecap="round"><line x1="4" y1="10" x2="20" y2="10"/><line x1="3" y1="14" x2="21" y2="14"/><line x1="5" y1="18" x2="19" y2="18"/><line x1="7" y1="6" x2="17" y2="6"/></g>`
 	case "weather-rainy":
-		return `<path d="M17.5 15H7a4.5 4.5 0 0 1-1-8.9A5.5 5.5 0 0 1 16.8 7 3.5 3.5 0 0 1 17.5 15z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.7" stroke-linejoin="round"/><g stroke="#38bdf8" stroke-width="2" stroke-linecap="round"><line x1="8" y1="18" x2="7" y2="21"/><line x1="12" y1="18" x2="11" y2="21"/><line x1="16" y1="18" x2="15" y2="21"/></g>`
+		return `<path d="M17.5 15H7a4.5 4.5 0 0 1-1-8.9A5.5 5.5 0 0 1 16.8 7 3.5 3.5 0 0 1 17.5 15z" fill="var(--ae-surface)" stroke="var(--ae-ink-muted)" stroke-width="1.7" stroke-linejoin="round"/><g stroke="var(--ae-info)" stroke-width="2" stroke-linecap="round"><line x1="8" y1="18" x2="7" y2="21"/><line x1="12" y1="18" x2="11" y2="21"/><line x1="16" y1="18" x2="15" y2="21"/></g>`
 	case "weather-pouring":
-		return `<path d="M17.5 14H7a4.5 4.5 0 0 1-1-8.9A5.5 5.5 0 0 1 16.8 6 3.5 3.5 0 0 1 17.5 14z" fill="#e2e8f0" stroke="#64748b" stroke-width="1.7" stroke-linejoin="round"/><g stroke="#0284c7" stroke-width="2" stroke-linecap="round"><line x1="6" y1="17" x2="4" y2="21"/><line x1="10" y1="17" x2="8" y2="21"/><line x1="14" y1="17" x2="12" y2="21"/><line x1="18" y1="17" x2="16" y2="21"/></g>`
+		return `<path d="M17.5 14H7a4.5 4.5 0 0 1-1-8.9A5.5 5.5 0 0 1 16.8 6 3.5 3.5 0 0 1 17.5 14z" fill="var(--ae-surface-elevated)" stroke="var(--ae-ink-muted)" stroke-width="1.7" stroke-linejoin="round"/><g stroke="var(--ae-info)" stroke-width="2" stroke-linecap="round"><line x1="6" y1="17" x2="4" y2="21"/><line x1="10" y1="17" x2="8" y2="21"/><line x1="14" y1="17" x2="12" y2="21"/><line x1="18" y1="17" x2="16" y2="21"/></g>`
 	case weatherIconSnowy:
-		return `<path d="M17.5 14H7a4.5 4.5 0 0 1-1-8.9A5.5 5.5 0 0 1 16.8 6 3.5 3.5 0 0 1 17.5 14z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.7" stroke-linejoin="round"/><g fill="#93c5fd"><circle cx="8" cy="18" r="1.3"/><circle cx="12" cy="18" r="1.3"/><circle cx="16" cy="18" r="1.3"/><circle cx="10" cy="21" r="1.3"/><circle cx="14" cy="21" r="1.3"/></g>`
+		return `<path d="M17.5 14H7a4.5 4.5 0 0 1-1-8.9A5.5 5.5 0 0 1 16.8 6 3.5 3.5 0 0 1 17.5 14z" fill="var(--ae-surface)" stroke="var(--ae-ink-muted)" stroke-width="1.7" stroke-linejoin="round"/><g fill="var(--ae-info)"><circle cx="8" cy="18" r="1.3"/><circle cx="12" cy="18" r="1.3"/><circle cx="16" cy="18" r="1.3"/><circle cx="10" cy="21" r="1.3"/><circle cx="14" cy="21" r="1.3"/></g>`
 	case "weather-snowy-rainy":
-		return `<path d="M17.5 14H7a4.5 4.5 0 0 1-1-8.9A5.5 5.5 0 0 1 16.8 6 3.5 3.5 0 0 1 17.5 14z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.7" stroke-linejoin="round"/><g fill="#93c5fd"><circle cx="8" cy="18" r="1.3"/><circle cx="14" cy="18" r="1.3"/></g><g stroke="#38bdf8" stroke-width="2" stroke-linecap="round"><line x1="11" y1="18" x2="10" y2="21"/></g>`
+		return `<path d="M17.5 14H7a4.5 4.5 0 0 1-1-8.9A5.5 5.5 0 0 1 16.8 6 3.5 3.5 0 0 1 17.5 14z" fill="var(--ae-surface)" stroke="var(--ae-ink-muted)" stroke-width="1.7" stroke-linejoin="round"/><g fill="var(--ae-info)"><circle cx="8" cy="18" r="1.3"/><circle cx="14" cy="18" r="1.3"/></g><g stroke="var(--ae-info)" stroke-width="2" stroke-linecap="round"><line x1="11" y1="18" x2="10" y2="21"/></g>`
 	case "weather-lightning", "weather-lightning-rainy":
-		return `<path d="M17.5 13H7a4.5 4.5 0 0 1-1-8.9A5.5 5.5 0 0 1 16.8 5 3.5 3.5 0 0 1 17.5 13z" fill="#e2e8f0" stroke="#64748b" stroke-width="1.7" stroke-linejoin="round"/><polygon points="12 13 9 18 13 18 11 23 16 16 12 16 14 13" fill="#f59e0b" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/>`
+		return `<path d="M17.5 13H7a4.5 4.5 0 0 1-1-8.9A5.5 5.5 0 0 1 16.8 5 3.5 3.5 0 0 1 17.5 13z" fill="var(--ae-surface-elevated)" stroke="var(--ae-ink-muted)" stroke-width="1.7" stroke-linejoin="round"/><polygon points="12 13 9 18 13 18 11 23 16 16 12 16 14 13" fill="var(--ae-warn)" stroke="var(--ae-warn)" stroke-width="1" stroke-linejoin="round"/>`
 	default:
-		return `<path d="M17.5 19H7a5 5 0 0 1-1-9.9A6 6 0 0 1 17.8 11 4 4 0 0 1 17.5 19z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.7" stroke-linejoin="round"/>`
+		return `<path d="M17.5 19H7a5 5 0 0 1-1-9.9A6 6 0 0 1 17.8 11 4 4 0 0 1 17.5 19z" fill="var(--ae-surface)" stroke="var(--ae-ink-muted)" stroke-width="1.7" stroke-linejoin="round"/>`
 	}
 }
 
@@ -510,15 +510,15 @@ func WeatherHourlyGraph(args ...any) template.HTML {
 	var sb strings.Builder
 	sb.Grow(4096)
 
-	fmt.Fprintf(&sb, `<svg class="weather-hourly-graph" viewBox="0 0 %.1f %.1f" style="height: 100%%; width: 100%%; max-width: 100%%; display: block; overflow: visible;">`,
+	fmt.Fprintf(&sb, `<svg class="weather-hourly-graph" viewBox="0 0 %.1f %.1f" width="100%%" height="100%%" overflow="visible">`,
 		totalWidth, svgHeight)
 
 	fmt.Fprintf(&sb, `<defs><linearGradient id="%s" x1="0" y1="0" x2="0" y2="1">`+
-		`<stop offset="0%%" stop-color="#ff6f59" stop-opacity="0.25"/>`+
-		`<stop offset="100%%" stop-color="#ff6f59" stop-opacity="0.0"/>`+
+		`<stop offset="0%%" stop-color="var(--ae-accent)" stop-opacity="0.25"/>`+
+		`<stop offset="100%%" stop-color="var(--ae-accent)" stop-opacity="0.0"/>`+
 		`</linearGradient></defs>`, gradientID)
 
-	fmt.Fprintf(&sb, `<line x1="0" y1="%.1f" x2="%.1f" y2="%.1f" stroke="rgba(90, 60, 30, 0.08)" stroke-width="1"/>`,
+	fmt.Fprintf(&sb, `<line x1="0" y1="%.1f" x2="%.1f" y2="%.1f" stroke="var(--ae-border)" stroke-width="1"/>`,
 		baseY, totalWidth, baseY)
 
 	if n > 1 {
@@ -540,7 +540,7 @@ func WeatherHourlyGraph(args ...any) template.HTML {
 		fmt.Fprintf(&areaPath, " L %.1f %.1f Z", pts[n-1].x, baseY)
 
 		fmt.Fprintf(&sb, `<path d="%s" fill="url(#%s)"/>`, areaPath.String(), gradientID)
-		fmt.Fprintf(&sb, `<path d="%s" fill="none" stroke="var(--mm-coral, #ff6f59)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+		fmt.Fprintf(&sb, `<path d="%s" fill="none" stroke="var(--ae-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`,
 			curvePath.String())
 	}
 
@@ -553,38 +553,38 @@ func WeatherHourlyGraph(args ...any) template.HTML {
 }
 
 func renderHourlyPoint(sb *strings.Builder, i int, pt hourlyPoint, baseY float64) {
-	fmt.Fprintf(sb, `<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="rgba(90, 60, 30, 0.08)" stroke-dasharray="2 2"/>`,
+	fmt.Fprintf(sb, `<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="var(--ae-border)" stroke-dasharray="2 2"/>`,
 		pt.x, pt.y+6.0, pt.x, baseY)
 
 	if pt.precipProb > 0 {
-		fmt.Fprintf(sb, `<text x="%.1f" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="var(--mm-sky, #3b9edd)" style="user-select: none; pointer-events: none;">☂ %d%%</text>`,
+		fmt.Fprintf(sb, `<text x="%.1f" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ae-info)" pointer-events="none">☂ %d%%</text>`,
 			pt.x, pt.precipProb)
 	}
 
 	iconPath := weatherIconPath(pt.icon)
-	fmt.Fprintf(sb, `<g transform="translate(%.1f, 18) scale(1.2)" fill="none" stroke="var(--mm-honey, #f59e0b)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">%s</g>`,
+	fmt.Fprintf(sb, `<g transform="translate(%.1f, 18) scale(1.2)" fill="none" stroke="var(--ae-warn)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">%s</g>`,
 		pt.x-14.4, iconPath)
 
 	tempRound := int(math.Round(pt.temp))
-	fmt.Fprintf(sb, `<text x="%.1f" y="%.1f" text-anchor="middle" font-size="14" font-weight="800" fill="var(--mm-text-title, #2a2338)" style="user-select: none; pointer-events: none;">%d°</text>`,
+	fmt.Fprintf(sb, `<text x="%.1f" y="%.1f" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ae-ink)" pointer-events="none">%d°</text>`,
 		pt.x, pt.y-10.0, tempRound)
 
-	fmt.Fprintf(sb, `<circle cx="%.1f" cy="%.1f" r="4.0" fill="#ffffff" stroke="var(--mm-coral, #ff6f59)" stroke-width="2.5"/>`,
+	fmt.Fprintf(sb, `<circle cx="%.1f" cy="%.1f" r="4.0" fill="var(--ae-surface)" stroke="var(--ae-accent)" stroke-width="2.5"/>`,
 		pt.x, pt.y)
 
 	timeLabel := "Now"
 	timeWeight := "800"
-	timeColor := "var(--mm-coral, #ff6f59)"
+	timeColor := "var(--ae-accent)"
 	if i > 0 {
 		timeWeight = "600"
-		timeColor = "var(--mm-text-dim, #8b819f)"
+		timeColor = "var(--ae-ink-muted)"
 		if formatted := FormatTimeInLocation(nil, "3 PM", pt.timeStr); formatted != "" {
 			timeLabel = formatted
 		} else {
 			timeLabel = pt.timeStr
 		}
 	}
-	fmt.Fprintf(sb, `<text x="%.1f" y="262" text-anchor="middle" font-size="13" font-weight="%s" fill="%s" style="user-select: none; pointer-events: none;">%s</text>`,
+	fmt.Fprintf(sb, `<text x="%.1f" y="262" text-anchor="middle" font-size="13" font-weight="%s" fill="%s" pointer-events="none">%s</text>`,
 		pt.x, timeWeight, timeColor, template.HTMLEscapeString(timeLabel))
 }
 

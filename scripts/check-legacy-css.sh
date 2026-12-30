@@ -63,9 +63,19 @@ while IFS= read -r gofile; do
         grep -niE '<style([[:space:]>]|$)' "$gofile" | sed 's/^/   • /' >&2
         failed=1
     fi
-    if grep -niE 'style[[:space:]]*=[[:space:]]*\\?["'\''][^"'\'']*(color|background|border|font-family|box-shadow)[a-z-]*[[:space:]]*:' "$gofile" >/dev/null 2>&1; then
-        echo "🚨 [Mirrormere Style Guard] $gofile: inline CSS rule is forbidden in Go files:" >&2
-        grep -niE 'style[[:space:]]*=[[:space:]]*\\?["'\''][^"'\'']*(color|background|border|font-family|box-shadow)[a-z-]*[[:space:]]*:' "$gofile" | sed 's/^/   • /' >&2
+    if grep -niE '(^|[^a-zA-Z0-9_-])style[[:space:]]*=[[:space:]]*\\?["'\'']' "$gofile" >/dev/null 2>&1; then
+        echo "🚨 [Mirrormere Style Guard] $gofile: inline style attribute is forbidden in Go files:" >&2
+        grep -niE '(^|[^a-zA-Z0-9_-])style[[:space:]]*=[[:space:]]*\\?["'\'']' "$gofile" | sed 's/^/   • /' >&2
+        failed=1
+    fi
+    if grep -niE '(fill|stroke|stop-color)[[:space:]]*=[[:space:]]*\\?["'\''][[:space:]]*#[0-9a-fA-F]{3,8}([^0-9a-fA-F]|$)' "$gofile" >/dev/null 2>&1; then
+        echo "🚨 [Mirrormere Style Guard] $gofile: raw hex color in SVG fill/stroke/stop-color attribute is forbidden in Go files (use var(--ae-*) tokens):" >&2
+        grep -niE '(fill|stroke|stop-color)[[:space:]]*=[[:space:]]*\\?["'\''][[:space:]]*#[0-9a-fA-F]{3,8}([^0-9a-fA-F]|$)' "$gofile" | sed 's/^/   • /' >&2
+        failed=1
+    fi
+    if grep -niE '(--mm-|--hud-)[a-zA-Z0-9_-]*' "$gofile" >/dev/null 2>&1; then
+        echo "🚨 [Mirrormere Style Guard] $gofile: legacy --mm-*/--hud-* CSS variable is forbidden in Go files (use canonical --ae-* tokens):" >&2
+        grep -niE '(--mm-|--hud-)[a-zA-Z0-9_-]*' "$gofile" | sed 's/^/   • /' >&2
         failed=1
     fi
 done < <(find . -maxdepth 8 -type f -name '*.go' ! -name '*_test.go' ! -path './vendor/*' ! -path './node_modules/*' ! -path './.git/*' 2>/dev/null | sort)

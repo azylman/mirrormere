@@ -371,8 +371,8 @@ func TestWeatherHourlyGraph(t *testing.T) {
 		{
 			name:            "scaled vertical coordinates",
 			args:            []any{[]testHourlyItem{{Time: "2026-09-26T12:00", Temp: 80.0, PrecipProb: 40, Icon: "weather-rainy"}, {Time: "2026-09-26T13:00", Temp: 50.0, PrecipProb: 0, Icon: "weather-cloudy"}}},
-			wantContains:    []string{`viewBox="0 0 560.0 270.0"`, `width: 100%; max-width: 100%;`, `y1="238.0"`, `y2="238.0"`, `y="12" text-anchor="middle" font-size="11"`, `, 18) scale(1.2)`, `r="4.0"`, `y="262" text-anchor="middle" font-size="13"`, `y="66.0" text-anchor="middle" font-size="14" font-weight="800"`, `y="202.0" text-anchor="middle" font-size="14" font-weight="800"`},
-			wantNotContains: []string{"min-width:"},
+			wantContains:    []string{`viewBox="0 0 560.0 270.0"`, `width="100%"`, `height="100%"`, `overflow="visible"`, `var(--ae-info)`, `var(--ae-ink)`, `var(--ae-accent)`, `var(--ae-border)`, `y1="238.0"`, `y2="238.0"`, `y="12" text-anchor="middle" font-size="11"`, `, 18) scale(1.2)`, `r="4.0"`, `y="262" text-anchor="middle" font-size="13"`, `y="66.0" text-anchor="middle" font-size="14" font-weight="800"`, `y="202.0" text-anchor="middle" font-size="14" font-weight="800"`},
+			wantNotContains: []string{"min-width:", "style=", "--mm-", "#3b9edd", "#2a2338"},
 		},
 		{
 			name: "capping at ten points preserves layout width and truncates eleventh point",
