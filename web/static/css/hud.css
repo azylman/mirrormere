@@ -1203,7 +1203,7 @@ body[data-theme="night"] .screen-indicator-dot.active::after,
 }
 
 /* Interactive Touch Targets */
-button:not(.cf-nav-btn):not(.cf-today-badge):not(.cf-member-chip):not(.cf-view-btn) {
+button:not(:where(.cf-nav-btn, .cf-today-badge, .cf-member-chip, .cf-view-btn)) {
   min-width: var(--mm-touch-target-min);
   min-height: var(--mm-touch-target-min);
   border-radius: var(--mm-border-radius-sm);

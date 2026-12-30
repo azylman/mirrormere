@@ -79,6 +79,11 @@ html.dark .cf-modal-popup,
   color: var(--mm-text-title, var(--ae-ink, #2a2338));
 }
 
+.cf-modal-owner-chip.cf-pattern-outline {
+  border: 2px dashed rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
 .cf-modal-owner-badge {
   display: inline-flex;
   align-items: center;
