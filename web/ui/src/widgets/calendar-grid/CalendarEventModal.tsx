@@ -182,9 +182,9 @@ export function CalendarEventModal({
                   const color = event.colors?.[i] || event.color || 'var(--ae-accent)';
                   const pattern = event.patterns?.[i] || event.pattern || 'solid';
                   const patternExtra = pattern === 'dots'
-                    ? ' bg-[radial-gradient(color-mix(in_srgb,white_25%,transparent)_1.5px,transparent_1.5px)] bg-[length:6px_6px]'
+                    ? ' bg-[radial-gradient(rgb(var(--ae-dark-ink-rgb)/0.25)_1.5px,rgb(var(--ae-dark-ink-rgb)/0)_1.5px)] bg-[length:6px_6px]'
                     : pattern === 'outline'
-                    ? ' border-2 border-dashed border-white/70 shadow-[inset_0_0_0_1px_color-mix(in_srgb,black_40%,transparent)]'
+                    ? ' border-2 border-dashed border-[rgb(var(--ae-dark-ink-rgb)/0.7)] shadow-[inset_0_0_0_1px_rgb(var(--ae-dark-canvas-rgb)/0.4)]'
                     : '';
                   return (
                     <span

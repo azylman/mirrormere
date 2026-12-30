@@ -345,9 +345,9 @@ function renderPictureEntityCard(card: LovelaceCard, entityId: string, ctx: Ctx,
 
   return (
     <div key={key} className="ha-card ha-card-picture bg-glass-card border border-glass-hairline rounded-xl p-0 overflow-hidden cursor-pointer box-border" data-entity-id={entityId} data-domain={getDomain(entityId)} data-state={state} onClick={handleTap}>
-      <div className="ha-picture-container relative w-full aspect-video bg-black/40">
+      <div className="ha-picture-container relative w-full aspect-video bg-[rgb(var(--ae-dark-canvas-rgb)/0.4)]">
         {imageSrc ? <img src={imageSrc} alt={name} className="ha-picture-img w-full h-full object-cover block" loading="lazy" /> : <div className="ha-picture-fallback w-full h-full flex items-center justify-center text-ink-muted text-[0.9rem]"><span>📹 {name}</span></div>}
-        <div className="ha-picture-footer absolute bottom-0 left-0 right-0 px-[0.6rem] py-[0.4rem] bg-linear-to-t from-black/80 to-transparent flex justify-between items-center text-[0.8rem] text-white"><span className="ha-picture-name font-medium">{name}</span><span className="ha-picture-state text-[0.7rem] text-white/80">{state}</span></div>
+        <div className="ha-picture-footer absolute bottom-0 left-0 right-0 px-[0.6rem] py-[0.4rem] bg-linear-to-t from-black/80 to-transparent flex justify-between items-center text-[0.8rem] text-white"><span className="ha-picture-name font-medium">{name}</span><span className="ha-picture-state text-[0.7rem] text-[rgb(var(--ae-dark-ink-rgb)/0.8)]">{state}</span></div>
       </div>
     </div>
   );

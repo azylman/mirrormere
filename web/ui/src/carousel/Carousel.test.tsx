@@ -1072,7 +1072,8 @@ describe('Carousel', () => {
 
       const parked = itemAt(parkedPanes, 0);
       expect(parked.getAttribute('aria-hidden')).toBe('true');
-      expect(parked.style.visibility).toBe('hidden');
+      expect(parked.classList.contains('invisible')).toBe(true);
+      expect(parked.classList.contains('[content-visibility:hidden]')).toBe(true);
       expect(parked.style.pointerEvents).toBe('none');
       expect(parked.style.transform).toBe('translate3d(200%, 0px, 0px)');
       expect(parked.style.left).toBe('');
@@ -1082,7 +1083,8 @@ describe('Carousel', () => {
       expect(activePanes).toHaveLength(3);
       for (const active of activePanes) {
         expect(active.getAttribute('aria-hidden')).toBeNull();
-        expect(active.style.visibility).toBe('');
+        expect(active.classList.contains('invisible')).toBe(false);
+        expect(active.classList.contains('[content-visibility:hidden]')).toBe(false);
         expect(active.style.pointerEvents).toBe('');
       }
     });

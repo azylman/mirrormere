@@ -174,7 +174,7 @@ function PhotoForeground({
 
 function PhotoMetadataOverlay({ photo, secondaryPhoto, showAlbumName }: { photo?: PhotoItem | undefined; secondaryPhoto?: PhotoItem | undefined; showAlbumName: boolean }) {
   const meta = formatPhotoMetadataLabel(photo, showAlbumName, secondaryPhoto);
-  return meta ? <div className="photo-metadata-overlay absolute bottom-0 left-0 right-0 z-[3] pt-5 px-4 pb-3 bg-linear-to-t from-black/60 to-transparent text-[0.72rem] font-medium tracking-[0.01em] leading-[1.3] text-right whitespace-pre overflow-hidden text-ellipsis text-white/92 text-shadow-sm text-shadow-black/70 pointer-events-none select-none" aria-label={meta.text}>{meta.text}</div> : null;
+  return meta ? <div className="photo-metadata-overlay absolute bottom-0 left-0 right-0 z-[3] pt-5 px-4 pb-3 bg-linear-to-t from-black/60 to-transparent text-[0.72rem] font-medium tracking-[0.01em] leading-[1.3] text-right whitespace-pre overflow-hidden text-ellipsis text-[rgb(var(--ae-dark-ink-rgb)/0.92)] text-shadow-[0_1px_2px_rgb(var(--ae-dark-canvas-rgb)/0.7)] pointer-events-none select-none" aria-label={meta.text}>{meta.text}</div> : null;
 }
 
 function isAwaitingContainerMeasure(containerSize: ContainerSize): boolean {

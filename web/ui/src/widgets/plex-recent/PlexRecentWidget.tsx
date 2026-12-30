@@ -60,8 +60,8 @@ function formatBadge(item: PlexItem): string {
 
 const POSTER_GRID_CLS = 'plex-poster-grid poster-grid grid flex-1 touch-pan-y grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-[9px] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-ink/20 dark:[&::-webkit-scrollbar-thumb]:bg-white/18';
 const MODAL_CLS = 'overlay-modal absolute inset-0 z-50 box-border flex-col bg-surface/97 px-3.5 py-3 dark:bg-canvas/96';
-const SEERR_BTN_CLS = 'seerr-btn h-auto w-auto cursor-pointer touch-manipulation rounded-full! border-0 bg-accent-solid px-[13px] py-1.5 font-sans text-[0.76rem] font-extrabold text-accent-fg';
-const SEERR_CLOSE_CLS = 'seerr-btn seerr-close h-auto w-auto cursor-pointer touch-manipulation rounded-full! border-0 bg-ink/7 px-[13px] py-1.5 font-sans text-[0.76rem] font-extrabold text-ink dark:bg-white/8';
+const SEERR_BTN_CLS = 'seerr-btn h-auto w-auto cursor-pointer touch-manipulation rounded-full border-0 bg-accent-solid px-[13px] py-1.5 font-sans text-[0.76rem] font-extrabold text-accent-fg';
+const SEERR_CLOSE_CLS = 'seerr-btn seerr-close h-auto w-auto cursor-pointer touch-manipulation rounded-full border-0 bg-ink/7 px-[13px] py-1.5 font-sans text-[0.76rem] font-extrabold text-ink dark:bg-white/8';
 
 function TvIcon() {
   return (
@@ -287,13 +287,13 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
         <Tabs.Root className="tabs-root min-w-0 gap-0 overflow-hidden" value={activeCat} onValueChange={(v) => { setActiveCat(String(v)); }}>
           <Tabs.List className="tabs flex touch-pan-x gap-[5px] overflow-x-auto border-b-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-prevent-screen-swipe="" aria-label="Media categories">
             {CATEGORIES.map((cat) => (
-              <Tabs.Tab key={cat.key} value={cat.key} className={`tab-btn h-auto cursor-pointer touch-manipulation whitespace-nowrap rounded-full! border-0 px-2.5 py-[5px] font-sans text-[0.73rem] font-bold ${activeCat === cat.key ? 'active bg-warn text-white dark:text-canvas' : 'bg-ink/7 text-ink dark:bg-white/8'}`} data-cat={cat.key} aria-label={cat.label}>
+              <Tabs.Tab key={cat.key} value={cat.key} className={`tab-btn h-auto cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-2.5 py-[5px] font-sans text-[0.73rem] font-bold ${activeCat === cat.key ? 'active bg-warn text-white dark:text-canvas' : 'bg-ink/7 text-ink dark:bg-white/8'}`} data-cat={cat.key} aria-label={cat.label}>
                 {cat.label}
               </Tabs.Tab>
             ))}
           </Tabs.List>
         </Tabs.Root>
-        <Button variant="ghost" className="req-open-btn h-auto shrink-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full! border-0 bg-accent-solid px-[11px] py-[5px] font-sans text-[0.73rem] font-extrabold text-accent-fg" id="open-seerr-btn" aria-label="Request media" onClick={() => { setIsSeerrOpen(true); }}>
+        <Button variant="ghost" className="req-open-btn h-auto shrink-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 bg-accent-solid px-[11px] py-[5px] font-sans text-[0.73rem] font-extrabold text-accent-fg" id="open-seerr-btn" aria-label="Request media" onClick={() => { setIsSeerrOpen(true); }}>
           + Request
         </Button>
       </div>
@@ -338,7 +338,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                 <div className="detail-summary flex-1 touch-pan-y overflow-y-auto overscroll-contain pr-1 text-[0.78rem] leading-[1.42] text-ink-muted [scrollbar-width:thin]" id="detail-summary">{selectedItem.summary || 'No summary available.'}</div>
                 {selectedItem.category !== 'upcoming' && selectedItem.category !== 'audiobook' && (
                   <div className="detail-actions mt-1.5 flex shrink-0 gap-2">
-                    <Button variant="ghost" className="tv-play-btn inline-flex h-auto cursor-pointer touch-manipulation items-center gap-1.5 rounded-full! border-0 bg-warn px-4 py-2 font-sans text-[0.80rem] font-extrabold text-white disabled:cursor-default disabled:bg-ok-soft disabled:text-ok dark:text-canvas" id="tv-play-btn" aria-label={playBtnAriaLabel} disabled={tvPlayState === 'loading' || tvPlayState === 'success'} onClick={() => { void handleTvPlay(); /* handles its own errors */ }}>
+                    <Button variant="ghost" className="tv-play-btn inline-flex h-auto cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border-0 bg-warn px-4 py-2 font-sans text-[0.80rem] font-extrabold text-white disabled:cursor-default disabled:bg-ok-soft disabled:text-ok dark:text-canvas" id="tv-play-btn" aria-label={playBtnAriaLabel} disabled={tvPlayState === 'loading' || tvPlayState === 'success'} onClick={() => { void handleTvPlay(); /* handles its own errors */ }}>
                       {playBtnContent}
                     </Button>
                   </div>
@@ -378,7 +378,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                   <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
                     <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-[0.74rem] font-extrabold leading-[1.2] text-ink">{item.title}</div>
                     <div className="sub overflow-hidden text-ellipsis whitespace-nowrap text-[0.65rem] font-semibold text-ink-muted">{item.year || ''}</div>
-                    <Button variant="ghost" className="req-action-btn mt-1 h-auto cursor-pointer touch-manipulation rounded-sm! border-0 bg-accent-solid px-1.5 py-1 font-sans text-[0.66rem] font-extrabold text-accent-fg disabled:cursor-default disabled:bg-ok-soft disabled:text-ok" data-type={item.media_type} data-id={String(item.tmdb_id)} aria-label={btnLabel} disabled={isDisabled} onClick={() => { void handleSeerrRequest(item); /* handles its own errors */ }}>
+                    <Button variant="ghost" className="req-action-btn mt-1 h-auto cursor-pointer touch-manipulation rounded-sm border-0 bg-accent-solid px-1.5 py-1 font-sans text-[0.66rem] font-extrabold text-accent-fg disabled:cursor-default disabled:bg-ok-soft disabled:text-ok" data-type={item.media_type} data-id={String(item.tmdb_id)} aria-label={btnLabel} disabled={isDisabled} onClick={() => { void handleSeerrRequest(item); /* handles its own errors */ }}>
                       {btnLabel}
                     </Button>
                   </div>

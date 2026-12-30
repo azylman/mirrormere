@@ -181,20 +181,16 @@ export function Screen({ index, offset, placements, ready }: ScreenProps) {
     <PaneContext.Provider value={value}>
       <div
         ref={ref}
-        className="grid-pane absolute top-0 left-0 box-border grid h-full w-full grid-cols-6 grid-rows-2 gap-4 px-4 [contain:strict] [body[data-grid='3x6']_&]:grid-cols-3 [body[data-grid='3x6']_&]:grid-rows-6 motion-reduce:animate-none motion-reduce:transition-none"
+        className={`grid-pane absolute top-0 left-0 box-border grid h-full w-full grid-cols-6 grid-rows-2 gap-4 px-4 [contain:layout_style_paint] [body[data-grid='3x6']_&]:grid-cols-3 [body[data-grid='3x6']_&]:grid-rows-6 motion-reduce:animate-none motion-reduce:transition-none${offset === null ? ' invisible [content-visibility:hidden]' : ''}`}
         id={isCurrent ? 'grid-canvas' : undefined}
         style={
           offset === null
             ? {
                 transform: 'translate3d(200%, 0px, 0px)',
-                visibility: 'hidden',
                 pointerEvents: 'none',
-                contain: 'layout style paint',
-                contentVisibility: 'hidden',
               }
             : {
                 transform: `translate3d(${offset * 100}%, 0px, 0px)`,
-                contain: 'layout style paint',
               }
         }
         aria-hidden={offset === null ? 'true' : undefined}

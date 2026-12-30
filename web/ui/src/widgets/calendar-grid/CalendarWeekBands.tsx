@@ -27,8 +27,8 @@ const FLAIR_RULES: readonly [RegExp, EventFlair][] = [
   [HOLIDAY_RE, 'holiday'],
 ];
 
-const PATTERN_DOTS_CLASS = 'bg-[radial-gradient(color-mix(in_srgb,white_25%,transparent)_1.5px,transparent_1.5px)] bg-[length:6px_6px]';
-const PATTERN_OUTLINE_CLASS = 'border-2 border-dashed border-white/70 shadow-[inset_0_0_0_1px_color-mix(in_srgb,black_40%,transparent)]';
+const PATTERN_DOTS_CLASS = 'bg-[radial-gradient(rgb(var(--ae-dark-ink-rgb)/0.25)_1.5px,rgb(var(--ae-dark-ink-rgb)/0)_1.5px)] bg-[length:6px_6px]';
+const PATTERN_OUTLINE_CLASS = 'border-2 border-dashed border-[rgb(var(--ae-dark-ink-rgb)/0.7)] shadow-[inset_0_0_0_1px_rgb(var(--ae-dark-canvas-rgb)/0.4)]';
 // --ae-light-ink (#2a2338) is defined unconditionally on :root in @azylman/aerial-ui/tokens.css
 // (loaded via src/index.css -> @azylman/aerial-ui/theme.css), whereas --ae-ink defaults to dark ink on :root.
 const TINTED_EVENT_CLASS =
@@ -379,7 +379,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
   if (ev.color) cardStyle['--cf-event-color'] = ev.color;
   if (ev.text_color) cardStyle['--cf-event-fg'] = ev.text_color;
   const titleStyle = hasOwnerDots ? ({ '--cf-pr': `${ownerDotColors.length * 8 + 2}px` } as CSSProperties) : undefined;
-  const toneClass = ev.color ? TINTED_EVENT_CLASS : `border border-black/[0.12] shadow-sm${ev.text_color ? ' text-[var(--cf-event-fg)]' : ''}`;
+  const toneClass = ev.color ? TINTED_EVENT_CLASS : `border border-[rgb(var(--ae-dark-canvas-rgb)/0.12)] shadow-sm${ev.text_color ? ' text-[var(--cf-event-fg)]' : ''}`;
   return (
     <div
       className={`cf-day-event cf-event-clickable${hasOwnerDots ? ' cf-event-multi-owner' : ''}${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} absolute min-h-5 py-0.5 pl-[5px] pr-[3px] rounded-md overflow-hidden flex flex-wrap content-start gap-x-4 box-border cursor-pointer touch-manipulation hover:z-20 hover:brightness-115 active:z-20 active:brightness-125 ${toneClass}`}
@@ -441,7 +441,7 @@ function CalendarDayMealBar({ meals, dayDate, onOpenModal }: { meals?: FamilyEve
             onKeyDown={(e) => { handleBandEventKeyDown(e, () => { onOpenModal(ev, dayDate); }); }}
           >
             {imgSrc && <img src={imgSrc} alt="" className="cf-mealie-photo absolute inset-0 w-full h-full object-cover block z-0" />}
-            <span className="cf-mealie-pill absolute top-1.5 left-1.5 z-[2] px-[7px] py-0.5 rounded-full text-[0.56rem] font-extrabold tracking-[0.02em] text-white bg-black/50 backdrop-blur-[6px] leading-[1.2] pointer-events-none">🍽️ Dinner</span>
+            <span className="cf-mealie-pill absolute top-1.5 left-1.5 z-[2] px-[7px] py-0.5 rounded-full text-[0.56rem] font-extrabold tracking-[0.02em] text-white bg-[rgb(var(--ae-dark-canvas-rgb)/0.5)] backdrop-blur-[6px] leading-[1.2] pointer-events-none">🍽️ Dinner</span>
             <div className="cf-mealie-scrim absolute inset-x-0 bottom-0 z-[1] px-2 pt-5 pb-[7px] bg-gradient-to-t from-black/90 via-black/60 via-55% to-transparent flex items-end pointer-events-none">
               <span className="cf-mealie-title line-clamp-3 text-[0.70rem] font-extrabold leading-[1.2] text-white break-words drop-shadow-sm">{cleanTitle}</span>
             </div>
