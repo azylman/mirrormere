@@ -45,7 +45,7 @@ export function HudTransportBar({
 
   return (
     <div
-      className="video-hud-controls video-hud-bottom-bar pointer-events-auto absolute bottom-8 left-1/2 z-[85] box-border flex w-[calc(100%-64px)] max-w-[960px] -translate-x-1/2 flex-row items-center justify-center gap-3 rounded-full border-[1.5px] border-border bg-surface/95 px-5 py-2.5 shadow-glass"
+      className="video-hud-controls video-hud-bottom-bar pointer-events-auto absolute bottom-8 left-1/2 z-[85] box-border flex w-[calc(100%-64px)] max-w-[960px] [transform:translateX(-50%)] flex-row items-center justify-center gap-3 rounded-full border-[1.5px] border-border bg-surface/95 px-5 py-2.5 shadow-glass"
       id="video-hud-bottom-bar"
       style={{
         display: isPlaybackActive ? '' : 'none',
@@ -108,7 +108,7 @@ export function HudTransportBar({
             id="video-hud-progress-fill"
             style={{ width: `${progressPercent.toFixed(1)}%` }}
           >
-            <div className={`video-hud-progress-thumb pointer-events-none absolute top-1/2 -right-2.5 size-5 -translate-y-1/2 rounded-full bg-surface shadow-glass-sm transition-transform duration-150 ease-out group-hover:scale-100 motion-reduce:transition-none${isScrubbing ? ' scale-100' : ' scale-0'}`} id="video-hud-progress-thumb" />
+            <div className={`video-hud-progress-thumb pointer-events-none absolute top-1/2 -right-2.5 size-5 [transform:translateY(-50%)] rounded-full bg-surface shadow-glass-sm transition-transform duration-150 ease-out group-hover:scale-100 motion-reduce:transition-none${isScrubbing ? ' scale-100' : ' scale-0'}`} id="video-hud-progress-thumb" />
           </div>
         </div>
         <span className="video-hud-time video-hud-time-total min-w-11 text-center font-mono text-[0.95rem] font-bold text-ink-muted tabular-nums select-none" id="video-hud-time-total">

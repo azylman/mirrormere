@@ -66,7 +66,7 @@ export function HudTopBar({
         </IconButton>
       </div>
 
-      <span id="video-hud-title" className="video-hud-title pointer-events-auto absolute top-6 left-1/2 z-[85] box-border inline-flex h-[54px] min-h-[54px] max-w-[50vw] -translate-x-1/2 items-center justify-center overflow-hidden rounded-[28px] border-[1.5px] border-border bg-surface/95 px-6 font-sans text-[1.15rem] font-bold text-ellipsis whitespace-nowrap text-ink shadow-glass">
+      <span id="video-hud-title" className="video-hud-title pointer-events-auto absolute top-6 left-1/2 z-[85] box-border inline-flex h-[54px] min-h-[54px] max-w-[50vw] [transform:translateX(-50%)] items-center justify-center overflow-hidden rounded-[28px] border-[1.5px] border-border bg-surface/95 px-6 font-sans text-[1.15rem] font-bold text-ellipsis whitespace-nowrap text-ink shadow-glass">
         {titleText}
       </span>
 
