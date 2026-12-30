@@ -180,12 +180,16 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
     return null;
   }
 
-  const btnClass = ['header-video-btn', isLoading ? 'loading' : '', hasError ? 'error' : '']
+  const btnClass = [
+    'header-video-btn relative inline-flex size-[52px] min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center rounded-full border-[0.5px] border-glass-hairline bg-glass-card p-0 text-ink shadow-[var(--ae-glass-highlight),var(--ae-glass-shadow-sm)] touch-manipulation select-none transition-[transform,border-color,box-shadow,color] duration-150 ease-out hover:border-accent hover:text-accent active:scale-[0.92] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none',
+    isLoading ? 'loading pointer-events-none border-accent' : '',
+    hasError ? 'error border-danger text-danger animate-pulse motion-reduce:animate-none' : '',
+  ]
     .filter(Boolean)
     .join(' ');
 
   return (
-    <div className="header-video" id="header-video">
+    <div className="header-video flex items-center" id="header-video">
       <IconButton
         variant="ghost"
         id="header-video-btn"
@@ -203,7 +207,7 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
         onClick={handleClick}
       >
         <svg
-          className="header-video-icon"
+          className={`header-video-icon block size-6 stroke-current transition-opacity duration-200 ease-out motion-reduce:transition-none${isLoading ? ' opacity-15' : ''}`}
           width="24"
           height="24"
           viewBox="0 0 24 24"
@@ -216,7 +220,11 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
           <rect width="20" height="15" x="2" y="7" rx="2" ry="2" />
           <polyline points="17 2 12 7 7 2" />
         </svg>
-        <span className="header-video-spinner" id="header-video-spinner" aria-hidden="true" />
+        <span
+          className={`header-video-spinner absolute size-5 rounded-full border-2 border-accent/25 border-t-accent animate-spin [html[data-visible="false"]_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none${isLoading ? ' block' : ' hidden'}`}
+          id="header-video-spinner"
+          aria-hidden="true"
+        />
       </IconButton>
     </div>
   );

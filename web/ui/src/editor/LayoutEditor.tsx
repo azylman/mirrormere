@@ -34,7 +34,7 @@ function PinFilledIcon() {
       height="12"
       fill="currentColor"
       aria-hidden="true"
-      style={{ verticalAlign: 'middle', marginLeft: '4px' }}
+      className="ml-1 inline-block align-middle"
     >
       <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
     </svg>
@@ -53,7 +53,7 @@ function PinOutlineIcon() {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      style={{ verticalAlign: 'middle', marginLeft: '4px' }}
+      className="ml-1 inline-block align-middle"
     >
       <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
     </svg>
@@ -301,7 +301,6 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
   };
 
   const gridStyle: CSSProperties = {
-    display: 'grid',
     gridTemplateColumns: `repeat(${gridCols}, 1fr)`,
     gridTemplateRows: `repeat(${gridRows}, 1fr)`,
   };
@@ -313,20 +312,16 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
   });
 
   return (
-    <div
-      className="layout-editor-overlay"
-      id="layout-editor-overlay"
-      data-prevent-screen-swipe="true"
-    >
-      <header className="header-zone layout-editor-toolbar">
-        <div className="layout-editor-status" data-testid="layout-editor-status">
+    <div className="layout-editor-overlay fixed inset-0 z-[1000] flex flex-col bg-canvas font-sans text-ink select-none" id="layout-editor-overlay" data-prevent-screen-swipe="true">
+      <header className="header-zone layout-editor-toolbar flex shrink-0 items-center justify-between border-b-[1.5px] border-border bg-surface px-6 py-3 shadow-glass-sm">
+        <div className="layout-editor-status flex items-center gap-2 font-sans text-[0.95rem] font-extrabold tracking-[0.02em] text-ink" data-testid="layout-editor-status">
           {occupied}/{totalCells} cells • Auto-spacer padded
         </div>
-        {error && <div className="layout-editor-error">{error}</div>}
-        <div className="layout-editor-actions">
+        {error && <div className="layout-editor-error rounded-full border-[1.5px] border-danger bg-danger-soft px-3 py-1 text-[0.8rem] font-bold text-danger">{error}</div>}
+        <div className="layout-editor-actions flex gap-2.5">
           <Button
             variant="ghost"
-            className="layout-editor-btn layout-editor-btn-reset"
+            className="layout-editor-btn layout-editor-btn-reset h-auto cursor-pointer rounded-full border-[1.5px] border-danger bg-danger-soft px-[18px] py-2 font-sans text-[0.85rem] font-extrabold text-ink shadow-glass-sm touch-manipulation transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150 ease-out hover:bg-danger hover:text-canvas disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
             type="button"
             aria-label="Reset to Default"
             onClick={() => void handleReset()}
@@ -336,7 +331,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
           </Button>
           <Button
             variant="ghost"
-            className="layout-editor-btn layout-editor-btn-cancel"
+            className="layout-editor-btn layout-editor-btn-cancel h-auto cursor-pointer rounded-full border-[1.5px] border-border bg-surface px-[18px] py-2 font-sans text-[0.85rem] font-extrabold text-ink shadow-glass-sm touch-manipulation transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150 ease-out hover:border-accent hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
             type="button"
             aria-label="Cancel"
             onClick={() => { useDisplayStore.getState().setLayoutEditorOpen(false); }}
@@ -346,7 +341,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
           </Button>
           <Button
             variant="ghost"
-            className="layout-editor-btn layout-editor-btn-save"
+            className="layout-editor-btn layout-editor-btn-save h-auto cursor-pointer rounded-full border-[1.5px] border-accent-solid bg-accent-solid px-[18px] py-2 font-sans text-[0.85rem] font-extrabold text-accent-fg shadow-glass-sm touch-manipulation transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150 ease-out hover:-translate-y-px hover:bg-accent-solid-hover hover:text-accent-fg disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
             type="button"
             aria-label="Save Layout"
             onClick={() => void handleSave()}
@@ -357,20 +352,20 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
         </div>
       </header>
 
-      <main className="layout-editor-canvas">
+      <main className="layout-editor-canvas relative flex flex-1 items-stretch justify-center overflow-hidden p-3.5">
         {loading ? (
-          <div className="layout-editor-loading">Loading layout...</div>
+          <div className="layout-editor-loading m-auto font-sans text-[1.1rem] font-extrabold text-ink">Loading layout...</div>
         ) : (
           <div
             ref={gridRef}
-            className="layout-editor-grid"
+            className="layout-editor-grid relative grid h-full w-full gap-3.5 rounded-3xl border-[1.5px] border-border bg-surface p-3.5 shadow-glass-sm"
             data-testid="layout-editor-grid"
             style={gridStyle}
           >
             {slotKeys.map(({ col, row }) => (
               <div
                 key={`slot-${col}-${row}`}
-                className="layout-editor-cell"
+                className="layout-editor-cell pointer-events-none rounded-[18px] border-[1.5px] border-dashed border-border bg-canvas"
                 data-col={col}
                 data-row={row}
                 style={{
@@ -382,7 +377,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
             {dragGhost && draggingId && (
               <div
-                className="layout-editor-ghost"
+                className="layout-editor-ghost pointer-events-none z-[5] rounded-3xl border-2 border-dashed border-accent bg-accent-soft opacity-75 transition-[top,left,width,height] duration-[80ms] ease-out motion-reduce:transition-none"
                 data-testid="layout-editor-ghost"
                 style={{
                   gridColumn: `${dragGhost.origin[0] + 1} / span ${dragGhost.dimensions[0]}`,
@@ -396,7 +391,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
               return (
                 <div
                   key={w.widget_id}
-                  className={`widget-card layout-editor-card ${w.pinned ? 'pinned' : ''} ${isDragging ? 'dragging' : ''}`}
+                  className={`widget-card layout-editor-card relative z-10 flex cursor-grab flex-col overflow-hidden rounded-xl border-[1.5px] bg-surface p-0 shadow-glass-sm touch-none transition-[box-shadow,border-color,transform] duration-150 ease-out hover:border-accent motion-reduce:transition-none ${w.pinned ? 'pinned border-warn' : 'border-border'} ${isDragging ? 'dragging cursor-grabbing opacity-55' : ''}`}
                   data-widget-id={w.widget_id}
                   data-widget-type={w.type}
                   style={{
@@ -409,12 +404,12 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                   onPointerUp={handlePointerEnd}
                   onPointerCancel={handlePointerEnd}
                 >
-                  <div className="layout-editor-card-header">
-                    <span className="layout-editor-card-title">{w.widget_id}</span>
-                    <span className="layout-editor-card-type">{w.type}</span>
+                  <div className="layout-editor-card-header flex items-center gap-2 border-b-[1.5px] border-border bg-surface-elevated px-4 py-3">
+                    <span className="layout-editor-card-title min-w-0 flex-1 overflow-hidden font-sans text-[0.9rem] font-extrabold text-ellipsis whitespace-nowrap text-ink">{w.widget_id}</span>
+                    <span className="layout-editor-card-type rounded-full bg-accent-soft px-2 py-0.5 text-[0.68rem] font-extrabold tracking-[0.05em] text-ink-muted uppercase">{w.type}</span>
                     <Button
                       variant="ghost"
-                      className={`layout-editor-pin-btn ${w.pinned ? 'active' : ''}`}
+                      className={`layout-editor-pin-btn relative inline-flex h-auto min-h-0 min-w-12 cursor-pointer items-center justify-center rounded-full border-[1.5px] px-2.5 py-1 font-sans text-[0.7rem] font-extrabold whitespace-nowrap touch-manipulation transition-[background-color,border-color,color] duration-150 ease-out before:absolute before:top-1/2 before:left-1/2 before:h-full before:min-h-12 before:w-full before:min-w-12 before:[transform:translate(-50%,-50%)] before:content-[''] hover:border-accent hover:text-ink motion-reduce:transition-none ${w.pinned ? 'active border-warn bg-warn-soft text-ink' : 'border-border bg-surface text-ink'}`}
                       type="button"
                       aria-label={w.pinned ? 'Unpin Widget' : 'Pin Widget'}
                       title={w.pinned ? 'Unpin Widget' : 'Pin Widget'}
@@ -434,19 +429,19 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                       )}
                     </Button>
                   </div>
-                  <div className="layout-editor-card-body">
-                    <span className="layout-editor-card-dim">
+                  <div className="layout-editor-card-body flex flex-1 items-center justify-center p-3">
+                    <span className="layout-editor-card-dim font-sans text-[1.35rem] font-extrabold tracking-[0.04em] text-ink">
                       {w.dimensions[0]}×{w.dimensions[1]}
                     </span>
                   </div>
-                  <div className="layout-editor-card-footer">
+                  <div className="layout-editor-card-footer flex flex-wrap gap-1.5 gap-y-[22px] border-t-[1.5px] border-border bg-surface-elevated px-3.5 py-3">
                     {w.supported_dimensions.map(([cols, rows]) => {
                       const isActive = w.dimensions[0] === cols && w.dimensions[1] === rows;
                       return (
                         <Button
                           variant="ghost"
                           key={`${cols}x${rows}`}
-                          className={`size-chip ${isActive ? 'active' : ''}`}
+                          className={`size-chip relative h-auto min-h-0 min-w-12 cursor-pointer rounded-full border-[1.5px] px-2.5 py-1 font-sans text-[0.72rem] font-extrabold touch-manipulation transition-[background-color,border-color,color,box-shadow] duration-150 ease-out before:absolute before:top-1/2 before:left-1/2 before:h-full before:min-h-12 before:w-full before:min-w-12 before:[transform:translate(-50%,-50%)] before:content-[''] motion-reduce:transition-none ${isActive ? 'active border-accent-solid bg-accent-solid text-accent-fg hover:bg-accent-solid hover:text-accent-fg' : 'border-border bg-surface text-ink hover:border-accent hover:bg-accent-soft hover:text-ink'}`}
                           type="button"
                           aria-label={`Resize to ${cols} by ${rows}`}
                           onClick={(e) => {
@@ -466,12 +461,12 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
         )}
       </main>
 
-      <footer className="layout-editor-dock">
+      <footer className="layout-editor-dock flex shrink-0 items-center justify-center gap-2.5 border-t-[1.5px] border-border bg-surface px-6 py-3 shadow-glass-sm">
         {Array.from({ length: totalScreens }, (_, s) => (
           <Button
             variant="ghost"
             key={`dock-screen-${s}`}
-            className={`layout-editor-screen-pill ${activeScreen === s ? 'active' : ''} ${dragHoverScreen === s ? 'dock-drop-hover' : ''}`}
+            className={`layout-editor-screen-pill h-auto cursor-pointer rounded-full border-[1.5px] px-5 py-2 font-sans text-[0.85rem] font-extrabold shadow-glass-sm touch-manipulation transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${activeScreen === s ? 'active border-accent-solid bg-accent-solid text-accent-fg hover:bg-accent-solid hover:text-accent-fg' : 'border-border bg-surface text-ink hover:border-accent hover:bg-accent-soft hover:text-ink'} ${dragHoverScreen === s ? 'dock-drop-hover scale-105 border-ok bg-ok-soft text-ink' : ''}`}
             type="button"
             data-screen-index={s}
             aria-label={`Screen ${s + 1}`}
@@ -483,7 +478,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
         <Button
           variant="ghost"
           key="dock-screen-new"
-          className={`layout-editor-screen-pill new-screen-pill ${dragHoverScreen === totalScreens ? 'dock-drop-hover' : ''}`}
+          className={`layout-editor-screen-pill new-screen-pill h-auto cursor-pointer rounded-full border-[1.5px] border-dashed px-5 py-2 font-sans text-[0.85rem] font-extrabold shadow-glass-sm touch-manipulation transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:border-accent hover:text-ink motion-reduce:transition-none ${dragHoverScreen === totalScreens ? 'dock-drop-hover scale-105 border-ok bg-ok-soft text-ink' : 'border-border bg-canvas text-ink-muted'}`}
           type="button"
           data-screen-index={totalScreens}
           aria-label="Add New Screen"

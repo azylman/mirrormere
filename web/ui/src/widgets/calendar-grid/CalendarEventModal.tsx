@@ -1,3 +1,4 @@
+import './CalendarEventModal.css';
 import { type ReactElement, type ReactNode } from 'react';
 import { Dialog } from '@azylman/aerial-ui/dialog';
 import {

@@ -18,7 +18,7 @@ export interface HeaderSettingsPopoverProps {
 
 const SUN_ICON = (
   <svg
-    className="settings-option-icon"
+    className="settings-option-icon size-[17px] shrink-0"
     width={18}
     height={18}
     viewBox="0 0 24 24"
@@ -43,7 +43,7 @@ const SUN_ICON = (
 
 const MOON_ICON = (
   <svg
-    className="settings-option-icon"
+    className="settings-option-icon size-[17px] shrink-0"
     width={18}
     height={18}
     viewBox="0 0 24 24"
@@ -60,7 +60,7 @@ const MOON_ICON = (
 
 const AUTO_ICON = (
   <svg
-    className="settings-option-icon"
+    className="settings-option-icon size-[17px] shrink-0"
     width={18}
     height={18}
     viewBox="0 0 24 24"
@@ -98,7 +98,7 @@ const GRID_ICON = (
 
 const CHEVRON_ICON = (
   <svg
-    className="settings-action-chevron"
+    className="settings-action-chevron shrink-0 text-ink-muted"
     width={18}
     height={18}
     viewBox="0 0 24 24"
@@ -151,7 +151,7 @@ export function HeaderSettingsPopover({
       <Popover.Portal>
         <Popover.Positioner
           anchor={anchorRef}
-          className="header-settings-positioner"
+          className="header-settings-positioner z-[900] animate-none transition-none"
           positionMethod="fixed"
           disableAnchorTracking
           collisionAvoidance={POPOVER_COLLISION_AVOIDANCE}
@@ -162,25 +162,25 @@ export function HeaderSettingsPopover({
         >
           <Popover.Popup
             id="header-settings-menu"
-            className="header-settings-popover"
+            className="header-settings-popover box-border flex w-[296px] max-w-[calc(100vw-32px)] flex-col gap-3 rounded-3xl border-[0.5px] border-glass-hairline bg-surface p-[14px] font-sans text-ink shadow-[var(--ae-glass-highlight),var(--ae-glass-shadow)] overscroll-contain [contain:layout_style] animate-none transition-none focus:outline-none data-[starting-style]:scale-100 data-[starting-style]:opacity-100 data-[ending-style]:scale-100 data-[ending-style]:opacity-100 dark:border-accent/25 dark:bg-surface-elevated motion-reduce:transition-none motion-reduce:animate-none"
             aria-label="Display Settings"
             data-prevent-screen-swipe="true"
             initialFocus={openedByKeyboard}
             finalFocus={openedByKeyboard ? anchorRef : false}
           >
-            <div className="settings-section">
-              <div className="settings-section-header">
-                <span className="settings-section-label">Theme</span>
-                <span className="settings-section-badge" id="settings-theme-status">
+            <div className="settings-section flex flex-col gap-2.5">
+              <div className="settings-section-header flex items-center justify-between gap-2 px-0.5">
+                <span className="settings-section-label font-sans text-[0.78rem] font-extrabold tracking-[0.05em] uppercase text-ink-muted">Theme</span>
+                <span className="settings-section-badge rounded-full bg-canvas px-[9px] py-0.5 text-[0.74rem] font-bold text-ink-muted" id="settings-theme-status">
                   {themeStatusText}
                 </span>
               </div>
-              <div className="settings-theme-segment" role="group" aria-label="Color Theme">
+              <div className="settings-theme-segment grid grid-cols-3 gap-1.5 rounded-full border border-border bg-canvas p-1" role="group" aria-label="Color Theme">
                 <Button
                   variant="ghost"
                   id="settings-theme-day"
                   type="button"
-                  className={`settings-theme-option${override === 'day' ? ' active' : ''}`}
+                  className={`settings-theme-option inline-flex h-auto min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] px-1.5 py-2 font-sans text-[0.82rem] font-extrabold touch-manipulation select-none transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.96] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none${override === 'day' ? ' active border-accent-solid bg-accent-solid text-accent-fg shadow-glass-sm hover:bg-accent-solid hover:text-accent-fg' : ' border-transparent bg-transparent text-ink hover:bg-accent-soft hover:text-ink'}`}
                   aria-pressed={override === 'day'}
                   onClick={() => {
                     onSelectTheme('day');
@@ -193,7 +193,7 @@ export function HeaderSettingsPopover({
                   variant="ghost"
                   id="settings-theme-night"
                   type="button"
-                  className={`settings-theme-option${override === 'night' ? ' active' : ''}`}
+                  className={`settings-theme-option inline-flex h-auto min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] px-1.5 py-2 font-sans text-[0.82rem] font-extrabold touch-manipulation select-none transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.96] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none${override === 'night' ? ' active border-accent-solid bg-accent-solid text-accent-fg shadow-glass-sm hover:bg-accent-solid hover:text-accent-fg' : ' border-transparent bg-transparent text-ink hover:bg-accent-soft hover:text-ink'}`}
                   aria-pressed={override === 'night'}
                   onClick={() => {
                     onSelectTheme('night');
@@ -206,7 +206,7 @@ export function HeaderSettingsPopover({
                   variant="ghost"
                   id="settings-theme-auto"
                   type="button"
-                  className={`settings-theme-option${override === null ? ' active' : ''}`}
+                  className={`settings-theme-option inline-flex h-auto min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] px-1.5 py-2 font-sans text-[0.82rem] font-extrabold touch-manipulation select-none transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.96] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none${override === null ? ' active border-accent-solid bg-accent-solid text-accent-fg shadow-glass-sm hover:bg-accent-solid hover:text-accent-fg' : ' border-transparent bg-transparent text-ink hover:bg-accent-soft hover:text-ink'}`}
                   aria-pressed={override === null}
                   onClick={onResetAuto}
                 >
@@ -217,19 +217,19 @@ export function HeaderSettingsPopover({
             </div>
 
             {allowLayoutEdit ? (
-              <div className="settings-section settings-section-divider">
+              <div className="settings-section settings-section-divider flex flex-col gap-2.5 border-t border-border pt-3">
                 <Button
                   variant="ghost"
                   id="header-layout-btn"
-                  className="settings-action-btn"
+                  className="settings-action-btn flex h-auto min-h-[52px] w-full cursor-pointer items-center justify-start gap-3 rounded-[14px] border-[1.5px] border-border bg-canvas px-3 py-2.5 text-left text-ink touch-manipulation select-none transition-[background-color,border-color,transform] duration-150 ease-out hover:border-accent hover:bg-accent-soft hover:text-ink active:scale-[0.98] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                   type="button"
                   aria-label="Edit Layout"
                   onClick={onOpenLayoutEditor}
                 >
-                  <span className="settings-action-badge">{GRID_ICON}</span>
-                  <span className="settings-action-copy">
-                    <span className="settings-action-title">Edit Layout</span>
-                    <span className="settings-action-subtitle">Rearrange &amp; resize widgets</span>
+                  <span className="settings-action-badge inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">{GRID_ICON}</span>
+                  <span className="settings-action-copy flex min-w-0 flex-1 flex-col">
+                    <span className="settings-action-title font-sans text-[0.9rem] leading-[1.2] font-extrabold">Edit Layout</span>
+                    <span className="settings-action-subtitle text-[0.74rem] leading-[1.3] font-semibold text-ink-muted">Rearrange &amp; resize widgets</span>
                   </span>
                   {CHEVRON_ICON}
                 </Button>
