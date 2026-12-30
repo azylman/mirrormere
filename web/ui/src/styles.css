@@ -47,13 +47,16 @@ body[data-theme="night"] {
 
 
 /* Carousel. The viewport takes the space legacy .grid-canvas took (a flex item of the
-   #mirrormere-app column, so the indicator below it lands where legacy puts it). Panes
-   sit at -100%, 0 and +100% of the track; the track carries the finger offset. */
+   #mirrormere-app column, so the indicator below it lands where legacy puts it). It bleeds
+   out across #mirrormere-app's horizontal padding so each .grid-pane can own its own
+   horizontal margin: cards keep identical rest geometry while gaining a gutter between
+   screens and sliding cleanly to the bezel during swipes. */
 .carousel-viewport {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  width: 100%;
+  width: calc(100% + 2 * var(--mm-grid-gap, 16px));
+  margin-inline: calc(-1 * var(--mm-grid-gap, 16px));
   overflow: clip;
 }
 
@@ -127,6 +130,8 @@ body[data-theme="night"] .screen-indicator-pin.active,
   left: 0;
   width: 100%;
   height: 100%;
+  padding-inline: var(--mm-grid-gap, 16px);
+  box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   grid-template-rows: repeat(2, 1fr);
