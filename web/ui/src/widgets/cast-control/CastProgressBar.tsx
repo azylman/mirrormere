@@ -76,20 +76,23 @@ export const CastProgressBar = memo(function CastProgressBar({
   const ratio = clamp(elapsed / mediaDuration, 0, 1);
 
   return (
-    <div className="cast-progress">
+    <div className="cast-progress mt-1.5 flex min-w-0 flex-col gap-1">
       <div
-        className="cast-progress-track"
+        className="cast-progress-track relative h-[5px] w-full overflow-hidden rounded-full bg-ink/16 dark:bg-white/20"
         role="progressbar"
         aria-label="Playback progress"
         aria-valuemin={0}
         aria-valuemax={Math.round(mediaDuration)}
         aria-valuenow={Math.round(elapsed)}
       >
-        <div className="cast-progress-fill" style={{ transform: `scaleX(${ratio})` }} />
+        <div
+          className="cast-progress-fill h-full w-full origin-left rounded-full bg-accent transition-[transform] duration-250 ease-linear motion-reduce:transition-none"
+          style={{ transform: `scaleX(${ratio})` }}
+        />
       </div>
-      <div className="cast-progress-times">
-        <span className="cast-progress-time">{formatSeconds(elapsed)}</span>
-        <span className="cast-progress-time">{formatSeconds(mediaDuration)}</span>
+      <div className="cast-progress-times flex justify-between text-[0.72rem] font-semibold text-ink-muted">
+        <span className="cast-progress-time tabular-nums">{formatSeconds(elapsed)}</span>
+        <span className="cast-progress-time tabular-nums">{formatSeconds(mediaDuration)}</span>
       </div>
     </div>
   );

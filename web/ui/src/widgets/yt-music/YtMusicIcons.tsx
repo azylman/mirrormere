@@ -6,7 +6,7 @@ export function YtMusicSpeakerIcon() {
       height="16"
       fill="currentColor"
       aria-hidden="true"
-      style={{ verticalAlign: 'middle', marginRight: '4px' }}
+      className="mr-1 align-middle"
     >
       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
       <path

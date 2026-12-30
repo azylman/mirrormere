@@ -1,4 +1,3 @@
-import './PlexRecentWidget.css';
 import { Button } from '@azylman/aerial-ui/button';
 import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { Tabs } from '@azylman/aerial-ui/tabs';
@@ -59,9 +58,14 @@ function formatBadge(item: PlexItem): string {
   return 'MOVIE';
 }
 
+const POSTER_GRID_CLS = 'plex-poster-grid poster-grid grid flex-1 touch-pan-y grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-[9px] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-ink/20 dark:[&::-webkit-scrollbar-thumb]:bg-white/18';
+const MODAL_CLS = 'overlay-modal absolute inset-0 z-50 box-border flex-col bg-surface/97 px-3.5 py-3 dark:bg-canvas/96';
+const SEERR_BTN_CLS = 'seerr-btn h-auto w-auto cursor-pointer touch-manipulation rounded-full border-0 bg-accent-solid px-[13px] py-1.5 font-sans text-[0.76rem] font-extrabold text-accent-fg';
+const SEERR_CLOSE_CLS = 'seerr-btn seerr-close h-auto w-auto cursor-pointer touch-manipulation rounded-full border-0 bg-ink/7 px-[13px] py-1.5 font-sans text-[0.76rem] font-extrabold text-ink dark:bg-white/8';
+
 function TvIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '6px' }}>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mr-1.5 align-middle">
       <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
       <polyline points="17 2 12 7 7 2" />
     </svg>
@@ -70,7 +74,7 @@ function TvIcon() {
 
 function HourglassIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '6px' }}>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mr-1.5 align-middle">
       <path d="M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
     </svg>
   );
@@ -78,7 +82,7 @@ function HourglassIcon() {
 
 function WarningIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '6px' }}>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mr-1.5 align-middle">
       <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
       <line x1="12" y1="9" x2="12" y2="13" />
       <line x1="12" y1="17" x2="12.01" y2="17" />
@@ -278,75 +282,37 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
   }
 
   return (
-    <div className="widget-plex-recent">
-      <div className="toolbar">
-        <Tabs.Root
-          className="tabs-root"
-          value={activeCat}
-          onValueChange={(v) => { setActiveCat(String(v)); }}
-        >
-          <Tabs.List className="tabs" data-prevent-screen-swipe="" aria-label="Media categories">
+    <div className="widget-plex-recent relative box-border flex h-full min-h-0 w-full flex-1 select-none flex-col overflow-hidden px-3 pb-2.5 pt-2 font-sans text-ink">
+      <div className="toolbar mb-2 flex shrink-0 items-center justify-between gap-1.5">
+        <Tabs.Root className="tabs-root min-w-0 gap-0 overflow-hidden" value={activeCat} onValueChange={(v) => { setActiveCat(String(v)); }}>
+          <Tabs.List className="tabs flex touch-pan-x gap-[5px] overflow-x-auto border-b-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-prevent-screen-swipe="" aria-label="Media categories">
             {CATEGORIES.map((cat) => (
-              <Tabs.Tab
-                key={cat.key}
-                value={cat.key}
-                className={`tab-btn ${activeCat === cat.key ? 'active' : ''}`}
-                data-cat={cat.key}
-                aria-label={cat.label}
-              >
+              <Tabs.Tab key={cat.key} value={cat.key} className={`tab-btn h-auto cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-2.5 py-[5px] font-sans text-[0.73rem] font-bold ${activeCat === cat.key ? 'active bg-warn text-white dark:text-canvas' : 'bg-ink/7 text-ink dark:bg-white/8'}`} data-cat={cat.key} aria-label={cat.label}>
                 {cat.label}
               </Tabs.Tab>
             ))}
           </Tabs.List>
         </Tabs.Root>
-        <Button
-          variant="ghost"
-          className="req-open-btn"
-          id="open-seerr-btn"
-          aria-label="Request media"
-          onClick={() => { setIsSeerrOpen(true); }}
-        >
+        <Button variant="ghost" className="req-open-btn h-auto shrink-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 bg-accent-solid px-[11px] py-[5px] font-sans text-[0.73rem] font-extrabold text-accent-fg" id="open-seerr-btn" aria-label="Request media" onClick={() => { setIsSeerrOpen(true); }}>
           + Request
         </Button>
       </div>
 
-      <div className="plex-poster-grid poster-grid" id="poster-grid">
+      <div className={POSTER_GRID_CLS} id="poster-grid">
         {displayedItems.map((item, idx) => {
           const badge = formatBadge(item);
-          const numRating =
-            item.rating !== undefined && item.rating !== null && item.rating !== ''
-              ? Number(item.rating)
-              : null;
+          const numRating = item.rating !== undefined && item.rating !== null && item.rating !== '' ? Number(item.rating) : null;
           const ratingStr = numRating !== null && !isNaN(numRating) ? numRating.toFixed(1) : null;
-
           return (
-            <div
-              key={`${item.id}-${idx}`}
-              className="item-card"
-              role="button"
-              tabIndex={0}
-              aria-label={item.title}
-              data-idx={idx}
-              onClick={() => {
-                setSelectedItem(item);
-                setTvPlayState('idle');
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setSelectedItem(item);
-                  setTvPlayState('idle');
-                }
-              }}
-            >
-              <div className="poster-wrap">
-                {item.thumb ? <img src={item.thumb} loading="lazy" alt="" /> : null}
-                <span className="type-pill">{badge}</span>
-                {ratingStr ? <span className="rating-pill">★ {ratingStr}</span> : null}
+            <div key={`${item.id}-${idx}`} className="item-card flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-[10px] border border-border bg-surface/72 transition-[transform] duration-120 ease-out active:scale-96 motion-reduce:transition-none dark:border-white/8 dark:bg-surface/55" role="button" tabIndex={0} aria-label={item.title} data-idx={idx} onClick={() => { setSelectedItem(item); setTvPlayState('idle'); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedItem(item); setTvPlayState('idle'); } }}>
+              <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-canvas/60">
+                {item.thumb ? <img src={item.thumb} loading="lazy" alt="" className="block h-full w-full object-cover" /> : null}
+                <span className="type-pill absolute left-1.5 top-1.5 rounded-[5px] bg-canvas/85 px-1.5 py-0.5 text-[0.60rem] font-extrabold uppercase text-ink">{badge}</span>
+                {ratingStr ? <span className="rating-pill absolute right-1.5 top-1.5 rounded-[5px] bg-warn/92 px-1.5 py-0.5 text-[0.62rem] font-extrabold text-white dark:text-canvas">★ {ratingStr}</span> : null}
               </div>
-              <div className="meta">
-                <div className="title">{item.title}</div>
-                <div className="sub">{item.subtitle || ''}</div>
+              <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
+                <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-[0.74rem] font-extrabold leading-[1.2] text-ink">{item.title}</div>
+                <div className="sub overflow-hidden text-ellipsis whitespace-nowrap text-[0.65rem] font-semibold text-ink-muted">{item.subtitle || ''}</div>
               </div>
             </div>
           );
@@ -355,48 +321,24 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
 
       {/* Detail Popover + Play on Living Room TV */}
       <ViewTransition default="none">
-        <div className={`overlay-modal ${selectedItem ? 'open' : ''}`} id="detail-modal" data-prevent-screen-swipe="">
+        <div className={`${MODAL_CLS} ${selectedItem ? 'open flex' : 'hidden'}`} id="detail-modal" data-prevent-screen-swipe="">
           {selectedItem && (
-            <div className="detail-content">
-              <img
-                className="detail-poster"
-                id="detail-poster"
-                src={selectedItem.thumb || ''}
-                alt=""
-              />
-              <div className="detail-info">
-                <div className="detail-header">
+            <div className="detail-content flex flex-1 items-start gap-3.5 overflow-hidden">
+              <img className="detail-poster aspect-[2/3] w-[120px] shrink-0 rounded-[10px] bg-canvas/50 object-cover shadow-glass-sm" id="detail-poster" src={selectedItem.thumb || ''} alt="" />
+              <div className="detail-info flex h-full flex-1 flex-col gap-1.5 overflow-hidden">
+                <div className="detail-header flex items-start justify-between gap-2">
                   <div>
-                    <div className="detail-title" id="detail-title">
-                      {selectedItem.title || 'Untitled'}
-                    </div>
-                    <div className="detail-sub" id="detail-sub">
-                      {formatDetailSub(selectedItem)}
-                    </div>
+                    <div className="detail-title text-[1.02rem] font-extrabold leading-[1.2] text-ink" id="detail-title">{selectedItem.title || 'Untitled'}</div>
+                    <div className="detail-sub text-[0.78rem] font-bold text-warn" id="detail-sub">{formatDetailSub(selectedItem)}</div>
                   </div>
-                  <IconButton
-                    variant="ghost"
-                    className="seerr-btn seerr-close"
-                    id="close-detail-btn"
-                    aria-label="Close details"
-                    onClick={() => { setSelectedItem(null); }}
-                  >
+                  <IconButton variant="ghost" className={SEERR_CLOSE_CLS} id="close-detail-btn" aria-label="Close details" onClick={() => { setSelectedItem(null); }}>
                     ✕
                   </IconButton>
                 </div>
-                <div className="detail-summary" id="detail-summary">
-                  {selectedItem.summary || 'No summary available.'}
-                </div>
+                <div className="detail-summary flex-1 touch-pan-y overflow-y-auto overscroll-contain pr-1 text-[0.78rem] leading-[1.42] text-ink-muted [scrollbar-width:thin]" id="detail-summary">{selectedItem.summary || 'No summary available.'}</div>
                 {selectedItem.category !== 'upcoming' && selectedItem.category !== 'audiobook' && (
-                  <div className="detail-actions">
-                    <Button
-                      variant="ghost"
-                      className="tv-play-btn"
-                      id="tv-play-btn"
-                      aria-label={playBtnAriaLabel}
-                      disabled={tvPlayState === 'loading' || tvPlayState === 'success'}
-                      onClick={() => { void handleTvPlay(); /* handles its own errors */ }}
-                    >
+                  <div className="detail-actions mt-1.5 flex shrink-0 gap-2">
+                    <Button variant="ghost" className="tv-play-btn inline-flex h-auto cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border-0 bg-warn px-4 py-2 font-sans text-[0.80rem] font-extrabold text-white disabled:cursor-default disabled:bg-ok-soft disabled:text-ok dark:text-canvas" id="tv-play-btn" aria-label={playBtnAriaLabel} disabled={tvPlayState === 'loading' || tvPlayState === 'success'} onClick={() => { void handleTvPlay(); /* handles its own errors */ }}>
                       {playBtnContent}
                     </Button>
                   </div>
@@ -409,87 +351,40 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
 
       {/* Seerr Request Modal */}
       <ViewTransition default="none">
-        <div className={`overlay-modal ${isSeerrOpen ? 'open' : ''}`} id="seerr-modal" data-prevent-screen-swipe="">
-          <form className="seerr-bar" id="seerr-form" onSubmit={(e) => { void handleSeerrSearch(e); /* handles its own errors */ }}>
-            <input
-              ref={seerrInputRef}
-              type="text"
-              className="seerr-input" data-prevent-screen-swipe=""
-              id="seerr-input"
-              value={seerrQuery}
-              onChange={(e) => { setSeerrQuery(e.target.value); }}
-              placeholder="Search Seerr for a movie or TV show..."
-              autoComplete="off"
-            />
-            <Button variant="ghost" type="submit" className="seerr-btn" aria-label="Search Seerr">
-              Search
-            </Button>
-            <Button
-              variant="ghost"
-              className="seerr-btn seerr-close"
-              id="close-seerr-btn"
-              aria-label="Close search"
-              onClick={() => { setIsSeerrOpen(false); }}
-            >
-              Close
-            </Button>
+        <div className={`${MODAL_CLS} ${isSeerrOpen ? 'open flex' : 'hidden'}`} id="seerr-modal" data-prevent-screen-swipe="">
+          <form className="seerr-bar mb-2.5 flex shrink-0 gap-2" id="seerr-form" onSubmit={(e) => { void handleSeerrSearch(e); /* handles its own errors */ }}>
+            <input ref={seerrInputRef} type="text" className="seerr-input flex-1 rounded-full border border-border bg-surface px-3.5 py-[7px] font-sans text-[0.82rem] text-ink outline-none dark:bg-canvas/35" data-prevent-screen-swipe="" id="seerr-input" value={seerrQuery} onChange={(e) => { setSeerrQuery(e.target.value); }} placeholder="Search Seerr for a movie or TV show..." autoComplete="off" />
+            <Button variant="ghost" type="submit" className={SEERR_BTN_CLS} aria-label="Search Seerr">Search</Button>
+            <Button variant="ghost" className={SEERR_CLOSE_CLS} id="close-seerr-btn" aria-label="Close search" onClick={() => { setIsSeerrOpen(false); }}>Close</Button>
           </form>
-          <div className="plex-poster-grid poster-grid" id="seerr-results">
-            {seerrSearching && (
-              <div style={{ fontSize: '0.8rem', opacity: 0.7 }}>Searching Seerr...</div>
-            )}
-            {seerrSearchError && (
-              <div style={{ fontSize: '0.8rem', color: '#ef4444' }}>Search failed</div>
-            )}
-            {!seerrSearching &&
-              !seerrSearchError &&
-              seerrResults.map((item, idx) => {
-                const reqStatus = reqStatusMap[item.tmdb_id];
-                const isDone =
-                  item.status === 'available' ||
-                  item.status === 'requested' ||
-                  reqStatus === 'requested';
-                const isDisabled = isDone || reqStatus === 'requesting';
-
-                let btnLabel = '+ Request';
-                if (item.status === 'available') {
-                  btnLabel = '✓ In Plex';
-                } else if (item.status === 'requested' || reqStatus === 'requested') {
-                  btnLabel = '✓ Requested';
-                } else if (reqStatus === 'requesting') {
-                  btnLabel = 'Requesting...';
-                } else if (reqStatus === 'error') {
-                  btnLabel = 'Error';
-                }
-
-                return (
-                  <div key={`${item.tmdb_id}-${idx}`} className="item-card">
-                    <div className="poster-wrap">
-                      {item.thumb ? (
-                        <img src={item.thumb} loading="lazy" alt="" />
-                      ) : null}
-                      <span className="type-pill">
-                        {(item.media_type || '').toUpperCase()}
-                      </span>
-                    </div>
-                    <div className="meta">
-                      <div className="title">{item.title}</div>
-                      <div className="sub">{item.year || ''}</div>
-                      <Button
-                        variant="ghost"
-                        className="req-action-btn"
-                        data-type={item.media_type}
-                        data-id={String(item.tmdb_id)}
-                        aria-label={btnLabel}
-                        disabled={isDisabled}
-                        onClick={() => { void handleSeerrRequest(item); /* handles its own errors */ }}
-                      >
-                        {btnLabel}
-                      </Button>
-                    </div>
+          <div className={POSTER_GRID_CLS} id="seerr-results">
+            {seerrSearching && <div className="text-[0.8rem] text-ink-muted opacity-70">Searching Seerr...</div>}
+            {seerrSearchError && <div className="text-[0.8rem] text-danger">Search failed</div>}
+            {!seerrSearching && !seerrSearchError && seerrResults.map((item, idx) => {
+              const reqStatus = reqStatusMap[item.tmdb_id];
+              const isDone = item.status === 'available' || item.status === 'requested' || reqStatus === 'requested';
+              const isDisabled = isDone || reqStatus === 'requesting';
+              let btnLabel = '+ Request';
+              if (item.status === 'available') btnLabel = '✓ In Plex';
+              else if (item.status === 'requested' || reqStatus === 'requested') btnLabel = '✓ Requested';
+              else if (reqStatus === 'requesting') btnLabel = 'Requesting...';
+              else if (reqStatus === 'error') btnLabel = 'Error';
+              return (
+                <div key={`${item.tmdb_id}-${idx}`} className="item-card flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-[10px] border border-border bg-surface/72 transition-[transform] duration-120 ease-out active:scale-96 motion-reduce:transition-none dark:border-white/8 dark:bg-surface/55">
+                  <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-canvas/60">
+                    {item.thumb ? <img src={item.thumb} loading="lazy" alt="" className="block h-full w-full object-cover" /> : null}
+                    <span className="type-pill absolute left-1.5 top-1.5 rounded-[5px] bg-canvas/85 px-1.5 py-0.5 text-[0.60rem] font-extrabold uppercase text-ink">{(item.media_type || '').toUpperCase()}</span>
                   </div>
-                );
-              })}
+                  <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
+                    <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-[0.74rem] font-extrabold leading-[1.2] text-ink">{item.title}</div>
+                    <div className="sub overflow-hidden text-ellipsis whitespace-nowrap text-[0.65rem] font-semibold text-ink-muted">{item.year || ''}</div>
+                    <Button variant="ghost" className="req-action-btn mt-1 h-auto cursor-pointer touch-manipulation rounded-[6px] border-0 bg-accent-solid px-1.5 py-1 font-sans text-[0.66rem] font-extrabold text-accent-fg disabled:cursor-default disabled:bg-ok-soft disabled:text-ok" data-type={item.media_type} data-id={String(item.tmdb_id)} aria-label={btnLabel} disabled={isDisabled} onClick={() => { void handleSeerrRequest(item); /* handles its own errors */ }}>
+                      {btnLabel}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </ViewTransition>
