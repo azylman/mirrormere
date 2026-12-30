@@ -89,10 +89,10 @@
   --mm-border-radius-md: 16px;
   --mm-border-radius-lg: 26px;
 
-  /* Typography Scales (Apple SF Pro / Inter optical polish) */
-  --mm-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter Variable", "Inter", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
-  --mm-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", "Inter", var(--mm-font-family);
-  --mm-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  /* Typography Scales (Geist / system optical polish) */
+  --mm-font-family: "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --mm-font-display: "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--mm-font-family);
+  --mm-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
 
   /* Touch Target Standards (Touch Kiosk Profile A: minimum 48px target size) */
   --mm-touch-target-min: 48px;
@@ -1656,7 +1656,7 @@ button {
 }
 
 .video-hud-time {
-  font-family: 'Nunito Variable', 'Nunito', monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  font-family: var(--mm-font-mono, "Geist Mono", ui-monospace, monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji");
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--mm-text-muted, #71717a);
@@ -2766,7 +2766,7 @@ button {
 }
 
 .weather-temp-main {
-  font-family: var(--mm-font-bubbly, 'Comfortaa Variable', 'Comfortaa', sans-serif);
+  font-family: var(--mm-font-display, "Geist", sans-serif);
   font-size: 1.95rem;
   font-weight: 900;
   color: var(--mm-text-title);

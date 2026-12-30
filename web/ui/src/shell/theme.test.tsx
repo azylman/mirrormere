@@ -116,7 +116,7 @@ describe('applyThemeToDOM', () => {
     expect(document.documentElement.classList.contains('light')).toBe(false);
     expect(document.body.dataset.theme).toBeUndefined();
     expect(appEl.dataset.theme).toBeUndefined();
-    expect(meta.getAttribute('content')).toBe('#3b364c');
+    expect(meta.getAttribute('content')).toBe('#171324');
 
     applyThemeToDOM('day', document);
     expect(document.documentElement.dataset.theme).toBe('day');
@@ -124,14 +124,14 @@ describe('applyThemeToDOM', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(document.body.dataset.theme).toBeUndefined();
     expect(appEl.dataset.theme).toBeUndefined();
-    expect(meta.getAttribute('content')).toBe('#f8f5ee');
+    expect(meta.getAttribute('content')).toBe('#ebe5da');
 
     // Creates meta theme-color tag if none exists
     meta.remove();
     applyThemeToDOM('night', document);
     const createdMeta = document.querySelector('meta[name="theme-color"]');
     expect(createdMeta).not.toBeNull();
-    expect(createdMeta?.getAttribute('content')).toBe('#3b364c');
+    expect(createdMeta?.getAttribute('content')).toBe('#171324');
     createdMeta?.remove();
   });
 
@@ -157,7 +157,7 @@ describe('applyThemeToDOM', () => {
       expect(document.documentElement.dataset.theme).toBe('day');
       expect(document.documentElement.classList.contains('light')).toBe(true);
       expect(document.documentElement.classList.contains('dark')).toBe(false);
-      expect(meta.getAttribute('content')).toBe('#f8f5ee');
+      expect(meta.getAttribute('content')).toBe('#ebe5da');
     } finally {
       observer.disconnect();
     }

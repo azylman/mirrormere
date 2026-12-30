@@ -2,13 +2,14 @@
 import { defineConfig } from 'vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
+import tailwindcss from '@tailwindcss/vite';
 
 // The build output is written to web/static/ui/ (fixed app.js/app.css entry names;
 // hashed split chunks under chunks/ and font assets under fonts/) during local builds
 // and the multi-stage Docker build. See AGENTS.md ("web/ui/").
 export default defineConfig({
   base: './',
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+  plugins: [tailwindcss(), react(), babel({ presets: [reactCompilerPreset()] })],
   // Tests read the e-ink settle predicate from sidecars/ (raw import), outside this root.
   server: { fs: { allow: ['../..'] } },
   build: {

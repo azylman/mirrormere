@@ -1,11 +1,8 @@
-import '@fontsource-variable/inter';
-import '@fontsource-variable/nunito';
-import '@fontsource-variable/comfortaa';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { startRuntime } from './runtime';
-import '@azylman/aerial-ui/styles.css';
+import './index.css';
 import './styles.css';
 import './styles/overrides.css';
 

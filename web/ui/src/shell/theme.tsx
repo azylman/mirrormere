@@ -76,7 +76,7 @@ export function applyThemeToDOM(activeTheme: ThemeMode, doc?: Document): void {
   if (appEl?.dataset && 'theme' in appEl.dataset) {
     delete appEl.dataset.theme;
   }
-  const nextColor = isNight ? '#3b364c' : '#f8f5ee';
+  const nextColor = isNight ? '#171324' : '#ebe5da';
   let metaTheme = d.querySelector('meta[name="theme-color"]');
   if (!metaTheme) {
     metaTheme = d.createElement('meta');
