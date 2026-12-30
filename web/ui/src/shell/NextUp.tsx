@@ -158,6 +158,17 @@ async function executeHaQuickAction(ha: HaLiveIslandActivity): Promise<void> {
   }
 }
 
+const ISLAND_PILL_CLS = 'pill-badge next-event-pill live-island-pill gap-2.5! py-1.5! pr-2.5! pl-2!';
+const ISLAND_ART_CLS = 'live-island-art h-9 w-9 shrink-0 rounded-full bg-surface-elevated object-cover';
+const ISLAND_META_CLS = 'live-island-meta flex min-w-0 max-w-[220px] flex-1 flex-col justify-center leading-[1.15]';
+const ISLAND_TITLE_CLS = 'live-island-title overflow-hidden text-ellipsis whitespace-nowrap text-[0.82rem] font-extrabold text-ink';
+const ISLAND_SUB_CLS = 'live-island-artist overflow-hidden text-ellipsis whitespace-nowrap text-[0.68rem] font-semibold text-ink-muted';
+const ISLAND_CTRLS_CLS = 'live-island-controls inline-flex shrink-0 items-center gap-1.5';
+const ISLAND_BTN_CLS = "live-island-btn relative inline-flex h-[34px] min-h-0! w-[34px] min-w-0! cursor-pointer touch-manipulation items-center justify-center rounded-full! border-0 bg-accent-soft p-0 text-ink transition-[transform,background-color] duration-120 before:absolute before:-inset-x-[3px] before:-inset-y-[7px] before:content-[''] active:scale-92 motion-reduce:transition-none";
+const ISLAND_PLAY_CLS = "live-island-btn play-pause relative inline-flex h-[34px] min-h-0! w-[34px] min-w-0! cursor-pointer touch-manipulation items-center justify-center rounded-full! border-0 bg-danger p-0 text-white transition-[transform,background-color] duration-120 before:absolute before:-inset-x-[3px] before:-inset-y-[7px] before:content-[''] active:scale-92 motion-reduce:transition-none dark:text-canvas";
+const ISLAND_ACTION_CLS = "live-island-action-pill relative h-[30px] min-h-0! min-w-0! cursor-pointer touch-manipulation whitespace-nowrap rounded-full! border-0 bg-danger px-[11px] py-0 font-sans text-[0.72rem] font-extrabold text-white transition-[transform,opacity] duration-120 before:absolute before:inset-x-0 before:-inset-y-[9px] before:content-[''] active:scale-94 motion-reduce:transition-none dark:text-canvas";
+const ISLAND_CYCLE_CLS = "live-island-btn cycle relative inline-flex h-7 min-h-0! w-auto min-w-8! cursor-pointer touch-manipulation items-center justify-center rounded-full! border-0 bg-accent-soft px-2 py-0 font-sans text-[0.68rem] font-extrabold text-ink transition-[transform,background-color] duration-120 before:absolute before:inset-x-0 before:-inset-y-[10px] before:content-[''] active:scale-92 motion-reduce:transition-none";
+
 function renderYtMusicIsland(
   np: NowPlaying,
   ytmState: SharedYtMusicState,
@@ -172,46 +183,17 @@ function renderYtMusicIsland(
 
   return (
     <div className="header-next-event" id="header-next-event">
-      <div
-        className={`pill-badge next-event-pill live-island-pill${isPlaying ? ' is-playing' : ' is-paused'}`}
-        id="next-event-pill"
-        data-live-island="yt-music"
-        role="button"
-        tabIndex={0}
-        title={mediaTitle}
-        onClick={onClick}
-        onKeyDown={onKeyDown}
-      >
-        <img className="live-island-art" id="live-island-art" src={np.thumb || DEFAULT_ART} alt="" />
-        <div className="live-island-meta" id="live-island-meta">
-          <span className="live-island-title" id="live-island-title">{trackTitle}</span>
-          <span className="live-island-artist" id="live-island-artist">{trackArtist}</span>
+      <div className={`${ISLAND_PILL_CLS}${isPlaying ? ' is-playing' : ' is-paused'}`} id="next-event-pill" data-live-island="yt-music" role="button" tabIndex={0} title={mediaTitle} onClick={onClick} onKeyDown={onKeyDown}>
+        <img className={ISLAND_ART_CLS} id="live-island-art" src={np.thumb || DEFAULT_ART} alt="" />
+        <div className={ISLAND_META_CLS} id="live-island-meta">
+          <span className={ISLAND_TITLE_CLS} id="live-island-title">{trackTitle}</span>
+          <span className={ISLAND_SUB_CLS} id="live-island-artist">{trackArtist}</span>
         </div>
-        <div className="live-island-controls" id="live-island-controls">
-          <IconButton
-            variant="ghost"
-            className="live-island-btn play-pause"
-            id="live-island-play-pause"
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-            title={isPlaying ? 'Pause' : 'Play'}
-            onClick={(e) => {
-              e.stopPropagation();
-              void dispatchYtMusicControl('play_pause', ytmState);
-            }}
-          >
+        <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
+          <IconButton variant="ghost" className={ISLAND_PLAY_CLS} id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('play_pause', ytmState); }}>
             {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
           </IconButton>
-          <IconButton
-            variant="ghost"
-            className="live-island-btn next"
-            id="live-island-next"
-            aria-label="Next"
-            title="Next"
-            onClick={(e) => {
-              e.stopPropagation();
-              void dispatchYtMusicControl('next', ytmState);
-            }}
-          >
+          <IconButton variant="ghost" className={`${ISLAND_BTN_CLS} next`} id="live-island-next" aria-label="Next" title="Next" onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('next', ytmState); }}>
             <YtMusicNextIcon />
           </IconButton>
           {cycleButton}
@@ -227,35 +209,17 @@ function renderHaIsland(
   onKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void,
   cycleButton: ReactNode,
 ) {
+  const badgeBg = ha.kind === 'ha-timer' ? 'bg-warn-soft' : 'bg-danger-soft';
   return (
     <div className="header-next-event" id="header-next-event">
-      <div
-        className="pill-badge next-event-pill live-island-pill is-playing"
-        id="next-event-pill"
-        data-live-island={ha.kind}
-        role="button"
-        tabIndex={0}
-        title={`${ha.title} — ${ha.subtitle}`}
-        onClick={onClick}
-        onKeyDown={onKeyDown}
-      >
-        <span className="live-island-icon-badge" id="live-island-icon" aria-hidden="true">{ha.icon}</span>
-        <div className="live-island-meta" id="live-island-meta">
-          <span className="live-island-title" id="live-island-title">{ha.title}</span>
-          <span className="live-island-artist" id="live-island-artist">{ha.subtitle}</span>
+      <div className={`${ISLAND_PILL_CLS} is-playing`} id="next-event-pill" data-live-island={ha.kind} role="button" tabIndex={0} title={`${ha.title} — ${ha.subtitle}`} onClick={onClick} onKeyDown={onKeyDown}>
+        <span className={`live-island-icon-badge inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-base text-ink ${badgeBg}`} id="live-island-icon" aria-hidden="true">{ha.icon}</span>
+        <div className={ISLAND_META_CLS} id="live-island-meta">
+          <span className={ISLAND_TITLE_CLS} id="live-island-title">{ha.title}</span>
+          <span className={ISLAND_SUB_CLS} id="live-island-artist">{ha.subtitle}</span>
         </div>
-        <div className="live-island-controls" id="live-island-controls">
-          <Button
-            variant="ghost"
-            className="live-island-action-pill"
-            id="live-island-action"
-            aria-label={`${ha.actionLabel} ${ha.title}`}
-            title={`${ha.actionLabel} ${ha.title}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              void executeHaQuickAction(ha);
-            }}
-          >
+        <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
+          <Button variant="ghost" className={ISLAND_ACTION_CLS} id="live-island-action" aria-label={`${ha.actionLabel} ${ha.title}`} title={`${ha.actionLabel} ${ha.title}`} onClick={(e) => { e.stopPropagation(); void executeHaQuickAction(ha); }}>
             {ha.actionLabel}
           </Button>
           {cycleButton}
@@ -295,46 +259,17 @@ function renderPlexIsland(
   const subtitle = plex.subtitle || (isPlaying ? 'Now Playing on TV' : 'Paused on TV');
   return (
     <div className="header-next-event" id="header-next-event">
-      <div
-        className={`pill-badge next-event-pill live-island-pill${isPlaying ? ' is-playing' : ' is-paused'}`}
-        id="next-event-pill"
-        data-live-island="plex"
-        role="button"
-        tabIndex={0}
-        title={`${plex.title} — ${subtitle}`}
-        onClick={onClick}
-        onKeyDown={onKeyDown}
-      >
-        <img className="live-island-art" id="live-island-art" src={plex.thumb || DEFAULT_ART} alt="" />
-        <div className="live-island-meta" id="live-island-meta">
-          <span className="live-island-title" id="live-island-title">{plex.title}</span>
-          <span className="live-island-artist" id="live-island-artist">{subtitle}</span>
+      <div className={`${ISLAND_PILL_CLS}${isPlaying ? ' is-playing' : ' is-paused'}`} id="next-event-pill" data-live-island="plex" role="button" tabIndex={0} title={`${plex.title} — ${subtitle}`} onClick={onClick} onKeyDown={onKeyDown}>
+        <img className={ISLAND_ART_CLS} id="live-island-art" src={plex.thumb || DEFAULT_ART} alt="" />
+        <div className={ISLAND_META_CLS} id="live-island-meta">
+          <span className={ISLAND_TITLE_CLS} id="live-island-title">{plex.title}</span>
+          <span className={ISLAND_SUB_CLS} id="live-island-artist">{subtitle}</span>
         </div>
-        <div className="live-island-controls" id="live-island-controls">
-          <IconButton
-            variant="ghost"
-            className="live-island-btn play-pause"
-            id="live-island-play-pause"
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-            title={isPlaying ? 'Pause' : 'Play'}
-            onClick={(e) => {
-              e.stopPropagation();
-              void dispatchPlexControl('play_pause', plex);
-            }}
-          >
+        <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
+          <IconButton variant="ghost" className={ISLAND_PLAY_CLS} id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('play_pause', plex); }}>
             {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
           </IconButton>
-          <IconButton
-            variant="ghost"
-            className="live-island-btn stop"
-            id="live-island-stop"
-            aria-label="Stop"
-            title="Stop"
-            onClick={(e) => {
-              e.stopPropagation();
-              void dispatchPlexControl('stop', plex);
-            }}
-          >
+          <IconButton variant="ghost" className={`${ISLAND_BTN_CLS} stop`} id="live-island-stop" aria-label="Stop" title="Stop" onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('stop', plex); }}>
             ✕
           </IconButton>
           {cycleButton}
@@ -430,7 +365,7 @@ export function NextUp(props: NextUpProps = {}) {
     activities.length > 1 ? (
       <Button
         variant="ghost"
-        className="live-island-btn cycle"
+        className={ISLAND_CYCLE_CLS}
         id="live-island-cycle"
         aria-label={`Switch live activity (${effectiveIdx + 1} of ${activities.length})`}
         title={`Switch live activity (${effectiveIdx + 1}/${activities.length})`}
