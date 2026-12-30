@@ -121,8 +121,8 @@
 }
 
 .ha-card {
-  background: var(--card-bg, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--card-border, rgba(255, 255, 255, 0.1));
+  background: var(--ae-glass-card, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--ae-glass-hairline, rgba(255, 255, 255, 0.1));
   border-radius: 8px;
   padding: 0.75rem;
   box-sizing: border-box;
@@ -256,8 +256,8 @@
   padding: 0.75rem 0.5rem;
   cursor: pointer;
   border-radius: 8px;
-  background: var(--card-bg, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--card-border, rgba(255, 255, 255, 0.1));
+  background: var(--ae-glass-card, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--ae-glass-hairline, rgba(255, 255, 255, 0.1));
   color: var(--text-color, #e2e8f0);
   touch-action: manipulation;
 }
