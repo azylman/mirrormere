@@ -221,10 +221,10 @@ function buildPointLayout(
 
   let timeLabel = 'Now';
   let timeWeight = '800';
-  let timeColor = 'var(--mm-coral, #ff6f59)';
+  let timeColor = 'var(--ae-accent)';
   if (i > 0) {
     timeWeight = '600';
-    timeColor = 'var(--mm-text-dim, #8b819f)';
+    timeColor = 'var(--ae-ink-muted)';
     const formatted = formatTime('3 PM', pt.timeStr);
     timeLabel = formatted !== '' ? formatted : pt.timeStr;
   }
