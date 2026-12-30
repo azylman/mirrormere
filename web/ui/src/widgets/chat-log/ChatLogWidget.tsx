@@ -1,4 +1,3 @@
-import './ChatLogWidget.css';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
 import { formatTime } from '../format';
@@ -45,9 +44,9 @@ export function ChatLogWidget({ id }: WidgetComponentProps) {
       : [];
 
   return (
-    <div className="widget-chat-log">
+    <div className="widget-chat-log flex flex-col flex-1 min-h-0 w-full h-full overflow-hidden text-ink">
       {isError && (
-        <div className="widget-error-banner">
+        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-[0.85rem] font-semibold mb-[6px] shrink-0">
           <span className="error-icon">⚠</span>
           <span>Widget Error</span>
         </div>
@@ -55,13 +54,13 @@ export function ChatLogWidget({ id }: WidgetComponentProps) {
 
       {rawMessages.length > 0 ? (
         <>
-          <div className="chat-log-header">
-            <span className="chat-log-session">{sessionDisplay}</span>
+          <div className="chat-log-header flex items-baseline justify-between pb-1 border-b-2 border-ink mb-[6px] shrink-0">
+            <span className="chat-log-session text-[1.1rem] font-bold tracking-[0.02em]">{sessionDisplay}</span>
             {formattedUpdated ? (
-              <span className="chat-log-updated">{formattedUpdated}</span>
+              <span className="chat-log-updated text-[0.95rem] font-mono tabular-nums">{formattedUpdated}</span>
             ) : null}
           </div>
-          <div className="chat-log-messages">
+          <div className="chat-log-messages flex flex-col justify-end gap-2 flex-1 min-h-0 overflow-hidden overscroll-contain">
             {rawMessages.map((item, i) => {
               if (!item || typeof item !== 'object') return null;
               const m = item as Record<string, unknown>;
@@ -84,26 +83,27 @@ export function ChatLogWidget({ id }: WidgetComponentProps) {
               const itemKey = String(
                 m.id ?? m.ID ?? `${ts || i}:${role}:${authorDisplay}:${text.slice(0, 32)}`,
               );
+              const isHuman = role === 'human';
 
               return (
                 <div
                   key={itemKey}
-                  className={`chat-log-message chat-log-${role === 'human' ? 'human' : 'agent'}`}
+                  className={`chat-log-message shrink-0 pl-2 ${isHuman ? 'chat-log-human border-l-[5px] border-solid border-ink' : 'chat-log-agent border-l-2 border-dotted border-ink'}`}
                 >
-                  <div className="chat-log-meta">
-                    <span className="chat-log-author">{authorDisplay}</span>
+                  <div className="chat-log-meta text-[0.95rem] font-bold">
+                    <span className="chat-log-author font-bold">{authorDisplay}</span>
                     {formattedTs ? (
-                      <span className="chat-log-ts"> {formattedTs}</span>
+                      <span className="chat-log-ts font-normal font-mono tabular-nums"> {formattedTs}</span>
                     ) : null}
                   </div>
-                  <div className="chat-log-text">{text}</div>
+                  <div className={`chat-log-text text-[1.1rem] leading-[1.25] break-words${isHuman ? ' font-semibold' : ''}`}>{text}</div>
                 </div>
               );
             })}
           </div>
         </>
       ) : (
-        <div className="chat-log-empty">
+        <div className="chat-log-empty flex items-center justify-center h-full text-[1.1rem] text-ink-muted">
           <span>No messages yet</span>
         </div>
       )}
