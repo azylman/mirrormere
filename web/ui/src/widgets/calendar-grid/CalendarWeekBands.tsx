@@ -29,6 +29,8 @@ const FLAIR_RULES: readonly [RegExp, EventFlair][] = [
 
 const PATTERN_DOTS_CLASS = 'bg-[radial-gradient(color-mix(in_srgb,white_25%,transparent)_1.5px,transparent_1.5px)] bg-[length:6px_6px]';
 const PATTERN_OUTLINE_CLASS = 'border-2 border-dashed border-white/70 shadow-[inset_0_0_0_1px_color-mix(in_srgb,black_40%,transparent)]';
+// --ae-light-ink (#2a2338) is defined unconditionally on :root in @azylman/aerial-ui/tokens.css
+// (loaded via src/index.css -> @azylman/aerial-ui/theme.css), whereas --ae-ink defaults to dark ink on :root.
 const TINTED_EVENT_CLASS =
   'bg-[color-mix(in_srgb,var(--cf-event-color)_14%,transparent)] dark:bg-[color-mix(in_srgb,var(--cf-event-color)_24%,transparent)] border-0 border-l-[3.5px] border-l-[var(--cf-event-color)] rounded-[9px] shadow-none text-[color-mix(in_srgb,var(--cf-event-color)_52%,var(--ae-light-ink))] dark:text-[color-mix(in_srgb,var(--cf-event-color)_36%,white)]';
 

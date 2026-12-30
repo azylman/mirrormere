@@ -279,6 +279,38 @@ function renderPlexIsland(
   );
 }
 
+function renderUpcomingPill(
+  resolved: ReturnType<typeof resolveNextUpEvent>,
+  onClick: () => void,
+  onKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void,
+) {
+  const pillClass = resolved?.isNow ? 'pill-badge next-event-pill status-now' : 'pill-badge next-event-pill';
+  const pillTitle = resolved ? `${resolved.label}: ${resolved.title} (${resolved.timeStr})` : 'Next upcoming event';
+  const labelTone = resolved?.isNow ? ' text-danger' : ' text-accent';
+  const countdownTone = resolved?.isNow ? ' bg-danger text-canvas' : ' bg-danger-soft text-danger';
+
+  return (
+    <div className="header-next-event flex min-w-0 flex-1 items-center justify-center overflow-hidden px-4" id="header-next-event" style={{ display: resolved ? '' : 'none' }}>
+      <div
+        className={`${pillClass} box-border inline-flex h-[52px] min-h-[52px] max-w-[min(480px,42vw)] min-w-0 cursor-pointer items-center gap-3 overflow-hidden rounded-full border-[0.5px] border-glass-hairline bg-glass-card py-2 pr-5 pl-[18px] text-ink shadow-[var(--ae-glass-highlight),var(--ae-glass-shadow-sm)] touch-manipulation select-none transition-[transform,border-color,box-shadow] duration-150 ease-out hover:border-accent/40 active:scale-[0.97] motion-reduce:transition-none`}
+        id="next-event-pill"
+        role="button"
+        tabIndex={0}
+        title={pillTitle}
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+      >
+        <span className={`next-event-label shrink-0 text-[0.68rem] font-extrabold tracking-[0.05em] uppercase${labelTone}`} id="next-event-label">{resolved?.label ?? 'NEXT'}</span>
+        <span className="next-event-time shrink-0 font-mono text-[0.85rem] font-bold whitespace-nowrap text-ink-muted tabular-nums" id="next-event-time">{resolved?.timeStr ?? '--:--'}</span>
+        <span className="next-event-title min-w-0 max-w-[220px] flex-1 overflow-hidden text-[0.85rem] font-bold text-ellipsis whitespace-nowrap text-ink" id="next-event-title" title={resolved?.title ?? undefined}>
+          {resolved?.title ?? '--'}
+        </span>
+        <span className={`next-event-countdown shrink-0 rounded-full px-[7px] py-0.5 text-[0.72rem] font-extrabold whitespace-nowrap tabular-nums${countdownTone}`} id="next-event-countdown">{resolved?.countdown ?? ''}</span>
+      </div>
+    </div>
+  );
+}
+
 export function NextUp(props: NextUpProps = {}) {
   const { now: propNow, timezone: propTimezone, events: propEvents, onPillClick } = props;
   const header = useDisplayStore((s) => s.header);
@@ -388,27 +420,5 @@ export function NextUp(props: NextUpProps = {}) {
     return renderPlexIsland(activeItem.plex, handlePillClick, handleKeyDown, cycleButton);
   }
 
-  const pillClass = resolved?.isNow ? 'pill-badge next-event-pill status-now' : 'pill-badge next-event-pill';
-  const pillTitle = resolved ? `${resolved.label}: ${resolved.title} (${resolved.timeStr})` : 'Next upcoming event';
-
-  return (
-    <div className="header-next-event" id="header-next-event" style={{ display: resolved ? '' : 'none' }}>
-      <div
-        className={pillClass}
-        id="next-event-pill"
-        role="button"
-        tabIndex={0}
-        title={pillTitle}
-        onClick={handlePillClick}
-        onKeyDown={handleKeyDown}
-      >
-        <span className="next-event-label" id="next-event-label">{resolved?.label ?? 'NEXT'}</span>
-        <span className="next-event-time" id="next-event-time">{resolved?.timeStr ?? '--:--'}</span>
-        <span className="next-event-title" id="next-event-title" title={resolved?.title ?? undefined}>
-          {resolved?.title ?? '--'}
-        </span>
-        <span className="next-event-countdown" id="next-event-countdown">{resolved?.countdown ?? ''}</span>
-      </div>
-    </div>
-  );
+  return renderUpcomingPill(resolved, handlePillClick, handleKeyDown);
 }

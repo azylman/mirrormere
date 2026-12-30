@@ -114,7 +114,7 @@ function TileOverlay({
       {onTileFocusToggle ? (
         <button
           type="button"
-          className="video-multicam-hit-target"
+          className="video-multicam-hit-target absolute inset-0 z-[25] m-0 size-full cursor-pointer border-0 bg-transparent p-0 touch-manipulation focus-visible:outline-[3px] focus-visible:outline-offset-[-3px] focus-visible:outline-accent"
           aria-label={focusLabel}
           aria-pressed={pressed}
           onClick={(e) => {
@@ -124,7 +124,7 @@ function TileOverlay({
         />
       ) : null}
       {tileLabel ? (
-        <span className="video-tile-badge" aria-hidden="true">
+        <span className="video-tile-badge pointer-events-none absolute bottom-3 left-3 z-[35] inline-flex max-w-[calc(100%-24px)] items-center overflow-hidden rounded-full border border-glass-hairline bg-canvas/90 px-3 py-[5px] font-sans text-sm leading-[1.2] font-bold tracking-[0.01em] text-ellipsis whitespace-nowrap text-ink transition-opacity duration-150 ease-out motion-reduce:transition-none" aria-hidden="true">
           {tileLabel}
         </span>
       ) : null}
@@ -341,18 +341,18 @@ export function VideoSlot({
     >
       {showSpinner && isPresentationPrimary && (
         <div
-          className={`video-stream-spinner${isFadingOut ? ' fade-out' : ''}`}
+          className={`video-stream-spinner pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/90 transition-[opacity,visibility] duration-[400ms] ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
           aria-label="Waking Stream"
         >
-          <div className="video-spinner-ring" />
-          <span className="video-spinner-text">Waking Stream...</span>
+          <div className="video-spinner-ring size-12 animate-spin rounded-full border-[3px] border-accent/20 border-t-accent will-change-transform [html[data-visible='false']_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none" />
+          <span className="video-spinner-text font-sans text-[0.85rem] font-medium tracking-[0.05em] text-accent">Waking Stream...</span>
         </div>
       )}
 
       {stream && protocol === 'mjpeg' && (
         <img
           ref={imgRef}
-          className="video-stream-media"
+          className="video-stream-media block size-full bg-black object-contain"
           alt={`Stream ${stream.id}`}
           src={stream.stream_url}
           onLoad={(e) => {
@@ -369,7 +369,7 @@ export function VideoSlot({
 
       {posterSrc && (
         <img
-          className="video-stream-poster video-stream-media"
+          className="video-stream-poster video-stream-media block size-full bg-black object-contain"
           src={posterSrc}
           alt=""
           aria-hidden="true"
@@ -383,7 +383,7 @@ export function VideoSlot({
       {stream && protocol !== 'mjpeg' && (
         <video
           ref={videoRef}
-          className="video-stream-media"
+          className="video-stream-media block size-full bg-black object-contain"
           autoPlay
           playsInline
           muted={!isPresentationPrimary}
