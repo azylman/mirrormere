@@ -11,3 +11,10 @@
   margin-bottom: 6px;
   flex-shrink: 0;
 }
+
+/* Remove legacy hud.css .widget-card padding for Tailwind-migrated widgets that manage their own inset. */
+.widget-card[data-widget-type="yt-music"],
+.widget-card[data-widget-type="cast-control"],
+.widget-card[data-widget-type="plex-recent"] {
+  padding: 0;
+}
