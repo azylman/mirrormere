@@ -408,9 +408,6 @@ func (p *HomeAssistantProvider) CallServiceWithResponse(ctx context.Context, dom
 	if baseURL == "" {
 		return nil, fmt.Errorf("%w: home-assistant provider base URL not configured", ErrUpstreamUnavailable)
 	}
-	if client == nil {
-		client = http.DefaultClient
-	}
 
 	cleanBase := strings.TrimRight(baseURL, "/")
 	reqURL := fmt.Sprintf("%s/api/services/%s/%s", cleanBase, url.PathEscape(domain), url.PathEscape(service))
@@ -498,9 +495,6 @@ func (p *HomeAssistantProvider) FetchLovelaceConfig(ctx context.Context, dashboa
 	if baseURL == "" {
 		return nil, errors.New("home-assistant provider base URL not configured")
 	}
-	if client == nil {
-		client = http.DefaultClient
-	}
 
 	dashboard = strings.TrimSpace(dashboard)
 	var endpoint string
@@ -557,9 +551,6 @@ func (p *HomeAssistantProvider) HydrateStates(ctx context.Context) (map[string]E
 
 	if baseURL == "" {
 		return nil, errors.New("home-assistant provider base URL not configured")
-	}
-	if client == nil {
-		client = http.DefaultClient
 	}
 
 	cleanBase := strings.TrimRight(baseURL, "/")

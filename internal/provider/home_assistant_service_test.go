@@ -101,9 +101,6 @@ func TestHomeAssistant_CallServiceWithResponse(t *testing.T) {
 			t.Parallel()
 			srv, captured := newHAServiceServer(t)
 			p := NewHomeAssistantProviderWithClient(srv.Client(), srv.URL, "tok")
-			if tc.canceledCtx {
-				p.client = nil // exercise the http.DefaultClient fallback without sharing http.DefaultTransport across live requests
-			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			if tc.canceledCtx {
@@ -156,7 +153,6 @@ func TestHomeAssistant_FetchLovelaceConfig_ErrorsAndFallbacks(t *testing.T) {
 		t.Fatalf("expected decode error, got: %v", err)
 	}
 
-	p.client = nil // exercise the http.DefaultClient fallback without sharing http.DefaultTransport across live requests
 	canceledCtx, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, err = p.FetchLovelaceConfig(canceledCtx, "")
