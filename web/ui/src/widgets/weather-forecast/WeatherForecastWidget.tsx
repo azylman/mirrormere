@@ -323,12 +323,12 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
           />
           <span className={`weather-school-day-name weather-school-day-slot-name relative z-2 text-sm font-extrabold uppercase tracking-wide text-media-ink drop-shadow-sm ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</span>
           {item.birthdayBanner && (
-            <Badge tone="warn" size="sm" className="weather-school-day-birthday-badge relative z-2 mt-0.5">
+            <Badge tone="warn" className="weather-school-day-birthday-badge relative z-2 mt-0.5">
               <span className="font-extrabold tracking-wide">{item.birthdayBanner}</span>
             </Badge>
           )}
           {activeStyleLabel && item.slot === 'evening' && (
-            <Badge surface="media" size="sm" className="weather-school-day-style-badge absolute top-2.5 right-3 z-2 pointer-events-none">
+            <Badge tone="media" className="weather-school-day-style-badge absolute top-2.5 right-3 z-2 pointer-events-none">
               <span className="font-bold tracking-wide">{activeStyleLabel}</span>
             </Badge>
           )}

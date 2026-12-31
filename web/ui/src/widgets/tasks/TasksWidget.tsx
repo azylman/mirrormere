@@ -100,7 +100,7 @@ function renderTasksHeader(title: string, stats?: { remaining: number; total: nu
         <Heading as="span" size="lg" className="tasks-title">{title}</Heading>
       </div>
       {stats && (
-        <Badge tone="neutral" size="sm" className="tasks-progress tasks-summary shrink-0 gap-1">
+        <Badge tone="neutral" className="tasks-progress tasks-summary shrink-0 gap-1">
           {stats.remaining === 0 && stats.total > 0 ? 'All done' : `${stats.remaining} left`}
           <Icon name="sparkle" size={9} className="tasks-sparkle-icon" />
         </Badge>
@@ -201,7 +201,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
                 <Text as="span" size="xs" weight="bold" tone="muted" className="task-tag-assignee">@{assignee}</Text>
               ) : null}
               {dueDate ? (
-                <Badge tone="danger" size="sm" className="task-tag-due">
+                <Badge tone="danger" className="task-tag-due">
                   <span className="font-extrabold">{dueDate}</span>
                 </Badge>
               ) : null}
@@ -209,7 +209,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
           )}
         </div>
         {isPendingUndo && (
-          <Badge tone="accent" size="sm" className="task-undo-badge ml-auto shrink-0" aria-label="Tap to undo">
+          <Badge tone="accent" className="task-undo-badge ml-auto shrink-0" aria-label="Tap to undo">
             <span className="font-bold">Undo</span>
           </Badge>
         )}

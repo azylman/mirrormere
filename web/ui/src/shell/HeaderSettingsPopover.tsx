@@ -91,7 +91,7 @@ export function HeaderSettingsPopover({
               <div className="settings-section flex flex-col gap-2.5">
                 <div className="settings-section-header flex items-center justify-between gap-2 px-0.5">
                   <Text as="span" size="xs" weight="bold" tone="muted" uppercase className="settings-section-label">Theme</Text>
-                  <Badge tone="neutral" size="sm" className="settings-section-badge" id="settings-theme-status">
+                  <Badge tone="neutral" className="settings-section-badge" id="settings-theme-status">
                     {themeStatusText}
                   </Badge>
                 </div>

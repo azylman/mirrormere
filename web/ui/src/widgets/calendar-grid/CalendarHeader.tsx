@@ -138,7 +138,6 @@ export function CalendarHeader({
         {syncMessage && (
           <Badge
             tone="accent"
-            size="sm"
             className="cf-sync-indicator"
             role="status"
             aria-live="polite"

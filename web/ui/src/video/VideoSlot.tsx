@@ -145,7 +145,6 @@ function TileOverlay({
       {tileLabel ? (
         <Badge
           tone="neutral"
-          size="sm"
           className="video-tile-badge pointer-events-none absolute bottom-3 left-3 z-30 max-w-[calc(100%-24px)] overflow-hidden"
           aria-hidden="true"
         >

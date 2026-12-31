@@ -243,12 +243,12 @@ export function CalendarWeekView({
                             {day.day_of_month}
                           </div>
                           {specialStatus === 'birthday' && (
-                            <Badge tone="accent" size="sm" className="cf-special-pill cf-pill-birthday mt-0.5 pointer-events-none">
+                            <Badge tone="accent" className="cf-special-pill cf-pill-birthday mt-0.5 pointer-events-none">
                               {bdayPillText}
                             </Badge>
                           )}
                           {specialStatus === 'holiday' && (
-                            <Badge tone="warn" size="sm" className="cf-special-pill cf-pill-holiday mt-0.5 pointer-events-none">
+                            <Badge tone="warn" className="cf-special-pill cf-pill-holiday mt-0.5 pointer-events-none">
                               ✨ Holiday
                             </Badge>
                           )}
@@ -277,12 +277,12 @@ export function CalendarWeekView({
                           {day.day_of_month}
                         </div>
                         {specialStatus === 'birthday' && (
-                          <Badge tone="accent" size="sm" className="cf-special-pill cf-pill-birthday mt-0.5 pointer-events-none">
+                          <Badge tone="accent" className="cf-special-pill cf-pill-birthday mt-0.5 pointer-events-none">
                             {bdayPillText}
                           </Badge>
                         )}
                         {specialStatus === 'holiday' && (
-                          <Badge tone="warn" size="sm" className="cf-special-pill cf-pill-holiday mt-0.5 pointer-events-none">
+                          <Badge tone="warn" className="cf-special-pill cf-pill-holiday mt-0.5 pointer-events-none">
                             ✨ Holiday
                           </Badge>
                         )}
@@ -328,7 +328,6 @@ export function CalendarWeekView({
                   >
                     <Badge
                       tone="neutral"
-                      size="sm"
                       className="cf-collapsed-gap-label pointer-events-none"
                     >
                       {gap.label}

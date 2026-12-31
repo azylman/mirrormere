@@ -26,7 +26,6 @@ export function StatusDot() {
     <div className={`header-status items-center${visible ? ' flex' : ' hidden'}`} id="header-status">
       <Badge
         tone={tone}
-        size="md"
         className="status-jewel"
         title={title}
       >

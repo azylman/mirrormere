@@ -37,7 +37,6 @@ export function HeaderVoice() {
       id="header-voice"
     >
       <Card
-        tone="danger"
         padding="default"
         className="h-full w-full flex-row items-center justify-between"
       >

@@ -83,7 +83,6 @@ export function HudTopBar({
       <div className="pointer-events-none absolute top-6 left-1/2 z-50 -translate-x-1/2">
         <Badge
           tone="neutral"
-          size="md"
           id="video-hud-title"
           className="video-hud-title pointer-events-auto box-border max-w-[50vw] justify-center overflow-hidden"
         >
