@@ -22,6 +22,25 @@ describe('ScreenIndicator', () => {
     expect(dots[0]?.classList.contains('active')).toBe(false);
   });
 
+  it('preserves pill-body DOM node identity on active change', () => {
+    const onSelect = vi.fn();
+    const onSwipe = vi.fn();
+    const { container, rerender } = render(
+      <ScreenIndicator total={3} active={0} hidden={false} onSelect={onSelect} onSwipe={onSwipe} />,
+    );
+
+    const bodiesBefore = Array.from(container.querySelectorAll('.screen-indicator-pill-body'));
+    expect(bodiesBefore).toHaveLength(3);
+    const bodyBefore = bodiesBefore[0]!;
+    const inactiveBefore = bodiesBefore[1]!;
+
+    rerender(<ScreenIndicator total={3} active={1} hidden={false} onSelect={onSelect} onSwipe={onSwipe} />);
+
+    const bodiesAfter = Array.from(container.querySelectorAll('.screen-indicator-pill-body'));
+    expect(bodiesAfter[0]).toBe(bodyBefore);
+    expect(bodiesAfter[1]).toBe(inactiveBefore);
+  });
+
   it('calls onSelect when a dot is clicked', () => {
     const onSelect = vi.fn();
     const onSwipe = vi.fn();

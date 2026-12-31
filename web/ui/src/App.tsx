@@ -13,7 +13,7 @@ const LazyLayoutEditor = lazy(() =>
 export function App() {
   const layoutEditorOpen = useLayoutEditorOpen();
   return (
-    <div id="mirrormere-app" className="relative box-border flex h-screen w-screen flex-col bg-canvas p-4 antialiased ae-ambient-backdrop">
+    <div id="mirrormere-app" className="relative box-border flex h-screen w-screen flex-col bg-canvas p-4 antialiased bg-scroll ae-ambient-backdrop">
       <Header />
       <Carousel />
       <VideoStage />
