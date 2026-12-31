@@ -189,19 +189,32 @@ describe('PlexRecentWidget', () => {
     // Verify roving tabindex arrow/Home/End keyboard navigation
     expect(allTab.tabIndex).toBe(0);
     expect(moviesTab.tabIndex).toBe(-1);
-    fireEvent.keyDown(allTab, { key: 'ArrowRight' });
+    allTab.focus();
+    await act(async () => {
+      fireEvent.keyDown(allTab, { key: 'ArrowRight' });
+      await Promise.resolve();
+    });
     expect(moviesTab.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(moviesTab);
 
-    fireEvent.keyDown(moviesTab, { key: 'ArrowLeft' });
+    await act(async () => {
+      fireEvent.keyDown(moviesTab, { key: 'ArrowLeft' });
+      await Promise.resolve();
+    });
     expect(allTab.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(allTab);
 
-    fireEvent.keyDown(allTab, { key: 'End' });
+    await act(async () => {
+      fireEvent.keyDown(allTab, { key: 'End' });
+      await Promise.resolve();
+    });
     expect(upcomingTab.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(upcomingTab);
 
-    fireEvent.keyDown(upcomingTab, { key: 'Home' });
+    await act(async () => {
+      fireEvent.keyDown(upcomingTab, { key: 'Home' });
+      await Promise.resolve();
+    });
     expect(allTab.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(allTab);
   });
@@ -531,7 +544,7 @@ describe('PlexRecentWidget', () => {
     fireEvent.click(container.querySelector('#close-seerr-btn')!);
   });
 
-  it('activates item card on Enter and Space keydown', async () => {
+  it('renders item cards as native accessible buttons', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ items: mockRecentItems }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -540,20 +553,8 @@ describe('PlexRecentWidget', () => {
       expect(container.querySelectorAll('.item-card').length).toBeGreaterThan(0);
     });
 
-    const card = container.querySelector('.item-card') as HTMLElement;
-    expect(card.getAttribute('role')).toBe('button');
-    expect(card.getAttribute('tabindex')).toBe('0');
-
-    // Trigger Space
-    fireEvent.keyDown(card, { key: ' ' });
-    expect(container.querySelector('#detail-modal')?.classList.contains('open')).toBe(true);
-    fireEvent.click(container.querySelector('#close-detail-btn')!);
-
-    // Trigger Enter
-    fireEvent.keyDown(card, { key: 'Enter' });
-    expect(container.querySelector('#detail-modal')?.classList.contains('open')).toBe(true);
-
-    // Other key (no-op)
-    fireEvent.keyDown(card, { key: 'Escape' });
+    const card = container.querySelector('.item-card') as HTMLButtonElement;
+    expect(card.tagName).toBe('BUTTON');
+    expect(card.type).toBe('button');
   });
 });

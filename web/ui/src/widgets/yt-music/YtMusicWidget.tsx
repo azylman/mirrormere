@@ -1,4 +1,8 @@
+import { Button } from '@azylman/aerial-ui/button';
+import { Card } from '@azylman/aerial-ui/card';
+import { SearchInput } from '@azylman/aerial-ui/search-input';
 import { Select } from '@azylman/aerial-ui/select';
+import { Toggle } from '@azylman/aerial-ui/toggle';
 import { memo, useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
@@ -17,9 +21,6 @@ import {
 
 export type { MusicState };
 
-const MODE_BTN_CLS = 'mode-btn h-auto shrink-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-[clamp(12px,2.2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-sm font-extrabold';
-const MODE_ACTIVE_CLS = 'active bg-accent-solid text-accent-fg shadow-sm';
-const MODE_IDLE_CLS = 'bg-surface-muted text-ink';
 const SCROLLBAR_CLS = 'mm-scrollbar-thin overscroll-contain pr-1';
 const GRID_CLS = 'grid content-start gap-[clamp(8px,1.6cqmin,14px)] grid-cols-[repeat(auto-fill,minmax(clamp(165px,28cqw,250px),1fr))]';
 const FALLBACK_FILTERS = [
@@ -42,14 +43,19 @@ function MediaTile({
   'use no memo';
   const imgSrc = thumb || DEFAULT_ART;
   return (
-    <div
-      className={`media-tile flex cursor-pointer touch-manipulation items-center gap-[clamp(8px,1.6cqmin,14px)] rounded-xl border border-border bg-surface-muted px-[clamp(10px,1.8cqmin,16px)] py-[clamp(8px,1.5cqmin,14px)] active:scale-97 ${isArtist ? 'kind-artist' : ''}`}
-      role="button"
-      tabIndex={0}
-      aria-label={`Play ${title}`}
-      {...dataAttrs}
-      onClick={onClick}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
+    <Card
+      variant="recessed"
+      padding="xs"
+      interactive
+      className={`media-tile w-full flex-row items-center gap-[clamp(8px,1.6cqmin,14px)] touch-manipulation active:scale-97${isArtist ? ' kind-artist' : ''}`}
+      render={
+        <button
+          type="button"
+          aria-label={`Play ${title}`}
+          {...dataAttrs}
+          onClick={onClick}
+        />
+      }
     >
       <img className={`tile-img h-[clamp(46px,8.8cqmin,72px)] w-[clamp(46px,8.8cqmin,72px)] shrink-0 bg-surface-muted object-cover ${isArtist ? 'rounded-full' : 'rounded-xl'} ${tileImgFilter(imgSrc, tileIndex)}`} src={imgSrc} loading="lazy" alt="" />
       <div className="tile-meta min-w-0 flex-1">
@@ -60,7 +66,7 @@ function MediaTile({
         {sub && <div className="tile-sub overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{sub}</div>}
         {badge && <span className="tile-badge mt-[3px] inline-block rounded bg-surface-muted px-1.5 py-0.5 text-xs font-bold uppercase text-ink-muted">{badge}</span>}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -83,10 +89,10 @@ function YtMusicHeader({ accounts, activeAccountId, isLocalSpeaker, onSelectAcco
           </Select.Popup></Select.Positioner></Select.Portal>
         </Select.Root>
       </div>
-      <button type="button" id="speaker-toggle-btn" className={`${MODE_BTN_CLS} ${MODE_IDLE_CLS} speaker-toggle-btn inline-flex items-center justify-center`} aria-label="Toggle Speaker" onClick={onToggleSpeaker}>
+      <Button type="button" variant="secondary" size="sm" id="speaker-toggle-btn" className="mode-btn speaker-toggle-btn shrink-0" aria-label="Toggle Speaker" onClick={onToggleSpeaker}>
         <YtMusicSpeakerIcon />
         {isLocalSpeaker ? 'Cast to Speakers' : 'Play on This Device'}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -101,17 +107,20 @@ function YtMusicSpeakerBar({ speakers, activeSpeaker, onSelectSpeaker }: {
         const isLocal = s.entity_id === 'this_device' || s.entity_id === 'local';
         const isActive = s.entity_id === activeSpeaker;
         return (
-          <button
+          <Toggle
             type="button"
+            variant="pill"
+            size="sm"
+            pressed={isActive}
             key={s.entity_id}
-            className={`spk-pill inline-flex h-auto cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-sm transition-[background-color,color] duration-150 motion-reduce:transition-none ${isLocal ? 'spk-local' : ''} ${isActive ? 'active border border-danger-border bg-danger-soft font-semibold text-danger' : `${isLocal ? 'border border-border' : 'border-0'} bg-surface-muted font-bold text-ink`}`}
+            className={`spk-pill shrink-0${isLocal ? ' spk-local' : ''}${isActive ? ' active' : ''}`}
             data-spk={s.entity_id}
             aria-label={s.name}
             onClick={() => { onSelectSpeaker(s.entity_id); }}
           >
             <YtMusicSpeakerIcon />
             {s.name}
-          </button>
+          </Toggle>
         );
       })}
     </div>
@@ -127,14 +136,21 @@ function YtMusicMiniPlayer({
   'use no memo';
   const artSrc = np.thumb || DEFAULT_ART;
   return (
-    <div className="player-deck flex shrink-0 items-center gap-[clamp(12px,2.2cqmin,20px)] rounded-2xl border border-border bg-surface-muted px-[clamp(12px,2.4cqmin,22px)] py-[clamp(10px,2cqmin,18px)]">
+    <Card variant="recessed" padding="sm" className="player-deck shrink-0 flex-row items-center gap-[clamp(12px,2.2cqmin,20px)]">
       <img className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover ${artSrc.includes('ytube_music_player') ? '[filter:hue-rotate(12deg)_saturate(0.75)_brightness(1.06)]' : ''}`} id="np-art" src={artSrc} alt={np.title || 'Now Playing'} />
-      <div className="np-meta flex min-w-0 flex-1 flex-col gap-1" role="button" tabIndex={0} aria-label="Open now playing" onClick={onOpenNowPlaying} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenNowPlaying(); } }}>
-        <div className="np-title overflow-hidden text-ellipsis whitespace-nowrap text-lg font-extrabold text-ink" id="np-title">{startingPlayback ? 'Starting playback...' : np.title || 'YouTube Music'}</div>
-        <div className="np-artist overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold text-ink-muted" id="np-artist">{np.artist || (np.title ? 'Ready' : 'Pick a playlist or search a song')}</div>
-      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="touch"
+        className="np-meta min-w-0 flex-1 flex-col items-start justify-center gap-0.5 overflow-hidden"
+        aria-label="Open now playing"
+        onClick={onOpenNowPlaying}
+      >
+        <span className="np-title block w-full overflow-hidden text-ellipsis whitespace-nowrap text-left text-lg font-extrabold text-ink" id="np-title">{startingPlayback ? 'Starting playback...' : np.title || 'YouTube Music'}</span>
+        <span className="np-artist block w-full overflow-hidden text-ellipsis whitespace-nowrap text-left text-sm font-semibold text-ink-muted" id="np-artist">{np.artist || (np.title ? 'Ready' : 'Pick a playlist or search a song')}</span>
+      </Button>
       <YtMusicTransport np={np} onShuffle={onShuffle} onPrev={onPrev} onPlayPause={onPlayPause} onNext={onNext} onStop={onStop} onVolumeChange={onVolumeChange} />
-    </div>
+    </Card>
   );
 }
 
@@ -441,11 +457,11 @@ export const YtMusicWidget = memo(function YtMusicWidget({ id }: WidgetComponent
           <YtMusicSpeakerBar speakers={speakers} activeSpeaker={currentActiveSpeaker} onSelectSpeaker={(spkId) => void handleSelectSpeaker(spkId)} />
           <YtMusicMiniPlayer np={np} startingPlayback={startingPlayback} onShuffle={handleShuffle} onPrev={() => void postControl('prev')} onPlayPause={() => void handlePlayPause()} onNext={() => void postControl('next')} onStop={() => void handleStop()} onVolumeChange={handleVolumeChange} onOpenNowPlaying={() => { if (np.title) setUserBrowsing(false); }} />
           <div className="sub-toolbar flex shrink-0 items-center gap-[clamp(8px,1.5cqmin,14px)]">
-            <button type="button" className={`${MODE_BTN_CLS} ${activeTab === 'playlists' || activeTab === 'discovery' ? MODE_ACTIVE_CLS : MODE_IDLE_CLS}`} data-tab="playlists" aria-label="Playlists" onClick={() => { setActiveTab('playlists'); }}>Playlists</button>
-            <button type="button" className={`${MODE_BTN_CLS} ${activeTab === 'queue' ? MODE_ACTIVE_CLS : MODE_IDLE_CLS}`} data-tab="queue" aria-label="Queue" onClick={() => { setActiveTab('queue'); }}>Queue</button>
+            <Toggle type="button" variant="pill" size="sm" pressed={activeTab === 'playlists' || activeTab === 'discovery'} className={`mode-btn shrink-0${activeTab === 'playlists' || activeTab === 'discovery' ? ' active' : ''}`} data-tab="playlists" aria-label="Playlists" onClick={() => { setActiveTab('playlists'); }}>Playlists</Toggle>
+            <Toggle type="button" variant="pill" size="sm" pressed={activeTab === 'queue'} className={`mode-btn shrink-0${activeTab === 'queue' ? ' active' : ''}`} data-tab="queue" aria-label="Queue" onClick={() => { setActiveTab('queue'); }}>Queue</Toggle>
             <form className="search-form flex flex-1 gap-2" id="search-form" onSubmit={(e) => void handleSearchSubmit(e)}>
-              <input type="text" className="search-input flex-1 rounded-full border-0 bg-surface-muted px-[clamp(12px,2.2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-sm text-ink outline-none" data-prevent-screen-swipe="" id="search-input" aria-label="Search YouTube Music" placeholder="Search YouTube Music songs or artists..." autoComplete="off" value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); }} />
-              <button type="submit" className={`${MODE_BTN_CLS} ${activeTab === 'search' ? MODE_ACTIVE_CLS : MODE_IDLE_CLS}`} aria-label="Search">Search</button>
+              <SearchInput shape="pill" size="sm" className="flex-1" inputClassName="search-input" data-prevent-screen-swipe="" id="search-input" aria-label="Search YouTube Music" placeholder="Search YouTube Music songs or artists..." autoComplete="off" value={searchQuery} onValueChange={setSearchQuery} />
+              <Button type="submit" variant={activeTab === 'search' ? 'primary' : 'secondary'} size="sm" className={`mode-btn shrink-0${activeTab === 'search' ? ' active' : ''}`} aria-label="Search">Search</Button>
             </form>
           </div>
           {activeTab === 'playlists' || activeTab === 'discovery' ? (

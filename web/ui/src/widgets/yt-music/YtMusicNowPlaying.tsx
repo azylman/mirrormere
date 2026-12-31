@@ -1,3 +1,6 @@
+import { Badge } from '@azylman/aerial-ui/badge';
+import { Button } from '@azylman/aerial-ui/button';
+import { Card } from '@azylman/aerial-ui/card';
 import { memo } from 'react';
 import { YtMusicPlayIcon, YtMusicSpeakerIcon } from './YtMusicIcons';
 import { YtMusicTransport } from './YtMusicTransport';
@@ -64,9 +67,11 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
     <div className="ytm-now-playing-view flex h-full min-h-0 w-full flex-1 flex-col gap-[clamp(10px,2cqmin,18px)] overflow-hidden">
       {/* 1. Header Toolbar with Browse Library button and Speaker Output Badge */}
       <div className="np-top-bar flex shrink-0 items-center justify-between gap-2">
-        <button
+        <Button
           type="button"
-          className="btn-browse-library inline-flex h-auto cursor-pointer touch-manipulation items-center gap-0 rounded-full border-0 bg-surface-muted px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-sm font-bold text-ink transition-[background-color,transform] duration-150 hover:bg-surface-elevated active:scale-97 motion-reduce:transition-none"
+          variant="secondary"
+          size="sm"
+          className="btn-browse-library"
           id="btn-browse-library"
           aria-label="Browse Library"
           onClick={onBrowseLibrary}
@@ -82,19 +87,18 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
             <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
           </svg>
           Browse Library
-        </button>
+        </Button>
 
-        <div className="np-device-badge inline-flex max-w-[240px] items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-ok-soft px-[clamp(10px,1.8cqmin,16px)] py-[clamp(4px,1cqmin,8px)] text-xs font-bold text-ok" id="np-device-badge" title={`Output: ${activeSpeakerName}`}>
-          <span className="np-device-dot h-[7px] w-[7px] shrink-0 rounded-full bg-ok" aria-hidden="true" />
+        <Badge tone="ok" size="sm" dot className="np-device-badge max-w-[240px] overflow-hidden" id="np-device-badge" title={`Output: ${activeSpeakerName}`}>
           <span className="np-device-name inline-flex items-center overflow-hidden text-ellipsis whitespace-nowrap">
             <YtMusicSpeakerIcon />
             {activeSpeakerName}
           </span>
-        </div>
+        </Badge>
       </div>
 
       {/* 2. Hero Player Deck */}
-      <div className="player-deck flex shrink-0 items-center gap-[clamp(12px,2.2cqmin,20px)] rounded-2xl border border-border bg-surface-muted px-[clamp(14px,2.6cqmin,24px)] py-[clamp(12px,2.2cqmin,20px)]">
+      <Card variant="recessed" padding="sm" className="player-deck shrink-0 flex-row items-center gap-[clamp(12px,2.2cqmin,20px)]">
         <img
           className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover${fallbackArtFilter(artSrc)}`}
           id="np-art"
@@ -118,7 +122,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
           onStop={onStop}
           onVolumeChange={onVolumeChange}
         />
-      </div>
+      </Card>
 
       {/* 3. Up Next Queue Section */}
       <div className="np-queue-section flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
@@ -137,20 +141,23 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
               const queueKey = t.id ?? t.video_id ?? `${t.title}:${t.artist}:${idx}`;
               const queueThumb = t.thumb || DEFAULT_ART;
               return (
-                <div
+                <Card
                   key={queueKey}
-                  className={`np-queue-row flex cursor-pointer touch-manipulation items-center gap-[clamp(8px,1.6cqmin,14px)] rounded-xl border px-[clamp(10px,1.8cqmin,16px)] py-[clamp(7px,1.4cqmin,12px)] transition-[background-color,transform] duration-150 active:scale-98 motion-reduce:transition-none ${isCurrent ? 'active border-danger-border bg-danger-soft' : 'border-border bg-surface-muted'}`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Play ${t.title} by ${t.artist}`}
-                  data-qidx={idx}
-                  onClick={() => onPlayQueueIndex?.(idx)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onPlayQueueIndex?.(idx);
-                    }
-                  }}
+                  variant={isCurrent ? 'default' : 'recessed'}
+                  tone={isCurrent ? 'danger' : 'default'}
+                  surface={isCurrent ? 'soft' : 'default'}
+                  padding="xs"
+                  interactive
+                  selected={isCurrent}
+                  className={`np-queue-row w-full flex-row items-center gap-[clamp(8px,1.6cqmin,14px)] touch-manipulation transition-[transform] duration-150 active:scale-98 motion-reduce:transition-none${isCurrent ? ' active' : ''}`}
+                  render={
+                    <button
+                      type="button"
+                      aria-label={`Play ${t.title} by ${t.artist}`}
+                      data-qidx={idx}
+                      onClick={() => onPlayQueueIndex?.(idx)}
+                    />
+                  }
                 >
                   <img
                     className={`np-queue-thumb h-[clamp(42px,8cqmin,60px)] w-[clamp(42px,8cqmin,60px)] shrink-0 rounded-lg bg-surface-elevated object-cover${fallbackArtFilter(queueThumb)}`}
@@ -169,7 +176,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                     </div>
                     <div className="np-queue-artist overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{t.artist}</div>
                   </div>
-                </div>
+                </Card>
               );
             })
           )}

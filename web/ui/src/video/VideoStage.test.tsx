@@ -662,7 +662,7 @@ describe('VideoStage Declarative Suite', () => {
 
       // Tap PiP corner dock to trigger zero-reparenting swap
       act(() => {
-        fireEvent.click(pipSlot!);
+        fireEvent.click(pipSlot!.querySelector('button.video-pip-hit-target')!);
       });
 
       expect(stage?.getAttribute('data-swapped')).toBe('true');
@@ -672,7 +672,7 @@ describe('VideoStage Declarative Suite', () => {
 
       // Tap Primary while swapped swaps back
       act(() => {
-        fireEvent.click(primarySlot!);
+        fireEvent.click(primarySlot!.querySelector('button.video-pip-hit-target')!);
       });
 
       expect(stage?.getAttribute('data-swapped')).toBeNull();
@@ -866,7 +866,7 @@ describe('VideoStage Declarative Suite', () => {
 
       // 1. Swap streams: pip is presentation primary; primary is in corner dock
       act(() => {
-        fireEvent.click(pipSlot!);
+        fireEvent.click(pipSlot!.querySelector('button.video-pip-hit-target')!);
       });
       expect(stage?.getAttribute('data-swapped')).toBe('true');
 
@@ -921,13 +921,13 @@ describe('VideoStage Declarative Suite', () => {
 
       // Swap streams: pip is presentation primary
       act(() => {
-        fireEvent.click(pipSlot!);
+        fireEvent.click(pipSlot!.querySelector('button.video-pip-hit-target')!);
       });
       expect(primarySlot?.querySelector('.video-stream-spinner')).toBeNull();
 
       // Unswap back: primary returns to presentation primary without resetting loaded or showing spinner
       act(() => {
-        fireEvent.click(primarySlot!);
+        fireEvent.click(primarySlot!.querySelector('button.video-pip-hit-target')!);
       });
       expect(primarySlot?.querySelector('.video-stream-spinner')).toBeNull();
     });
@@ -1121,7 +1121,7 @@ describe('VideoStage Declarative Suite', () => {
 
       // Swap streams
       act(() => {
-        fireEvent.click(document.getElementById('video-pip-slot')!);
+        fireEvent.click(document.querySelector('#video-pip-slot button.video-pip-hit-target')!);
       });
       expect(hud.activeStream?.id).toBe('pip_stream');
       expect(hud.titleEl?.textContent).toBe('PiP Live');
@@ -1195,7 +1195,7 @@ describe('VideoStage Declarative Suite', () => {
 
       // Swap streams first
       act(() => {
-        fireEvent.click(document.getElementById('video-pip-slot')!);
+        fireEvent.click(document.querySelector('#video-pip-slot button.video-pip-hit-target')!);
       });
       expect(document.getElementById('video-stage')?.dataset.swapped).toBe('true');
 
@@ -1231,7 +1231,7 @@ describe('VideoStage Declarative Suite', () => {
         });
       });
       act(() => {
-        fireEvent.click(document.getElementById('video-pip-slot')!);
+        fireEvent.click(document.querySelector('#video-pip-slot button.video-pip-hit-target')!);
       });
       const primaryImg = container.querySelector('#video-primary-slot img') as HTMLImageElement;
       expect(primaryImg).not.toBeNull();

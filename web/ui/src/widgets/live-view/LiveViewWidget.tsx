@@ -1,3 +1,5 @@
+import { Card } from '@azylman/aerial-ui/card';
+import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { useEffect, useRef, useState } from 'react';
 import type { WidgetComponentProps } from '../registry';
 import { useWidget } from '../../store/hooks';
@@ -82,7 +84,7 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
     auto_live_on_motion_seconds: autoLiveOnMotionSeconds, max_auto_live_streams: maxAutoLiveStreams,
   } = config;
 
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
@@ -436,41 +438,32 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
     cachedSnapshotUrl,
   );
 
-  return (
-    <div
-      ref={rootRef}
-      className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden bg-media-stage rounded-3xl select-none ${expandOnClick ? 'cursor-pointer' : 'cursor-default'}${isLoading ? ' loading' : ''}`}
-      data-fit={fit}
-      data-expand={expandOnClick ? 'true' : 'false'}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onClick={handleClick}
-    >
-      <div className="live-view-viewport absolute inset-0 w-full h-full overflow-hidden flex items-center justify-center">
-        <img
-          ref={imgRef}
-          className={`live-view-mjpeg absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`}
-          alt={title}
-          src={cachedSnapshotUrl ?? undefined}
-          style={showImg ? undefined : { display: 'none' }}
-        />
-        <video
-          ref={videoRef}
-          className={`live-view-media absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`}
-          autoPlay
-          playsInline
-          muted
-          poster={posterUrl || undefined}
-          style={videoStyle}
-        />
-        <div className="live-view-badge mm-video-badge absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-[3px] rounded-full z-[2] pointer-events-none">
-          <span className="live-view-dot mm-video-badge-dot w-1.5 h-1.5 rounded-full bg-ok" />
-          <span className="live-view-title mm-video-text-shadow text-sm font-semibold text-media-ink tracking-wide">{title}</span>
-        </div>
-        <div className={`live-view-spinner absolute inset-0 items-center justify-center bg-scrim z-10 pointer-events-none ${isLoading ? 'flex' : 'hidden'}`}>
-          <div className="video-spinner-ring mm-video-spinner-ring w-9 h-9 rounded-full border-4 border-accent-border border-t-accent animate-spin motion-reduce:animate-none" />
-        </div>
+  // Keep bg-media-stage on the viewport so fit: contain letterbox stays dark in both Card and div modes without overriding Card surface classes.
+  const viewport = (
+    <div className="live-view-viewport absolute inset-0 flex h-full w-full items-center justify-center overflow-hidden bg-media-stage">
+      <img ref={imgRef} className={`live-view-mjpeg absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`} alt={title} src={cachedSnapshotUrl ?? undefined} style={showImg ? undefined : { display: 'none' }} />
+      <video ref={videoRef} className={`live-view-media absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`} autoPlay playsInline muted poster={posterUrl || undefined} style={videoStyle} />
+      <div className="live-view-badge mm-video-badge absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-[3px] rounded-full z-[2] pointer-events-none">
+        <StatusDot tone="ok" size="xs" className="live-view-dot mm-video-badge-dot" />
+        <span className="live-view-title mm-video-text-shadow text-sm font-semibold text-media-ink tracking-wide">{title}</span>
       </div>
+      <div className={`live-view-spinner absolute inset-0 items-center justify-center bg-scrim z-10 pointer-events-none ${isLoading ? 'flex' : 'hidden'}`}>
+        <div className="video-spinner-ring mm-video-spinner-ring w-9 h-9 rounded-full border-4 border-accent-border border-t-accent animate-spin motion-reduce:animate-none" />
+      </div>
+    </div>
+  );
+
+  if (expandOnClick) {
+    return (
+      <Card padding="none" variant="recessed" interactive className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden select-none${isLoading ? ' loading' : ''}`} render={<button ref={rootRef as React.RefObject<HTMLButtonElement | null>} type="button" aria-label={title ? `Expand ${title}` : 'Expand live view'} data-fit={fit} data-expand="true" onPointerDown={handlePointerDown} onPointerUp={handlePointerUp} onClick={handleClick} />}>
+        {viewport}
+      </Card>
+    );
+  }
+
+  return (
+    <div ref={rootRef as React.RefObject<HTMLDivElement | null>} className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden bg-media-stage rounded-xl border border-border select-none cursor-default${isLoading ? ' loading' : ''}`} data-fit={fit} data-expand="false">
+      {viewport}
     </div>
   );
 }

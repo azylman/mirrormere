@@ -1,3 +1,4 @@
+import { Progress } from '@azylman/aerial-ui/progress';
 import { memo, useEffect, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
@@ -73,23 +74,23 @@ export const CastProgressBar = memo(function CastProgressBar({
   const basePosition = mediaPosition !== undefined && Number.isFinite(mediaPosition) ? mediaPosition : 0;
   const deltaSeconds = state === 'playing' && updatedAtMs !== null ? Math.max(0, (nowMs - updatedAtMs) / 1000) : 0;
   const elapsed = clamp(basePosition + deltaSeconds, 0, mediaDuration);
-  const ratio = clamp(elapsed / mediaDuration, 0, 1);
 
   return (
     <div className="cast-progress flex min-w-0 flex-col gap-1">
-      <div
-        className="cast-progress-track relative h-[5px] w-full overflow-hidden rounded-full bg-surface-muted"
-        role="progressbar"
+      <Progress.Root
+        size="xs"
+        tone="accent"
+        active={state === 'playing'}
+        value={Math.round(elapsed)}
+        min={0}
+        max={Math.round(mediaDuration)}
         aria-label="Playback progress"
-        aria-valuemin={0}
-        aria-valuemax={Math.round(mediaDuration)}
-        aria-valuenow={Math.round(elapsed)}
+        className="cast-progress-track"
       >
-        <div
-          className="cast-progress-fill h-full w-full origin-left rounded-full bg-accent transition-[transform] duration-250 ease-linear motion-reduce:transition-none"
-          style={{ transform: `scaleX(${ratio})` }}
-        />
-      </div>
+        <Progress.Track>
+          <Progress.Indicator className="cast-progress-fill" />
+        </Progress.Track>
+      </Progress.Root>
       <div className="cast-progress-times flex justify-between text-xs font-semibold text-ink-muted">
         <span className="cast-progress-time tabular-nums">{formatSeconds(elapsed)}</span>
         <span className="cast-progress-time tabular-nums">{formatSeconds(mediaDuration)}</span>

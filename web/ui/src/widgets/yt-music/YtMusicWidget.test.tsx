@@ -736,65 +736,39 @@ describe('YtMusicWidget', () => {
     await waitFor(() => { expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/music/search?q=error')); });
   });
 
-  it('activates media tiles on Enter and Space keydown', async () => {
+  it('renders media tiles and mini-player meta as native accessible buttons', async () => {
     const { container } = renderWidget(YtMusicWidget, 'yt-1', 'yt-music');
     await waitFor(() => { expect(container.querySelector('.media-tile')).not.toBeNull(); });
-    const playlistTile = container.querySelector('.media-tile') as HTMLElement;
-    expect(playlistTile.getAttribute('role')).toBe('button');
-    expect(playlistTile.getAttribute('tabindex')).toBe('0');
-    // Trigger Enter
-    fireEvent.keyDown(playlistTile, { key: 'Enter' });
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find((c) => String(c[0]).includes('/music/play'));
-      expect(call).toBeDefined();
-    });
-    // Return to library
-    await waitFor(() => { expect(container.querySelector('#btn-browse-library')).not.toBeNull(); });
-    fireEvent.click(container.querySelector('#btn-browse-library')!);
-    // Trigger Space on suggestion tile
-    await waitFor(() => { expect(container.querySelectorAll('.media-tile').length).toBeGreaterThan(1); });
-    const sugTile = container.querySelectorAll('.media-tile')[1] as HTMLElement;
-    fireEvent.keyDown(sugTile, { key: ' ' });
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find((c) => String(c[0]).includes('/music/play'));
-      expect(call).toBeDefined();
-    });
-    // Escape does not trigger action
-    fireEvent.keyDown(sugTile, { key: 'Escape' });
+    const tiles = container.querySelectorAll('.media-tile');
+    expect(tiles.length).toBeGreaterThan(1);
+    const playlistTile = tiles[0] as HTMLButtonElement;
+    expect(playlistTile.tagName).toBe('BUTTON');
+    expect(playlistTile.type).toBe('button');
+    const sugTile = tiles[1] as HTMLButtonElement;
+    expect(sugTile.tagName).toBe('BUTTON');
+    expect(sugTile.type).toBe('button');
+
     // Switch to queue
-    await waitFor(() => { expect(container.querySelector('#btn-browse-library')).not.toBeNull(); });
-    fireEvent.click(container.querySelector('#btn-browse-library')!);
     fireEvent.click(container.querySelector('[data-tab="queue"]')!);
     await waitFor(() => { expect(container.querySelectorAll('.media-tile').length).toBe(2); });
-    const queueTile = container.querySelectorAll('.media-tile')[0] as HTMLElement;
-    expect(queueTile.getAttribute('role')).toBe('button');
-    expect(queueTile.getAttribute('tabindex')).toBe('0');
-    fireEvent.keyDown(queueTile, { key: 'Enter' });
-    fireEvent.keyDown(queueTile, { key: ' ' });
+    const queueTile = container.querySelectorAll('.media-tile')[0] as HTMLButtonElement;
+    expect(queueTile.tagName).toBe('BUTTON');
+    expect(queueTile.type).toBe('button');
+
     // Perform search
-    if (container.querySelector('#btn-browse-library')) {
-      fireEvent.click(container.querySelector('#btn-browse-library')!);
-    }
-    await waitFor(() => { expect(container.querySelector('#search-input')).not.toBeNull(); });
     const searchInput = container.querySelector('#search-input') as HTMLInputElement;
     const searchForm = container.querySelector('#search-form') as HTMLFormElement;
     fireEvent.change(searchInput, { target: { value: 'Save Your Tears' } });
     fireEvent.submit(searchForm);
     await waitFor(() => { expect(container.querySelectorAll('.media-tile').length).toBe(1); });
-    const searchTile = container.querySelectorAll('.media-tile')[0] as HTMLElement;
-    expect(searchTile.getAttribute('role')).toBe('button');
-    expect(searchTile.getAttribute('tabindex')).toBe('0');
-    fireEvent.keyDown(searchTile, { key: 'Enter' });
-    fireEvent.keyDown(searchTile, { key: ' ' });
-    fireEvent.keyDown(searchTile, { key: 'Escape' });
-    // Return to library and test mini-player meta keydown
-    if (container.querySelector('#btn-browse-library')) {
-      fireEvent.click(container.querySelector('#btn-browse-library')!);
-    }
-    await waitFor(() => { expect(container.querySelector('.np-meta')).not.toBeNull(); });
-    const npMeta = container.querySelector('.np-meta') as HTMLElement;
-    fireEvent.keyDown(npMeta, { key: 'Enter' });
-    await waitFor(() => { expect(container.querySelector('.ytm-now-playing-view')).not.toBeNull(); });
+    const searchTile = container.querySelectorAll('.media-tile')[0] as HTMLButtonElement;
+    expect(searchTile.tagName).toBe('BUTTON');
+    expect(searchTile.type).toBe('button');
+
+    // Check mini-player meta button
+    const npMeta = container.querySelector('.np-meta') as HTMLButtonElement;
+    expect(npMeta.tagName).toBe('BUTTON');
+    expect(npMeta.type).toBe('button');
   });
 
   it('handles queue row click and pause/stop in Now Playing view', async () => {

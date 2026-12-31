@@ -1,3 +1,4 @@
+import { IconButton } from '@azylman/aerial-ui/icon-button';
 import {
   HudPauseIcon,
   HudPlayIcon,
@@ -85,27 +86,35 @@ export function Hud(props: HudProps = {}) {
         onMuteToggle={handleMuteToggle}
       />
 
-      <button
-        id="video-hud-play-btn"
-        className={`video-hud-btn video-hud-play video-hud-play-center absolute top-1/2 left-1/2 z-[85] inline-flex size-[104px] min-h-[104px] min-w-[104px] [transform:translate(-50%,-50%)] cursor-pointer items-center justify-center rounded-full border-2 border-border bg-scrim p-0 text-ink shadow-md transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out hover:scale-[1.06] hover:border-accent active:scale-[0.96] motion-reduce:transition-none [&_svg]:size-[46px]${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
-        aria-label={isPaused ? 'Play' : 'Pause'}
-        title={isPaused ? 'Play' : 'Pause'}
+      {/* Scale IconButton size="touch" (48px) to the 104px kiosk target without violating tsx-ui-component-override. */}
+      <div
+        className="pointer-events-none absolute top-1/2 left-1/2 z-[85] -translate-x-1/2 -translate-y-1/2 scale-[2.1667]"
         style={{ display: isPlaybackActive ? '' : 'none' }}
-        onPointerDown={(e) => { e.stopPropagation(); }}
-        onClick={(e) => {
-          e.stopPropagation();
-          resetAutoFade();
-          void handlePlayPauseToggle();
-        }}
       >
-        <span
-          className="video-hud-icon pointer-events-none inline-flex size-full items-center justify-center text-4xl"
-          id="video-hud-play-icon"
-          data-icon={isPaused ? 'play' : 'pause'}
+        <IconButton
+          type="button"
+          variant="secondary"
+          size="touch"
+          id="video-hud-play-btn"
+          className={`video-hud-btn video-hud-play video-hud-play-center${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
+          aria-label={isPaused ? 'Play' : 'Pause'}
+          title={isPaused ? 'Play' : 'Pause'}
+          onPointerDown={(e) => { e.stopPropagation(); }}
+          onClick={(e) => {
+            e.stopPropagation();
+            resetAutoFade();
+            void handlePlayPauseToggle();
+          }}
         >
-          {isPaused ? <HudPlayIcon /> : <HudPauseIcon />}
-        </span>
-      </button>
+          <span
+            className="video-hud-icon pointer-events-none inline-flex size-full items-center justify-center [&_svg]:size-[22px]"
+            id="video-hud-play-icon"
+            data-icon={isPaused ? 'play' : 'pause'}
+          >
+            {isPaused ? <HudPlayIcon /> : <HudPauseIcon />}
+          </span>
+        </IconButton>
+      </div>
 
       <HudTransportBar
         isPlaybackActive={isPlaybackActive}

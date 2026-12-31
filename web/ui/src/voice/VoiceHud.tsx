@@ -1,3 +1,4 @@
+import { Card } from '@azylman/aerial-ui/card';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { AudioController } from '../audio/useAudio';
 import type { VoiceState } from '../sse/types';
@@ -115,11 +116,20 @@ export function VoiceHud() {
   return (
     <>
       <div id="voice-toast-dock" className="voice-toast-dock hidden" aria-live="polite">
-        <div
+        <Card
           id="voice-toast"
-          className={`voice-toast hidden${visible ? ' visible' : ''}`}
+          variant="default"
+          padding="xs"
+          interactive
+          className={`voice-toast hidden flex-row${visible ? ' visible' : ''}`}
           style={{ display: visible ? 'flex' : 'none' }}
-          onClick={handleDismissToast}
+          render={
+            <button
+              type="button"
+              aria-label="Dismiss voice notification"
+              onClick={handleDismissToast}
+            />
+          }
         >
           <span
             id="voice-toast-badge"
@@ -132,7 +142,7 @@ export function VoiceHud() {
           <span id="voice-toast-body" className="voice-toast-body">
             {bodyText || null}
           </span>
-        </div>
+        </Card>
       </div>
       <Waveform />
     </>
