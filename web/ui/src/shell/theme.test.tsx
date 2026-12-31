@@ -98,7 +98,7 @@ describe('applyThemeToDOM', () => {
     document.body.appendChild(appEl);
 
     document.documentElement.style.setProperty('--ae-dark-canvas', '#171324');
-    document.documentElement.style.setProperty('--ae-light-canvas', '#ebe5da');
+    document.documentElement.style.setProperty('--ae-light-canvas', '#eff1f5');
   });
 
   afterEach(() => {
@@ -129,7 +129,7 @@ describe('applyThemeToDOM', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(document.body.dataset.theme).toBeUndefined();
     expect(appEl.dataset.theme).toBeUndefined();
-    expect(meta.getAttribute('content')).toBe('#ebe5da');
+    expect(meta.getAttribute('content')).toBe('#eff1f5');
 
     // Creates meta theme-color tag if none exists
     meta.remove();
@@ -162,7 +162,7 @@ describe('applyThemeToDOM', () => {
       expect(document.documentElement.dataset.theme).toBe('day');
       expect(document.documentElement.classList.contains('light')).toBe(true);
       expect(document.documentElement.classList.contains('dark')).toBe(false);
-      expect(meta.getAttribute('content')).toBe('#ebe5da');
+      expect(meta.getAttribute('content')).toBe('#eff1f5');
     } finally {
       observer.disconnect();
     }
