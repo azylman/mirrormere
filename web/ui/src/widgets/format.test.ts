@@ -279,10 +279,13 @@ describe('format helpers', () => {
           events: [
             { id: '1', title: 'Past Timed', start: '2026-10-09T20:00:00Z', end: '2026-10-09T21:00:00Z' },
             { id: '2', title: 'Past All-Day', start: '2026-10-09', end: '2026-10-09', all_day: true },
+            { id: '2b', title: 'Multi-Day All-Day Started Earlier', start: '2026-10-08', end: '2026-10-12', all_day: true },
+            { id: '2c', title: 'Multi-Day Timed Started Earlier', start: '2026-10-09T22:00:00Z', end: '2026-10-11T10:00:00Z' },
             { id: '3', title: 'Earlier Today Concluded', start: '2026-10-10T13:00:00Z', end: '2026-10-10T14:00:00Z' },
             { id: '4', title: 'Currently Ongoing', start: '2026-10-10T15:00:00Z', end: '2026-10-10T16:00:00Z' },
             { id: '5', title: 'Later Today', start: '2026-10-10T18:00:00Z', end: '2026-10-10T19:00:00Z' },
             { id: '6', title: 'Today All-Day', start: '2026-10-10', end: '2026-10-10', all_day: true },
+            { id: '6b', title: 'Multi-Day Starting Today', start: '2026-10-10', end: '2026-10-13', all_day: true },
             { id: '7', title: 'Ongoing No End', start: '2026-10-10T15:00:00Z' },
             { id: '8', title: 'Past No End', start: '2026-10-10T13:00:00Z' },
             { id: '9', title: 'Tomorrow All-Day', start: '2026-10-11', end: '2026-10-11', all_day: true },
@@ -294,7 +297,13 @@ describe('format helpers', () => {
           {
             date: '2026-10-10',
             rel: 'Today',
-            events: [{ title: 'Currently Ongoing' }, { title: 'Later Today' }, { title: 'Today All-Day' }, { title: 'Ongoing No End' }],
+            events: [
+              { title: 'Currently Ongoing' },
+              { title: 'Later Today' },
+              { title: 'Today All-Day' },
+              { title: 'Multi-Day Starting Today' },
+              { title: 'Ongoing No End' },
+            ],
           },
           { date: '2026-10-11', rel: 'Tomorrow', events: [{ title: 'Tomorrow All-Day' }] },
         ],

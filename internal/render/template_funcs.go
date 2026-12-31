@@ -651,31 +651,34 @@ func isTimedCalendarEventConcluded(ev provider.CalendarEvent, refTime time.Time)
 	return false
 }
 
-// CalendarFeedEvents filters a CalendarSnapshot (or equivalent payload) down to events starting
-// at or after the reference time (i.e. currently ongoing events and upcoming events).
-// All-day events for today and future days are included; past all-day events are excluded.
-// Timed events ending at or after refTime are included; events ending before refTime are excluded.
+// CalendarFeedEvents filters a CalendarSnapshot (or equivalent payload) down to upcoming events.
+// Multi-day events (all-day or timed) are only included when their local start date is today or
+// in the future, so Upcoming never shows past date headers for already-started multi-day spans.
+// Same-day timed events ending at or after refTime remain included until they conclude.
 func CalendarFeedEvents(data any, refTime time.Time) []provider.CalendarEvent {
 	snapshot := extractCalendarSnapshot(data)
 	if len(snapshot.Events) == 0 {
 		return nil
 	}
 
+	loc := refTime.Location()
+	if loc == nil {
+		loc = time.UTC
+	}
 	todayStr := refTime.Format("2006-01-02")
 	filtered := make([]provider.CalendarEvent, 0, len(snapshot.Events))
 
 	for _, ev := range snapshot.Events {
+		startDateStr := FormatDateInLocation(loc, "2006-01-02", ev.Start)
 		if ev.AllDay {
-			endDateStr := ev.End
-			if endDateStr == "" {
-				endDateStr = ev.Start
-			}
-			// In RFC 5545 formatEventRange, End is an inclusive date formatted as YYYY-MM-DD.
-			// If End < todayStr, the event has already concluded before today.
-			if endDateStr < todayStr {
+			if startDateStr < todayStr {
 				continue
 			}
 			filtered = append(filtered, ev)
+			continue
+		}
+
+		if startDateStr != "" && startDateStr < todayStr {
 			continue
 		}
 

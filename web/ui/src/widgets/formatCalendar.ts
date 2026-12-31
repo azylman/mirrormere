@@ -106,6 +106,7 @@ function parseFeedEvents(
   rawEvents: unknown[],
   todayStr: string,
   refTimeMs: number,
+  tz?: string,
 ): CalendarFeedEvent[] {
   const filtered: CalendarFeedEvent[] = [];
 
@@ -120,12 +121,16 @@ function parseFeedEvents(
     const rawEnd = ev.end ?? ev.End;
     const endStr = typeof rawEnd === 'string' ? rawEnd : '';
     const isAllDay = Boolean(ev.all_day || ev.allDay || ev.AllDay || /^\d{4}-\d{2}-\d{2}$/.test(startStr));
+    const startDateStr = startStr !== '' ? formatDate('2006-01-02', startStr, tz) : '';
 
     if (isAllDay) {
-      const endDateStr = endStr !== '' ? endStr : startStr;
-      if (endDateStr >= todayStr) {
+      if (startDateStr >= todayStr) {
         filtered.push(normalizeFeedEvent(ev, title, startStr, endStr, true));
       }
+      continue;
+    }
+
+    if (startDateStr !== '' && startDateStr < todayStr) {
       continue;
     }
 
@@ -189,7 +194,7 @@ export function calendarFeedDayGroups(
 
   const todayStr = formatDate('2006-01-02', effectiveRefTime, tz);
   const refTimeMs = effectiveRefTime.getTime();
-  const filtered = parseFeedEvents(rawEvents, todayStr, refTimeMs);
+  const filtered = parseFeedEvents(rawEvents, todayStr, refTimeMs, tz);
 
   if (filtered.length === 0) return [];
   return groupFeedEvents(filtered, effectiveRefTime, tz);
