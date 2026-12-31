@@ -306,9 +306,11 @@ export async function runDeviceProfile({
     } catch {}
     if (forwarded) void removeForward();
   };
+  const onSigint = () => onSignal('SIGINT');
+  const onSigterm = () => onSignal('SIGTERM');
 
-  signalTarget?.on?.('SIGINT', onSignal);
-  signalTarget?.on?.('SIGTERM', onSignal);
+  signalTarget?.on?.('SIGINT', onSigint);
+  signalTarget?.on?.('SIGTERM', onSigterm);
 
   try {
     await execFileImpl(adbBin, forwardArgs, { encoding: 'utf8', env });
@@ -351,8 +353,8 @@ export async function runDeviceProfile({
 
     return { exitCode: 0, signal: null, adb: adbBin, serial: targetSerial, socket: safeSocket, port };
   } finally {
-    signalTarget?.off?.('SIGINT', onSignal);
-    signalTarget?.off?.('SIGTERM', onSignal);
+    signalTarget?.off?.('SIGINT', onSigint);
+    signalTarget?.off?.('SIGTERM', onSigterm);
     await removeForward();
   }
 }

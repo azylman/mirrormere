@@ -457,10 +457,10 @@ describe('PlexRecentWidget', () => {
     const { container } = render(<PlexRecentWidget id="plex-swipe" type="plex-recent" />);
     await waitFor(() => {
       expect(container.querySelector('.tabs')).not.toBeNull();
+      expect(container.querySelector('.item-card')).not.toBeNull();
     });
 
     expect(container.querySelector('.tabs')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
-    expect(container.querySelector('.item-card')).not.toBeNull();
     fireEvent.click(container.querySelector('.item-card')!);
     expect(document.querySelector('#detail-modal')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
     fireEvent.click(document.querySelector('#close-detail-btn')!);

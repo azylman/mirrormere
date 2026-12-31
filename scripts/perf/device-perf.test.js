@@ -712,7 +712,7 @@ test('runDeviceProfile cleans up forward once on SIGINT, skips remove if forward
         killedWith.push(sig);
         setImmediate(() => child.emit('exit', null, sig));
       };
-      setImmediate(() => sigTarget.emit('SIGINT', 'SIGINT'));
+      setImmediate(() => sigTarget.emit('SIGINT'));
       return child;
     },
   });
@@ -722,6 +722,37 @@ test('runDeviceProfile cleans up forward once on SIGINT, skips remove if forward
   assert.equal(sigTarget.listenerCount('SIGTERM'), 0);
   assert.equal(sigAdbCalls.filter((args) => args.includes('--remove')).length, 1);
   assertNoMutatingAdbCommand(sigAdbCalls);
+
+  // SIGTERM cleanup when listener is invoked with zero arguments.
+  const termTarget = new EventEmitter();
+  const termAdbCalls = [];
+  const termKilledWith = [];
+  const termResult = await runDeviceProfile({
+    port: 19667,
+    env: {},
+    signalTarget: termTarget,
+    execFileImpl: async (_bin, args) => {
+      termAdbCalls.push(args);
+      if (args.includes('get-state')) return { stdout: 'device\n', stderr: '' };
+      if (args.includes('grep')) return { stdout: '@chrome_devtools_remote\n', stderr: '' };
+      return { stdout: '', stderr: '' };
+    },
+    spawnImpl: () => {
+      const child = new EventEmitter();
+      child.kill = (sig) => {
+        termKilledWith.push(sig);
+        setImmediate(() => child.emit('exit', null, sig));
+      };
+      setImmediate(() => termTarget.emit('SIGTERM'));
+      return child;
+    },
+  });
+  assert.equal(termResult.signal, 'SIGTERM');
+  assert.deepEqual(termKilledWith, ['SIGTERM']);
+  assert.equal(termTarget.listenerCount('SIGINT'), 0);
+  assert.equal(termTarget.listenerCount('SIGTERM'), 0);
+  assert.equal(termAdbCalls.filter((args) => args.includes('--remove')).length, 1);
+  assertNoMutatingAdbCommand(termAdbCalls);
 
   // Forward creation failure must not invoke forward --remove.
   const fwdFailCalls = [];
