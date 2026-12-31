@@ -254,8 +254,8 @@ describe('CalendarFeedWidget', () => {
     const timedEvent = container.querySelector('[data-event-id="ev-timed"]')!;
     expect(timedEvent).not.toBeNull();
     expect(timedEvent.classList.contains('cf-event-clickable')).toBe(true);
-    expect(timedEvent.getAttribute('role')).toBe('button');
-    expect(timedEvent.getAttribute('tabIndex')).toBe('0');
+    expect(timedEvent.tagName).toBe('BUTTON');
+    expect(timedEvent.getAttribute('type')).toBe('button');
 
     // 1. Open timed event modal via click
     fireEvent.click(timedEvent);
@@ -288,10 +288,10 @@ describe('CalendarFeedWidget', () => {
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    // 5. Open all-day event modal via Enter key
+    // 5. Open all-day event modal via native button click
     const allDayEvent = container.querySelector('[data-event-id="ev-allday"]')!;
     expect(allDayEvent).not.toBeNull();
-    fireEvent.keyDown(allDayEvent, { key: 'Enter' });
+    fireEvent.click(allDayEvent);
 
     dialog = await screen.findByRole('dialog', { name: 'All Day Hackathon' });
     expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('All Day Hackathon');
@@ -300,21 +300,6 @@ describe('CalendarFeedWidget', () => {
     expect(document.body.querySelector('.cf-modal-description')?.textContent).toContain('Full day hackathon building awesome stuff');
 
     fireEvent.keyDown(dialog, { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).toBeNull();
-
-    // 6. Open all-day event modal via Space key
-    fireEvent.keyDown(allDayEvent, { key: ' ' });
-    dialog = await screen.findByRole('dialog', { name: 'All Day Hackathon' });
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).toBeNull();
-
-    // 7. Open via Spacebar key and ignore non-activation keys
-    fireEvent.keyDown(allDayEvent, { key: 'Spacebar' });
-    dialog = await screen.findByRole('dialog', { name: 'All Day Hackathon' });
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).toBeNull();
-
-    fireEvent.keyDown(allDayEvent, { key: 'ArrowDown' });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -389,14 +374,14 @@ describe('CalendarFeedWidget', () => {
     const items = container.querySelectorAll('.calendar-event-item');
     expect(items.length).toBe(2);
 
-    fireEvent.keyDown(itemAt(items, 0), { key: ' ' });
+    fireEvent.click(itemAt(items, 0));
     expect(await screen.findByRole('dialog', { name: 'Tomorrow Standup' })).not.toBeNull();
     expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Tomorrow Standup');
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    fireEvent.keyDown(itemAt(items, 1), { key: 'Spacebar' });
+    fireEvent.click(itemAt(items, 1));
     expect(await screen.findByRole('dialog', { name: 'Future Workshop' })).not.toBeNull();
     expect(document.body.querySelector('.cf-modal-title')?.textContent).toBe('Future Workshop');
 

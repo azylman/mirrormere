@@ -1,3 +1,7 @@
+import { Badge } from '@azylman/aerial-ui/badge';
+import { Banner } from '@azylman/aerial-ui/banner';
+import { Card } from '@azylman/aerial-ui/card';
+import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { useEffect, useRef, useState } from 'react';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
@@ -104,7 +108,7 @@ function renderTasksHeader(title: string, stats?: { remaining: number; total: nu
         <span className="tasks-title text-lg font-[650] text-ink leading-tight tracking-tight">{title}</span>
       </div>
       {stats && (
-        <span className="tasks-progress tasks-summary text-xs font-[650] bg-surface-muted text-ink-muted px-[11px] py-1 rounded-full tracking-normal shrink-0 inline-flex items-center gap-1 border border-border">
+        <Badge tone="neutral" size="sm" className="tasks-progress tasks-summary shrink-0 gap-1">
           {stats.remaining === 0 && stats.total > 0 ? 'All done' : `${stats.remaining} left`}
           <svg
             width="9"
@@ -116,7 +120,7 @@ function renderTasksHeader(title: string, stats?: { remaining: number; total: nu
           >
             <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
           </svg>
-        </span>
+        </Badge>
       )}
     </div>
   );
@@ -125,7 +129,7 @@ function renderTasksHeader(title: string, stats?: { remaining: number; total: nu
 function renderTasksEmptyState() {
   return (
     <div className="tasks-empty flex flex-col items-center justify-center h-full text-center gap-1 p-3">
-      <div className="tasks-empty-icon w-11 h-11 rounded-full bg-ok-soft flex items-center justify-center mb-1" aria-hidden="true">
+      <IconBadge tone="ok" size="lg" shape="circle" className="tasks-empty-icon mb-1" aria-hidden="true">
         <svg
           width="26"
           height="26"
@@ -139,7 +143,7 @@ function renderTasksEmptyState() {
           <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
           <polyline points="22 4 12 14.01 9 11.01" />
         </svg>
-      </div>
+      </IconBadge>
       <span className="empty-title text-base font-extrabold text-ink">All tasks completed!</span>
       <span className="empty-subtitle text-sm font-semibold text-ink-muted mt-1">Time to put your feet up</span>
     </div>
@@ -177,8 +181,8 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
         ? ' opacity-60'
         : '';
   const stateClass = isDone
-    ? 'task-item-done bg-surface-muted border border-border'
-    : 'task-item-active bg-surface border border-border shadow-sm cursor-pointer active:scale-[0.98]';
+    ? 'task-item-done'
+    : 'task-item-active cursor-pointer active:scale-[0.98]';
   const completingClass = isPendingUndo
     ? ' completing pending-undo pointer-events-auto cursor-pointer'
     : isCompleting
@@ -186,67 +190,72 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
       : '';
 
   return (
-    <div
+    <Card
       key={itemId}
-      className={`task-item flex items-center gap-[10px] px-[10px] py-[7px] rounded-xl transition-[transform,opacity] duration-150 ease-out select-none ${stateClass}${completingClass}${opacityClass}`}
-      role="button"
-      tabIndex={0}
+      variant={isDone ? 'inset' : 'default'}
+      padding="xs"
+      elevation="sm"
+      interactive
+      render={
+        <button
+          type="button"
+          onClick={() => { onItemClick(itemId, listId, isDone); }}
+        />
+      }
+      className={`task-item flex-row items-center gap-[10px] w-full transition-[transform,opacity] duration-150 ease-out select-none ${stateClass}${completingClass}`}
       aria-label={`${title}${isPendingUndo ? ', Tap to undo' : isDone ? ', Completed' : ''}`}
       data-item-id={itemId}
       data-task-id={itemId}
       data-list-id={listId}
       data-completing={isCompleting ? 'true' : undefined}
       data-pending-undo={isPendingUndo ? 'true' : undefined}
-      onClick={() => { onItemClick(itemId, listId, isDone); }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onItemClick(itemId, listId, isDone);
-        }
-      }}
     >
-      <div className="task-check-glyph flex items-center justify-center shrink-0">
-        {isDone ? (
-          <div className="task-checkbox-done w-[19px] h-[19px] rounded-full bg-ok text-accent-fg shadow-sm flex items-center justify-center" aria-hidden="true">
-            <svg
-              width="11"
-              height="11"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          </div>
-        ) : (
-          <div className="task-checkbox-ring w-[19px] h-[19px] rounded-full border-2 border-accent bg-surface shadow-sm" aria-hidden="true" />
+      <div className={`flex flex-1 min-w-0 items-center gap-[10px]${opacityClass}`}>
+        <div className="task-check-glyph flex items-center justify-center shrink-0">
+          {isDone ? (
+            <IconBadge tone="ok" size="xs" shape="circle" className="task-checkbox-done" aria-hidden="true">
+              <svg
+                width="11"
+                height="11"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </IconBadge>
+          ) : (
+            <IconBadge tone="accent" size="xs" shape="circle" className="task-checkbox-ring" aria-hidden="true" />
+          )}
+        </div>
+        <div className="task-body flex flex-col overflow-hidden flex-1 min-w-0 gap-[2px]">
+          <span className={`task-title text-sm font-bold leading-tight whitespace-nowrap overflow-hidden text-ellipsis ${isDone ? 'line-through text-ink-muted' : 'text-ink'}`}>{title}</span>
+          {hasTags && (
+            <div className="task-tags flex flex-wrap gap-[6px] text-xs font-bold items-center mt-[1px]">
+              {section ? (
+                <span className="task-tag-section text-accent">#{section}</span>
+              ) : null}
+              {assignee ? (
+                <span className="task-tag-assignee text-ink-muted">@{assignee}</span>
+              ) : null}
+              {dueDate ? (
+                <Badge tone="danger" size="xs" className="task-tag-due">
+                  <span className="font-extrabold">{dueDate}</span>
+                </Badge>
+              ) : null}
+            </div>
+          )}
+        </div>
+        {isPendingUndo && (
+          <Badge tone="accent" size="xs" className="task-undo-badge ml-auto shrink-0" aria-label="Tap to undo">
+            <span className="font-bold">Undo</span>
+          </Badge>
         )}
       </div>
-      <div className="task-body flex flex-col overflow-hidden flex-1 min-w-0 gap-[2px]">
-        <span className={`task-title text-sm font-bold leading-tight whitespace-nowrap overflow-hidden text-ellipsis ${isDone ? 'line-through text-ink-muted' : 'text-ink'}`}>{title}</span>
-        {hasTags && (
-          <div className="task-tags flex flex-wrap gap-[6px] text-xs font-bold items-center mt-[1px]">
-            {section ? (
-              <span className="task-tag-section text-accent">#{section}</span>
-            ) : null}
-            {assignee ? (
-              <span className="task-tag-assignee text-ink-muted">@{assignee}</span>
-            ) : null}
-            {dueDate ? (
-              <span className="task-tag-due inline-flex items-center px-[6px] py-[1px] rounded-full bg-danger-soft text-danger text-xs font-extrabold">{dueDate}</span>
-            ) : null}
-          </div>
-        )}
-      </div>
-      {isPendingUndo && (
-        <span className="task-undo-badge ml-auto text-xs font-bold px-2 py-[2px] rounded-full bg-accent-soft text-accent border border-accent shrink-0" aria-label="Tap to undo">
-          Undo
-        </span>
-      )}
-    </div>
+    </Card>
   );
 }
 
@@ -402,10 +411,9 @@ export function TasksWidget({ id }: WidgetComponentProps) {
   return (
     <div className="widget-tasks flex flex-col flex-1 min-h-0 w-full h-full">
       {isError && (
-        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-sm font-semibold mb-[6px] shrink-0">
-          <span className="error-icon">⚠</span>
-          <span>Widget Error</span>
-        </div>
+        <Banner tone="danger" size="sm" icon={<span className="error-icon">⚠</span>} className="widget-error-banner mb-[6px] shrink-0">
+          Widget Error
+        </Banner>
       )}
 
       {!isHydrated ? (
