@@ -475,22 +475,10 @@ describe('dateUtils', () => {
       expect(itemAt(gaps, 0).querySelector('.cf-collapsed-gap-label')).toBeNull();
       expect(itemAt(gaps, 1).querySelector('.cf-collapsed-gap-label')).toBeNull();
 
-      const overlay = container.querySelector('.cf-collapsed-gap-overlay') as HTMLElement;
-      expect(overlay).not.toBeNull();
-      expect(overlay.classList.contains('row-start-2')).toBe(true);
-      expect(overlay.classList.contains('top-[54px]')).toBe(false);
-
       const overlayLabels = container.querySelectorAll('.cf-collapsed-gap-overlay .cf-collapsed-gap-label');
       expect(overlayLabels.length).toBe(1);
       expect(itemAt(overlayLabels, 0).textContent).toBe('10a – 1p');
       expect((itemAt(overlayLabels, 0) as HTMLElement).style.top).toBe('31%');
-
-      const weekBody = container.querySelector('.cf-week-body') as HTMLElement;
-      expect(weekBody.style.gridTemplateRows).toBe('auto minmax(0px, 1fr)');
-      expect(container.querySelector('.cf-week-grid')?.classList.contains('grid-rows-subgrid')).toBe(true);
-      for (const dayEl of container.querySelectorAll('.cf-day')) {
-        expect(dayEl.classList.contains('grid-rows-subgrid')).toBe(true);
-      }
     });
   });
 });

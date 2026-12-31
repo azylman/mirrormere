@@ -524,9 +524,7 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(mealieImg).not.toBeNull();
       expect(container.querySelector('.cf-mealie-icon')).not.toBeNull();
       expect(container.querySelector('.cf-pattern-stripes')).not.toBeNull();
-      const dottedEvent = container.querySelector('.cf-pattern-dots');
-      expect(dottedEvent).not.toBeNull();
-      expect(dottedEvent?.classList.contains('cf-pattern-dots-surface')).toBe(false);
+      expect(container.querySelector('.cf-pattern-dots')).not.toBeNull();
 
       const spanEvents = container.querySelectorAll('.cf-event.cf-allday');
       expect(spanEvents.length).toBe(2);

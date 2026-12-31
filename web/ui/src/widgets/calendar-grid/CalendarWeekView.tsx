@@ -192,7 +192,7 @@ export function CalendarWeekView({
                 return (
                   <div
                     key={day.date}
-                    className={`cf-day row-start-1 row-span-2 grid grid-rows-subgrid min-w-0 min-h-0 px-0.5 py-1 border-0 shadow-none overflow-hidden relative ${daySurfaceClass}${
+                    className={`cf-day row-start-1 row-span-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid min-w-0 min-h-0 px-0.5 py-1 border-0 shadow-none overflow-hidden relative ${daySurfaceClass}${
                       day.is_weekend ? ' cf-weekend' : ''
                     }${specialClass}`}
                     data-date={day.date}
