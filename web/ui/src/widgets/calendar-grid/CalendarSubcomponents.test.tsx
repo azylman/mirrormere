@@ -254,6 +254,19 @@ describe('CalendarHeader', () => {
     // Clicking should not throw when onSelectMember is undefined
     fireEvent.click(anonChip);
 
+    // Patterned members (dots/outline) should not apply surface background/border patterns to transparent legend chips
+    const patternedMembers: FamilyMember[] = [
+      { name: 'Dotted', initial: 'D', color: '#f5c2e7', text_color: '#1e1e2e', pattern: 'dots' },
+      { name: 'Outlined', initial: 'O', color: '#94e2d5', text_color: '#1e1e2e', pattern: 'outline' },
+    ];
+    const { container: patternedContainer } = render(
+      <CalendarHeader customTitle="Family Calendar" activeView="month" pageOffset={0} rangeLabelWeek="Oct 25 – 31, 2026" rangeLabelMonth="October 2026" rangeLabelDay="Tuesday, Oct 27" syncMessage={null} members={patternedMembers} onPrev={vi.fn()} onNext={vi.fn()} onResetDate={vi.fn()} onViewSwitch={vi.fn()}/>
+    );
+    const dottedChip = patternedContainer.querySelector('button[data-member="Dotted"]') as HTMLElement;
+    const outlinedChip = patternedContainer.querySelector('button[data-member="Outlined"]') as HTMLElement;
+    expect(dottedChip.classList.contains('cf-pattern-dots-surface')).toBe(false);
+    expect(outlinedChip.classList.contains('cf-pattern-outline-surface')).toBe(false);
+
     // Verify day view label is visible and week/month hidden
     const dayLabel = anonContainer.querySelector('.cf-label-day') as HTMLElement;
     const weekLabel = anonContainer.querySelector('.cf-label-week') as HTMLElement;

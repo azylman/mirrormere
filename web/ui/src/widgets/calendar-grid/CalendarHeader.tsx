@@ -203,13 +203,6 @@ export function CalendarHeader({
             {members.map((m, i) => {
               const isSelected = selectedMember === m.name;
               const isDimmed = Boolean(selectedMember && selectedMember !== m.name);
-              const isOutline = m.pattern === 'outline';
-              const patternClass = m.pattern === 'dots'
-                ? 'cf-pattern-dots-surface'
-                : isOutline
-                ? 'cf-pattern-outline-surface'
-                : '';
-              const borderResetClass = isOutline ? '' : ' border-0 shadow-none';
               return (
                 <button
                   type="button"
@@ -217,7 +210,7 @@ export function CalendarHeader({
                   data-member={m.name}
                   aria-pressed={isSelected}
                   onClick={() => onSelectMember?.(m.name)}
-                  className={`cf-member-chip cf-pattern-${m.pattern || 'solid'} ${patternClass} relative min-w-0 min-h-0 inline-flex items-center justify-center gap-[5px] bg-transparent${borderResetClass} px-1.5 py-0.5 rounded-full cursor-pointer touch-manipulation before:content-[''] before:absolute before:top-1/2 before:-inset-x-0.5 before:h-full before:min-h-12 before:-translate-y-1/2${
+                  className={`cf-member-chip cf-pattern-${m.pattern || 'solid'} relative min-w-0 min-h-0 inline-flex items-center justify-center gap-[5px] bg-transparent border-0 shadow-none px-1.5 py-0.5 rounded-full cursor-pointer touch-manipulation before:content-[''] before:absolute before:top-1/2 before:-inset-x-0.5 before:h-full before:min-h-12 before:-translate-y-1/2${
                     isSelected ? ' active' : ''
                   }${isDimmed ? ' dimmed opacity-45' : ' opacity-100'}`}
                   title={m.name}
