@@ -1,4 +1,5 @@
 import { Progress } from '@azylman/aerial-ui/progress';
+import { Text } from '@azylman/aerial-ui/text';
 import { memo, useEffect, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
@@ -91,9 +92,9 @@ export const CastProgressBar = memo(function CastProgressBar({
           <Progress.Indicator className="cast-progress-fill" />
         </Progress.Track>
       </Progress.Root>
-      <div className="cast-progress-times flex justify-between text-xs font-semibold text-ink-muted">
-        <span className="cast-progress-time tabular-nums">{formatSeconds(elapsed)}</span>
-        <span className="cast-progress-time tabular-nums">{formatSeconds(mediaDuration)}</span>
+      <div className="cast-progress-times flex justify-between">
+        <Text as="span" size="xs" weight="semibold" tone="muted" tabular className="cast-progress-time">{formatSeconds(elapsed)}</Text>
+        <Text as="span" size="xs" weight="semibold" tone="muted" tabular className="cast-progress-time">{formatSeconds(mediaDuration)}</Text>
       </div>
     </div>
   );

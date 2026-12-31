@@ -99,7 +99,7 @@ export function ScreenIndicator({
       {visible && onTogglePin ? (
         <Toggle
           type="button"
-          variant="ghost"
+          variant="segmented"
           size="sm"
           touchTarget
           pressed={pinned}

@@ -1,10 +1,12 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Banner } from '@azylman/aerial-ui/banner';
 import { Card } from '@azylman/aerial-ui/card';
+import { Heading } from '@azylman/aerial-ui/heading';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { Separator } from '@azylman/aerial-ui/separator';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
+import { Text } from '@azylman/aerial-ui/text';
 import mapPinUrl from '../../assets/icons/map-pin.svg';
 import {
   useState,
@@ -139,9 +141,9 @@ export function CalendarFeedWidget({
           <div className="calendar-header-icon-box w-auto h-auto rounded-none bg-transparent text-danger flex items-center justify-center shrink-0">
             <Icon name="calendar" size={19} className="calendar-header-icon" />
           </div>
-          <h2 className="calendar-header-title text-lg font-[650] text-ink m-0 tracking-tight">
+          <Heading level={2} size="lg" className="calendar-header-title m-0">
             {customTitle || 'Upcoming'}
-          </h2>
+          </Heading>
         </div>
 
         {activeCalendars.length > 0 && (
@@ -229,19 +231,19 @@ export function CalendarFeedWidget({
                       <span className="flex w-full flex-row items-center gap-3 px-2.5 py-2">
                       <div className="w-13 shrink-0">
                       <Card variant="recessed" padding="none" className="event-time-col w-full items-center justify-center">
-                        <div className="flex flex-col items-center justify-center py-1">
+                        <div className="flex flex-col items-center justify-center px-1 py-1">
                           {isAllDay ? (
-                            <span className="event-time-chip event-time-allday text-xs font-extrabold text-danger leading-tight text-center px-1 py-0.5 tabular-nums">
+                            <Text as="span" size="xs" weight="bold" tone="danger" align="center" tabular className="event-time-chip event-time-allday">
                               All Day
-                            </span>
+                            </Text>
                           ) : (
                             <>
-                              <span className="event-time-val text-xs font-black text-danger leading-none tracking-tight tabular-nums">
+                              <Text as="span" size="xs" weight="bold" tone="danger" tabular className="event-time-val">
                                 {formatTime('3:04', ev.start, tz)}
-                              </span>
-                              <span className="event-time-ampm text-xs font-extrabold text-ink-muted uppercase leading-none mt-px">
+                              </Text>
+                              <Text as="span" size="xs" weight="bold" tone="muted" uppercase className="event-time-ampm mt-px">
                                 {formatTime('PM', ev.start, tz)}
-                              </span>
+                              </Text>
                             </>
                           )}
                         </div>
@@ -249,24 +251,28 @@ export function CalendarFeedWidget({
                       </div>
                       <div className="event-details-col flex flex-col overflow-hidden flex-1 min-w-0">
                         <div className="event-title-row flex items-center gap-2 overflow-hidden">
-                          <span
-                            className="event-title text-sm font-bold text-ink whitespace-nowrap overflow-hidden text-ellipsis flex-1 min-w-0"
+                          <Text
+                            as="span"
+                            size="sm"
+                            weight="bold"
+                            truncate
+                            className="event-title flex-1 min-w-0"
                             title={ev.title}
                           >
                             {ev.title}
-                          </span>
+                          </Text>
                         </div>
                         {ev.location && (
                           <div
-                            className="event-location-row flex items-center gap-1 text-xs font-semibold text-ink-muted whitespace-nowrap overflow-hidden text-ellipsis mt-0.5"
+                            className="event-location-row flex items-center gap-1 whitespace-nowrap overflow-hidden text-ellipsis mt-0.5"
                             title={ev.location}
                           >
                             <span className="inline-flex shrink-0 text-danger">
                               <MaskIcon src={mapPinUrl} size={12} className="event-location-icon" />
                             </span>
-                            <span className="event-location-text whitespace-nowrap overflow-hidden text-ellipsis text-ink-muted">
+                            <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="event-location-text">
                               {ev.location}
-                            </span>
+                            </Text>
                           </div>
                         )}
                       </div>
@@ -306,12 +312,12 @@ export function CalendarFeedWidget({
           <IconBadge tone="neutral" size="sm" className="empty-icon mb-2">
             <Icon name="calendar" size={16} />
           </IconBadge>
-          <span className="empty-title text-base font-extrabold text-ink">
+          <Text as="span" size="base" weight="bold" className="empty-title">
             All clear! Enjoy your day
-          </span>
-          <span className="empty-subtitle text-sm font-semibold text-ink-muted mt-1">
+          </Text>
+          <Text as="span" size="sm" weight="semibold" tone="muted" className="empty-subtitle mt-1">
             No upcoming events on your agenda
-          </span>
+          </Text>
         </div>
       )}
 

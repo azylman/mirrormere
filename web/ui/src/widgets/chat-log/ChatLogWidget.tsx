@@ -1,6 +1,7 @@
 import { Banner } from '@azylman/aerial-ui/banner';
 import { Icon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
+import { Text } from '@azylman/aerial-ui/text';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
 import { formatTime } from '../format';
@@ -57,9 +58,9 @@ export function ChatLogWidget({ id }: WidgetComponentProps) {
       {rawMessages.length > 0 ? (
         <>
           <div className="chat-log-header flex items-baseline justify-between pb-1 border-b-2 border-ink mb-1.5 shrink-0">
-            <span className="chat-log-session text-lg font-bold tracking-wide">{sessionDisplay}</span>
+            <Text as="span" size="lg" weight="bold" className="chat-log-session">{sessionDisplay}</Text>
             {formattedUpdated ? (
-              <span className="chat-log-updated text-base font-mono tabular-nums">{formattedUpdated}</span>
+              <Text as="span" size="base" mono tabular className="chat-log-updated">{formattedUpdated}</Text>
             ) : null}
           </div>
           <div className="chat-log-messages flex flex-col justify-end gap-2 flex-1 min-h-0 overflow-hidden overscroll-contain">
@@ -92,24 +93,24 @@ export function ChatLogWidget({ id }: WidgetComponentProps) {
                   key={itemKey}
                   className={`chat-log-message shrink-0 pl-2 ${isHuman ? 'chat-log-human border-l-4 border-solid border-ink' : 'chat-log-agent border-l-2 border-dotted border-ink'}`}
                 >
-                  <div className="chat-log-meta text-base font-bold">
-                    <span className="chat-log-author font-bold">{authorDisplay}</span>
+                  <div className="chat-log-meta">
+                    <Text as="span" size="base" weight="bold" className="chat-log-author">{authorDisplay}</Text>
                     {formattedTs ? (
-                      <span className="chat-log-ts font-normal font-mono tabular-nums"> {formattedTs}</span>
+                      <Text as="span" size="base" weight="normal" mono tabular className="chat-log-ts"> {formattedTs}</Text>
                     ) : null}
                   </div>
-                  <div className={`chat-log-text text-lg leading-tight break-words${isHuman ? ' font-semibold' : ''}`}>{text}</div>
+                  <Text as="div" size="lg" weight={isHuman ? 'semibold' : 'normal'} className="chat-log-text break-words">{text}</Text>
                 </div>
               );
             })}
           </div>
         </>
       ) : (
-        <div className="chat-log-empty flex flex-col items-center justify-center h-full gap-2 text-lg text-ink-muted">
+        <div className="chat-log-empty flex flex-col items-center justify-center h-full gap-2">
           <IconBadge tone="neutral" size="sm">
             <Icon name="chat" size={16} />
           </IconBadge>
-          <span>No messages yet</span>
+          <Text as="span" size="lg" tone="muted">No messages yet</Text>
         </div>
       )}
     </div>

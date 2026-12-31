@@ -1,6 +1,7 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Spinner } from '@azylman/aerial-ui/spinner';
+import { Text } from '@azylman/aerial-ui/text';
 import { useEffect, useRef, useState } from 'react';
 import type { VideoSource } from '../sse/types';
 import { useTouchForwarding } from './useTouchForwarding';
@@ -362,7 +363,7 @@ export function VideoSlot({
           <span className="text-accent [html[data-visible='false']_&_svg]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&_svg]:[animation-play-state:paused]">
             <Spinner size="md" className="video-spinner-ring" />
           </span>
-          <span className="video-spinner-text font-sans text-sm font-medium tracking-wider text-accent">Waking Stream...</span>
+          <Text as="span" size="sm" weight="medium" tone="accent" className="video-spinner-text">Waking Stream...</Text>
         </div>
       )}
 

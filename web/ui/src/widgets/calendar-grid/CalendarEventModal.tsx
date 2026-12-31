@@ -3,6 +3,7 @@ import { Badge } from '@azylman/aerial-ui/badge';
 import { Card } from '@azylman/aerial-ui/card';
 import { Dialog } from '@azylman/aerial-ui/dialog';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
+import { Text } from '@azylman/aerial-ui/text';
 import mapPinUrl from '../../assets/icons/map-pin.svg';
 import {
   detectEventFlair,
@@ -106,7 +107,7 @@ export function CalendarEventModal({
         <Dialog.Portal>
           <Dialog.Backdrop data-motion="reduced" className="cf-modal-backdrop" />
           <Dialog.Popup
-            size="sm"
+            size="md"
             flush
             data-motion="reduced"
             className="cf-modal-popup"
@@ -126,9 +127,9 @@ export function CalendarEventModal({
 
             {/* Date & Time */}
             {modalDateTimeDisplay ? (
-              <div className="cf-modal-time text-sm text-ink-muted flex items-center gap-1.5">
+              <div className="cf-modal-time flex items-center gap-1.5">
                 <Icon name="clock" size={14} strokeWidth={2.2} className="cf-modal-icon" />
-                <span>{modalDateTimeDisplay}</span>
+                <Text as="span" size="sm" tone="muted">{modalDateTimeDisplay}</Text>
               </div>
             ) : null}
 
@@ -142,9 +143,9 @@ export function CalendarEventModal({
                 />
               </div>
             ) : event.location?.trim() && !isMealieImageSource(event.location) ? (
-              <div className="cf-modal-location text-sm text-ink-muted flex items-center gap-1.5">
+              <div className="cf-modal-location flex items-center gap-1.5">
                 <MaskIcon src={mapPinUrl} size={14} className="cf-modal-icon" />
-                <span>{event.location}</span>
+                <Text as="span" size="sm" tone="muted">{event.location}</Text>
               </div>
             ) : null}
 
@@ -223,9 +224,9 @@ export function CalendarEventModal({
                   className="cf-modal-description break-words whitespace-pre-wrap"
                 >
                   <div className={`overflow-y-auto overscroll-contain px-3 py-2 ${isMealie ? 'max-h-80' : 'max-h-30'}`}>
-                    <span className={isMealie ? 'text-sm leading-normal text-ink-muted' : 'text-xs leading-snug text-ink-muted'}>
+                    <Text as="span" size={isMealie ? 'sm' : 'xs'} tone="muted">
                       {desc}
-                    </span>
+                    </Text>
                   </div>
                 </Card>
               );

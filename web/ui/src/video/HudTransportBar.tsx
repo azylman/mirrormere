@@ -1,6 +1,7 @@
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { Progress } from '@azylman/aerial-ui/progress';
+import { Text } from '@azylman/aerial-ui/text';
 import { HudFastForwardIcon, HudNextIcon, HudPrevIcon, HudRewindIcon } from './HudIcons';
 
 export interface HudTransportBarProps {
@@ -101,9 +102,9 @@ export function HudTransportBar({
         className={`video-hud-progress-container box-border min-w-[220px] flex-1 items-center justify-between gap-3.5 px-1.5${hasProgress ? ' flex' : ' hidden'}`}
         id="video-hud-progress-container"
       >
-        <span className="video-hud-time video-hud-time-current min-w-11 text-center font-mono text-base font-bold text-ink-muted tabular-nums select-none" id="video-hud-time-current">
+        <Text as="span" size="base" weight="bold" tone="muted" align="center" mono tabular className="video-hud-time video-hud-time-current min-w-11 select-none" id="video-hud-time-current">
           {currentTimeStr}
-        </span>
+        </Text>
         <div
           className={`video-hud-progress-track group relative flex h-10 flex-1 cursor-pointer items-center touch-none${isScrubbing ? ' is-scrubbing' : ''}`}
           id="video-hud-progress-track"
@@ -125,9 +126,9 @@ export function HudTransportBar({
             </Progress.Track>
           </Progress.Root>
         </div>
-        <span className="video-hud-time video-hud-time-total min-w-11 text-center font-mono text-base font-bold text-ink-muted tabular-nums select-none" id="video-hud-time-total">
+        <Text as="span" size="base" weight="bold" tone="muted" align="center" mono tabular className="video-hud-time video-hud-time-total min-w-11 select-none" id="video-hud-time-total">
           {totalTimeStr}
-        </span>
+        </Text>
       </div>
 
       <Button

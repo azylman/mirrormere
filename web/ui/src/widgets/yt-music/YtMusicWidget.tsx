@@ -2,6 +2,7 @@ import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { SearchInput } from '@azylman/aerial-ui/search-input';
 import { Select } from '@azylman/aerial-ui/select';
+import { Text } from '@azylman/aerial-ui/text';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import { memo, useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
@@ -60,11 +61,11 @@ function MediaTile({
       <span className="flex w-full flex-row items-center gap-3 px-2.5 py-2">
         <img className={`tile-img h-[clamp(46px,8.8cqmin,72px)] w-[clamp(46px,8.8cqmin,72px)] shrink-0 bg-surface-muted object-cover ${isArtist ? 'rounded-full' : 'rounded-xl'} ${tileImgFilter(imgSrc, tileIndex)}`} src={imgSrc} loading="lazy" alt="" />
         <div className="tile-meta min-w-0 flex-1">
-          <div className="tile-title overflow-hidden text-ellipsis whitespace-nowrap text-base font-extrabold text-ink">
+          <Text as="div" size="base" weight="bold" truncate className="tile-title">
             {isPlaying && <span aria-hidden="true" className="mr-1 inline-flex align-middle"><YtMusicPlayIcon /></span>}
             {title}
-          </div>
-          {sub && <div className="tile-sub overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{sub}</div>}
+          </Text>
+          {sub && <Text as="div" size="xs" weight="semibold" tone="muted" truncate className="tile-sub">{sub}</Text>}
           {badge && <span className="tile-badge mt-1 inline-block rounded bg-surface-muted px-1.5 py-0.5 text-xs font-bold uppercase text-ink-muted">{badge}</span>}
         </div>
       </span>
@@ -149,8 +150,8 @@ function YtMusicMiniPlayer({
         aria-label="Open now playing"
         onClick={onOpenNowPlaying}
       >
-        <span className="np-title block w-full overflow-hidden text-ellipsis whitespace-nowrap text-left text-lg font-extrabold text-ink" id="np-title">{startingPlayback ? 'Starting playback...' : np.title || 'YouTube Music'}</span>
-        <span className="np-artist block w-full overflow-hidden text-ellipsis whitespace-nowrap text-left text-sm font-semibold text-ink-muted" id="np-artist">{np.artist || (np.title ? 'Ready' : 'Pick a playlist or search a song')}</span>
+        <Text as="span" size="lg" weight="bold" align="left" truncate className="np-title block w-full" id="np-title">{startingPlayback ? 'Starting playback...' : np.title || 'YouTube Music'}</Text>
+        <Text as="span" size="sm" weight="semibold" tone="muted" align="left" truncate className="np-artist block w-full" id="np-artist">{np.artist || (np.title ? 'Ready' : 'Pick a playlist or search a song')}</Text>
       </Button>
       <YtMusicTransport np={np} onShuffle={onShuffle} onPrev={onPrev} onPlayPause={onPlayPause} onNext={onNext} onStop={onStop} onVolumeChange={onVolumeChange} />
     </Card>
@@ -166,7 +167,7 @@ function YtMusicDiscovery({
   return (
     <div className={`ytm-discovery flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto ${SCROLLBAR_CLS}`} id="ytm-discovery">
       <div className="discovery-section flex shrink-0 flex-col gap-2.5" data-section="playlists">
-        <div className="discovery-section-header flex items-center justify-between px-0.5"><span className="discovery-section-title text-sm font-extrabold uppercase tracking-wider text-ink-muted">Playlists</span></div>
+        <div className="discovery-section-header flex items-center justify-between px-0.5"><Text as="span" size="sm" weight="bold" tone="muted" uppercase className="discovery-section-title">Playlists</Text></div>
         <div className="discovery-grid grid grid-cols-[repeat(auto-fill,minmax(clamp(160px,27cqw,240px),1fr))] gap-3">
           {playlists.map((p, idx) => (
             <MediaTile key={p.playlist_id} title={p.title} sub={`${(p.count || 0)} tracks · Shuffle`} thumb={p.thumb} tileIndex={idx} dataAttrs={{ 'data-pl': p.playlist_id, 'data-title': p.title }} onClick={() => { onPlayPlaylist(p); }} />
@@ -174,7 +175,7 @@ function YtMusicDiscovery({
         </div>
       </div>
       <div className="discovery-section flex shrink-0 flex-col gap-2.5" data-section="suggestions">
-        <div className="discovery-section-header flex items-center justify-between px-0.5"><span className="discovery-section-title text-sm font-extrabold uppercase tracking-wider text-ink-muted">Suggested Artists &amp; Albums</span></div>
+        <div className="discovery-section-header flex items-center justify-between px-0.5"><Text as="span" size="sm" weight="bold" tone="muted" uppercase className="discovery-section-title">Suggested Artists &amp; Albums</Text></div>
         <div className="discovery-grid grid grid-cols-[repeat(auto-fill,minmax(clamp(160px,27cqw,240px),1fr))] gap-3">
           {suggestions.map((sug, idx) => (
             <MediaTile key={sug.id} title={sug.title} sub={sug.subtitle || (sug.kind === 'artist' ? 'Artist' : 'Album')} badge={sug.kind} thumb={sug.thumb} tileIndex={idx} isArtist={sug.kind === 'artist'} dataAttrs={{ 'data-sug': sug.id }} onClick={() => { onPlaySuggestion(sug); }} />

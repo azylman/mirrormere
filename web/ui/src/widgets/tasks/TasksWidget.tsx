@@ -1,8 +1,10 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Banner } from '@azylman/aerial-ui/banner';
 import { Card } from '@azylman/aerial-ui/card';
+import { Heading } from '@azylman/aerial-ui/heading';
 import { Icon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
+import { Text } from '@azylman/aerial-ui/text';
 import { useEffect, useRef, useState } from 'react';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
@@ -95,7 +97,7 @@ function renderTasksHeader(title: string, stats?: { remaining: number; total: nu
         <div className="tasks-icon-box flex items-center justify-center shrink-0 bg-transparent text-ok" aria-hidden="true">
           <Icon name="check" size={15} strokeWidth={3} />
         </div>
-        <span className="tasks-title text-lg font-[650] text-ink leading-tight tracking-tight">{title}</span>
+        <Heading as="span" size="lg" className="tasks-title">{title}</Heading>
       </div>
       {stats && (
         <Badge tone="neutral" size="sm" className="tasks-progress tasks-summary shrink-0 gap-1">
@@ -113,8 +115,8 @@ function renderTasksEmptyState() {
       <IconBadge tone="ok" size="md" className="tasks-empty-icon mb-1" aria-hidden="true">
         <Icon name="check-circle" size={26} strokeWidth={2.5} />
       </IconBadge>
-      <span className="empty-title text-base font-extrabold text-ink">All tasks completed!</span>
-      <span className="empty-subtitle text-sm font-semibold text-ink-muted mt-1">Time to put your feet up</span>
+      <Text as="span" size="base" weight="bold" className="empty-title">All tasks completed!</Text>
+      <Text as="span" size="sm" weight="semibold" tone="muted" className="empty-subtitle mt-1">Time to put your feet up</Text>
     </div>
   );
 }
@@ -191,12 +193,12 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
         <div className="task-body flex flex-col overflow-hidden flex-1 min-w-0 gap-0.5">
           <span className={`task-title text-sm font-bold leading-tight whitespace-nowrap overflow-hidden text-ellipsis ${isDone ? 'line-through text-ink-muted' : 'text-ink'}`}>{title}</span>
           {hasTags && (
-            <div className="task-tags flex flex-wrap gap-1.5 text-xs font-bold items-center mt-0.5">
+            <div className="task-tags flex flex-wrap gap-1.5 items-center mt-0.5">
               {section ? (
-                <span className="task-tag-section text-accent">#{section}</span>
+                <Text as="span" size="xs" weight="bold" tone="accent" className="task-tag-section">#{section}</Text>
               ) : null}
               {assignee ? (
-                <span className="task-tag-assignee text-ink-muted">@{assignee}</span>
+                <Text as="span" size="xs" weight="bold" tone="muted" className="task-tag-assignee">@{assignee}</Text>
               ) : null}
               {dueDate ? (
                 <Badge tone="danger" size="sm" className="task-tag-due">
@@ -376,8 +378,8 @@ export function TasksWidget({ id }: WidgetComponentProps) {
       {!isHydrated ? (
         <>
           {customTitle ? renderTasksHeader(customTitle) : null}
-          <div className="tasks-loading flex items-center justify-center h-full text-ink-muted text-sm font-semibold">
-            <span>Loading checklist...</span>
+          <div className="tasks-loading flex items-center justify-center h-full">
+            <Text as="span" size="sm" weight="semibold" tone="muted">Loading checklist...</Text>
           </div>
         </>
       ) : (

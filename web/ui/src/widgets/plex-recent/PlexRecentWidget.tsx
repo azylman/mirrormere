@@ -5,6 +5,7 @@ import { Dialog } from '@azylman/aerial-ui/dialog';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { SearchInput } from '@azylman/aerial-ui/search-input';
 import { Tabs } from '@azylman/aerial-ui/tabs';
+import { Text } from '@azylman/aerial-ui/text';
 import tvIconUrl from '../../assets/icons/tv.svg';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
@@ -346,8 +347,8 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                 {ratingStr ? <Badge tone="warn" size="sm" className="rating-pill absolute right-1.5 top-1.5">★ {ratingStr}</Badge> : null}
               </div>
               <div className="meta flex w-full flex-col gap-0.5 px-2 pb-2 pt-1.5">
-                <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-xs font-extrabold leading-tight text-ink">{item.title}</div>
-                <div className="sub overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{item.subtitle || ''}</div>
+                <Text as="div" size="xs" weight="bold" truncate className="title">{item.title}</Text>
+                <Text as="div" size="xs" weight="semibold" tone="muted" truncate className="sub">{item.subtitle || ''}</Text>
               </div>
             </Card>
           );
@@ -369,7 +370,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                   <div className="detail-header flex items-start justify-between gap-2">
                     <div>
                       <Dialog.Title className="detail-title" id="detail-title">{selectedItem.title || 'Untitled'}</Dialog.Title>
-                      <div className="detail-sub text-xs font-bold text-warn" id="detail-sub">{formatDetailSub(selectedItem)}</div>
+                      <Text as="div" size="xs" weight="bold" tone="warn" className="detail-sub" id="detail-sub">{formatDetailSub(selectedItem)}</Text>
                     </div>
                     <Button
                       type="button"
@@ -385,7 +386,9 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                       <Icon name="x" size={16} />
                     </Button>
                   </div>
-                  <div className="detail-summary flex-1 touch-pan-y overflow-y-auto overscroll-contain pr-1 text-xs leading-snug text-ink-muted [scrollbar-width:thin]" id="detail-summary">{selectedItem.summary || 'No summary available.'}</div>
+                  <div className="detail-summary flex-1 touch-pan-y overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]" id="detail-summary">
+                    <Text as="div" size="xs" tone="muted">{selectedItem.summary || 'No summary available.'}</Text>
+                  </div>
                   {selectedItem.category !== 'upcoming' && selectedItem.category !== 'audiobook' && (
                     <div className="detail-actions mt-1.5 flex shrink-0 gap-2">
                       <Button
@@ -436,7 +439,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
             </form>
             <div className={POSTER_GRID_CLS} id="seerr-results">
               {seerrSearching && <div className="text-sm text-ink-muted opacity-70">Searching Seerr...</div>}
-              {seerrSearchError && <div className="text-sm text-danger">Search failed</div>}
+              {seerrSearchError && <Text as="div" size="sm" tone="danger">Search failed</Text>}
               {!seerrSearching && !seerrSearchError && seerrResults.map((item, idx) => {
                 const reqStatus = reqStatusMap[item.tmdb_id];
                 const isDone = item.status === 'available' || item.status === 'requested' || reqStatus === 'requested';
@@ -454,8 +457,8 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                       <Badge tone="neutral" size="sm" className="type-pill absolute left-1.5 top-1.5">{(item.media_type || '').toUpperCase()}</Badge>
                     </div>
                     <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
-                      <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-xs font-extrabold leading-tight text-ink">{item.title}</div>
-                      <div className="sub overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{item.year || ''}</div>
+                      <Text as="div" size="xs" weight="bold" truncate className="title">{item.title}</Text>
+                      <Text as="div" size="xs" weight="semibold" tone="muted" truncate className="sub">{item.year || ''}</Text>
                       <Button
                         type="button"
                         variant="primary"

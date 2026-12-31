@@ -1,7 +1,9 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Banner } from '@azylman/aerial-ui/banner';
+import { Heading } from '@azylman/aerial-ui/heading';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
+import { Text } from '@azylman/aerial-ui/text';
 import dropletUrl from '../../assets/icons/droplet.svg';
 import umbrellaUrl from '../../assets/icons/umbrella.svg';
 import windUrl from '../../assets/icons/wind.svg';
@@ -273,11 +275,11 @@ function renderCurrentHeader(props: WeatherCurrentHeaderProps) {
         </IconBadge>
         <div className="weather-header-titles flex flex-col min-w-0">
           {locationName ? (
-            <h2 className="weather-location-name text-base font-extrabold text-ink tracking-tight leading-tight m-0 whitespace-nowrap overflow-hidden text-ellipsis">{locationName}</h2>
+            <Heading level={2} size="md" truncate className="weather-location-name m-0">{locationName}</Heading>
           ) : (
-            <h2 className="weather-header-title text-base font-extrabold text-ink tracking-tight leading-tight m-0 whitespace-nowrap overflow-hidden text-ellipsis">Weather</h2>
+            <Heading level={2} size="md" truncate className="weather-header-title m-0">Weather</Heading>
           )}
-          <span className="weather-condition-text text-sm font-semibold text-ink-muted leading-tight whitespace-nowrap overflow-hidden text-ellipsis">{conditionText || 'Forecast'}</span>
+          <Text as="span" size="sm" weight="semibold" tone="muted" truncate className="weather-condition-text">{conditionText || 'Forecast'}</Text>
         </div>
       </div>
 
@@ -286,7 +288,7 @@ function renderCurrentHeader(props: WeatherCurrentHeaderProps) {
           <div className="weather-temp-main weather-current-main bubbly-font font-sans text-3xl font-black text-ink leading-none tabular-nums" title={conditionText}>
             {roundedTemp}{tempUnit}
           </div>
-          {hasDaily && <div className="weather-temp-range text-xs font-extrabold text-ink-muted mt-1 tracking-wide tabular-nums">H: {maxTemp}° • L: {minTemp}°</div>}
+          {hasDaily && <Text as="div" size="xs" weight="bold" tone="muted" tabular className="weather-temp-range mt-1">H: {maxTemp}° • L: {minTemp}°</Text>}
         </div>
       )}
     </div>
@@ -358,7 +360,7 @@ function renderHourlySection({ hourly, widgetId }: WeatherHourlySectionProps) {
           <IconBadge tone="neutral" size="sm" className="empty-icon mb-1">
             <Icon name="sun" size={16} />
           </IconBadge>
-          <span className="empty-title text-base font-extrabold text-ink">No hourly forecast available</span>
+          <Text as="span" size="base" weight="bold" className="empty-title">No hourly forecast available</Text>
         </div>
       )}
     </div>
@@ -370,18 +372,18 @@ interface WeatherMicroStatsProps { humidity: string; windSpeed: number; windUnit
 function renderMicroStats({ humidity, windSpeed, windUnit, precipProb }: WeatherMicroStatsProps) {
   return (
     <div className="weather-micro-stats flex items-center justify-between pt-2.5 border-t border-border mt-auto shrink-0 group-has-[.weather-school-day-strip]/weather:hidden">
-      <span className="weather-meta-stat weather-meta-humidity inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-muted" title={`Humidity: ${humidity}`}>
+      <Text as="span" size="sm" weight="bold" tone="muted" className="weather-meta-stat weather-meta-humidity inline-flex items-center gap-1.5" title={`Humidity: ${humidity}`}>
         <span className="inline-flex shrink-0 opacity-85"><MaskIcon src={dropletUrl} size={16} className="weather-meta-icon" /></span>
         <span>{humidity}</span>
-      </span>
-      <span className="weather-meta-stat weather-meta-wind inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-muted" title={`Wind: ${windSpeed} ${windUnit}`}>
+      </Text>
+      <Text as="span" size="sm" weight="bold" tone="muted" className="weather-meta-stat weather-meta-wind inline-flex items-center gap-1.5" title={`Wind: ${windSpeed} ${windUnit}`}>
         <span className="inline-flex shrink-0 opacity-85"><MaskIcon src={windUrl} size={16} className="weather-meta-icon" /></span>
         <span>{windSpeed} {windUnit}</span>
-      </span>
-      <span className="weather-meta-stat weather-meta-precip inline-flex items-center gap-1.5 text-sm font-extrabold text-info" title={`Precipitation: ${precipProb}%`}>
-        <span className="inline-flex shrink-0 opacity-85 text-info"><MaskIcon src={umbrellaUrl} size={16} className="weather-meta-icon" /></span>
+      </Text>
+      <Text as="span" size="sm" weight="bold" tone="info" className="weather-meta-stat weather-meta-precip inline-flex items-center gap-1.5" title={`Precipitation: ${precipProb}%`}>
+        <span className="inline-flex shrink-0 opacity-85"><MaskIcon src={umbrellaUrl} size={16} className="weather-meta-icon" /></span>
         <span>{precipProb}%</span>
-      </span>
+      </Text>
     </div>
   );
 }
@@ -489,8 +491,8 @@ export function WeatherForecastWidget({ id }: WidgetComponentProps) {
           {renderMicroStats({ humidity, windSpeed, windUnit, precipProb })}
         </>
       ) : (
-        <div className="weather-loading flex flex-col items-center justify-center flex-1 text-ink-muted text-sm gap-1.5">
-          <span>Loading weather forecast...</span>
+        <div className="weather-loading flex flex-col items-center justify-center flex-1 gap-1.5">
+          <Text as="span" size="sm" tone="muted">Loading weather forecast...</Text>
         </div>
       )}
     </div>
