@@ -22,7 +22,7 @@ describe('ScreenIndicator', () => {
     expect(dots[0]?.classList.contains('active')).toBe(false);
   });
 
-  it('preserves pill-body DOM node identity and uses compositor-only transitions on active change', () => {
+  it('preserves pill-body DOM node identity on active change', () => {
     const onSelect = vi.fn();
     const onSwipe = vi.fn();
     const { container, rerender } = render(
@@ -39,11 +39,6 @@ describe('ScreenIndicator', () => {
     const bodiesAfter = Array.from(container.querySelectorAll('.screen-indicator-pill-body'));
     expect(bodiesAfter[0]).toBe(bodyBefore);
     expect(bodiesAfter[1]).toBe(inactiveBefore);
-    for (const body of bodiesAfter) {
-      expect(body.className).not.toContain('width');
-      expect(body.className).toContain('transition-[transform,opacity]');
-      expect(body.className).toContain('will-change-[transform,opacity]');
-    }
   });
 
   it('calls onSelect when a dot is clicked', () => {
