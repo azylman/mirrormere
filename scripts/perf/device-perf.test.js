@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
+const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -419,4 +420,359 @@ test('compare-runs CLI exits 0 on valid reports and 2 on missing arguments', () 
   assert.equal(bad.status, 2);
 
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// --- run-device-profile.mjs ---
+
+function assertNoMutatingAdbCommand(adbCalls) {
+  for (const args of adbCalls) {
+    assert.ok(!args.includes('pm'), `unexpected pm command: ${args.join(' ')}`);
+    assert.ok(!args.includes('am'), `unexpected am command: ${args.join(' ')}`);
+    assert.ok(!args.includes('disable-user'), `unexpected disable-user: ${args.join(' ')}`);
+    assert.ok(!args.includes('force-stop'), `unexpected force-stop: ${args.join(' ')}`);
+  }
+}
+
+test('run-device-profile parseArgs and resolveAdbBinary handle defaults, env, flags, and errors', async () => {
+  const { parseArgs, resolveAdbBinary, DEFAULT_CDP_PORT, DEFAULT_SOCKET, UsageError } =
+    await loadModule('run-device-profile.mjs');
+
+  assert.equal(DEFAULT_CDP_PORT, 19222);
+  assert.equal(DEFAULT_SOCKET, 'chrome_devtools_remote');
+
+  assert.deepEqual(parseArgs([], { env: {} }), {
+    port: DEFAULT_CDP_PORT,
+    out: null,
+    rounds: null,
+    urlMatch: null,
+    serial: null,
+    adb: 'adb',
+    socket: DEFAULT_SOCKET,
+    dryRun: false,
+  });
+
+  assert.deepEqual(parseArgs([], { env: { ANDROID_SERIAL: 'dev-001', ADB: '/opt/sdk/adb' } }), {
+    port: DEFAULT_CDP_PORT,
+    out: null,
+    rounds: null,
+    urlMatch: null,
+    serial: 'dev-001',
+    adb: '/opt/sdk/adb',
+    socket: DEFAULT_SOCKET,
+    dryRun: false,
+  });
+
+  assert.deepEqual(
+    parseArgs(
+      [
+        '--port',
+        '19333',
+        '--out',
+        '/tmp/device-out.json',
+        '--rounds',
+        '5',
+        '--url-match',
+        '/display',
+        '--serial',
+        'emulator-5554',
+        '--adb',
+        '/usr/local/bin/adb',
+        '--socket',
+        'custom_devtools_socket',
+        '--dry-run',
+      ],
+      { env: {} },
+    ),
+    {
+      port: 19333,
+      out: '/tmp/device-out.json',
+      rounds: 5,
+      urlMatch: '/display',
+      serial: 'emulator-5554',
+      adb: '/usr/local/bin/adb',
+      socket: 'custom_devtools_socket',
+      dryRun: true,
+    },
+  );
+
+  assert.equal(resolveAdbBinary({ adb: '/explicit/adb', env: { ADB: '/env/adb' } }), '/explicit/adb');
+  assert.equal(resolveAdbBinary({ env: { ADB: '/env/adb' } }), '/env/adb');
+  assert.equal(resolveAdbBinary({ env: {} }), 'adb');
+
+  for (const badArgs of [
+    ['--port', '0'],
+    ['--port', '65536'],
+    ['--port', 'abc'],
+    ['--port', '1.5'],
+    ['--rounds', '0'],
+    ['--rounds', '-2'],
+    ['--rounds', '1e2'],
+    ['--rounds', 'abc'],
+    ['--out'],
+    ['--out', ''],
+    ['--serial', '   '],
+    ['--adb', ''],
+    ['--socket', 'bad socket;rm -rf /'],
+    ['--unknown'],
+    ['positional'],
+  ]) {
+    assert.throws(() => parseArgs(badArgs, { env: {} }), UsageError, `expected UsageError for ${badArgs.join(' ')}`);
+  }
+});
+
+test('checkDeviceAndSocket validates online device, live socket, and error cases', async () => {
+  const { checkDeviceAndSocket } = await loadModule('run-device-profile.mjs');
+
+  const okCalls = [];
+  const res = await checkDeviceAndSocket({
+    adb: '/custom/adb',
+    serial: 'device-123',
+    socket: 'chrome_devtools_remote',
+    env: {},
+    execFileImpl: async (bin, args) => {
+      okCalls.push([bin, ...args]);
+      if (args.includes('get-state')) return { stdout: 'device\n', stderr: '' };
+      return {
+        stdout: '0000000000000000: 00000002 00000000 00010000 0001 01 12345 @chrome_devtools_remote\n',
+        stderr: '',
+      };
+    },
+  });
+  assert.deepEqual(res, {
+    state: 'device',
+    socket: 'chrome_devtools_remote',
+    serial: 'device-123',
+    adb: '/custom/adb',
+  });
+  assert.deepEqual(okCalls, [
+    ['/custom/adb', '-s', 'device-123', 'get-state'],
+    ['/custom/adb', '-s', 'device-123', 'shell', 'grep', '-a', 'chrome_devtools_remote', '/proc/net/unix'],
+  ]);
+  assertNoMutatingAdbCommand(okCalls);
+
+  await assert.rejects(
+    checkDeviceAndSocket({
+      env: {},
+      execFileImpl: async () => ({ stdout: 'offline\n', stderr: '' }),
+    }),
+    /not online.*offline/,
+  );
+
+  await assert.rejects(
+    checkDeviceAndSocket({
+      serial: 'dev-offline',
+      env: {},
+      execFileImpl: async () => {
+        const err = new Error('device not found');
+        err.stderr = 'error: device not found';
+        throw err;
+      },
+    }),
+    /device "dev-offline" is not online/,
+  );
+
+  await assert.rejects(
+    checkDeviceAndSocket({
+      env: {},
+      execFileImpl: async (_bin, args) => {
+        if (args.includes('get-state')) return { stdout: 'device\n', stderr: '' };
+        const err = new Error('Command failed');
+        err.code = 1;
+        throw err;
+      },
+    }),
+    /Chrome TWA \/ remote debugging is not active/,
+  );
+
+  await assert.rejects(
+    checkDeviceAndSocket({
+      env: {},
+      execFileImpl: async (_bin, args) => {
+        if (args.includes('get-state')) return { stdout: 'device\n', stderr: '' };
+        return { stdout: '0000000000000000: 00000002 @chrome_devtools_remote_other\n', stderr: '' };
+      },
+    }),
+    /Live CDP socket "chrome_devtools_remote" was not found/,
+  );
+});
+
+test('runDeviceProfile orders forward -> profile-device.mjs -> forward --remove on success and failure', async () => {
+  const { runDeviceProfile } = await loadModule('run-device-profile.mjs');
+
+  const events = [];
+  const adbCalls = [];
+  let spawnedArgs = null;
+  let spawnedOpts = null;
+
+  const result = await runDeviceProfile({
+    port: 19444,
+    out: '/tmp/out.json',
+    rounds: 3,
+    urlMatch: '/display',
+    serial: 'dev-abc',
+    adb: '/bin/adb',
+    socket: 'chrome_devtools_remote',
+    env: {},
+    signalTarget: new EventEmitter(),
+    execFileImpl: async (bin, args) => {
+      adbCalls.push(args);
+      events.push(`${bin} ${args.join(' ')}`);
+      if (args.includes('get-state')) return { stdout: 'device\n', stderr: '' };
+      if (args.includes('grep')) return { stdout: '000: @chrome_devtools_remote\n', stderr: '' };
+      return { stdout: '', stderr: '' };
+    },
+    spawnImpl: (bin, args, opts) => {
+      spawnedArgs = args;
+      spawnedOpts = opts;
+      events.push(`spawn ${bin} ${path.basename(args[0])}`);
+      const child = new EventEmitter();
+      child.kill = () => {};
+      setImmediate(() => child.emit('exit', 0, null));
+      return child;
+    },
+  });
+
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(events, [
+    '/bin/adb -s dev-abc get-state',
+    '/bin/adb -s dev-abc shell grep -a chrome_devtools_remote /proc/net/unix',
+    '/bin/adb -s dev-abc forward tcp:19444 localabstract:chrome_devtools_remote',
+    `spawn ${process.execPath} profile-device.mjs`,
+    '/bin/adb -s dev-abc forward --remove tcp:19444',
+  ]);
+  assert.deepEqual(spawnedArgs.slice(1), [
+    '--port',
+    '19444',
+    '--out',
+    '/tmp/out.json',
+    '--rounds',
+    '3',
+    '--url-match',
+    '/display',
+  ]);
+  assert.equal(spawnedOpts.stdio, 'inherit');
+  assertNoMutatingAdbCommand(adbCalls);
+
+  // Profiler non-zero exit must still remove the port forward.
+  const failEvents = [];
+  const failAdbCalls = [];
+  await assert.rejects(
+    runDeviceProfile({
+      port: 19555,
+      serial: 'dev-xyz',
+      env: {},
+      signalTarget: new EventEmitter(),
+      execFileImpl: async (_bin, args) => {
+        failAdbCalls.push(args);
+        failEvents.push(args.join(' '));
+        if (args.includes('get-state')) return { stdout: 'device\n', stderr: '' };
+        if (args.includes('grep')) return { stdout: '@chrome_devtools_remote\n', stderr: '' };
+        return { stdout: '', stderr: '' };
+      },
+      spawnImpl: () => {
+        failEvents.push('spawn');
+        const child = new EventEmitter();
+        child.kill = () => {};
+        setImmediate(() => child.emit('exit', 7, null));
+        return child;
+      },
+    }),
+    (err) => err.exitCode === 7 && /exited with code 7/.test(err.message),
+  );
+  assert.deepEqual(failEvents, [
+    '-s dev-xyz get-state',
+    '-s dev-xyz shell grep -a chrome_devtools_remote /proc/net/unix',
+    '-s dev-xyz forward tcp:19555 localabstract:chrome_devtools_remote',
+    'spawn',
+    '-s dev-xyz forward --remove tcp:19555',
+  ]);
+  assertNoMutatingAdbCommand(failAdbCalls);
+});
+
+test('runDeviceProfile cleans up forward once on SIGINT, skips remove if forward fails, and supports dry-run', async () => {
+  const { runDeviceProfile } = await loadModule('run-device-profile.mjs');
+
+  // SIGINT cleanup
+  const sigTarget = new EventEmitter();
+  const sigAdbCalls = [];
+  const killedWith = [];
+  const sigResult = await runDeviceProfile({
+    port: 19666,
+    env: {},
+    signalTarget: sigTarget,
+    execFileImpl: async (_bin, args) => {
+      sigAdbCalls.push(args);
+      if (args.includes('get-state')) return { stdout: 'device\n', stderr: '' };
+      if (args.includes('grep')) return { stdout: '@chrome_devtools_remote\n', stderr: '' };
+      return { stdout: '', stderr: '' };
+    },
+    spawnImpl: () => {
+      const child = new EventEmitter();
+      child.kill = (sig) => {
+        killedWith.push(sig);
+        setImmediate(() => child.emit('exit', null, sig));
+      };
+      setImmediate(() => sigTarget.emit('SIGINT', 'SIGINT'));
+      return child;
+    },
+  });
+  assert.equal(sigResult.signal, 'SIGINT');
+  assert.deepEqual(killedWith, ['SIGINT']);
+  assert.equal(sigTarget.listenerCount('SIGINT'), 0);
+  assert.equal(sigTarget.listenerCount('SIGTERM'), 0);
+  assert.equal(sigAdbCalls.filter((args) => args.includes('--remove')).length, 1);
+  assertNoMutatingAdbCommand(sigAdbCalls);
+
+  // Forward creation failure must not invoke forward --remove.
+  const fwdFailCalls = [];
+  await assert.rejects(
+    runDeviceProfile({
+      port: 19777,
+      env: {},
+      signalTarget: new EventEmitter(),
+      execFileImpl: async (_bin, args) => {
+        fwdFailCalls.push(args);
+        if (args.includes('get-state')) return { stdout: 'device\n', stderr: '' };
+        if (args.includes('grep')) return { stdout: '@chrome_devtools_remote\n', stderr: '' };
+        throw new Error('cannot bind listener');
+      },
+      spawnImpl: () => {
+        throw new Error('spawn should not be called');
+      },
+    }),
+    /cannot bind listener/,
+  );
+  assert.equal(fwdFailCalls.filter((args) => args.includes('--remove')).length, 0);
+
+  // Dry run prints commands without calling execFileImpl or spawnImpl.
+  let outBuf = '';
+  const dryRes = await runDeviceProfile({
+    port: 19888,
+    rounds: 2,
+    serial: 'dev-dry',
+    dryRun: true,
+    env: {},
+    stdout: { write: (s) => { outBuf += s; } },
+    execFileImpl: async () => {
+      throw new Error('execFileImpl should not run in dry-run');
+    },
+    spawnImpl: () => {
+      throw new Error('spawnImpl should not run in dry-run');
+    },
+  });
+  assert.equal(dryRes.dryRun, true);
+  assert.match(outBuf, /adb -s dev-dry get-state/);
+  assert.match(outBuf, /adb -s dev-dry shell grep -a chrome_devtools_remote \/proc\/net\/unix/);
+  assert.match(outBuf, /adb -s dev-dry forward tcp:19888 localabstract:chrome_devtools_remote/);
+  assert.match(outBuf, /profile-device\.mjs --port 19888 --rounds 2/);
+  assert.match(outBuf, /adb -s dev-dry forward --remove tcp:19888/);
+
+  // CLI entrypoint sanity check.
+  const script = path.join(__dirname, 'run-device-profile.mjs');
+  const dryCli = spawnSync(process.execPath, [script, '--dry-run', '--port', '19999'], { encoding: 'utf8' });
+  assert.equal(dryCli.status, 0, dryCli.stderr);
+  assert.match(dryCli.stdout, /forward tcp:19999 localabstract:chrome_devtools_remote/);
+
+  const badCli = spawnSync(process.execPath, [script, '--bogus'], { encoding: 'utf8' });
+  assert.equal(badCli.status, 2);
 });
