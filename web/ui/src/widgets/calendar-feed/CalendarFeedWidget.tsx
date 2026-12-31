@@ -162,13 +162,12 @@ export function CalendarFeedWidget({
                 <StatusDot
                   key={idx}
                   size="sm"
-                  tone="neutral"
+                  tone="danger"
                   ring
                   {...(cal.color ? { color: cal.color } : {})}
                   aria-label={cal.name}
-                  className="calendar-avatar-dot cf-dot-fill -ml-1 first:ml-0"
+                  className="calendar-avatar-dot -ml-1 first:ml-0"
                   title={cal.name}
-                  style={cal.color ? ({ '--cf-dot-color': cal.color } as CSSProperties) : undefined}
                 />
               ))}
             </div>
@@ -307,14 +306,9 @@ export function CalendarFeedWidget({
                       )}
                       <StatusDot
                         size="xs"
-                        tone={ev.color ? 'neutral' : 'danger'}
+                        tone="danger"
                         {...(ev.color ? { color: ev.color } : {})}
-                        className={`event-accent-dot${ev.color ? ' cf-dot-fill' : ''}`}
-                        style={
-                          ev.color
-                            ? ({ '--cf-dot-color': ev.color } as CSSProperties)
-                            : undefined
-                        }
+                        className="event-accent-dot"
                       />
                     </Card>
                   );

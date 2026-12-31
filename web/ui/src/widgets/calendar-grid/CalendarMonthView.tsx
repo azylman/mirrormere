@@ -2,7 +2,6 @@ import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
-import type { CSSProperties } from 'react';
 import { detectDaySpecialStatus } from './CalendarWeekBands';
 import { resolveConfiguredSpecialDayLabel, stripMealiePrefix } from './dateUtils';
 import type { FamilyEvent, FamilyMember, FamilyMonthViewModel, ViewMode } from './types';
@@ -183,12 +182,12 @@ export function CalendarMonthView({
                             <StatusDot
                               key={dIdx}
                               size="xs"
+                              tone={dot.is_shared ? 'accent' : 'danger'}
                               {...(dotColor ? { color: dotColor } : {})}
                               className={`cf-month-dot cf-pattern-${dot.pattern || 'solid'} ${dotPatternClass(dot.pattern)} ${
-                                dot.is_shared ? 'cf-dot-shared-fill cf-dot-shared' : `cf-dot-fill cf-member-${dot.member_index}`
+                                dot.is_shared ? 'cf-dot-shared' : `cf-member-${dot.member_index}`
                               }`}
                               title={dot.name}
-                              style={dotColor ? ({ '--cf-dot-color': dotColor } as CSSProperties) : undefined}
                             />
                           );
                         })}

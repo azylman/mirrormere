@@ -298,7 +298,7 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
   const activeStyleLabel = slots.find((s) => s.styleLabel)?.styleLabel;
   return (
     <div
-      className="weather-school-day-strip grid grid-cols-3 gap-2 w-full h-full items-stretch"
+      className="weather-school-day-strip grid grid-cols-3 gap-2 w-full h-full items-stretch p-1.5"
       data-day={isTomorrow ? 'tomorrow' : 'today'}
       style={stripStyle}
     >

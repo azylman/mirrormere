@@ -21,7 +21,7 @@ import {
 
 export type { MusicState };
 
-const SCROLLBAR_CLS = 'mm-scrollbar-thin overscroll-contain pr-1';
+const SCROLLBAR_CLS = 'overscroll-contain pr-1 [scrollbar-width:thin]';
 const GRID_CLS = 'grid content-start gap-[clamp(8px,1.6cqmin,14px)] grid-cols-[repeat(auto-fill,minmax(clamp(165px,28cqw,250px),1fr))]';
 const FALLBACK_FILTERS = [
   '[filter:hue-rotate(258deg)_saturate(0.75)_brightness(1.06)]',

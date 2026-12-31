@@ -61,7 +61,7 @@ function formatBadge(item: PlexItem): string {
   return 'MOVIE';
 }
 
-const POSTER_GRID_CLS = 'plex-poster-grid poster-grid mm-scrollbar-thin grid flex-1 touch-pan-y grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-[9px] overflow-y-auto overscroll-contain pr-1';
+const POSTER_GRID_CLS = 'plex-poster-grid poster-grid grid flex-1 touch-pan-y grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-[9px] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]';
 const MODAL_CLS = 'overlay-modal absolute inset-0 z-50 box-border flex-col bg-scrim px-3.5 py-3';
 
 function TvIcon() {

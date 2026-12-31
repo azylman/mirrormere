@@ -28,8 +28,8 @@ import {
 const VOLUME_DEBOUNCE_MS = 150;
 const ACTION_ERROR_TIMEOUT_MS = 8000;
 
-const ROOT_CLS = 'widget-cast-control relative h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden bg-transparent font-sans text-ink';
-const INNER_CLS = 'cast-inner box-border flex h-full min-h-0 w-full min-w-0 flex-1 select-none flex-col';
+const ROOT_CLS = 'widget-cast-control relative h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden bg-transparent font-sans text-ink [container-name:cast-widget] [container-type:size]';
+const INNER_CLS = 'cast-inner box-border flex h-full min-h-0 w-full min-w-0 flex-1 select-none flex-col gap-3 px-4 py-3.5 cast-short-narrow:gap-1.5 cast-short-narrow:px-3 cast-short-narrow:py-2 cast-short-wide:gap-1.5 cast-short-wide:px-3 cast-short-wide:py-2';
 const STATE_VIEW_CLS = `${ROOT_CLS} cast-state-view flex select-none flex-col items-center justify-center gap-1.5 px-3.5 py-3 text-center`;
 
 const DOT_TONE: Readonly<Record<string, StatusDotTone>> = {
@@ -387,22 +387,22 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
         </Banner>
       ) : null}
 
-      <div className="cast-body cast-hero flex min-h-0 min-w-0 flex-1">
-        <div className="cast-art-stage min-w-0 items-center">
-          <div className="cast-art-wrap flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-surface-muted">
+      <div className="cast-body cast-hero flex min-h-0 min-w-0 flex-1 flex-col gap-3 cast-wide:flex-row cast-wide:items-stretch cast-wide:gap-5 cast-wide:[container-name:cast-body] cast-wide:[container-type:size] cast-short-narrow:justify-center cast-short-narrow:gap-1.5 cast-short-wide:gap-3">
+        <div className="cast-art-stage flex min-h-[72px] min-w-0 flex-1 items-center justify-center overflow-hidden [container-name:cast-art-stage] [container-type:size] cast-wide:min-h-0 cast-wide:flex-none cast-wide:justify-start cast-wide:overflow-visible cast-wide:[container-type:normal] cast-short-narrow:hidden">
+          <div className="cast-art-wrap flex h-[min(100cqw,100cqh)] w-[min(100cqw,100cqh)] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-surface-muted cast-wide:h-[min(100cqh,46cqw)] cast-wide:w-[min(100cqh,46cqw)] cast-wide:self-center">
             <CastArtwork artworkUrl={artUrl} isCurrentPane={isCurrentPane} broken={isArtworkBroken} onError={handleArtworkError} />
           </div>
         </div>
 
-        <div className="cast-content flex min-h-0 min-w-0 flex-col">
-          <div className="cast-meta flex min-w-0">
-            <div className="cast-title-row flex min-w-0 max-w-full items-center">
-              <h2 className="cast-track-title m-0 overflow-hidden text-ellipsis whitespace-nowrap font-extrabold leading-tight text-ink">{displayTitle}</h2>
+        <div className="cast-content flex min-h-0 min-w-0 flex-none flex-col gap-2.5 cast-wide:flex-1 cast-wide:justify-between cast-wide:gap-3 cast-short-narrow:gap-1.5 cast-short-wide:justify-center cast-short-wide:gap-1.5">
+          <div className="cast-meta flex min-w-0 flex-col items-center gap-1 text-center cast-wide:items-start cast-wide:text-left cast-short-narrow:flex-row cast-short-narrow:items-baseline cast-short-narrow:gap-2 cast-short-wide:flex-row cast-short-wide:items-baseline cast-short-wide:gap-2">
+            <div className="cast-title-row flex min-w-0 max-w-full items-center cast-short-narrow:flex-[0_1_auto] cast-short-wide:flex-[0_1_auto]">
+              <h2 className="cast-track-title m-0 overflow-hidden text-ellipsis whitespace-nowrap text-lg font-extrabold leading-tight text-ink cast-wide:text-2xl cast-short-narrow:text-base cast-short-wide:text-base">{displayTitle}</h2>
             </div>
             {displayArtist !== undefined ? (
-              <div className="cast-track-artist max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-semibold text-ink-muted">{displayArtist}</div>
+              <div className="cast-track-artist max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold text-ink-muted cast-wide:text-base cast-short-narrow:min-w-0 cast-short-narrow:flex-[0_1_auto] cast-short-narrow:text-xs cast-short-wide:min-w-0 cast-short-wide:flex-[0_1_auto] cast-short-wide:text-xs">{displayArtist}</div>
             ) : null}
-            <div className="cast-badges min-w-0 items-center gap-1.5">
+            <div className="cast-badges mt-0.5 flex min-w-0 items-center justify-center gap-1.5 cast-wide:justify-start cast-short-narrow:hidden cast-short-wide:hidden">
               {activeDevice.app_name !== undefined ? (
                 <Badge tone="neutral" size="xs" className="cast-app-badge max-w-[160px] overflow-hidden">
                   <span className="overflow-hidden text-ellipsis whitespace-nowrap">{activeDevice.app_name}</span>
@@ -414,7 +414,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
             </div>
           </div>
 
-          <div className="cast-bottom flex min-w-0 w-full shrink-0 flex-col">
+          <div className="cast-bottom flex min-w-0 w-full shrink-0 flex-col gap-2.5 cast-wide:mt-auto cast-short-narrow:gap-1 cast-short-wide:gap-1">
             <CastProgressBar
               state={activeDevice.state}
               mediaDuration={activeDevice.media_duration}
@@ -423,7 +423,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
             />
 
             <div
-              className="cast-controls flex w-full shrink-0 items-center"
+              className="cast-controls flex w-full shrink-0 flex-col items-center gap-2.5 cast-xl:flex-row cast-xl:justify-center cast-xl:gap-5 cast-short-narrow:gap-y-1 cast-short-wide:gap-y-1"
               role="toolbar"
               aria-label="Playback controls"
               data-prevent-screen-swipe=""
@@ -444,7 +444,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
               </div>
 
               {supportsVolumeSet || supportsVolumeMute ? (
-                <div className="cast-volume flex min-w-0 items-center gap-2" data-prevent-screen-swipe="">
+                <div className="cast-volume flex w-full min-w-0 items-center gap-2 cast-xl:w-auto cast-xl:max-w-[240px] cast-xl:flex-[1_1_160px]" data-prevent-screen-swipe="">
                   {supportsVolumeMute ? (
                     <Toggle type="button" variant="pill" size="touch" pressed={isMuted} className={`cast-btn cast-btn-mute${isMuted ? ' is-muted' : ''}`} aria-label={isMuted ? 'Unmute' : 'Mute'} disabled={isBusy} onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}>
                       {isMuted ? <CastMutedIcon /> : <CastVolumeIcon />}

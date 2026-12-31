@@ -132,7 +132,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
             {queue.length} {queue.length === 1 ? 'track' : 'tracks'}
           </span>
         </div>
-        <div className="np-queue-list mm-scrollbar-thin flex min-h-0 flex-1 touch-pan-y flex-col gap-[clamp(5px,1.2cqmin,10px)] overflow-y-auto overscroll-contain pr-0.5" id="np-queue-list">
+        <div className="np-queue-list flex min-h-0 flex-1 touch-pan-y flex-col gap-[clamp(5px,1.2cqmin,10px)] overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]" id="np-queue-list">
           {queue.length === 0 ? (
             <div className="np-queue-empty py-5 text-center text-sm text-ink-muted opacity-70">Queue is empty</div>
           ) : (

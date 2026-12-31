@@ -2,6 +2,30 @@
 @import "@azylman/aerial-ui/theme.css";
 @import "@azylman/aerial-ui/fonts.css";
 
+@custom-variant cast-wide {
+  @container cast-widget (min-width: 420px) and (min-aspect-ratio: 6/5) {
+    @slot;
+  }
+}
+
+@custom-variant cast-xl {
+  @container cast-widget (min-width: 820px) and (min-aspect-ratio: 6/5) {
+    @slot;
+  }
+}
+
+@custom-variant cast-short-narrow {
+  @container cast-widget (max-height: 440px) and ((max-width: 419px) or (max-aspect-ratio: 11999/10000)) {
+    @slot;
+  }
+}
+
+@custom-variant cast-short-wide {
+  @container cast-widget (max-height: 359px) and (min-width: 420px) and (min-aspect-ratio: 6/5) {
+    @slot;
+  }
+}
+
 @layer base {
   :root,
   :root[data-theme="day"] {
@@ -46,10 +70,6 @@
 }
 
 @layer components {
-  .screen-indicator {
-    touch-action: none;
-  }
-
   /* Expanded 48px hit area for @azylman/aerial-ui Button size="xs" (no touchTarget prop in 0.1.47). */
   .mm-touch-target-hit {
     position: relative;
@@ -66,10 +86,6 @@
     min-width: 3rem;
     min-height: 3rem;
     transform: translate(-50%, -50%);
-  }
-
-  .mm-compositor-heartbeat {
-    animation: mm-compositor-pulse 2s infinite linear;
   }
 
   /* Video / live-view overlay surface helpers using canonical Aerial tokens */
@@ -135,24 +151,12 @@
     );
   }
 
-  .cf-dot-fill {
-    background-color: var(--cf-dot-color, var(--ae-danger));
-  }
-
-  .cf-dot-shared-fill {
-    background-color: var(--cf-dot-color, var(--cf-shared, var(--ae-accent)));
-  }
-
   .cf-owner-dot-fill {
     background-color: var(--cf-owner-color, var(--ae-accent));
   }
 
   .cf-event-owner-dot-ring {
     box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--ae-ink) 75%, transparent);
-  }
-
-  .cf-cols-grid {
-    grid-template-columns: repeat(var(--cf-cols), minmax(0, 1fr));
   }
 
   /* Moved to @layer utilities below so dynamic calendar event/day colors, pill colors, school-day badges, and drop-hover state override Card/Button/Badge utilities. */
@@ -209,10 +213,6 @@
     border: 1px solid rgb(var(--ae-ink-rgb) / 0.12);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-  }
-
-  .cf-event-title-pad {
-    padding-right: var(--cf-pr);
   }
 
   .cf-pattern-dots-surface {
@@ -353,268 +353,6 @@
   .weather-school-day-forecast {
     color: rgb(var(--ae-media-ink-rgb) / 0.92);
     text-shadow: 0 2px 6px rgb(var(--ae-media-scrim-rgb) / 0.9);
-  }
-
-  /* Cast control responsive container queries (horizontal vs vertical layouts) */
-  .widget-cast-control {
-    container-name: cast-widget;
-    container-type: size;
-  }
-
-  .cast-inner {
-    gap: 0.75rem;
-    padding: 0.875rem 1rem;
-  }
-
-  .cast-body {
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .cast-art-stage {
-    display: flex;
-    flex: 1 1 0%;
-    min-height: 72px;
-    justify-content: center;
-    overflow: hidden;
-    container-name: cast-art-stage;
-    container-type: size;
-  }
-
-  .cast-art-wrap {
-    width: min(100cqw, 100cqh);
-    height: min(100cqw, 100cqh);
-  }
-
-  .cast-content {
-    flex: 0 0 auto;
-    gap: 0.625rem;
-  }
-
-  .cast-meta {
-    flex-direction: column;
-    gap: 0.25rem;
-    align-items: center;
-    text-align: center;
-  }
-
-  .cast-badges {
-    display: flex;
-    margin-top: 0.125rem;
-    justify-content: center;
-  }
-
-  .cast-progress {
-    margin-top: 0.375rem;
-  }
-
-  .cast-track-title {
-    font-size: 1.125rem;
-  }
-
-  .cast-track-artist {
-    font-size: 0.875rem;
-  }
-
-  .cast-bottom {
-    gap: 0.625rem;
-  }
-
-  .cast-controls {
-    flex-direction: column;
-    gap: 0.625rem;
-  }
-
-  .cast-volume {
-    width: 100%;
-  }
-
-  @container cast-widget (min-width: 420px) and (min-aspect-ratio: 6/5) {
-    .cast-body {
-      flex-direction: row;
-      align-items: stretch;
-      gap: 1.25rem;
-      container-name: cast-body;
-      container-type: size;
-    }
-
-    .cast-art-stage {
-      flex: 0 0 auto;
-      min-height: 0;
-      container-type: normal;
-      justify-content: flex-start;
-      overflow: visible;
-    }
-
-    .cast-art-wrap {
-      width: min(100cqh, 46cqw);
-      height: min(100cqh, 46cqw);
-      align-self: center;
-    }
-
-    .cast-content {
-      flex: 1 1 0%;
-      justify-content: space-between;
-      gap: 0.75rem;
-    }
-
-    .cast-meta {
-      align-items: flex-start;
-      text-align: left;
-    }
-
-    .cast-badges {
-      justify-content: flex-start;
-    }
-
-    .cast-track-title {
-      font-size: 1.375rem;
-    }
-
-    .cast-track-artist {
-      font-size: 1rem;
-    }
-
-    .cast-bottom {
-      margin-top: auto;
-    }
-  }
-
-  @container cast-widget (min-width: 820px) and (min-aspect-ratio: 6/5) {
-    .cast-controls {
-      flex-direction: row;
-      justify-content: center;
-      gap: 1.25rem;
-    }
-
-    .cast-volume {
-      width: auto;
-      max-width: 240px;
-      flex: 1 1 160px;
-    }
-  }
-
-  /* Compact layout for short cards so transport and volume controls never clip */
-  @container cast-widget (max-height: 440px) and ((max-width: 419px) or (max-aspect-ratio: 11999/10000)) {
-    .cast-inner {
-      gap: 0.375rem;
-      padding: 0.5rem 0.75rem;
-    }
-
-    .cast-body {
-      gap: 0.375rem;
-      justify-content: center;
-    }
-
-    .cast-art-stage {
-      display: none;
-    }
-
-    .cast-content {
-      gap: 0.375rem;
-    }
-
-    .cast-meta {
-      flex-direction: row;
-      align-items: baseline;
-      gap: 0.5rem;
-    }
-
-    .cast-title-row,
-    .cast-track-artist {
-      flex: 0 1 auto;
-      min-width: 0;
-    }
-
-    .cast-badges {
-      display: none;
-    }
-
-    .cast-track-title {
-      font-size: 1rem;
-    }
-
-    .cast-track-artist {
-      font-size: 0.8125rem;
-    }
-
-    .cast-bottom {
-      gap: 0.25rem;
-    }
-
-    .cast-progress {
-      margin-top: 0;
-    }
-
-    .cast-controls {
-      row-gap: 0.25rem;
-    }
-  }
-
-  @container cast-widget (max-height: 359px) and (min-width: 420px) and (min-aspect-ratio: 6/5) {
-    .cast-inner {
-      gap: 0.375rem;
-      padding: 0.5rem 0.75rem;
-    }
-
-    .cast-body {
-      gap: 0.75rem;
-    }
-
-    .cast-content {
-      gap: 0.375rem;
-      justify-content: center;
-    }
-
-    .cast-meta {
-      flex-direction: row;
-      align-items: baseline;
-      gap: 0.5rem;
-    }
-
-    .cast-title-row,
-    .cast-track-artist {
-      flex: 0 1 auto;
-      min-width: 0;
-    }
-
-    .cast-badges {
-      display: none;
-    }
-
-    .cast-track-title {
-      font-size: 1rem;
-    }
-
-    .cast-track-artist {
-      font-size: 0.8125rem;
-    }
-
-    .cast-bottom {
-      gap: 0.25rem;
-    }
-
-    .cast-progress {
-      margin-top: 0;
-    }
-
-    .cast-controls {
-      row-gap: 0.25rem;
-    }
-  }
-
-  /* Custom slim scrollbar thumb */
-  .mm-scrollbar-thin {
-    scrollbar-width: thin;
-  }
-
-  .mm-scrollbar-thin::-webkit-scrollbar {
-    width: 5px;
-  }
-
-  .mm-scrollbar-thin::-webkit-scrollbar-thumb {
-    border-radius: var(--ae-radius-full);
-    background-color: rgb(var(--ae-ink-rgb) / 0.2);
   }
 }
 
