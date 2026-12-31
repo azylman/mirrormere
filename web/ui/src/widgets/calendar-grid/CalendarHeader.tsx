@@ -24,10 +24,10 @@ const NAV_BTN_CLASS =
   'cf-nav-btn cf-nav-hover border-0 text-ink-muted cursor-pointer min-w-0 min-h-0 w-[22px] h-[22px] p-0 leading-none rounded-full inline-flex items-center justify-center touch-manipulation select-none transition-[color,background-color,transform] duration-150 ease-out hover:text-ink active:text-ink active:scale-[0.92] [&_svg]:block';
 
 const VIEW_BTN_BASE =
-  'cf-view-btn cf-view-btn-idle bg-transparent border-0 text-xs font-medium min-w-0 min-h-8 px-[13px] py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink dark:hover:text-ink';
+  'cf-view-btn cf-view-btn-idle bg-transparent border-0 text-xs font-medium min-w-0 min-h-8 px-[13px] py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink';
 
 const VIEW_BTN_ACTIVE =
-  'active bg-white text-ink font-semibold shadow-sm dark:bg-surface-elevated dark:text-white dark:font-semibold dark:shadow-sm';
+  'active bg-surface text-ink font-semibold shadow-sm';
 
 const VIEW_TABS: readonly { view: ViewMode; label: string }[] = [
   { view: '5day', label: '5-Day' },
@@ -76,7 +76,7 @@ export function CalendarHeader({
   };
 
   return (
-    <div className="cf-header cf-subtle-divider flex items-center justify-between w-full pb-2 mb-2 border-b dark:border-border">
+    <div className="cf-header cf-subtle-divider flex items-center justify-between w-full pb-2 mb-2 border-b border-border">
       <div className="cf-header-left flex items-center gap-3 min-w-0">
         <div className="cf-title-badge bg-transparent border-0 shadow-none w-auto h-auto p-0 rounded-lg text-accent flex items-center justify-center shrink-0">
           <svg
@@ -100,7 +100,7 @@ export function CalendarHeader({
           {customTitle}
         </h2>
 
-        <div className="cf-date-row cf-date-pill cf-subtle-track inline-flex items-center gap-0.5 border dark:border-border rounded-full px-1 py-0.5 shrink-0">
+        <div className="cf-date-row cf-date-pill cf-subtle-track inline-flex items-center gap-0.5 border border-border rounded-full px-1 py-0.5 shrink-0">
           <button
             type="button"
             className={`${NAV_BTN_CLASS} cf-prev-btn`}

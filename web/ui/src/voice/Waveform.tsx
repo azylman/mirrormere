@@ -381,7 +381,7 @@ function WaveformRenderer({ levelsUrl, gain }: WaveformRendererProps) {
 
   return (
     <svg ref={svgRef} className="mm-voice-waveform pointer-events-none fixed right-[3vw] bottom-[3vh] z-[9000] size-[18vh] opacity-0 transition-opacity duration-200 ease-out [&.is-active]:opacity-100 motion-reduce:transition-none" viewBox="0 0 100 100" aria-hidden="true">
-      <polyline ref={polylineRef} className="mm-voice-waveform__line fill-none stroke-ink stroke-[1.4] [stroke-linecap:round]" />
+      <polyline ref={polylineRef} className="mm-voice-waveform__line fill-none stroke-ink stroke-1 [stroke-linecap:round]" />
     </svg>
   );
 }

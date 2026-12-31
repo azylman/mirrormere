@@ -43,7 +43,7 @@ function MediaTile({
   const imgSrc = thumb || DEFAULT_ART;
   return (
     <div
-      className={`media-tile flex cursor-pointer touch-manipulation items-center gap-[clamp(8px,1.6cqmin,14px)] rounded-xl border border-border bg-surface-muted px-[clamp(10px,1.8cqmin,16px)] py-[clamp(8px,1.5cqmin,14px)] active:scale-97 dark:border-border ${isArtist ? 'kind-artist' : ''}`}
+      className={`media-tile flex cursor-pointer touch-manipulation items-center gap-[clamp(8px,1.6cqmin,14px)] rounded-xl border border-border bg-surface-muted px-[clamp(10px,1.8cqmin,16px)] py-[clamp(8px,1.5cqmin,14px)] active:scale-97 ${isArtist ? 'kind-artist' : ''}`}
       role="button"
       tabIndex={0}
       aria-label={`Play ${title}`}
@@ -127,7 +127,7 @@ function YtMusicMiniPlayer({
   'use no memo';
   const artSrc = np.thumb || DEFAULT_ART;
   return (
-    <div className="player-deck flex shrink-0 items-center gap-[clamp(12px,2.2cqmin,20px)] rounded-2xl border border-border bg-surface-muted px-[clamp(12px,2.4cqmin,22px)] py-[clamp(10px,2cqmin,18px)] dark:border-border">
+    <div className="player-deck flex shrink-0 items-center gap-[clamp(12px,2.2cqmin,20px)] rounded-2xl border border-border bg-surface-muted px-[clamp(12px,2.4cqmin,22px)] py-[clamp(10px,2cqmin,18px)]">
       <img className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover ${artSrc.includes('ytube_music_player') ? '[filter:hue-rotate(12deg)_saturate(0.75)_brightness(1.06)]' : ''}`} id="np-art" src={artSrc} alt={np.title || 'Now Playing'} />
       <div className="np-meta flex min-w-0 flex-1 flex-col gap-1" role="button" tabIndex={0} aria-label="Open now playing" onClick={onOpenNowPlaying} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenNowPlaying(); } }}>
         <div className="np-title overflow-hidden text-ellipsis whitespace-nowrap text-lg font-extrabold text-ink" id="np-title">{startingPlayback ? 'Starting playback...' : np.title || 'YouTube Music'}</div>

@@ -170,15 +170,15 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
   const hasTags = Boolean(section || assignee || dueDate);
 
   const opacityClass = isPendingUndo
-    ? ' opacity-[0.82]'
+    ? ' opacity-80'
     : isCompleting
       ? ' opacity-50'
       : isDone
-        ? ' opacity-[0.62]'
+        ? ' opacity-60'
         : '';
   const stateClass = isDone
-    ? 'task-item-done bg-surface-elevated border border-border dark:bg-surface-muted dark:border-none'
-    : 'task-item-active bg-surface border border-accent-border shadow-sm cursor-pointer active:scale-[0.98] dark:bg-surface-muted dark:border dark:border-border dark:shadow-none';
+    ? 'task-item-done bg-surface-muted border border-border'
+    : 'task-item-active bg-surface border border-border shadow-sm cursor-pointer active:scale-[0.98]';
   const completingClass = isPendingUndo
     ? ' completing pending-undo pointer-events-auto cursor-pointer'
     : isCompleting
@@ -222,7 +222,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
             </svg>
           </div>
         ) : (
-          <div className="task-checkbox-ring w-[19px] h-[19px] rounded-full border-2 border-accent bg-surface dark:bg-scrim" aria-hidden="true" />
+          <div className="task-checkbox-ring w-[19px] h-[19px] rounded-full border-2 border-accent bg-surface" aria-hidden="true" />
         )}
       </div>
       <div className="task-body flex flex-col overflow-hidden flex-1 min-w-0 gap-[2px]">

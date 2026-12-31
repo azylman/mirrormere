@@ -345,7 +345,7 @@ function renderPictureEntityCard(card: LovelaceCard, entityId: string, ctx: Ctx,
     <Card key={key} padding="none" elevation="sm" interactive className="ha-card ha-card-picture cursor-pointer box-border" data-entity-id={entityId} data-domain={getDomain(entityId)} data-state={state} onClick={handleTap}>
       <div className="ha-picture-container relative w-full aspect-video bg-scrim">
         {imageSrc ? <img src={imageSrc} alt={name} className="ha-picture-img w-full h-full object-cover block" loading="lazy" /> : <div className="ha-picture-fallback w-full h-full flex items-center justify-center text-ink-muted text-sm"><span>📹 {name}</span></div>}
-        <div className="ha-picture-footer mm-dark-scrim-t absolute bottom-0 left-0 right-0 px-[0.6rem] py-[0.4rem] flex justify-between items-center text-sm text-white"><span className="ha-picture-name font-medium">{name}</span><span className="ha-picture-state mm-picture-state-ink text-xs">{state}</span></div>
+        <div className="ha-picture-footer mm-dark-scrim-t absolute bottom-0 left-0 right-0 px-[0.6rem] py-[0.4rem] flex justify-between items-center text-sm text-media-ink"><span className="ha-picture-name font-medium">{name}</span><span className="ha-picture-state mm-picture-state-ink text-xs">{state}</span></div>
       </div>
     </Card>
   );

@@ -439,7 +439,7 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
   return (
     <div
       ref={rootRef}
-      className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden bg-black rounded-3xl select-none ${expandOnClick ? 'cursor-pointer' : 'cursor-default'}${isLoading ? ' loading' : ''}`}
+      className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden bg-media-stage rounded-3xl select-none ${expandOnClick ? 'cursor-pointer' : 'cursor-default'}${isLoading ? ' loading' : ''}`}
       data-fit={fit}
       data-expand={expandOnClick ? 'true' : 'false'}
       onPointerDown={handlePointerDown}
@@ -465,7 +465,7 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
         />
         <div className="live-view-badge mm-video-badge absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-[3px] rounded-full z-[2] pointer-events-none">
           <span className="live-view-dot mm-video-badge-dot w-1.5 h-1.5 rounded-full bg-ok" />
-          <span className="live-view-title mm-video-text-shadow text-sm font-semibold text-white tracking-wide">{title}</span>
+          <span className="live-view-title mm-video-text-shadow text-sm font-semibold text-media-ink tracking-wide">{title}</span>
         </div>
         <div className={`live-view-spinner absolute inset-0 items-center justify-center bg-scrim z-10 pointer-events-none ${isLoading ? 'flex' : 'hidden'}`}>
           <div className="video-spinner-ring mm-video-spinner-ring w-9 h-9 rounded-full border-4 border-accent-border border-t-accent animate-spin motion-reduce:animate-none" />
