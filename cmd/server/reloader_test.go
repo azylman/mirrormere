@@ -403,10 +403,16 @@ func TestAssetReloader_Reload(t *testing.T) {
 }
 
 func TestAssetReloader_ComputePackageHash(t *testing.T) {
+	readableManifest := filepath.Join(t.TempDir(), "manifest.yaml")
+	if err := os.WriteFile(readableManifest, []byte("name: test\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	tests := []struct {
-		name     string
-		pkg      *domain.Package
-		wantZero bool
+		name           string
+		pkg            *domain.Package
+		wantZero       bool
+		wantLogContain string
+		wantLogAbsent  string
 	}{
 		{
 			name: "missing_paths",
@@ -415,22 +421,32 @@ func TestAssetReloader_ComputePackageHash(t *testing.T) {
 				ViewPath:     "/nonexistent/widget.html",
 				AssetsDir:    "/nonexistent/assets",
 			},
-			wantZero: false,
+			wantZero:       false,
+			wantLogContain: "failed to read package view template",
 		},
 		{
 			name: "react_only_empty_view_path",
 			pkg: &domain.Package{
-				ManifestPath: "/nonexistent/manifest.yaml",
+				ManifestPath: readableManifest,
 			},
-			wantZero: false,
+			wantZero:      false,
+			wantLogAbsent: "failed to read package",
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := NewAssetReloader("", nil, "", "", nil, nil, nil, nil)
+			var logs bytes.Buffer
+			logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelWarn}))
+			r := NewAssetReloader("", nil, "", "", nil, nil, nil, logger)
 			h := r.computePackageHash(tc.pkg)
 			if (h == "") != tc.wantZero {
 				t.Fatalf("computePackageHash() = %q, wantZero = %v", h, tc.wantZero)
+			}
+			if tc.wantLogContain != "" && !strings.Contains(logs.String(), tc.wantLogContain) {
+				t.Fatalf("expected log containing %q, got: %s", tc.wantLogContain, logs.String())
+			}
+			if tc.wantLogAbsent != "" && strings.Contains(logs.String(), tc.wantLogAbsent) {
+				t.Fatalf("unexpected log containing %q: %s", tc.wantLogAbsent, logs.String())
 			}
 		})
 	}
