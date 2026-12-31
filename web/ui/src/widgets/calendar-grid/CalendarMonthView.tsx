@@ -48,9 +48,6 @@ function resolveMonthDaySpecial(
 }
 
 function dotPatternClass(pattern?: string): string {
-  if (pattern === 'dots') {
-    return 'cf-pattern-dots-surface';
-  }
   if (pattern === 'outline') {
     return 'cf-pattern-outline-surface';
   }

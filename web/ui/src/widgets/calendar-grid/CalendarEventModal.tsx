@@ -159,11 +159,7 @@ export function CalendarEventModal({
                     event.initials?.[i] || (ownerName ? ownerName.charAt(0).toUpperCase() : '');
                   const color = event.colors?.[i] || event.color;
                   const pattern = event.patterns?.[i] || event.pattern || 'solid';
-                  const patternExtra = pattern === 'dots'
-                    ? ' cf-pattern-dots-surface'
-                    : pattern === 'outline'
-                    ? ' cf-pattern-outline-surface'
-                    : '';
+                  const patternExtra = pattern === 'outline' ? ' cf-pattern-outline-surface' : '';
                   const chipBorderClass = pattern === 'outline' ? '' : ' border border-border';
                   return (
                     <span

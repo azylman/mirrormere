@@ -30,13 +30,12 @@ const FLAIR_RULES: readonly [RegExp, EventFlair][] = [
   [HOLIDAY_RE, 'holiday'],
 ];
 
-const PATTERN_DOTS_CLASS = 'cf-pattern-dots-surface';
 const PATTERN_OUTLINE_CLASS = 'cf-pattern-outline-surface';
 const TINTED_EVENT_CLASS = 'cf-event-tinted';
 
 function eventPatternClass(pattern?: string): string {
   if (!pattern) return '';
-  const extra = pattern === 'dots' ? ` ${PATTERN_DOTS_CLASS}` : pattern === 'outline' ? ` ${PATTERN_OUTLINE_CLASS}` : '';
+  const extra = pattern === 'outline' ? ` ${PATTERN_OUTLINE_CLASS}` : '';
   return ` cf-pattern-${pattern}${extra}`;
 }
 
@@ -328,9 +327,9 @@ export function CalendarTimelineAxis({ weekVM, timeFormat }: { weekVM?: FamilyVi
   const is12h = (timeFormat ?? weekVM?.time_format)?.toLowerCase() === '12h';
   const fmt = (label: string) => (is12h ? formatCompactTimeLabel(label, '12h') : label);
   return (
-    <div className="cf-timeline-axis w-12 flex flex-col shrink-0 select-none">
-      <div className="cf-timeline-spacer h-[54px] shrink-0" />
-      <div className="cf-timeline-markers flex-1 relative min-h-0 mb-1 font-mono tabular-nums text-xs font-bold text-ink-muted">
+    <div className="cf-timeline-axis row-start-1 row-span-2 col-start-1 grid grid-rows-subgrid w-12 py-1 shrink-0 select-none">
+      <div className="cf-timeline-spacer" />
+      <div className="cf-timeline-markers relative min-h-0 mt-1.5 font-mono tabular-nums text-xs font-bold text-ink-muted">
         {weekVM?.timeline_markers && weekVM.timeline_markers.length > 0 ? (
           weekVM.timeline_markers.map((marker: TimelineMarker, idx: number) => {
             const alignClass = marker.is_start ? 'translate-y-0' : marker.is_end ? '-translate-y-full' : '-translate-y-1/2';
