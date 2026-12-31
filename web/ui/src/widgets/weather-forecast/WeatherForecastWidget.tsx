@@ -1,3 +1,6 @@
+import { Badge } from '@azylman/aerial-ui/badge';
+import { Banner } from '@azylman/aerial-ui/banner';
+import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { useEffect, useState, type CSSProperties } from 'react';
 import {
   DEFAULT_SCHOOL_DAY_THRESHOLDS, type DailyWeatherManifest, type DaypartSlot, type SchoolDayThresholds,
@@ -261,9 +264,9 @@ function renderCurrentHeader(props: WeatherCurrentHeaderProps) {
   return (
     <div className="weather-header flex items-center justify-between pb-3 border-b border-border mb-[6px] shrink-0 group-has-[.weather-school-day-strip]/weather:hidden">
       <div className="weather-header-left flex items-center gap-3 min-w-0">
-        <div className="weather-icon-badge w-11 h-11 rounded-xl bg-warn-soft text-warn flex items-center justify-center shrink-0" title={conditionText}>
+        <IconBadge tone="warn" size="lg" shape="rounded" className="weather-icon-badge" title={conditionText}>
           <WeatherIcon name={iconName} size={20} />
-        </div>
+        </IconBadge>
         <div className="weather-header-titles flex flex-col min-w-0">
           {locationName ? (
             <h2 className="weather-location-name text-base font-extrabold text-ink tracking-tight leading-tight m-0 whitespace-nowrap overflow-hidden text-ellipsis">{locationName}</h2>
@@ -308,9 +311,15 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
           data-birthday={item.birthdayBanner ? 'true' : undefined}
         >
           <span className={`weather-school-day-name weather-school-day-slot-name relative z-[2] text-sm font-extrabold uppercase tracking-wide ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</span>
-          {item.birthdayBanner && <span className="weather-school-day-birthday-badge relative z-[2] inline-flex items-center px-2 py-[2px] mt-[2px] rounded-full text-xs font-extrabold tracking-wide">{item.birthdayBanner}</span>}
+          {item.birthdayBanner && (
+            <Badge tone="warn" size="xs" className="weather-school-day-birthday-badge relative z-[2] mt-[2px]">
+              <span className="font-extrabold tracking-wide">{item.birthdayBanner}</span>
+            </Badge>
+          )}
           {activeStyleLabel && item.slot === 'evening' && (
-            <span className="weather-school-day-style-badge absolute top-[10px] right-3 z-[2] text-xs font-bold px-2 py-[2px] rounded-full pointer-events-none tracking-wide">{activeStyleLabel}</span>
+            <Badge tone="neutral" size="xs" className="weather-school-day-style-badge absolute top-[10px] right-3 z-[2] pointer-events-none">
+              <span className="font-bold tracking-wide">{activeStyleLabel}</span>
+            </Badge>
           )}
           <span className="weather-school-day-temp relative z-[2] text-5xl font-black leading-none tracking-tight mb-auto tabular-nums">{item.temp}°</span>
           <span className="weather-school-day-state weather-school-day-condition hidden">{item.state}</span>
@@ -466,10 +475,9 @@ export function WeatherForecastWidget({ id }: WidgetComponentProps) {
   return (
     <div className="widget-weather group/weather flex flex-col flex-1 justify-between min-h-0 w-full h-full overflow-hidden has-[.weather-school-day-strip]:block has-[.weather-school-day-strip]:p-0">
       {isError && (
-        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-sm font-semibold mb-[6px] shrink-0">
-          <span className="error-icon">⚠</span>
-          <span>Widget Error</span>
-        </div>
+        <Banner tone="danger" size="sm" icon={<span className="error-icon">⚠</span>} className="widget-error-banner mb-[6px] shrink-0">
+          Widget Error
+        </Banner>
       )}
 
       {showHeader && renderCurrentHeader({

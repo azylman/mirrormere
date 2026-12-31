@@ -648,23 +648,19 @@ describe('TasksWidget', () => {
     expect(container.querySelector('[data-item-id="rem-1"]')).toBeNull();
   });
 
-  it('handles keyboard navigation on task items with Enter and Space', () => {
+  it('renders task items as native focusable button elements', () => {
     seedTasks('tasks-kb', { items: [{ id: 'kb-1', title: 'Keyboard task', done: false }] });
 
     const { container } = renderWidget(TasksWidget, 'tasks-kb', 'tasks');
-    const item = container.querySelector('[data-item-id="kb-1"]') as HTMLElement;
-    expect(item.getAttribute('role')).toBe('button');
-    expect(item.getAttribute('tabindex')).toBe('0');
+    const item = container.querySelector('[data-item-id="kb-1"]') as HTMLButtonElement;
+    expect(item.tagName).toBe('BUTTON');
+    expect(item.type).toBe('button');
 
-    // Trigger Enter
-    fireEvent.keyDown(item, { key: 'Enter' });
+    // Trigger activation to enter pending-undo, then again to cancel/undo
+    fireEvent.click(item);
     expect(item.getAttribute('data-pending-undo')).toBe('true');
 
-    // Trigger Space to cancel/undo
-    fireEvent.keyDown(item, { key: ' ' });
+    fireEvent.click(item);
     expect(item.getAttribute('data-pending-undo')).toBeNull();
-
-    // Trigger other key (no-op)
-    fireEvent.keyDown(item, { key: 'Escape' });
   });
 });
