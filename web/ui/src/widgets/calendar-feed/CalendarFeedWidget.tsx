@@ -172,7 +172,7 @@ export function CalendarFeedWidget({
           <span>Loading calendar feed...</span>
         </div>
       ) : groups.length > 0 ? (
-        <div className="calendar-feed-container calendar-agenda-container cf-scroll-mask flex flex-col flex-1 min-h-0 overflow-y-auto gap-2 pr-0 pb-5 touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="calendar-feed-container calendar-agenda-container mask-b-from-90% mask-b-to-transparent flex flex-col flex-1 min-h-0 overflow-y-auto gap-2 pr-0 pb-5 touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {groups.map((group) => (
             <div className="calendar-day-group flex flex-col gap-1.5" key={group.date}>
               <div className="calendar-day-divider flex items-center gap-2.5 pt-1.5 pb-0.5 mt-1 first:mt-0 first:pt-0">

@@ -132,9 +132,9 @@ describe('CalendarEventModal', () => {
     expect(itemAt(chips, 0).getAttribute('data-tone')).toBe('neutral');
     expect(itemAt(chips, 1).classList.contains('cf-pattern-striped')).toBe(true);
     expect(itemAt(chips, 2).classList.contains('cf-pattern-outline')).toBe(true);
-    expect(itemAt(chips, 2).classList.contains('cf-pattern-outline-surface')).toBe(false);
-    expect(itemAt(chips, 2).parentElement?.classList.contains('cf-pattern-outline-surface')).toBe(true);
-    expect(itemAt(chips, 2).parentElement?.classList.contains('border')).toBe(false);
+    expect(itemAt(chips, 2).parentElement?.classList.contains('outline-2')).toBe(true);
+    expect(itemAt(chips, 2).parentElement?.classList.contains('outline-dashed')).toBe(true);
+    expect(itemAt(chips, 2).parentElement?.classList.contains('outline-ink')).toBe(true);
 
     const badges = document.body.querySelectorAll('.cf-modal-owner-badge');
     expect(itemAt(badges, 0).textContent).toBe('A');
@@ -257,9 +257,7 @@ describe('CalendarHeader', () => {
       <CalendarHeader customTitle="Family Calendar" activeView="month" pageOffset={0} rangeLabelWeek="Oct 25 – 31, 2026" rangeLabelMonth="October 2026" rangeLabelDay="Tuesday, Oct 27" syncMessage={null} members={patternedMembers} onPrev={vi.fn()} onNext={vi.fn()} onResetDate={vi.fn()} onViewSwitch={vi.fn()}/>
     );
     const dottedChip = patternedContainer.querySelector('button[data-member="Dotted"]') as HTMLElement;
-    const outlinedChip = patternedContainer.querySelector('button[data-member="Outlined"]') as HTMLElement;
     expect(dottedChip.classList.contains('cf-pattern-dots-surface')).toBe(false);
-    expect(outlinedChip.classList.contains('cf-pattern-outline-surface')).toBe(false);
 
     // Verify day view label is visible and week/month hidden
     const dayLabel = anonContainer.querySelector('.cf-label-day') as HTMLElement;

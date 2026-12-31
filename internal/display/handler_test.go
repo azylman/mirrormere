@@ -345,17 +345,17 @@ func TestGetDisplay_RepoTemplate(t *testing.T) {
 		wantSubs, wantNoSubs []string
 	}{
 		{name: "shell_with_providers", path: "/display", opts: providers, wantSubs: []string{
-			`<html lang="en" data-theme="day" class="light">`, faviconLink, `<base href="./">`, `data-hide-cursor="true"`, `class="mm-touch-display"`, `data-remote-url="http://remote.example/display"`, `<div id="root"></div>`, bundle,
-		}, wantNoSubs: []string{perfScript, `data-node=`}},
+			`<html lang="en" data-theme="day" class="light" data-cursor="none">`, faviconLink, `<base href="./">`, `data-hide-cursor="true"`, `data-remote-url="http://remote.example/display"`, `<div id="root"></div>`, bundle,
+		}, wantNoSubs: []string{perfScript, `data-node=`, `class="mm-touch-display"`}},
 		{name: "night_theme_html_class", path: "/display", opts: []display.HandlerOption{display.WithThemeProvider(displayString("night"))}, wantSubs: []string{
 			`<html lang="en" data-theme="night" class="dark">`, `<body data-timezone="UTC" data-grid="6x2" data-hide-cursor="false">`, bundle,
-		}, wantNoSubs: []string{`<body data-timezone="UTC" data-theme=`}},
+		}, wantNoSubs: []string{`<body data-timezone="UTC" data-theme=`, `data-cursor="none"`}},
 		{name: "node_portrait_shell", path: "/display?node=%20apolosign%20", opts: nodeProviders, wantSubs: []string{
-			`data-grid="3x6"`, `data-node="apolosign"`, `data-hide-cursor="true"`, `class="mm-touch-display"`, `data-header-video="true"`, `data-stream-id="apolo-cam"`, bundle,
-		}, wantNoSubs: []string{perfScript}},
+			`data-cursor="none"`, `data-grid="3x6"`, `data-node="apolosign"`, `data-hide-cursor="true"`, `data-header-video="true"`, `data-stream-id="apolo-cam"`, bundle,
+		}, wantNoSubs: []string{perfScript, `class="mm-touch-display"`}},
 		{name: "node_default_shell", path: "/display?node=cockpit", opts: nodeProviders, wantSubs: []string{
 			`data-grid="6x2"`, `data-node="cockpit"`, `data-hide-cursor="false"`, bundle,
-		}, wantNoSubs: []string{perfScript, `data-header-video="true"`, `class="mm-touch-display"`}},
+		}, wantNoSubs: []string{perfScript, `data-header-video="true"`, `data-cursor="none"`, `class="mm-touch-display"`}},
 		{name: "perf_zero", path: "/display?perf=0", wantSubs: []string{bundle}, wantNoSubs: []string{perfScript}},
 		{name: "perf_one", path: "/display?perf=1", wantSubs: []string{perfScript, bundle}},
 		{name: "perf_one_with_other_params", path: "/display?hide_cursor=true&perf=1", wantSubs: []string{perfScript, bundle}},

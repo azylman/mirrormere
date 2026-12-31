@@ -447,9 +447,9 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
       <video ref={videoRef} className={`live-view-media absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`} autoPlay playsInline muted poster={posterUrl || undefined} style={videoStyle} />
       <Badge surface="media" size="sm" className="live-view-badge absolute top-2 left-2 z-2 pointer-events-none">
         <StatusDot tone="ok" className="live-view-dot" />
-        <span className="live-view-title mm-video-text-shadow text-sm font-semibold tracking-wide">{title}</span>
+        <span className="live-view-title drop-shadow-sm text-media-ink text-sm font-semibold tracking-wide">{title}</span>
       </Badge>
-      <div className={`live-view-spinner mm-video-spinner-backdrop absolute inset-0 items-center justify-center z-10 pointer-events-none ${isLoading ? 'flex' : 'hidden'}`}>
+      <div className={`live-view-spinner bg-media-scrim absolute inset-0 items-center justify-center z-10 pointer-events-none ${isLoading ? 'flex' : 'hidden'}`}>
         <span className="text-accent">
           <Spinner size="md" className="video-spinner-ring" />
         </span>

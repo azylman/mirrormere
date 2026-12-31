@@ -7,6 +7,7 @@ describe('Header component', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     document.body.className = '';
+    document.documentElement.removeAttribute('data-cursor');
     delete document.body.dataset.timezone;
     delete document.body.dataset.headerVideo;
 
@@ -132,8 +133,7 @@ describe('Header component', () => {
   it('applies cursor suppression from search query overrides', () => {
     vi.stubGlobal('location', { search: '?hide_cursor=true' });
     render(<Header />);
-    expect(document.body.classList.contains('mm-touch-display')).toBe(true);
-    expect(document.body.classList.contains('mm-touch-kiosk')).toBe(true);
+    expect(document.documentElement.getAttribute('data-cursor')).toBe('none');
   });
 
   it('syncs data-timezone to document.body and #mirrormere-app', () => {

@@ -185,7 +185,7 @@ export function CalendarEventModal({
                     return (
                       <span
                         key={i}
-                        className="cf-pattern-outline-surface inline-flex rounded-full p-0.5"
+                        className="inline-flex rounded-full outline-2 outline-dashed outline-ink outline-offset-1"
                       >
                         {badge}
                       </span>
