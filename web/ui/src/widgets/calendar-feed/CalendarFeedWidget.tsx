@@ -1,4 +1,7 @@
+import { Badge } from '@azylman/aerial-ui/badge';
+import { Banner } from '@azylman/aerial-ui/banner';
 import { Card } from '@azylman/aerial-ui/card';
+import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import {
   useState,
   type CSSProperties,
@@ -122,10 +125,9 @@ export function CalendarFeedWidget({
   return (
     <div className="widget-calendar widget-calendar-feed flex flex-col flex-1 min-h-0 w-full h-full relative overflow-hidden p-0 bg-transparent border-0 shadow-none box-border">
       {isError && (
-        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-sm font-semibold mb-[6px] shrink-0">
-          <span className="error-icon">⚠</span>
-          <span>Widget Error</span>
-        </div>
+        <Banner tone="danger" size="sm" icon={<span className="error-icon">⚠</span>} className="widget-error-banner mb-[6px] shrink-0">
+          Widget Error
+        </Banner>
       )}
 
       <div className="calendar-feed-header flex items-center justify-between pb-3 mb-3.5 border-b border-border shrink-0">
@@ -154,12 +156,17 @@ export function CalendarFeedWidget({
         </div>
 
         {activeCalendars.length > 0 && (
-          <div className="calendar-header-chips flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-surface-elevated border border-border">
+          <Badge tone="neutral" size="md" className="calendar-header-chips gap-1.5">
             <div className="calendar-avatar-stack flex items-center mr-0.5">
               {activeCalendars.map((cal, idx) => (
-                <span
+                <StatusDot
                   key={idx}
-                  className="calendar-avatar-dot cf-dot-fill w-3.5 h-3.5 rounded-full -ml-1 first:ml-0 border-2 border-surface shadow-sm"
+                  size="sm"
+                  tone="neutral"
+                  ring
+                  {...(cal.color ? { color: cal.color } : {})}
+                  aria-label={cal.name}
+                  className="calendar-avatar-dot cf-dot-fill -ml-1 first:ml-0"
                   title={cal.name}
                   style={cal.color ? ({ '--cf-dot-color': cal.color } as CSSProperties) : undefined}
                 />
@@ -169,7 +176,7 @@ export function CalendarFeedWidget({
               {activeCalendars.length}{' '}
               {activeCalendars.length === 1 ? 'Calendar' : 'Calendars'}
             </span>
-          </div>
+          </Badge>
         )}
       </div>
 
@@ -182,21 +189,31 @@ export function CalendarFeedWidget({
           {groups.map((group) => (
             <div className="calendar-day-group flex flex-col gap-1.5" key={group.date}>
               <div className="calendar-day-divider flex items-center gap-2.5 pt-1.5 pb-0.5 mt-1 first:mt-0 first:pt-0">
-                <span
-                  className={`day-pill-badge rounded-full px-2.5 py-[3px] text-xs font-extrabold tracking-wide uppercase inline-flex items-center whitespace-nowrap shrink-0 ${
+                <Badge
+                  tone={
                     group.rel === 'Today'
-                      ? 'day-pill-today bg-danger-soft text-danger'
+                      ? 'danger'
                       : group.rel === 'Tomorrow'
-                        ? 'day-pill-tomorrow bg-accent-soft text-accent'
-                        : 'day-pill-future bg-surface-elevated text-ink border border-border'
+                        ? 'accent'
+                        : 'neutral'
+                  }
+                  size="sm"
+                  className={`day-pill-badge whitespace-nowrap shrink-0 ${
+                    group.rel === 'Today'
+                      ? 'day-pill-today'
+                      : group.rel === 'Tomorrow'
+                        ? 'day-pill-tomorrow'
+                        : 'day-pill-future'
                   }`}
                 >
-                  {group.rel === 'Today'
-                    ? `TODAY • ${formatDate('Jan 2', group.start, tz)}`
-                    : group.rel === 'Tomorrow'
-                      ? `TOMORROW • ${formatDate('Jan 2', group.start, tz)}`
-                      : formatDate('Monday • Jan 2', group.start, tz)}
-                </span>
+                  <span className="uppercase tracking-wide font-extrabold">
+                    {group.rel === 'Today'
+                      ? `TODAY • ${formatDate('Jan 2', group.start, tz)}`
+                      : group.rel === 'Tomorrow'
+                        ? `TOMORROW • ${formatDate('Jan 2', group.start, tz)}`
+                        : formatDate('Monday • Jan 2', group.start, tz)}
+                  </span>
+                </Badge>
                 <div className="day-divider-line flex-1 h-px bg-border" />
               </div>
               <Card variant="inset" padding="none" className="calendar-day-card">
@@ -205,43 +222,41 @@ export function CalendarFeedWidget({
                   const isAllDay = Boolean(ev.all_day || ev.allDay);
                   const calName = ev.calendar_name || ev.calendarName;
                   return (
-                    <div
+                    <Card
                       key={evId}
-                      className="calendar-event-item cf-event-clickable flex items-center gap-3 px-3 py-2 border-0 rounded-none bg-transparent shadow-none cursor-pointer touch-manipulation transition-[background-color] duration-150 ease-out hover:bg-surface-muted [&+&]:border-t [&+&]:border-border active:brightness-125"
-                      role="button"
-                      tabIndex={0}
+                      variant="inset"
+                      padding="xs"
+                      interactive
+                      render={
+                        <button
+                          type="button"
+                          onClick={() => { handleActivateEvent(ev, evId, isAllDay, group.date); }}
+                        />
+                      }
+                      className="calendar-event-item cf-event-clickable flex-row items-center gap-3 w-full touch-manipulation transition-[background-color] duration-150 ease-out active:brightness-125"
                       data-event-id={ev.id ?? ''}
                       data-event-start={ev.start}
                       data-event-end={ev.end ?? ''}
                       data-event-allday={isAllDay ? 'true' : 'false'}
-                      onClick={() => { handleActivateEvent(ev, evId, isAllDay, group.date); }}
-                      onKeyDown={(e) => {
-                        if (
-                          e.key === 'Enter' ||
-                          e.key === ' ' ||
-                          e.key === 'Spacebar'
-                        ) {
-                          e.preventDefault();
-                          handleActivateEvent(ev, evId, isAllDay, group.date);
-                        }
-                      }}
                     >
-                      <div className="event-time-col w-[52px] min-w-[52px] py-[3px] flex flex-col items-center justify-center rounded-lg bg-surface border border-border shadow-sm shrink-0">
-                        {isAllDay ? (
-                          <span className="event-time-chip event-time-allday text-xs font-extrabold text-danger leading-tight text-center px-1 py-0.5 tabular-nums">
-                            All Day
-                          </span>
-                        ) : (
-                          <>
-                            <span className="event-time-val text-xs font-black text-danger leading-none tracking-tight tabular-nums">
-                              {formatTime('3:04', ev.start, tz)}
+                      <Card variant="recessed" padding="none" className="event-time-col w-[52px] min-w-[52px] items-center justify-center shrink-0">
+                        <div className="flex flex-col items-center justify-center py-[3px]">
+                          {isAllDay ? (
+                            <span className="event-time-chip event-time-allday text-xs font-extrabold text-danger leading-tight text-center px-1 py-0.5 tabular-nums">
+                              All Day
                             </span>
-                            <span className="event-time-ampm text-xs font-extrabold text-ink-muted uppercase leading-none mt-px">
-                              {formatTime('PM', ev.start, tz)}
-                            </span>
-                          </>
-                        )}
-                      </div>
+                          ) : (
+                            <>
+                              <span className="event-time-val text-xs font-black text-danger leading-none tracking-tight tabular-nums">
+                                {formatTime('3:04', ev.start, tz)}
+                              </span>
+                              <span className="event-time-ampm text-xs font-extrabold text-ink-muted uppercase leading-none mt-px">
+                                {formatTime('PM', ev.start, tz)}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </Card>
                       <div className="event-details-col flex flex-col overflow-hidden flex-1 min-w-0">
                         <div className="event-title-row flex items-center gap-2 overflow-hidden">
                           <span
@@ -277,32 +292,31 @@ export function CalendarFeedWidget({
                         )}
                       </div>
                       {calName && (
-                        <span
-                          className={`event-calendar-pill inline-flex items-center px-[7px] py-0.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 tracking-normal ${
-                            ev.color
-                              ? 'cf-event-pill-colored'
-                              : 'bg-accent-soft text-accent'
-                          }`}
+                        <Badge
+                          size="xs"
+                          tone={ev.color ? 'neutral' : 'accent'}
+                          className={`event-calendar-pill whitespace-nowrap shrink-0${ev.color ? ' cf-event-pill-colored' : ''}`}
                           style={
                             ev.color
                               ? ({ '--pill-color': ev.color } as CSSProperties)
                               : undefined
                           }
                         >
-                          {calName}
-                        </span>
+                          <span className="font-bold tracking-normal">{calName}</span>
+                        </Badge>
                       )}
-                      <span
-                        className={`event-accent-dot w-[7px] h-[7px] rounded-full shrink-0 ${
-                          ev.color ? 'cf-dot-fill' : 'bg-danger'
-                        }`}
+                      <StatusDot
+                        size="xs"
+                        tone={ev.color ? 'neutral' : 'danger'}
+                        {...(ev.color ? { color: ev.color } : {})}
+                        className={`event-accent-dot${ev.color ? ' cf-dot-fill' : ''}`}
                         style={
                           ev.color
                             ? ({ '--cf-dot-color': ev.color } as CSSProperties)
                             : undefined
                         }
                       />
-                    </div>
+                    </Card>
                   );
                 })}
               </Card>

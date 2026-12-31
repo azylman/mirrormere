@@ -821,7 +821,7 @@ describe('HomeAssistantWidget', () => {
     });
 
     // Dismiss banner
-    const dismissBtn = container.querySelector('.ha-banner-dismiss') as HTMLButtonElement;
+    const dismissBtn = container.querySelector('[aria-label="Dismiss error"]') as HTMLButtonElement;
     expect(dismissBtn).not.toBeNull();
     await act(async () => {
       fireEvent.click(dismissBtn);
