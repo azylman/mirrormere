@@ -24,7 +24,10 @@ const NAV_BTN_CLASS =
   'cf-nav-btn cf-nav-hover border-0 text-ink-muted cursor-pointer min-w-0 min-h-0 w-[22px] h-[22px] p-0 leading-none rounded-full inline-flex items-center justify-center touch-manipulation select-none transition-[color,background-color,transform] duration-150 ease-out hover:text-ink active:text-ink active:scale-[0.92] [&_svg]:block';
 
 const VIEW_BTN_BASE =
-  'cf-view-btn cf-view-btn-idle bg-transparent border-0 text-xs font-medium min-w-0 min-h-8 px-[13px] py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink';
+  'cf-view-btn border-0 text-xs min-w-0 min-h-8 px-[13px] py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink';
+
+const VIEW_BTN_IDLE =
+  'cf-view-btn-idle bg-transparent font-medium';
 
 const VIEW_BTN_ACTIVE =
   'active bg-surface text-ink font-semibold shadow-sm';
@@ -246,7 +249,7 @@ export function CalendarHeader({
               role="tab"
               aria-selected={activeView === view}
               tabIndex={rovingIndex === idx ? 0 : -1}
-              className={`${VIEW_BTN_BASE}${activeView === view ? ` ${VIEW_BTN_ACTIVE}` : ''}`}
+              className={`${VIEW_BTN_BASE} ${activeView === view ? VIEW_BTN_ACTIVE : VIEW_BTN_IDLE}`}
               data-view={view}
               onClick={() => {
                 onViewSwitch(view);

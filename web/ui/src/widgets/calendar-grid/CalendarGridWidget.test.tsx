@@ -136,7 +136,17 @@ describe('CalendarGridWidget', () => {
     expect(itemAt(chips, 1).textContent).toContain('Sam');
 
     expect(container.querySelector('.widget-calendar-grid')?.classList.contains('cf-view-week')).toBe(true);
-    expect(container.querySelector('.cf-view-btn[data-view="week"]')?.classList.contains('active')).toBe(true);
+    const weekBtn = container.querySelector('.cf-view-btn[data-view="week"]');
+    expect(weekBtn?.classList.contains('active')).toBe(true);
+    expect(weekBtn?.classList.contains('bg-surface')).toBe(true);
+    expect(weekBtn?.classList.contains('bg-transparent')).toBe(false);
+    expect(weekBtn?.classList.contains('cf-view-btn-idle')).toBe(false);
+    expect(weekBtn?.classList.contains('font-semibold')).toBe(true);
+    expect(weekBtn?.classList.contains('font-medium')).toBe(false);
+    const idleMonthBtn = container.querySelector('.cf-view-btn[data-view="month"]');
+    expect(idleMonthBtn?.classList.contains('bg-transparent')).toBe(true);
+    expect(idleMonthBtn?.classList.contains('bg-surface')).toBe(false);
+    expect(idleMonthBtn?.classList.contains('cf-view-btn-idle')).toBe(true);
     expect(container.querySelectorAll('.cf-hour-marker').length).toBeGreaterThan(0);
 
     const days = container.querySelectorAll('.cf-day');
