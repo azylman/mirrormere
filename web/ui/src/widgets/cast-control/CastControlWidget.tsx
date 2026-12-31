@@ -146,7 +146,7 @@ const DevicePillStrip = memo(function DevicePillStrip({
           <button
             type="button"
             key={device.entity_id}
-            className={`cast-pill inline-flex h-auto min-h-9 min-w-0 shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 font-sans text-[0.82rem] font-bold transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-96 motion-reduce:transition-none ${isSelected ? 'is-selected border-danger-border bg-danger-soft text-danger' : 'border-border bg-surface-elevated text-ink'}`}
+            className={`cast-pill inline-flex h-auto min-h-9 min-w-0 shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 font-sans text-sm font-bold transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-96 motion-reduce:transition-none ${isSelected ? 'is-selected border-danger-border bg-danger-soft text-danger' : 'border-border bg-surface-elevated text-ink'}`}
             data-entity-id={device.entity_id}
             data-device-state={device.state}
             aria-pressed={isSelected}
@@ -309,7 +309,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
   if (entry.state === 'error') {
     return (
       <div className={STATE_VIEW_CLS} data-widget-id={id}>
-        <div className="cast-state-title text-[0.95rem] font-bold text-ink" role="alert">Unable to load Cast Control.</div>
+        <div className="cast-state-title text-base font-bold text-ink" role="alert">Unable to load Cast Control.</div>
       </div>
     );
   }
@@ -317,7 +317,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
   if (snapshot === null) {
     return (
       <div className={STATE_VIEW_CLS} data-widget-id={id}>
-        <div className="cast-state-title text-[0.95rem] font-bold text-ink">Loading Cast Control...</div>
+        <div className="cast-state-title text-base font-bold text-ink">Loading Cast Control...</div>
       </div>
     );
   }
@@ -325,9 +325,9 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
   if (activeDevice === null) {
     return (
       <div className={STATE_VIEW_CLS} data-widget-id={id}>
-        <div className="cast-state-title text-[0.95rem] font-bold text-ink">No cast devices configured.</div>
+        <div className="cast-state-title text-base font-bold text-ink">No cast devices configured.</div>
         {!snapshot.ws_connected ? (
-          <div className="cast-state-sub text-[0.82rem] text-ink-muted">Waiting for connection...</div>
+          <div className="cast-state-sub text-sm text-ink-muted">Waiting for connection...</div>
         ) : null}
       </div>
     );
@@ -362,12 +362,12 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
           onSelect={handleSelectDevice}
         />
         {!snapshot.ws_connected ? (
-          <span className="cast-offline-badge shrink-0 rounded-full bg-warn-soft px-2 py-1 text-[0.72rem] font-bold text-warn" role="status">Reconnecting</span>
+          <span className="cast-offline-badge shrink-0 rounded-full bg-warn-soft px-2 py-1 text-xs font-bold text-warn" role="status">Reconnecting</span>
         ) : null}
       </div>
 
       {actionError !== null ? (
-        <div className="cast-action-error flex shrink-0 items-center justify-between gap-2 rounded-lg border border-danger-border bg-danger-soft px-2.5 py-1.5 text-[0.78rem] font-semibold text-danger" role="alert">
+        <div className="cast-action-error flex shrink-0 items-center justify-between gap-2 rounded-lg border border-danger-border bg-danger-soft px-2.5 py-1.5 text-xs font-semibold text-danger" role="alert">
           <span className="cast-action-error-text min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{actionError}</span>
           <button
             type="button"
@@ -387,16 +387,16 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
 
         <div className="cast-meta flex min-w-0 flex-1 flex-col justify-center gap-1">
           <div className="cast-title-row flex min-w-0 items-center">
-            <h2 className="cast-track-title m-0 overflow-hidden text-ellipsis whitespace-nowrap text-[1.05rem] font-extrabold leading-[1.2] text-ink @min-[480px]:text-[1.24rem]">{displayTitle}</h2>
+            <h2 className="cast-track-title m-0 overflow-hidden text-ellipsis whitespace-nowrap text-base font-extrabold leading-tight text-ink @min-[480px]:text-xl">{displayTitle}</h2>
           </div>
           {displayArtist !== undefined ? (
-            <div className="cast-track-artist overflow-hidden text-ellipsis whitespace-nowrap text-[0.85rem] font-semibold text-ink-muted @min-[480px]:text-[0.94rem]">{displayArtist}</div>
+            <div className="cast-track-artist overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold text-ink-muted @min-[480px]:text-base">{displayArtist}</div>
           ) : null}
           <div className="cast-badges mt-0.5 flex min-w-0 items-center gap-1.5">
             {activeDevice.app_name !== undefined ? (
-              <span className="cast-app-badge inline-flex max-w-[140px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-surface-muted px-2 py-0.5 text-[0.72rem] font-bold text-ink-muted">{activeDevice.app_name}</span>
+              <span className="cast-app-badge inline-flex max-w-[140px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-surface-muted px-2 py-0.5 text-xs font-bold text-ink-muted">{activeDevice.app_name}</span>
             ) : null}
-            <span className={`cast-state-badge is-${dotState} inline-flex max-w-[140px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full px-2 py-0.5 text-[0.72rem] font-bold ${BADGE_CLS[dotState] ?? 'bg-surface-muted text-ink-muted'}`}>
+            <span className={`cast-state-badge is-${dotState} inline-flex max-w-[140px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${BADGE_CLS[dotState] ?? 'bg-surface-muted text-ink-muted'}`}>
               {stateDisplayLabel(activeDevice.state)}
             </span>
           </div>
@@ -443,10 +443,10 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
                   <Slider.Root className="cast-volume-slider min-w-[80px] flex-1 cursor-pointer touch-none justify-center" size="touch" min={0} max={1} step={0.01} value={volumeValue} data-prevent-screen-swipe="" onValueChange={(v) => { handleVolumeChange(activeDevice, v); }} onValueCommitted={(v) => { handleVolumeCommit(activeDevice, v); }}>
                     <Slider.Control><Slider.Track><Slider.Indicator /><Slider.Thumb aria-label="Volume" /></Slider.Track></Slider.Control>
                   </Slider.Root>
-                  <span className="cast-volume-value min-w-[36px] text-right text-[0.78rem] font-bold tabular-nums text-ink-muted">{volumePercent}%</span>
+                  <span className="cast-volume-value min-w-[36px] text-right text-xs font-bold tabular-nums text-ink-muted">{volumePercent}%</span>
                 </>
               ) : (
-                <span className="cast-volume-unavailable text-[0.76rem] font-semibold text-ink-muted">Vol —</span>
+                <span className="cast-volume-unavailable text-xs font-semibold text-ink-muted">Vol —</span>
               )
             ) : null}
           </div>

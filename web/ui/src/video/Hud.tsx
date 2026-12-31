@@ -87,7 +87,7 @@ export function Hud(props: HudProps = {}) {
 
       <button
         id="video-hud-play-btn"
-        className={`video-hud-btn video-hud-play video-hud-play-center absolute top-1/2 left-1/2 z-[85] inline-flex size-[104px] min-h-[104px] min-w-[104px] [transform:translate(-50%,-50%)] cursor-pointer items-center justify-center rounded-full border-2 border-glass-hairline bg-scrim p-0 text-ink shadow-glass transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out hover:scale-[1.06] hover:border-accent active:scale-[0.96] motion-reduce:transition-none [&_svg]:size-[46px]${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
+        className={`video-hud-btn video-hud-play video-hud-play-center absolute top-1/2 left-1/2 z-[85] inline-flex size-[104px] min-h-[104px] min-w-[104px] [transform:translate(-50%,-50%)] cursor-pointer items-center justify-center rounded-full border-2 border-border bg-scrim p-0 text-ink shadow-md transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out hover:scale-[1.06] hover:border-accent active:scale-[0.96] motion-reduce:transition-none [&_svg]:size-[46px]${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
         aria-label={isPaused ? 'Play' : 'Pause'}
         title={isPaused ? 'Play' : 'Pause'}
         style={{ display: isPlaybackActive ? '' : 'none' }}
@@ -99,7 +99,7 @@ export function Hud(props: HudProps = {}) {
         }}
       >
         <span
-          className="video-hud-icon pointer-events-none inline-flex size-full items-center justify-center text-[2.5rem]"
+          className="video-hud-icon pointer-events-none inline-flex size-full items-center justify-center text-4xl"
           id="video-hud-play-icon"
           data-icon={isPaused ? 'play' : 'pause'}
         >

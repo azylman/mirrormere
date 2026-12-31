@@ -66,7 +66,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       <div className="np-top-bar flex shrink-0 items-center justify-between gap-2">
         <button
           type="button"
-          className="btn-browse-library inline-flex h-auto cursor-pointer touch-manipulation items-center gap-0 rounded-full border-0 bg-surface-muted px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-bold text-ink transition-[background-color,transform] duration-150 hover:bg-surface-elevated active:scale-97 motion-reduce:transition-none"
+          className="btn-browse-library inline-flex h-auto cursor-pointer touch-manipulation items-center gap-0 rounded-full border-0 bg-surface-muted px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-sm font-bold text-ink transition-[background-color,transform] duration-150 hover:bg-surface-elevated active:scale-97 motion-reduce:transition-none"
           id="btn-browse-library"
           aria-label="Browse Library"
           onClick={onBrowseLibrary}
@@ -84,7 +84,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
           Browse Library
         </button>
 
-        <div className="np-device-badge inline-flex max-w-[240px] items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-ok-soft px-[clamp(10px,1.8cqmin,16px)] py-[clamp(4px,1cqmin,8px)] text-[clamp(0.74rem,1.65cqmin,0.95rem)] font-bold text-ok" id="np-device-badge" title={`Output: ${activeSpeakerName}`}>
+        <div className="np-device-badge inline-flex max-w-[240px] items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-ok-soft px-[clamp(10px,1.8cqmin,16px)] py-[clamp(4px,1cqmin,8px)] text-xs font-bold text-ok" id="np-device-badge" title={`Output: ${activeSpeakerName}`}>
           <span className="np-device-dot h-[7px] w-[7px] shrink-0 rounded-full bg-ok" aria-hidden="true" />
           <span className="np-device-name inline-flex items-center overflow-hidden text-ellipsis whitespace-nowrap">
             <YtMusicSpeakerIcon />
@@ -94,7 +94,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       </div>
 
       {/* 2. Hero Player Deck */}
-      <div className="player-deck flex shrink-0 items-center gap-[clamp(12px,2.2cqmin,20px)] rounded-2xl border border-border bg-surface-muted px-[clamp(14px,2.6cqmin,24px)] py-[clamp(12px,2.2cqmin,20px)] dark:border-glass-hairline">
+      <div className="player-deck flex shrink-0 items-center gap-[clamp(12px,2.2cqmin,20px)] rounded-2xl border border-border bg-surface-muted px-[clamp(14px,2.6cqmin,24px)] py-[clamp(12px,2.2cqmin,20px)] dark:border-border">
         <img
           className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover${fallbackArtFilter(artSrc)}`}
           id="np-art"
@@ -102,10 +102,10 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
           alt={np.title || 'Now Playing'}
         />
         <div className="np-meta flex min-w-0 flex-1 flex-col gap-1">
-          <div className="np-title overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(0.92rem,2.3cqmin,1.32rem)] font-extrabold text-ink" id="np-title">
+          <div className="np-title overflow-hidden text-ellipsis whitespace-nowrap text-lg font-extrabold text-ink" id="np-title">
             {currentTitle}
           </div>
-          <div className="np-artist overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(0.78rem,1.75cqmin,1.02rem)] font-semibold text-ink-muted" id="np-artist">
+          <div className="np-artist overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold text-ink-muted" id="np-artist">
             {currentArtist}
           </div>
         </div>
@@ -123,14 +123,14 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       {/* 3. Up Next Queue Section */}
       <div className="np-queue-section flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
         <div className="np-queue-header flex shrink-0 items-center justify-between px-1">
-          <span className="np-queue-label text-[clamp(0.76rem,1.75cqmin,0.98rem)] font-extrabold uppercase tracking-[0.05em] text-ink-muted">Up Next</span>
-          <span className="np-queue-count text-[clamp(0.72rem,1.6cqmin,0.92rem)] font-semibold text-ink-muted opacity-80">
+          <span className="np-queue-label text-sm font-extrabold uppercase tracking-wider text-ink-muted">Up Next</span>
+          <span className="np-queue-count text-xs font-semibold text-ink-muted opacity-80">
             {queue.length} {queue.length === 1 ? 'track' : 'tracks'}
           </span>
         </div>
         <div className="np-queue-list mm-scrollbar-thin flex min-h-0 flex-1 touch-pan-y flex-col gap-[clamp(5px,1.2cqmin,10px)] overflow-y-auto overscroll-contain pr-0.5" id="np-queue-list">
           {queue.length === 0 ? (
-            <div className="np-queue-empty py-5 text-center text-[clamp(0.8rem,1.8cqmin,1.02rem)] text-ink-muted opacity-70">Queue is empty</div>
+            <div className="np-queue-empty py-5 text-center text-sm text-ink-muted opacity-70">Queue is empty</div>
           ) : (
             queue.map((t, idx) => {
               const isCurrent = idx === np.queue_index;
@@ -139,7 +139,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
               return (
                 <div
                   key={queueKey}
-                  className={`np-queue-row flex cursor-pointer touch-manipulation items-center gap-[clamp(8px,1.6cqmin,14px)] rounded-xl border px-[clamp(10px,1.8cqmin,16px)] py-[clamp(7px,1.4cqmin,12px)] transition-[background-color,transform] duration-150 active:scale-98 motion-reduce:transition-none ${isCurrent ? 'active border-danger-border bg-danger-soft' : 'border-border bg-surface-muted dark:border-glass-hairline'}`}
+                  className={`np-queue-row flex cursor-pointer touch-manipulation items-center gap-[clamp(8px,1.6cqmin,14px)] rounded-xl border px-[clamp(10px,1.8cqmin,16px)] py-[clamp(7px,1.4cqmin,12px)] transition-[background-color,transform] duration-150 active:scale-98 motion-reduce:transition-none ${isCurrent ? 'active border-danger-border bg-danger-soft' : 'border-border bg-surface-muted dark:border-border'}`}
                   role="button"
                   tabIndex={0}
                   aria-label={`Play ${t.title} by ${t.artist}`}
@@ -159,7 +159,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                     alt=""
                   />
                   <div className="np-queue-meta min-w-0 flex-1">
-                    <div className="np-queue-title flex items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(0.82rem,1.9cqmin,1.08rem)] font-bold text-ink">
+                    <div className="np-queue-title flex items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap text-base font-bold text-ink">
                       {isCurrent && (
                         <span className="np-queue-playing-indicator inline-flex shrink-0 items-center text-accent" aria-hidden="true">
                           <YtMusicPlayIcon />
@@ -167,7 +167,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                       )}
                       {t.title}
                     </div>
-                    <div className="np-queue-artist overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(0.7rem,1.55cqmin,0.92rem)] font-semibold text-ink-muted">{t.artist}</div>
+                    <div className="np-queue-artist overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{t.artist}</div>
                   </div>
                 </div>
               );

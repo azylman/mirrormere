@@ -72,17 +72,17 @@ export function WeatherPill() {
 
   return (
     <div className="header-weather flex items-center" id="header-weather">
-      <div className="pill-badge weather-pill mm-pill-glass-shadow box-border inline-flex min-h-[52px] items-center gap-3.5 rounded-full border-[0.5px] border-glass-hairline bg-glass-card py-2 pr-5 pl-4 text-ink" id="weather-pill">
+      <div className="pill-badge weather-pill mm-pill-glass-shadow box-border inline-flex min-h-[52px] items-center gap-3.5 rounded-full border border-border bg-surface py-2 pr-5 pl-4 text-ink" id="weather-pill">
         <span className="weather-condition inline-flex shrink-0 items-center justify-center leading-none" id="weather-condition" title={conditionToken || undefined}>
           <WeatherIcon name={iconKey} size={26} />
         </span>
-        <div className="weather-details flex flex-col justify-center leading-[1.25]" id="weather-details">
+        <div className="weather-details flex flex-col justify-center leading-tight" id="weather-details">
           <div className="weather-primary-row flex items-baseline gap-[7px]">
-            <span className="weather-temp font-sans text-[1.15rem] leading-none font-semibold tracking-[-0.02em] text-ink tabular-nums" id="weather-temp">
+            <span className="weather-temp font-sans text-lg leading-none font-semibold tracking-tight text-ink tabular-nums" id="weather-temp">
               {tempText}
             </span>
           </div>
-          <span className="weather-desc text-[0.7rem] leading-[1.2] font-extrabold tracking-[0.01em] text-ok capitalize" id="weather-desc">
+          <span className="weather-desc text-xs leading-tight font-extrabold tracking-normal text-ok capitalize" id="weather-desc">
             {descText}
           </span>
         </div>

@@ -1,3 +1,4 @@
+import { Card } from '@azylman/aerial-ui/card';
 import {
   useState,
   type CSSProperties,
@@ -121,7 +122,7 @@ export function CalendarFeedWidget({
   return (
     <div className="widget-calendar widget-calendar-feed flex flex-col flex-1 min-h-0 w-full h-full relative overflow-hidden p-0 bg-transparent border-0 shadow-none box-border">
       {isError && (
-        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-[0.85rem] font-semibold mb-[6px] shrink-0">
+        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-sm font-semibold mb-[6px] shrink-0">
           <span className="error-icon">⚠</span>
           <span>Widget Error</span>
         </div>
@@ -147,7 +148,7 @@ export function CalendarFeedWidget({
               <line x1="3" y1="10" x2="21" y2="10" />
             </svg>
           </div>
-          <h2 className="calendar-header-title text-[1.12rem] font-[650] text-ink m-0 tracking-[-0.025em]">
+          <h2 className="calendar-header-title text-lg font-[650] text-ink m-0 tracking-tight">
             {customTitle || 'Upcoming'}
           </h2>
         </div>
@@ -164,7 +165,7 @@ export function CalendarFeedWidget({
                 />
               ))}
             </div>
-            <span className="calendar-count-badge text-[0.72rem] font-bold text-ink">
+            <span className="calendar-count-badge text-xs font-bold text-ink">
               {activeCalendars.length}{' '}
               {activeCalendars.length === 1 ? 'Calendar' : 'Calendars'}
             </span>
@@ -182,7 +183,7 @@ export function CalendarFeedWidget({
             <div className="calendar-day-group flex flex-col gap-1.5" key={group.date}>
               <div className="calendar-day-divider flex items-center gap-2.5 pt-1.5 pb-0.5 mt-1 first:mt-0 first:pt-0">
                 <span
-                  className={`day-pill-badge rounded-full px-2.5 py-[3px] text-[0.72rem] font-extrabold tracking-[0.03em] uppercase inline-flex items-center whitespace-nowrap shrink-0 ${
+                  className={`day-pill-badge rounded-full px-2.5 py-[3px] text-xs font-extrabold tracking-wide uppercase inline-flex items-center whitespace-nowrap shrink-0 ${
                     group.rel === 'Today'
                       ? 'day-pill-today bg-danger-soft text-danger dark:bg-transparent dark:pl-0.5'
                       : group.rel === 'Tomorrow'
@@ -198,7 +199,7 @@ export function CalendarFeedWidget({
                 </span>
                 <div className="day-divider-line flex-1 h-px bg-border" />
               </div>
-              <div className="calendar-day-card flex flex-col rounded-2xl bg-surface-elevated border border-border shadow-sm overflow-hidden dark:bg-glass-inset dark:border-glass-hairline dark:shadow-none">
+              <Card variant="inset" padding="none" className="calendar-day-card">
                 {group.events.map((ev, evIdx) => {
                   const evId = ev.id || `${ev.title}-${ev.start}-${evIdx}`;
                   const isAllDay = Boolean(ev.all_day || ev.allDay);
@@ -227,15 +228,15 @@ export function CalendarFeedWidget({
                     >
                       <div className="event-time-col w-[52px] min-w-[52px] py-[3px] flex flex-col items-center justify-center rounded-lg bg-surface border border-border shadow-sm shrink-0 dark:bg-accent-soft dark:border-0 dark:shadow-none">
                         {isAllDay ? (
-                          <span className="event-time-chip event-time-allday text-[0.65rem] font-extrabold text-danger leading-[1.2] text-center px-1 py-0.5 tabular-nums">
+                          <span className="event-time-chip event-time-allday text-xs font-extrabold text-danger leading-tight text-center px-1 py-0.5 tabular-nums">
                             All Day
                           </span>
                         ) : (
                           <>
-                            <span className="event-time-val text-[0.78rem] font-black text-danger leading-[1.1] tracking-[-0.01em] tabular-nums">
+                            <span className="event-time-val text-xs font-black text-danger leading-none tracking-tight tabular-nums">
                               {formatTime('3:04', ev.start, tz)}
                             </span>
-                            <span className="event-time-ampm text-[0.58rem] font-extrabold text-ink-muted uppercase leading-none mt-px">
+                            <span className="event-time-ampm text-xs font-extrabold text-ink-muted uppercase leading-none mt-px">
                               {formatTime('PM', ev.start, tz)}
                             </span>
                           </>
@@ -244,7 +245,7 @@ export function CalendarFeedWidget({
                       <div className="event-details-col flex flex-col overflow-hidden flex-1 min-w-0">
                         <div className="event-title-row flex items-center gap-2 overflow-hidden">
                           <span
-                            className="event-title text-[0.88rem] font-bold text-ink whitespace-nowrap overflow-hidden text-ellipsis flex-1 min-w-0"
+                            className="event-title text-sm font-bold text-ink whitespace-nowrap overflow-hidden text-ellipsis flex-1 min-w-0"
                             title={ev.title}
                           >
                             {ev.title}
@@ -252,7 +253,7 @@ export function CalendarFeedWidget({
                         </div>
                         {ev.location && (
                           <div
-                            className="event-location-row flex items-center gap-1 text-[0.72rem] font-semibold text-ink-muted whitespace-nowrap overflow-hidden text-ellipsis mt-0.5"
+                            className="event-location-row flex items-center gap-1 text-xs font-semibold text-ink-muted whitespace-nowrap overflow-hidden text-ellipsis mt-0.5"
                             title={ev.location}
                           >
                             <svg
@@ -277,7 +278,7 @@ export function CalendarFeedWidget({
                       </div>
                       {calName && (
                         <span
-                          className={`event-calendar-pill inline-flex items-center px-[7px] py-0.5 rounded-full text-[0.65rem] font-bold whitespace-nowrap shrink-0 tracking-[0.01em] ${
+                          className={`event-calendar-pill inline-flex items-center px-[7px] py-0.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 tracking-normal ${
                             ev.color
                               ? 'cf-event-pill-colored dark:border-0 dark:pr-0 dark:opacity-[0.78]'
                               : 'bg-danger-soft text-danger dark:bg-transparent dark:text-accent dark:border-0 dark:pr-0 dark:opacity-[0.78]'
@@ -304,13 +305,13 @@ export function CalendarFeedWidget({
                     </div>
                   );
                 })}
-              </div>
+              </Card>
             </div>
           ))}
         </div>
       ) : (
         <div className="calendar-empty flex flex-col items-center justify-center h-full text-center text-ink-muted p-6">
-          <span className="empty-icon text-[2.5rem] mb-2">
+          <span className="empty-icon text-4xl mb-2">
             <svg
               width="24"
               height="24"
@@ -329,10 +330,10 @@ export function CalendarFeedWidget({
               <path d="m9 16 2 2 4-4" />
             </svg>
           </span>
-          <span className="empty-title text-[1.05rem] font-extrabold text-ink">
+          <span className="empty-title text-base font-extrabold text-ink">
             All clear! Enjoy your day ✨
           </span>
-          <span className="empty-subtitle text-[0.82rem] font-semibold text-ink-muted mt-1">
+          <span className="empty-subtitle text-sm font-semibold text-ink-muted mt-1">
             No upcoming events on your agenda
           </span>
         </div>

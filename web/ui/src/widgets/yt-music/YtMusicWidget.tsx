@@ -17,8 +17,8 @@ import {
 
 export type { MusicState };
 
-const MODE_BTN_CLS = 'mode-btn h-auto shrink-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-[clamp(12px,2.2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.78rem,1.8cqmin,1.02rem)] font-extrabold';
-const MODE_ACTIVE_CLS = 'active bg-accent-solid text-accent-fg shadow-glass-sm';
+const MODE_BTN_CLS = 'mode-btn h-auto shrink-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-[clamp(12px,2.2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-sm font-extrabold';
+const MODE_ACTIVE_CLS = 'active bg-accent-solid text-accent-fg shadow-sm';
 const MODE_IDLE_CLS = 'bg-surface-muted text-ink';
 const SCROLLBAR_CLS = 'mm-scrollbar-thin overscroll-contain pr-1';
 const GRID_CLS = 'grid content-start gap-[clamp(8px,1.6cqmin,14px)] grid-cols-[repeat(auto-fill,minmax(clamp(165px,28cqw,250px),1fr))]';
@@ -43,7 +43,7 @@ function MediaTile({
   const imgSrc = thumb || DEFAULT_ART;
   return (
     <div
-      className={`media-tile flex cursor-pointer touch-manipulation items-center gap-[clamp(8px,1.6cqmin,14px)] rounded-xl border border-border bg-surface-muted px-[clamp(10px,1.8cqmin,16px)] py-[clamp(8px,1.5cqmin,14px)] active:scale-97 dark:border-glass-hairline ${isArtist ? 'kind-artist' : ''}`}
+      className={`media-tile flex cursor-pointer touch-manipulation items-center gap-[clamp(8px,1.6cqmin,14px)] rounded-xl border border-border bg-surface-muted px-[clamp(10px,1.8cqmin,16px)] py-[clamp(8px,1.5cqmin,14px)] active:scale-97 dark:border-border ${isArtist ? 'kind-artist' : ''}`}
       role="button"
       tabIndex={0}
       aria-label={`Play ${title}`}
@@ -53,12 +53,12 @@ function MediaTile({
     >
       <img className={`tile-img h-[clamp(46px,8.8cqmin,72px)] w-[clamp(46px,8.8cqmin,72px)] shrink-0 bg-surface-muted object-cover ${isArtist ? 'rounded-full' : 'rounded-xl'} ${tileImgFilter(imgSrc, tileIndex)}`} src={imgSrc} loading="lazy" alt="" />
       <div className="tile-meta min-w-0 flex-1">
-        <div className="tile-title overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(0.82rem,1.9cqmin,1.08rem)] font-extrabold text-ink">
+        <div className="tile-title overflow-hidden text-ellipsis whitespace-nowrap text-base font-extrabold text-ink">
           {isPlaying && <span aria-hidden="true" className="mr-1 inline-flex align-middle"><YtMusicPlayIcon /></span>}
           {title}
         </div>
-        {sub && <div className="tile-sub overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(0.7rem,1.55cqmin,0.92rem)] font-semibold text-ink-muted">{sub}</div>}
-        {badge && <span className="tile-badge mt-[3px] inline-block rounded bg-surface-muted px-1.5 py-0.5 text-[clamp(0.62rem,1.35cqmin,0.78rem)] font-bold uppercase text-ink-muted">{badge}</span>}
+        {sub && <div className="tile-sub overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{sub}</div>}
+        {badge && <span className="tile-badge mt-[3px] inline-block rounded bg-surface-muted px-1.5 py-0.5 text-xs font-bold uppercase text-ink-muted">{badge}</span>}
       </div>
     </div>
   );
@@ -104,7 +104,7 @@ function YtMusicSpeakerBar({ speakers, activeSpeaker, onSelectSpeaker }: {
           <button
             type="button"
             key={s.entity_id}
-            className={`spk-pill inline-flex h-auto cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.76rem,1.75cqmin,0.98rem)] transition-[background-color,color] duration-150 motion-reduce:transition-none ${isLocal ? 'spk-local' : ''} ${isActive ? 'active border border-danger-border bg-danger-soft font-semibold text-danger' : `${isLocal ? 'border border-border' : 'border-0'} bg-surface-muted font-bold text-ink`}`}
+            className={`spk-pill inline-flex h-auto cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full px-[clamp(12px,2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-sm transition-[background-color,color] duration-150 motion-reduce:transition-none ${isLocal ? 'spk-local' : ''} ${isActive ? 'active border border-danger-border bg-danger-soft font-semibold text-danger' : `${isLocal ? 'border border-border' : 'border-0'} bg-surface-muted font-bold text-ink`}`}
             data-spk={s.entity_id}
             aria-label={s.name}
             onClick={() => { onSelectSpeaker(s.entity_id); }}
@@ -127,11 +127,11 @@ function YtMusicMiniPlayer({
   'use no memo';
   const artSrc = np.thumb || DEFAULT_ART;
   return (
-    <div className="player-deck flex shrink-0 items-center gap-[clamp(12px,2.2cqmin,20px)] rounded-2xl border border-border bg-surface-muted px-[clamp(12px,2.4cqmin,22px)] py-[clamp(10px,2cqmin,18px)] dark:border-glass-hairline">
+    <div className="player-deck flex shrink-0 items-center gap-[clamp(12px,2.2cqmin,20px)] rounded-2xl border border-border bg-surface-muted px-[clamp(12px,2.4cqmin,22px)] py-[clamp(10px,2cqmin,18px)] dark:border-border">
       <img className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover ${artSrc.includes('ytube_music_player') ? '[filter:hue-rotate(12deg)_saturate(0.75)_brightness(1.06)]' : ''}`} id="np-art" src={artSrc} alt={np.title || 'Now Playing'} />
       <div className="np-meta flex min-w-0 flex-1 flex-col gap-1" role="button" tabIndex={0} aria-label="Open now playing" onClick={onOpenNowPlaying} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenNowPlaying(); } }}>
-        <div className="np-title overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(0.92rem,2.3cqmin,1.32rem)] font-extrabold text-ink" id="np-title">{startingPlayback ? 'Starting playback...' : np.title || 'YouTube Music'}</div>
-        <div className="np-artist overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(0.78rem,1.75cqmin,1.02rem)] font-semibold text-ink-muted" id="np-artist">{np.artist || (np.title ? 'Ready' : 'Pick a playlist or search a song')}</div>
+        <div className="np-title overflow-hidden text-ellipsis whitespace-nowrap text-lg font-extrabold text-ink" id="np-title">{startingPlayback ? 'Starting playback...' : np.title || 'YouTube Music'}</div>
+        <div className="np-artist overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold text-ink-muted" id="np-artist">{np.artist || (np.title ? 'Ready' : 'Pick a playlist or search a song')}</div>
       </div>
       <YtMusicTransport np={np} onShuffle={onShuffle} onPrev={onPrev} onPlayPause={onPlayPause} onNext={onNext} onStop={onStop} onVolumeChange={onVolumeChange} />
     </div>
@@ -147,7 +147,7 @@ function YtMusicDiscovery({
   return (
     <div className={`ytm-discovery flex min-h-0 flex-1 flex-col gap-[clamp(12px,2.2cqmin,20px)] overflow-y-auto ${SCROLLBAR_CLS}`} id="ytm-discovery">
       <div className="discovery-section flex shrink-0 flex-col gap-[clamp(6px,1.4cqmin,12px)]" data-section="playlists">
-        <div className="discovery-section-header flex items-center justify-between px-0.5"><span className="discovery-section-title text-[clamp(0.76rem,1.75cqmin,0.98rem)] font-extrabold uppercase tracking-[0.05em] text-ink-muted">Playlists</span></div>
+        <div className="discovery-section-header flex items-center justify-between px-0.5"><span className="discovery-section-title text-sm font-extrabold uppercase tracking-wider text-ink-muted">Playlists</span></div>
         <div className="discovery-grid grid grid-cols-[repeat(auto-fill,minmax(clamp(160px,27cqw,240px),1fr))] gap-[clamp(8px,1.6cqmin,14px)]">
           {playlists.map((p, idx) => (
             <MediaTile key={p.playlist_id} title={p.title} sub={`${(p.count || 0)} tracks · Shuffle`} thumb={p.thumb} tileIndex={idx} dataAttrs={{ 'data-pl': p.playlist_id, 'data-title': p.title }} onClick={() => { onPlayPlaylist(p); }} />
@@ -155,7 +155,7 @@ function YtMusicDiscovery({
         </div>
       </div>
       <div className="discovery-section flex shrink-0 flex-col gap-[clamp(6px,1.4cqmin,12px)]" data-section="suggestions">
-        <div className="discovery-section-header flex items-center justify-between px-0.5"><span className="discovery-section-title text-[clamp(0.76rem,1.75cqmin,0.98rem)] font-extrabold uppercase tracking-[0.05em] text-ink-muted">Suggested Artists &amp; Albums</span></div>
+        <div className="discovery-section-header flex items-center justify-between px-0.5"><span className="discovery-section-title text-sm font-extrabold uppercase tracking-wider text-ink-muted">Suggested Artists &amp; Albums</span></div>
         <div className="discovery-grid grid grid-cols-[repeat(auto-fill,minmax(clamp(160px,27cqw,240px),1fr))] gap-[clamp(8px,1.6cqmin,14px)]">
           {suggestions.map((sug, idx) => (
             <MediaTile key={sug.id} title={sug.title} sub={sug.subtitle || (sug.kind === 'artist' ? 'Artist' : 'Album')} badge={sug.kind} thumb={sug.thumb} tileIndex={idx} isArtist={sug.kind === 'artist'} dataAttrs={{ 'data-sug': sug.id }} onClick={() => { onPlaySuggestion(sug); }} />
@@ -174,7 +174,7 @@ function YtMusicMediaGrid({
 }) {
   'use no memo';
   if (activeTab === 'search') {
-    if (searching) return <div className="text-[0.78rem] text-ink-muted opacity-70">Searching YouTube Music...</div>;
+    if (searching) return <div className="text-xs text-ink-muted opacity-70">Searching YouTube Music...</div>;
     return (
       <div className={`media-grid flex-1 touch-pan-y overflow-y-auto ${GRID_CLS} ${SCROLLBAR_CLS}`} id="media-grid">
         {searchResults.map((t, idx) => (
@@ -444,7 +444,7 @@ export const YtMusicWidget = memo(function YtMusicWidget({ id }: WidgetComponent
             <button type="button" className={`${MODE_BTN_CLS} ${activeTab === 'playlists' || activeTab === 'discovery' ? MODE_ACTIVE_CLS : MODE_IDLE_CLS}`} data-tab="playlists" aria-label="Playlists" onClick={() => { setActiveTab('playlists'); }}>Playlists</button>
             <button type="button" className={`${MODE_BTN_CLS} ${activeTab === 'queue' ? MODE_ACTIVE_CLS : MODE_IDLE_CLS}`} data-tab="queue" aria-label="Queue" onClick={() => { setActiveTab('queue'); }}>Queue</button>
             <form className="search-form flex flex-1 gap-2" id="search-form" onSubmit={(e) => void handleSearchSubmit(e)}>
-              <input type="text" className="search-input flex-1 rounded-full border-0 bg-surface-muted px-[clamp(12px,2.2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-[clamp(0.8rem,1.8cqmin,1.02rem)] text-ink outline-none" data-prevent-screen-swipe="" id="search-input" aria-label="Search YouTube Music" placeholder="Search YouTube Music songs or artists..." autoComplete="off" value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); }} />
+              <input type="text" className="search-input flex-1 rounded-full border-0 bg-surface-muted px-[clamp(12px,2.2cqmin,18px)] py-[clamp(6px,1.2cqmin,10px)] font-sans text-sm text-ink outline-none" data-prevent-screen-swipe="" id="search-input" aria-label="Search YouTube Music" placeholder="Search YouTube Music songs or artists..." autoComplete="off" value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); }} />
               <button type="submit" className={`${MODE_BTN_CLS} ${activeTab === 'search' ? MODE_ACTIVE_CLS : MODE_IDLE_CLS}`} aria-label="Search">Search</button>
             </form>
           </div>

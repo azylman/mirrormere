@@ -122,7 +122,7 @@ export function CalendarEventModal({
 
             {/* Date & Time */}
             {modalDateTimeDisplay ? (
-              <div className="cf-modal-time text-[0.8rem] text-ink-muted flex items-center gap-1.5">
+              <div className="cf-modal-time text-sm text-ink-muted flex items-center gap-1.5">
                 <svg
                   className="cf-modal-icon shrink-0"
                   width="14"
@@ -152,7 +152,7 @@ export function CalendarEventModal({
                 />
               </div>
             ) : event.location?.trim() && !isMealieImageSource(event.location) ? (
-              <div className="cf-modal-location text-[0.8rem] text-ink-muted flex items-center gap-1.5">
+              <div className="cf-modal-location text-sm text-ink-muted flex items-center gap-1.5">
                 <svg
                   className="cf-modal-icon shrink-0"
                   width="14"
@@ -193,10 +193,10 @@ export function CalendarEventModal({
                   return (
                     <span
                       key={i}
-                      className={`cf-modal-owner-chip cf-pattern-${pattern}${patternExtra} inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-lg text-[0.72rem] font-semibold bg-surface-elevated${chipBorderClass} text-ink`}
+                      className={`cf-modal-owner-chip cf-pattern-${pattern}${patternExtra} inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-lg text-xs font-semibold bg-surface-elevated${chipBorderClass} text-ink`}
                     >
                       <span
-                        className="cf-modal-owner-badge cf-owner-dot-fill inline-flex items-center justify-center w-[18px] h-[18px] rounded-full text-[0.65rem] font-extrabold"
+                        className="cf-modal-owner-badge cf-owner-dot-fill inline-flex items-center justify-center w-[18px] h-[18px] rounded-full text-xs font-extrabold"
                         style={color ? ({ '--cf-owner-color': color } as CSSProperties) : undefined}
                       >
                         {initial}
@@ -232,8 +232,8 @@ export function CalendarEventModal({
                 <div
                   className={`cf-modal-description text-ink-muted bg-surface-elevated rounded-md px-2.5 py-2 border border-border overflow-y-auto break-words whitespace-pre-wrap overscroll-contain ${
                     isMealie
-                      ? 'max-h-[320px] text-[0.86rem] leading-[1.45] pr-1.5'
-                      : 'max-h-[120px] text-[0.78rem] leading-[1.4]'
+                      ? 'max-h-[320px] text-sm leading-normal pr-1.5'
+                      : 'max-h-[120px] text-xs leading-snug'
                   }`}
                 >
                   {desc}

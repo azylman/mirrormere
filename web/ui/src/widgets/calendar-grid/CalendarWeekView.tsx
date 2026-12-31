@@ -119,9 +119,8 @@ export function CalendarWeekView({
     weekVM?.timeline_markers?.length || weekVM?.hour_markers?.length
   );
   const inferredTimeFormat = inferTimeFormat(weekVM);
-  const is12h = inferredTimeFormat?.toLowerCase() === '12h';
-  const marginLeftClass = hasTimelineMarkers ? (is12h ? 'ml-8' : 'ml-[42px]') : undefined;
-  const overlayLeftClass = hasTimelineMarkers ? (is12h ? 'left-8' : 'left-[42px]') : 'left-0';
+  const marginLeftClass = hasTimelineMarkers ? 'ml-13' : undefined;
+  const overlayLeftClass = hasTimelineMarkers ? 'left-13' : 'left-0';
   const collapsedGaps: CollapsedHoursGap[] = weekVM?.collapsed_gaps ?? [];
   const canSelectDay = activeView === 'week' || activeView === '5day';
 
@@ -179,7 +178,7 @@ export function CalendarWeekView({
                 const specialClass = specialStatus ? SPECIAL_WASH_CLASS[specialStatus] : '';
                 const daySurfaceClass = day.is_today
                   ? 'cf-today bg-accent-soft rounded-xl border-l-0'
-                  : 'cf-subtle-day-border border-l-[0.5px] first:border-l-0 bg-transparent rounded-none';
+                  : 'cf-subtle-day-border border-l first:border-l-0 bg-transparent rounded-none';
 
                 return (
                   <div
@@ -207,26 +206,26 @@ export function CalendarWeekView({
                       }}
                     >
                       <div
-                        className={`cf-day-weekday text-[0.68rem] font-extrabold uppercase tracking-[0.04em]${
+                        className={`cf-day-weekday text-xs font-extrabold uppercase tracking-wide${
                           day.is_today ? ' text-accent' : ' text-ink-muted'
                         }`}
                       >
                         {day.is_today ? 'Today' : day.weekday_abbr || ''}
                       </div>
                       <div
-                        className={`cf-day-num text-[1.15rem] font-black leading-[1.1]${
+                        className={`cf-day-num text-lg font-black leading-none${
                           day.is_today ? ' text-accent' : ' text-ink'
                         }`}
                       >
                         {day.day_of_month}
                       </div>
                       {specialStatus === 'birthday' && (
-                        <div className="cf-special-pill cf-pill-birthday inline-flex items-center justify-center gap-[3px] text-[0.55rem] font-semibold px-1.5 py-px rounded-full leading-[1.15] whitespace-nowrap tracking-[0.01em] mt-0.5 pointer-events-none box-border bg-accent-soft text-accent border-0">
+                        <div className="cf-special-pill cf-pill-birthday inline-flex items-center justify-center gap-[3px] text-xs font-semibold px-1.5 py-px rounded-full leading-tight whitespace-nowrap tracking-normal mt-0.5 pointer-events-none box-border bg-accent-soft text-accent border-0">
                           {bdayPillText}
                         </div>
                       )}
                       {specialStatus === 'holiday' && (
-                        <div className="cf-special-pill cf-pill-holiday inline-flex items-center justify-center gap-[3px] text-[0.55rem] font-semibold px-1.5 py-px rounded-full leading-[1.15] whitespace-nowrap tracking-[0.01em] mt-0.5 pointer-events-none box-border bg-warn-soft text-warn border-0">
+                        <div className="cf-special-pill cf-pill-holiday inline-flex items-center justify-center gap-[3px] text-xs font-semibold px-1.5 py-px rounded-full leading-tight whitespace-nowrap tracking-normal mt-0.5 pointer-events-none box-border bg-warn-soft text-warn border-0">
                           ✨ Holiday
                         </div>
                       )}
@@ -236,7 +235,7 @@ export function CalendarWeekView({
                       {collapsedGaps.map((gap, gapIdx) => (
                         <div
                           key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}
-                          className="cf-collapsed-gap cf-collapsed-gap-hatch absolute left-0 right-0 border-y border-dashed pointer-events-none select-none box-border overflow-hidden z-[1] before:content-[''] before:absolute before:left-0 before:right-0 before:top-1/2 before:border-t-[1.5px] before:border-dashed before:pointer-events-none"
+                          className="cf-collapsed-gap cf-collapsed-gap-hatch absolute left-0 right-0 border-y border-dashed pointer-events-none select-none box-border overflow-hidden z-[1] before:content-[''] before:absolute before:left-0 before:right-0 before:top-1/2 before:border-t before:border-dashed before:pointer-events-none"
                           aria-hidden="true"
                           data-gap-start={gap.start_str || `${String(gap.start_hour).padStart(2, '0')}:00`}
                           data-gap-end={gap.end_str || `${String(gap.end_hour).padStart(2, '0')}:00`}
@@ -266,7 +265,7 @@ export function CalendarWeekView({
                 {collapsedGaps.map((gap, gapIdx) => (
                   <span
                     key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}
-                    className="cf-collapsed-gap-label absolute left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-surface border border-border font-mono tabular-nums text-[0.56rem] font-bold text-ink-muted leading-none whitespace-nowrap tracking-[0.02em] pointer-events-none shadow-sm"
+                    className="cf-collapsed-gap-label absolute left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-surface border border-border font-mono tabular-nums text-xs font-bold text-ink-muted leading-none whitespace-nowrap tracking-wide pointer-events-none shadow-sm"
                     style={{ top: `${gap.top_pct + gap.height_pct / 2}%` }}
                   >
                     {gap.label}
@@ -287,7 +286,7 @@ export function CalendarWeekView({
           />
         </>
       ) : (
-        <div className="cf-empty flex items-center justify-center flex-1 text-ink-muted text-[0.9rem]">
+        <div className="cf-empty flex items-center justify-center flex-1 text-ink-muted text-sm">
           <span>No calendar data yet</span>
         </div>
       )}
