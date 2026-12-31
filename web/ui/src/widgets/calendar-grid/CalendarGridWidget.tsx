@@ -98,8 +98,8 @@ function computeMemberCssVars(
   monthVM?: FamilyMonthViewModel,
 ): CSSProperties {
   const vars: Record<string, string> = {};
-  const sharedColor = weekVM?.shared_color || monthVM?.shared_color || 'var(--ae-accent)';
-  vars['--cf-shared'] = sharedColor;
+  const sharedColor = weekVM?.shared_color || monthVM?.shared_color;
+  if (sharedColor) vars['--cf-shared'] = sharedColor;
   const members = weekVM?.members || monthVM?.members || [];
   members.forEach((m, i) => {
     if (m.color) vars[`--cf-member-${i}`] = m.color;

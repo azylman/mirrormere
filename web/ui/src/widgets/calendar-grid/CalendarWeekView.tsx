@@ -97,8 +97,8 @@ function CalendarNowIndicator({
 }
 
 const SPECIAL_WASH_CLASS = {
-  birthday: ' cf-special-birthday border-t-0 shadow-none bg-gradient-to-b from-accent/10 via-accent/[0.015] via-45% to-transparent',
-  holiday: ' cf-special-holiday border-t-0 shadow-none bg-gradient-to-b from-warn/10 via-warn/[0.015] via-45% to-transparent',
+  birthday: ' cf-special-birthday cf-special-wash-birthday border-t-0 shadow-none',
+  holiday: ' cf-special-holiday cf-special-wash-holiday border-t-0 shadow-none',
 } as const;
 
 export function CalendarWeekView({
@@ -145,7 +145,7 @@ export function CalendarWeekView({
           <div className="cf-week-body flex flex-1 min-h-0 gap-1 relative">
             {hasTimelineMarkers ? <CalendarTimelineAxis weekVM={weekVM} timeFormat={inferredTimeFormat} /> : null}
             <div
-              className="cf-week-grid grid grid-cols-[repeat(var(--cf-cols),minmax(0,1fr))] gap-[3px] flex-1 min-h-0"
+              className="cf-week-grid cf-cols-grid grid gap-[3px] flex-1 min-h-0"
               style={{ '--cf-cols': daysToRender.length } as CSSProperties}
             >
               {daysToRender.map((day) => {
@@ -179,7 +179,7 @@ export function CalendarWeekView({
                 const specialClass = specialStatus ? SPECIAL_WASH_CLASS[specialStatus] : '';
                 const daySurfaceClass = day.is_today
                   ? 'cf-today bg-accent-soft rounded-xl border-l-0'
-                  : 'border-l-[0.5px] border-l-ink/[0.07] dark:border-l-white/[0.07] first:border-l-0 bg-transparent rounded-none';
+                  : 'cf-subtle-day-border border-l-[0.5px] first:border-l-0 bg-transparent rounded-none';
 
                 return (
                   <div
@@ -193,8 +193,8 @@ export function CalendarWeekView({
                     <div
                       className={`cf-day-header min-h-[44px] h-auto relative z-[2] box-border text-center pb-1.5 shrink-0 bg-transparent border-b${
                         day.is_today
-                          ? ' border-accent/25 rounded-none'
-                          : ' border-ink/[0.07] dark:border-white/[0.07]'
+                          ? ' border-accent-border rounded-none'
+                          : ' cf-subtle-day-border'
                       }${canSelectDay ? ' cursor-pointer' : ''}`}
                       role={canSelectDay ? 'button' : undefined}
                       tabIndex={canSelectDay ? 0 : undefined}
@@ -236,7 +236,7 @@ export function CalendarWeekView({
                       {collapsedGaps.map((gap, gapIdx) => (
                         <div
                           key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}
-                          className="cf-collapsed-gap absolute left-0 right-0 border-y border-dashed border-ink/[0.14] bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ae-ink)_4%,transparent),color-mix(in_srgb,var(--ae-ink)_4%,transparent)_3px,transparent_3px,transparent_6px)] pointer-events-none select-none box-border overflow-hidden z-[1] before:content-[''] before:absolute before:left-0 before:right-0 before:top-1/2 before:border-t-[1.5px] before:border-dashed before:border-ink/[0.35] before:pointer-events-none"
+                          className="cf-collapsed-gap cf-collapsed-gap-hatch absolute left-0 right-0 border-y border-dashed pointer-events-none select-none box-border overflow-hidden z-[1] before:content-[''] before:absolute before:left-0 before:right-0 before:top-1/2 before:border-t-[1.5px] before:border-dashed before:pointer-events-none"
                           aria-hidden="true"
                           data-gap-start={gap.start_str || `${String(gap.start_hour).padStart(2, '0')}:00`}
                           data-gap-end={gap.end_str || `${String(gap.end_hour).padStart(2, '0')}:00`}
@@ -266,7 +266,7 @@ export function CalendarWeekView({
                 {collapsedGaps.map((gap, gapIdx) => (
                   <span
                     key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}
-                    className="cf-collapsed-gap-label absolute left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-surface border border-ink/[0.25] dark:border-white/[0.22] font-mono tabular-nums text-[0.56rem] font-bold text-ink-muted leading-none whitespace-nowrap tracking-[0.02em] pointer-events-none shadow-sm"
+                    className="cf-collapsed-gap-label absolute left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-surface border border-border font-mono tabular-nums text-[0.56rem] font-bold text-ink-muted leading-none whitespace-nowrap tracking-[0.02em] pointer-events-none shadow-sm"
                     style={{ top: `${gap.top_pct + gap.height_pct / 2}%` }}
                   >
                     {gap.label}

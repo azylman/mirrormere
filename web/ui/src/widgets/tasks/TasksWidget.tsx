@@ -131,7 +131,7 @@ function renderTasksEmptyState() {
           height="26"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="var(--ae-ok)"
+          className="stroke-ok"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -178,7 +178,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
         : '';
   const stateClass = isDone
     ? 'task-item-done bg-surface-elevated border border-border dark:bg-glass-inset dark:border-none'
-    : 'task-item-active bg-surface border-[1.5px] border-accent/35 shadow-glass-sm cursor-pointer active:scale-[0.98] dark:bg-glass-inset dark:border-[0.5px] dark:border-border dark:shadow-none';
+    : 'task-item-active bg-surface border-[1.5px] border-accent-border shadow-glass-sm cursor-pointer active:scale-[0.98] dark:bg-glass-inset dark:border-[0.5px] dark:border-border dark:shadow-none';
   const completingClass = isPendingUndo
     ? ' completing pending-undo pointer-events-auto cursor-pointer'
     : isCompleting
@@ -207,7 +207,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
     >
       <div className="task-check-glyph flex items-center justify-center shrink-0">
         {isDone ? (
-          <div className="task-checkbox-done w-[19px] h-[19px] rounded-full bg-ok text-accent-fg flex items-center justify-center shadow-[0_1px_3px_rgb(var(--ae-ok-rgb)/0.25)]" aria-hidden="true">
+          <div className="task-checkbox-done w-[19px] h-[19px] rounded-full bg-ok text-accent-fg flex items-center justify-center" aria-hidden="true">
             <svg
               width="11"
               height="11"
@@ -222,7 +222,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
             </svg>
           </div>
         ) : (
-          <div className="task-checkbox-ring w-[19px] h-[19px] rounded-full border-2 border-accent bg-surface shadow-[0_1px_3px_rgb(var(--ae-accent-rgb)/0.15)] dark:bg-canvas/50" aria-hidden="true" />
+          <div className="task-checkbox-ring w-[19px] h-[19px] rounded-full border-2 border-accent bg-surface dark:bg-scrim" aria-hidden="true" />
         )}
       </div>
       <div className="task-body flex flex-col overflow-hidden flex-1 min-w-0 gap-[2px]">

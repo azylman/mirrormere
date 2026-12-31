@@ -29,8 +29,8 @@ export function WeatherHourlyGraph({
     >
       <defs>
         <linearGradient id={layout.gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--ae-accent)" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="var(--ae-accent)" stopOpacity="0" />
+          <stop offset="0%" className="weather-grad-stop-start" />
+          <stop offset="100%" className="weather-grad-stop-end" />
         </linearGradient>
       </defs>
       <line
@@ -38,7 +38,7 @@ export function WeatherHourlyGraph({
         y1={layout.baseY.toFixed(1)}
         x2={layout.totalWidth.toFixed(1)}
         y2={layout.baseY.toFixed(1)}
-        stroke="var(--ae-border)"
+        className="stroke-border"
         strokeWidth="1"
       />
       {layout.areaPath && <path d={layout.areaPath} fill={`url(#${layout.gradientId})`} />}
@@ -46,7 +46,7 @@ export function WeatherHourlyGraph({
         <path
           d={layout.curvePath}
           fill="none"
-          stroke="var(--ae-accent)"
+          className="stroke-accent"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -55,7 +55,7 @@ export function WeatherHourlyGraph({
       {layout.gridLinesPath && (
         <path
           d={layout.gridLinesPath}
-          stroke="var(--ae-border)"
+          className="stroke-border"
           strokeDasharray="2 2"
         />
       )}
@@ -68,7 +68,7 @@ export function WeatherHourlyGraph({
               textAnchor="middle"
               fontSize="11"
               fontWeight="700"
-              fill="var(--ae-info)"
+              className="fill-info"
             >
               ☂ {pt.precipProb}%
             </text>
@@ -76,7 +76,7 @@ export function WeatherHourlyGraph({
           <g
             transform={`translate(${pt.iconTranslateX.toFixed(1)}, ${pt.iconY}) scale(${pt.iconScale})`}
             fill="none"
-            stroke="var(--ae-warn)"
+            className="stroke-warn"
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -89,7 +89,7 @@ export function WeatherHourlyGraph({
             textAnchor="middle"
             fontSize={pt.tempFontSize}
             fontWeight="800"
-            fill="var(--ae-ink)"
+            className="fill-ink"
           >
             {pt.tempRound}°
           </text>
@@ -97,8 +97,7 @@ export function WeatherHourlyGraph({
             cx={pt.x.toFixed(1)}
             cy={pt.y.toFixed(1)}
             r={pt.circleR}
-            fill="var(--ae-surface)"
-            stroke="var(--ae-accent)"
+            className="fill-surface stroke-accent"
             strokeWidth="2.5"
           />
           <text
@@ -107,7 +106,7 @@ export function WeatherHourlyGraph({
             textAnchor="middle"
             fontSize={pt.timeFontSize}
             fontWeight={pt.timeWeight}
-            fill={pt.timeColor}
+            className={pt.timeColor}
           >
             {pt.timeLabel}
           </text>

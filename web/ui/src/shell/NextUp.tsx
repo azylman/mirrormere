@@ -290,7 +290,7 @@ function renderUpcomingPill(
   return (
     <div className="header-next-event flex min-w-0 flex-1 items-center justify-center overflow-hidden px-4" id="header-next-event" style={{ display: resolved ? '' : 'none' }}>
       <div
-        className={`${pillClass} box-border inline-flex h-[52px] min-h-[52px] max-w-[min(480px,42vw)] min-w-0 cursor-pointer items-center gap-3 overflow-hidden rounded-full border-[0.5px] border-glass-hairline bg-glass-card py-2 pr-5 pl-[18px] text-ink shadow-[var(--ae-glass-highlight),var(--ae-glass-shadow-sm)] touch-manipulation select-none transition-[transform,border-color,box-shadow] duration-150 ease-out hover:border-accent/40 active:scale-[0.97] motion-reduce:transition-none`}
+        className={`${pillClass} mm-pill-glass-shadow box-border inline-flex h-[52px] min-h-[52px] max-w-[min(480px,42vw)] min-w-0 cursor-pointer items-center gap-3 overflow-hidden rounded-full border-[0.5px] border-glass-hairline bg-glass-card py-2 pr-5 pl-[18px] text-ink touch-manipulation select-none transition-[transform,border-color,box-shadow] duration-150 ease-out hover:border-accent-border active:scale-[0.97] motion-reduce:transition-none`}
         id="next-event-pill"
         role="button"
         tabIndex={0}

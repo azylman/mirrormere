@@ -44,7 +44,7 @@ const LAYER_COVER = `${LAYER_BASE} max-w-full max-h-full w-full h-full object-co
 const BACKDROP_LAYER = 'absolute -inset-[30px] w-[calc(100%+60px)] h-[calc(100%+60px)] object-cover blur-[32px] saturate-[1.2] brightness-[0.82] scale-[1.08] backface-hidden will-change-[opacity]';
 const FADE_CLS = (active: boolean) => (active ? 'transition-opacity duration-[850ms] ease-in-out' : 'transition-none');
 const NAV_BTN = 'w-[42px] h-[42px] min-w-[42px] min-h-[42px] p-0 rounded-full border-[1.5px] cursor-pointer inline-flex items-center justify-center shrink-0 touch-manipulation select-none transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-in-out active:scale-[0.94] [&_svg]:block [&_svg]:pointer-events-none [&_svg]:shrink-0';
-const NAV_BTN_IDLE = `${NAV_BTN} bg-surface-elevated border-border text-accent hover:bg-surface hover:border-accent/40`;
+const NAV_BTN_IDLE = `${NAV_BTN} bg-surface-elevated border-border text-accent hover:bg-surface hover:border-accent-border`;
 const DIPTYCH_MEDIA = 'w-full h-full max-w-full max-h-full min-w-0 min-h-0 object-cover';
 
 function PhotoCarouselLoading() {
@@ -120,7 +120,7 @@ function PhotoMediaSlot({
         />
       )}
       {canPlay && isPlayable && Boolean(rawUrl) && !isPlaying && (
-        <button type="button" className="photo-video-play-btn absolute top-[14px] right-[14px] z-[3] w-11 h-11 min-w-11 min-h-11 p-0 rounded-full bg-surface-elevated border-[1.5px] border-border text-accent cursor-pointer inline-flex items-center justify-center shrink-0 touch-manipulation select-none shadow-glass-sm transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-in-out hover:bg-surface hover:border-accent/40 hover:scale-[1.06] active:scale-[0.95] [&_svg]:block [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:w-[22px] [&_svg]:h-[22px]" aria-label="Play video" onClick={(e) => { e.stopPropagation(); onPlayVideo(rawUrl); }}><HudPlayIcon /></button>
+        <button type="button" className="photo-video-play-btn absolute top-[14px] right-[14px] z-[3] w-11 h-11 min-w-11 min-h-11 p-0 rounded-full bg-surface-elevated border-[1.5px] border-border text-accent cursor-pointer inline-flex items-center justify-center shrink-0 touch-manipulation select-none shadow-glass-sm transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-in-out hover:bg-surface hover:border-accent-border hover:scale-[1.06] active:scale-[0.95] [&_svg]:block [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:w-[22px] [&_svg]:h-[22px]" aria-label="Play video" onClick={(e) => { e.stopPropagation(); onPlayVideo(rawUrl); }}><HudPlayIcon /></button>
       )}
     </>
   );
@@ -174,7 +174,7 @@ function PhotoForeground({
 
 function PhotoMetadataOverlay({ photo, secondaryPhoto, showAlbumName }: { photo?: PhotoItem | undefined; secondaryPhoto?: PhotoItem | undefined; showAlbumName: boolean }) {
   const meta = formatPhotoMetadataLabel(photo, showAlbumName, secondaryPhoto);
-  return meta ? <div className="photo-metadata-overlay absolute bottom-0 left-0 right-0 z-[3] pt-5 px-4 pb-3 bg-linear-to-t from-black/60 to-transparent text-[0.72rem] font-medium tracking-[0.01em] leading-[1.3] text-right whitespace-pre overflow-hidden text-ellipsis text-[rgb(var(--ae-dark-ink-rgb)/0.92)] text-shadow-[0_1px_2px_rgb(var(--ae-dark-canvas-rgb)/0.7)] pointer-events-none select-none" aria-label={meta.text}>{meta.text}</div> : null;
+  return meta ? <div className="photo-metadata-overlay mm-dark-scrim-t-soft mm-photo-meta-overlay absolute bottom-0 left-0 right-0 z-[3] pt-5 px-4 pb-3 text-[0.72rem] font-medium tracking-[0.01em] leading-[1.3] text-right whitespace-pre overflow-hidden text-ellipsis pointer-events-none select-none" aria-label={meta.text}>{meta.text}</div> : null;
 }
 
 function isAwaitingContainerMeasure(containerSize: ContainerSize): boolean {
@@ -216,7 +216,7 @@ interface PhotoTransportControlsProps {
 }
 function PhotoTransportControls({ visible, isPaused, onPrev, onNext, onTogglePause }: PhotoTransportControlsProps) {
   return (
-    <div className={`photo-transport-controls absolute bottom-[14px] left-1/2 -translate-x-1/2 z-[4] inline-flex flex-row items-center justify-center gap-2 p-1.5 rounded-full bg-surface/95 dark:bg-surface-elevated/90 border-[1.5px] border-border dark:border-accent/25 shadow-glass box-border transition-[opacity,background-color,border-color,box-shadow] duration-200 ease-in-out${visible ? ' visible opacity-100 pointer-events-auto' : ' opacity-0 pointer-events-none'}`} onClick={(e) => { e.stopPropagation(); }}>
+    <div className={`photo-transport-controls absolute bottom-[14px] left-1/2 -translate-x-1/2 z-[4] inline-flex flex-row items-center justify-center gap-2 p-1.5 rounded-full bg-scrim border-[1.5px] border-border dark:border-accent-border shadow-glass box-border transition-[opacity,background-color,border-color,box-shadow] duration-200 ease-in-out${visible ? ' visible opacity-100 pointer-events-auto' : ' opacity-0 pointer-events-none'}`} onClick={(e) => { e.stopPropagation(); }}>
       <button type="button" className={`photo-nav-btn photo-nav-prev ${NAV_BTN_IDLE}`} aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); onPrev(); }}><HudPrevIcon /></button>
       <button type="button" className={`photo-nav-btn photo-pause-pill ${isPaused ? `${NAV_BTN} bg-accent-solid border-accent-solid text-accent-fg shadow-glass-sm hover:bg-accent-solid-hover hover:border-accent-solid-hover hover:text-accent-fg` : NAV_BTN_IDLE}`} aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'} aria-pressed={isPaused} data-paused={isPaused ? 'true' : 'false'} onClick={(e) => { e.stopPropagation(); onTogglePause(); }}>
         {isPaused ? <HudPlayIcon /> : <HudPauseIcon />}

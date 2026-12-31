@@ -24,12 +24,12 @@ const ACTION_ERROR_TIMEOUT_MS = 8000;
 const ROOT_CLS = 'widget-cast-control @container relative h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden bg-transparent font-sans text-ink';
 const INNER_CLS = 'box-border flex h-full min-h-0 w-full min-w-0 flex-1 select-none flex-col justify-between gap-2.5 px-3.5 py-3 @min-[480px]:gap-3.5 @min-[480px]:px-5 @min-[480px]:py-4';
 const STATE_VIEW_CLS = `${ROOT_CLS} cast-state-view flex select-none flex-col items-center justify-center gap-1.5 px-3.5 py-3 text-center`;
-const CTRL_BTN_CLS = "cast-btn relative inline-flex h-11 min-h-0 w-11 min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-ink/8 text-ink transition-[background-color,color,transform,opacity] duration-150 ease-out before:absolute before:-inset-0.5 before:content-[''] hover:not-disabled:bg-ink/14 active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none dark:bg-white/10 dark:hover:not-disabled:bg-white/18";
+const CTRL_BTN_CLS = "cast-btn relative inline-flex h-11 min-h-0 w-11 min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-surface-muted text-ink transition-[background-color,color,transform,opacity] duration-150 ease-out before:absolute before:-inset-0.5 before:content-[''] hover:not-disabled:bg-surface-elevated active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none";
 
 const DOT_CLS: Readonly<Record<string, string>> = {
   playing: 'bg-ok animate-pulse in-data-[visible=false]:[animation-play-state:paused] motion-reduce:animate-none',
   paused: 'bg-warn',
-  off: 'bg-ink-muted/60',
+  off: 'bg-ink-subtle',
   unavailable: 'bg-danger',
 };
 
@@ -146,7 +146,7 @@ const DevicePillStrip = memo(function DevicePillStrip({
           <button
             type="button"
             key={device.entity_id}
-            className={`cast-pill inline-flex h-auto min-h-9 min-w-0 shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 font-sans text-[0.82rem] font-bold transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-96 motion-reduce:transition-none ${isSelected ? 'is-selected border-danger/35 bg-danger-soft text-danger' : 'border-border bg-surface-elevated text-ink'}`}
+            className={`cast-pill inline-flex h-auto min-h-9 min-w-0 shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 font-sans text-[0.82rem] font-bold transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-96 motion-reduce:transition-none ${isSelected ? 'is-selected border-danger-border bg-danger-soft text-danger' : 'border-border bg-surface-elevated text-ink'}`}
             data-entity-id={device.entity_id}
             data-device-state={device.state}
             aria-pressed={isSelected}
@@ -367,7 +367,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
       </div>
 
       {actionError !== null ? (
-        <div className="cast-action-error flex shrink-0 items-center justify-between gap-2 rounded-lg border border-danger/35 bg-danger-soft px-2.5 py-1.5 text-[0.78rem] font-semibold text-danger" role="alert">
+        <div className="cast-action-error flex shrink-0 items-center justify-between gap-2 rounded-lg border border-danger-border bg-danger-soft px-2.5 py-1.5 text-[0.78rem] font-semibold text-danger" role="alert">
           <span className="cast-action-error-text min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{actionError}</span>
           <button
             type="button"
@@ -381,7 +381,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
       ) : null}
 
       <div className="cast-hero flex min-h-0 min-w-0 flex-1 items-center gap-3.5">
-        <div className="cast-art-wrap flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink/8 @min-[480px]:h-[104px] @min-[480px]:w-[104px] @min-[480px]:rounded-2xl dark:bg-white/8">
+        <div className="cast-art-wrap flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted @min-[480px]:h-[104px] @min-[480px]:w-[104px] @min-[480px]:rounded-2xl">
           <CastArtwork artworkUrl={artUrl} isCurrentPane={isCurrentPane} broken={isArtworkBroken} onError={handleArtworkError} />
         </div>
 
@@ -394,9 +394,9 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
           ) : null}
           <div className="cast-badges mt-0.5 flex min-w-0 items-center gap-1.5">
             {activeDevice.app_name !== undefined ? (
-              <span className="cast-app-badge inline-flex max-w-[140px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-ink/8 px-2 py-0.5 text-[0.72rem] font-bold text-ink-muted dark:bg-white/12">{activeDevice.app_name}</span>
+              <span className="cast-app-badge inline-flex max-w-[140px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-surface-muted px-2 py-0.5 text-[0.72rem] font-bold text-ink-muted">{activeDevice.app_name}</span>
             ) : null}
-            <span className={`cast-state-badge is-${dotState} inline-flex max-w-[140px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full px-2 py-0.5 text-[0.72rem] font-bold ${BADGE_CLS[dotState] ?? 'bg-ink/8 text-ink-muted dark:bg-white/12'}`}>
+            <span className={`cast-state-badge is-${dotState} inline-flex max-w-[140px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full px-2 py-0.5 text-[0.72rem] font-bold ${BADGE_CLS[dotState] ?? 'bg-surface-muted text-ink-muted'}`}>
               {stateDisplayLabel(activeDevice.state)}
             </span>
           </div>
@@ -433,7 +433,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
         {supportsVolumeSet || supportsVolumeMute ? (
           <div className="cast-volume flex min-w-0 items-center gap-2 @min-[480px]:max-w-[240px] @min-[480px]:flex-1" data-prevent-screen-swipe="">
             {supportsVolumeMute ? (
-              <button type="button" className={`cast-btn cast-btn-mute relative inline-flex h-[38px] min-h-0 w-[38px] min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 transition-[background-color,color,transform,opacity] duration-150 ease-out before:absolute before:-inset-[5px] before:content-[''] active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none ${isMuted ? 'is-muted bg-danger-soft text-danger' : 'bg-ink/8 text-ink hover:not-disabled:bg-ink/14 dark:bg-white/10 dark:hover:not-disabled:bg-white/18'}`} aria-label={isMuted ? 'Unmute' : 'Mute'} aria-pressed={isMuted} disabled={isBusy} onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}>
+              <button type="button" className={`cast-btn cast-btn-mute relative inline-flex h-[38px] min-h-0 w-[38px] min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 transition-[background-color,color,transform,opacity] duration-150 ease-out before:absolute before:-inset-[5px] before:content-[''] active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none ${isMuted ? 'is-muted bg-danger-soft text-danger' : 'bg-surface-muted text-ink hover:not-disabled:bg-surface-elevated'}`} aria-label={isMuted ? 'Unmute' : 'Mute'} aria-pressed={isMuted} disabled={isBusy} onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}>
                 {isMuted ? <CastMutedIcon /> : <CastVolumeIcon />}
               </button>
             ) : null}

@@ -37,7 +37,7 @@ export function HeaderVoice() {
         id="voice-indicator"
       >
         <span
-          className={`voice-pulse-ring pointer-events-none absolute top-1/2 left-1/2 z-[1] -mt-[18px] -ml-[18px] size-9 rounded-full opacity-0 [html[data-visible="false"]_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none${stateClass === 'listening' ? ' animate-ping bg-danger/40' : stateClass === 'thinking' || stateClass === 'transcribing' ? ' animate-ping bg-warn/40' : stateClass === 'speaking' ? ' animate-ping bg-ok/40' : ''}`}
+          className={`voice-pulse-ring pointer-events-none absolute top-1/2 left-1/2 z-[1] -mt-[18px] -ml-[18px] size-9 rounded-full opacity-0 [html[data-visible="false"]_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none${stateClass === 'listening' ? ' animate-ping bg-danger-soft' : stateClass === 'thinking' || stateClass === 'transcribing' ? ' animate-ping bg-warn-soft' : stateClass === 'speaking' ? ' animate-ping bg-ok-soft' : ''}`}
           id="voice-pulse-ring"
         />
         <span className="voice-dot hidden" id="voice-dot" style={{ display: showDot ? undefined : 'none' }} />

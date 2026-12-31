@@ -44,7 +44,7 @@ export function HudTransportBar({
 
   return (
     <div
-      className={`video-hud-controls video-hud-bottom-bar absolute bottom-8 left-1/2 z-[85] box-border flex w-[calc(100%-64px)] max-w-[960px] [transform:translateX(-50%)] flex-row items-center justify-center gap-3 rounded-full border-[1.5px] border-border bg-surface/95 px-5 py-2.5 shadow-glass${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
+      className={`video-hud-controls video-hud-bottom-bar absolute bottom-8 left-1/2 z-[85] box-border flex w-[calc(100%-64px)] max-w-[960px] [transform:translateX(-50%)] flex-row items-center justify-center gap-3 rounded-full border-[1.5px] border-border bg-scrim px-5 py-2.5 shadow-glass${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
       id="video-hud-bottom-bar"
       style={{ display: isPlaybackActive ? '' : 'none' }}
       onPointerDown={stopProp}
@@ -92,7 +92,7 @@ export function HudTransportBar({
           {currentTimeStr}
         </span>
         <div
-          className={`video-hud-progress-track group relative -my-[18px] h-2.5 flex-1 cursor-pointer rounded-sm bg-ink/15 bg-clip-content py-[18px] touch-none before:absolute before:-inset-y-[18px] before:inset-x-0 before:cursor-pointer before:content-[''] hover:bg-ink/25 dark:bg-accent/20 dark:hover:bg-accent/35${isScrubbing ? ' is-scrubbing bg-ink/25 dark:bg-accent/35' : ''}`}
+          className={`video-hud-progress-track group relative -my-[18px] h-2.5 flex-1 cursor-pointer rounded-sm bg-surface-muted bg-clip-content py-[18px] touch-none before:absolute before:-inset-y-[18px] before:inset-x-0 before:cursor-pointer before:content-[''] hover:bg-surface-elevated dark:bg-accent-soft dark:hover:bg-accent-soft${isScrubbing ? ' is-scrubbing bg-surface-elevated dark:bg-accent-soft' : ''}`}
           id="video-hud-progress-track"
           onPointerDown={onTrackPointerDown}
           onPointerMove={onTrackPointerMove}

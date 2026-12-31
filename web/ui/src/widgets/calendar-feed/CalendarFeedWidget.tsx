@@ -153,14 +153,14 @@ export function CalendarFeedWidget({
         </div>
 
         {activeCalendars.length > 0 && (
-          <div className="calendar-header-chips flex items-center gap-1.5 bg-surface-elevated pl-1.5 pr-2.5 py-1 rounded-full border border-border dark:bg-white/[0.08] dark:border-white/[0.10]">
+          <div className="calendar-header-chips cf-header-chips-surface flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full border">
             <div className="calendar-avatar-stack flex items-center mr-0.5">
               {activeCalendars.map((cal, idx) => (
                 <span
                   key={idx}
-                  className="calendar-avatar-dot w-3.5 h-3.5 rounded-full -ml-1 first:ml-0 border-2 border-surface shadow-sm bg-[var(--cf-dot-color)]"
+                  className="calendar-avatar-dot cf-dot-fill w-3.5 h-3.5 rounded-full -ml-1 first:ml-0 border-2 border-surface shadow-sm"
                   title={cal.name}
-                  style={{ '--cf-dot-color': cal.color || 'var(--ae-danger)' } as CSSProperties}
+                  style={cal.color ? ({ '--cf-dot-color': cal.color } as CSSProperties) : undefined}
                 />
               ))}
             </div>
@@ -177,7 +177,7 @@ export function CalendarFeedWidget({
           <span>Loading calendar feed...</span>
         </div>
       ) : groups.length > 0 ? (
-        <div className="calendar-feed-container calendar-agenda-container flex flex-col flex-1 min-h-0 overflow-y-auto gap-2 pr-0 pb-[18px] touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_bottom,var(--ae-ink)_0%,var(--ae-ink)_91%,rgb(var(--ae-ink-rgb)/0)_100%)] [-webkit-mask-image:linear-gradient(to_bottom,var(--ae-ink)_0%,var(--ae-ink)_91%,rgb(var(--ae-ink-rgb)/0)_100%)]">
+        <div className="calendar-feed-container calendar-agenda-container cf-scroll-mask flex flex-col flex-1 min-h-0 overflow-y-auto gap-2 pr-0 pb-[18px] touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {groups.map((group) => (
             <div className="calendar-day-group flex flex-col gap-1.5" key={group.date}>
               <div className="calendar-day-divider flex items-center gap-2.5 pt-1.5 pb-0.5 mt-1 first:mt-0 first:pt-0">
@@ -187,7 +187,7 @@ export function CalendarFeedWidget({
                       ? 'day-pill-today bg-danger-soft text-danger dark:bg-transparent dark:pl-0.5'
                       : group.rel === 'Tomorrow'
                         ? 'day-pill-tomorrow bg-accent-soft text-accent dark:bg-transparent dark:pl-0.5'
-                        : 'day-pill-future bg-surface-elevated text-ink border border-border dark:bg-transparent dark:text-ink/[0.68] dark:border-0 dark:pl-0.5'
+                        : 'day-pill-future bg-surface-elevated text-ink border border-border dark:bg-transparent dark:text-ink-subtle dark:border-0 dark:pl-0.5'
                   }`}
                 >
                   {group.rel === 'Today'
@@ -198,7 +198,7 @@ export function CalendarFeedWidget({
                 </span>
                 <div className="day-divider-line flex-1 h-px bg-border" />
               </div>
-              <div className="calendar-day-card flex flex-col rounded-2xl bg-surface-elevated border border-border shadow-sm overflow-hidden dark:bg-white/[0.045] dark:border-white/[0.07] dark:shadow-none">
+              <div className="calendar-day-card flex flex-col rounded-2xl bg-surface-elevated border border-border shadow-sm overflow-hidden dark:bg-glass-inset dark:border-glass-hairline dark:shadow-none">
                 {group.events.map((ev, evIdx) => {
                   const evId = ev.id || `${ev.title}-${ev.start}-${evIdx}`;
                   const isAllDay = Boolean(ev.all_day || ev.allDay);
@@ -206,7 +206,7 @@ export function CalendarFeedWidget({
                   return (
                     <div
                       key={evId}
-                      className="calendar-event-item cf-event-clickable flex items-center gap-3 px-3 py-2 bg-transparent border-0 rounded-none shadow-none cursor-pointer touch-manipulation transition-[background-color] duration-150 ease-out hover:bg-ink/[0.02] dark:hover:bg-white/[0.04] [&+&]:border-t [&+&]:border-border dark:[&+&]:border-white/[0.07] active:brightness-125"
+                      className="calendar-event-item cf-event-clickable cf-subtle-hover flex items-center gap-3 px-3 py-2 border-0 rounded-none shadow-none cursor-pointer touch-manipulation transition-[background-color] duration-150 ease-out [&+&]:border-t [&+&]:border-border active:brightness-125"
                       role="button"
                       tabIndex={0}
                       data-event-id={ev.id ?? ''}
@@ -267,7 +267,7 @@ export function CalendarFeedWidget({
                                 d="M12 2C7.8 2 4.5 5.3 4.5 9.5C4.5 14.8 12 22 12 22C12 22 19.5 14.8 19.5 9.5C19.5 5.3 16.2 2 12 2Z"
                                 fill="currentColor"
                               />
-                              <circle cx="12" cy="9.5" r="3.2" fill="var(--ae-surface)" />
+                              <circle cx="12" cy="9.5" r="3.2" className="fill-surface" />
                             </svg>
                             <span className="event-location-text whitespace-nowrap overflow-hidden text-ellipsis text-ink-muted">
                               {ev.location}
@@ -279,7 +279,7 @@ export function CalendarFeedWidget({
                         <span
                           className={`event-calendar-pill inline-flex items-center px-[7px] py-0.5 rounded-full text-[0.65rem] font-bold whitespace-nowrap shrink-0 tracking-[0.01em] ${
                             ev.color
-                              ? 'bg-[color-mix(in_srgb,var(--pill-color)_12%,white)] text-[var(--pill-color)] dark:bg-transparent dark:text-[color-mix(in_srgb,var(--pill-color)_78%,white)] dark:border-0 dark:pr-0 dark:opacity-[0.78]'
+                              ? 'cf-event-pill-colored dark:border-0 dark:pr-0 dark:opacity-[0.78]'
                               : 'bg-danger-soft text-danger dark:bg-transparent dark:text-accent dark:border-0 dark:pr-0 dark:opacity-[0.78]'
                           }`}
                           style={
@@ -293,7 +293,7 @@ export function CalendarFeedWidget({
                       )}
                       <span
                         className={`event-accent-dot w-[7px] h-[7px] rounded-full shrink-0 ${
-                          ev.color ? 'bg-[var(--cf-dot-color)]' : 'bg-danger'
+                          ev.color ? 'cf-dot-fill' : 'bg-danger'
                         }`}
                         style={
                           ev.color

@@ -15,8 +15,8 @@ export interface CalendarMonthViewProps {
 }
 
 const SPECIAL_MONTH_CLASS = {
-  birthday: ' cf-special-birthday border-t-0 shadow-none bg-gradient-to-b from-accent/10 via-accent/[0.015] via-45% to-transparent',
-  holiday: ' cf-special-holiday border-t-0 shadow-none bg-gradient-to-b from-warn/10 via-warn/[0.015] via-45% to-transparent',
+  birthday: ' cf-special-birthday cf-special-wash-birthday border-t-0 shadow-none',
+  holiday: ' cf-special-holiday cf-special-wash-holiday border-t-0 shadow-none',
 } as const;
 
 function resolveMonthDaySpecial(
@@ -47,10 +47,10 @@ function resolveMonthDaySpecial(
 
 function dotPatternClass(pattern?: string): string {
   if (pattern === 'dots') {
-    return 'bg-[radial-gradient(rgb(var(--ae-dark-ink-rgb)/0.25)_1.5px,rgb(var(--ae-dark-ink-rgb)/0)_1.5px)] bg-[length:6px_6px]';
+    return 'cf-pattern-dots-surface';
   }
   if (pattern === 'outline') {
-    return 'border-2 border-dashed border-[rgb(var(--ae-dark-ink-rgb)/0.7)] shadow-[inset_0_0_0_1px_rgb(var(--ae-dark-canvas-rgb)/0.4)]';
+    return 'cf-pattern-outline-surface';
   }
   return '';
 }
@@ -73,7 +73,7 @@ export function CalendarMonthView({
     >
       {monthVM?.days && members.length > 0 ? (
         <>
-          <div className="cf-month-weekdays grid grid-cols-7 gap-1 pb-1 border-b border-ink/[0.08] dark:border-border text-center text-[0.70rem] font-bold text-ink-muted">
+          <div className="cf-month-weekdays cf-subtle-divider grid grid-cols-7 gap-1 pb-1 border-b dark:border-border text-center text-[0.70rem] font-bold text-ink-muted">
             {monthVM.weekday_headers?.map((header) => (
               <span key={header} className="cf-weekday-header">
                 {header}
@@ -94,10 +94,10 @@ export function CalendarMonthView({
               return (
               <div
                 key={day.date}
-                className={`cf-month-day flex flex-col min-w-0 min-h-0 px-1 py-[3px] rounded-md bg-[rgb(var(--ae-dark-ink-rgb)/0.04)] border border-[rgb(var(--ae-dark-ink-rgb)/0.05)] overflow-hidden relative${
+                className={`cf-month-day cf-month-day-surface flex flex-col min-w-0 min-h-0 px-1 py-[3px] rounded-md border overflow-hidden relative${
                   !day.is_current_month ? ' cf-other-month opacity-[0.38]' : ''
                 }${day.is_today ? ' cf-today outline outline-1 outline-accent z-[2]' : ''}${
-                  day.is_weekend ? ' cf-weekend bg-[rgb(var(--ae-dark-ink-rgb)/0.02)]' : ''
+                  day.is_weekend ? ' cf-weekend cf-month-day-weekend' : ''
                 }${day.events_count && day.events_count > 0 ? ' cf-has-events' : ''}${
                   isClickable ? ' cursor-pointer' : ''
                 }${specialClass}`}
@@ -145,16 +145,16 @@ export function CalendarMonthView({
                   <div className="cf-month-dots flex flex-wrap gap-[3px] items-center mt-0.5">
                     {day.dots.map((dot, dIdx) => {
                       const dotColor = dot.is_shared
-                        ? 'var(--cf-shared, var(--ae-accent))'
-                        : `var(--cf-member-${dot.member_index}, ${dot.color})`;
+                        ? monthVM.shared_color
+                        : (dot.color || members[dot.member_index]?.color);
                       return (
                         <span
                           key={dIdx}
-                          className={`cf-month-dot cf-pattern-${dot.pattern || 'solid'} ${dotPatternClass(dot.pattern)} inline-block w-1.5 h-1.5 rounded-full shrink-0 bg-[var(--cf-dot-color)]${
-                            dot.is_shared ? ' cf-dot-shared' : ` cf-member-${dot.member_index}`
+                          className={`cf-month-dot cf-pattern-${dot.pattern || 'solid'} ${dotPatternClass(dot.pattern)} inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
+                            dot.is_shared ? 'cf-dot-shared-fill cf-dot-shared' : `cf-dot-fill cf-member-${dot.member_index}`
                           }`}
                           title={dot.name}
-                          style={{ '--cf-dot-color': dotColor } as CSSProperties}
+                          style={dotColor ? ({ '--cf-dot-color': dotColor } as CSSProperties) : undefined}
                         />
                       );
                     })}

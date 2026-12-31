@@ -180,7 +180,7 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
   }
 
   const btnClass = [
-    'header-video-btn relative inline-flex size-[52px] min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center rounded-full border-[0.5px] border-glass-hairline bg-glass-card p-0 text-ink shadow-[var(--ae-glass-highlight),var(--ae-glass-shadow-sm)] touch-manipulation select-none transition-[transform,border-color,box-shadow,color] duration-150 ease-out hover:border-accent hover:text-accent active:scale-[0.92] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none',
+    'header-video-btn mm-pill-glass-shadow relative inline-flex size-[52px] min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center rounded-full border-[0.5px] border-glass-hairline bg-glass-card p-0 text-ink touch-manipulation select-none transition-[transform,border-color,box-shadow,color] duration-150 ease-out hover:border-accent hover:text-accent active:scale-[0.92] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none',
     isLoading ? 'loading pointer-events-none border-accent' : '',
     hasError ? 'error border-danger text-danger animate-pulse motion-reduce:animate-none' : '',
   ]
@@ -219,7 +219,7 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
           <polyline points="17 2 12 7 7 2" />
         </svg>
         <span
-          className={`header-video-spinner absolute size-5 rounded-full border-2 border-accent/25 border-t-accent animate-spin [html[data-visible="false"]_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none${isLoading ? ' block' : ' hidden'}`}
+          className={`header-video-spinner absolute size-5 rounded-full border-2 border-accent-border border-t-accent animate-spin [html[data-visible="false"]_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none${isLoading ? ' block' : ' hidden'}`}
           id="header-video-spinner"
           aria-hidden="true"
         />

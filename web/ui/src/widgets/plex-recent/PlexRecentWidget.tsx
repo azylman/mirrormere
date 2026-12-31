@@ -55,10 +55,10 @@ function formatBadge(item: PlexItem): string {
   return 'MOVIE';
 }
 
-const POSTER_GRID_CLS = 'plex-poster-grid poster-grid grid flex-1 touch-pan-y grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-[9px] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-ink/20 dark:[&::-webkit-scrollbar-thumb]:bg-white/18';
-const MODAL_CLS = 'overlay-modal absolute inset-0 z-50 box-border flex-col bg-surface/97 px-3.5 py-3 dark:bg-canvas/96';
+const POSTER_GRID_CLS = 'plex-poster-grid poster-grid mm-scrollbar-thin grid flex-1 touch-pan-y grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-[9px] overflow-y-auto overscroll-contain pr-1';
+const MODAL_CLS = 'overlay-modal absolute inset-0 z-50 box-border flex-col bg-scrim px-3.5 py-3';
 const SEERR_BTN_CLS = 'seerr-btn h-auto w-auto cursor-pointer touch-manipulation rounded-full border-0 bg-accent-solid px-[13px] py-1.5 font-sans text-[0.76rem] font-extrabold text-accent-fg';
-const SEERR_CLOSE_CLS = 'seerr-btn seerr-close h-auto w-auto cursor-pointer touch-manipulation rounded-full border-0 bg-ink/7 px-[13px] py-1.5 font-sans text-[0.76rem] font-extrabold text-ink dark:bg-white/8';
+const SEERR_CLOSE_CLS = 'seerr-btn seerr-close h-auto w-auto cursor-pointer touch-manipulation rounded-full border-0 bg-surface-muted px-[13px] py-1.5 font-sans text-[0.76rem] font-extrabold text-ink';
 
 function TvIcon() {
   return (
@@ -304,7 +304,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
         <div className="tabs-root min-w-0 gap-0 overflow-hidden">
           <div className="tabs flex touch-pan-x gap-[5px] overflow-x-auto border-b-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" data-prevent-screen-swipe="" aria-label="Media categories" onKeyDown={handleTabKeyDown}>
             {CATEGORIES.map((cat) => (
-              <button type="button" role="tab" aria-selected={activeCat === cat.key} tabIndex={activeCat === cat.key ? 0 : -1} key={cat.key} className={`tab-btn h-auto cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-2.5 py-[5px] font-sans text-[0.73rem] font-bold ${activeCat === cat.key ? 'active bg-warn text-white dark:text-canvas' : 'bg-ink/7 text-ink dark:bg-white/8'}`} data-cat={cat.key} aria-label={cat.label} onClick={() => { setActiveCat(cat.key); }}>
+              <button type="button" role="tab" aria-selected={activeCat === cat.key} tabIndex={activeCat === cat.key ? 0 : -1} key={cat.key} className={`tab-btn h-auto cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 px-2.5 py-[5px] font-sans text-[0.73rem] font-bold ${activeCat === cat.key ? 'active bg-warn text-white dark:text-canvas' : 'bg-surface-muted text-ink'}`} data-cat={cat.key} aria-label={cat.label} onClick={() => { setActiveCat(cat.key); }}>
                 {cat.label}
               </button>
             ))}
@@ -321,11 +321,11 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
           const numRating = item.rating !== undefined && item.rating !== null && item.rating !== '' ? Number(item.rating) : null;
           const ratingStr = numRating !== null && !isNaN(numRating) ? numRating.toFixed(1) : null;
           return (
-            <div key={`${item.id}-${idx}`} className="item-card flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-lg border border-border bg-surface/72 transition-[transform] duration-120 ease-out active:scale-96 motion-reduce:transition-none dark:border-white/8 dark:bg-surface/55" role="button" tabIndex={0} aria-label={item.title} data-idx={idx} onClick={() => { setSelectedItem(item); setTvPlayState('idle'); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedItem(item); setTvPlayState('idle'); } }}>
-              <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-canvas/60">
+            <div key={`${item.id}-${idx}`} className="item-card flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-lg border border-border bg-surface-muted transition-[transform] duration-120 ease-out active:scale-96 motion-reduce:transition-none dark:border-glass-hairline" role="button" tabIndex={0} aria-label={item.title} data-idx={idx} onClick={() => { setSelectedItem(item); setTvPlayState('idle'); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedItem(item); setTvPlayState('idle'); } }}>
+              <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-scrim">
                 {item.thumb ? <img src={item.thumb} loading="lazy" alt="" className="block h-full w-full object-cover" /> : null}
-                <span className="type-pill absolute left-1.5 top-1.5 rounded-sm bg-canvas/85 px-1.5 py-0.5 text-[0.60rem] font-extrabold uppercase text-ink">{badge}</span>
-                {ratingStr ? <span className="rating-pill absolute right-1.5 top-1.5 rounded-sm bg-warn/92 px-1.5 py-0.5 text-[0.62rem] font-extrabold text-white dark:text-canvas">★ {ratingStr}</span> : null}
+                <span className="type-pill absolute left-1.5 top-1.5 rounded-sm bg-scrim px-1.5 py-0.5 text-[0.60rem] font-extrabold uppercase text-ink">{badge}</span>
+                {ratingStr ? <span className="rating-pill absolute right-1.5 top-1.5 rounded-sm bg-warn px-1.5 py-0.5 text-[0.62rem] font-extrabold text-white dark:text-canvas">★ {ratingStr}</span> : null}
               </div>
               <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
                 <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-[0.74rem] font-extrabold leading-[1.2] text-ink">{item.title}</div>
@@ -341,7 +341,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
         <div className={`${MODAL_CLS} ${selectedItem ? 'open flex' : 'hidden'}`} id="detail-modal" data-prevent-screen-swipe="">
           {selectedItem && (
             <div className="detail-content flex flex-1 items-start gap-3.5 overflow-hidden">
-              <img className="detail-poster aspect-[2/3] w-[120px] shrink-0 rounded-lg bg-canvas/50 object-cover shadow-glass-sm" id="detail-poster" src={selectedItem.thumb || ''} alt="" />
+              <img className="detail-poster aspect-[2/3] w-[120px] shrink-0 rounded-lg bg-surface-muted object-cover shadow-glass-sm" id="detail-poster" src={selectedItem.thumb || ''} alt="" />
               <div className="detail-info flex h-full flex-1 flex-col gap-1.5 overflow-hidden">
                 <div className="detail-header flex items-start justify-between gap-2">
                   <div>
@@ -370,7 +370,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
       <ViewTransition default="none">
         <div className={`${MODAL_CLS} ${isSeerrOpen ? 'open flex' : 'hidden'}`} id="seerr-modal" data-prevent-screen-swipe="">
           <form className="seerr-bar mb-2.5 flex shrink-0 gap-2" id="seerr-form" onSubmit={(e) => { void handleSeerrSearch(e); /* handles its own errors */ }}>
-            <input ref={seerrInputRef} type="text" className="seerr-input flex-1 rounded-full border border-border bg-surface px-3.5 py-[7px] font-sans text-[0.82rem] text-ink outline-none dark:bg-canvas/35" data-prevent-screen-swipe="" id="seerr-input" value={seerrQuery} onChange={(e) => { setSeerrQuery(e.target.value); }} placeholder="Search Seerr for a movie or TV show..." autoComplete="off" />
+            <input ref={seerrInputRef} type="text" className="seerr-input flex-1 rounded-full border border-border bg-surface px-3.5 py-[7px] font-sans text-[0.82rem] text-ink outline-none dark:bg-canvas" data-prevent-screen-swipe="" id="seerr-input" value={seerrQuery} onChange={(e) => { setSeerrQuery(e.target.value); }} placeholder="Search Seerr for a movie or TV show..." autoComplete="off" />
             <button type="submit" className={SEERR_BTN_CLS} aria-label="Search Seerr">Search</button>
             <button type="button" className={SEERR_CLOSE_CLS} id="close-seerr-btn" aria-label="Close search" onClick={() => { setIsSeerrOpen(false); }}>Close</button>
           </form>
@@ -387,10 +387,10 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
               else if (reqStatus === 'requesting') btnLabel = 'Requesting...';
               else if (reqStatus === 'error') btnLabel = 'Error';
               return (
-                <div key={`${item.tmdb_id}-${idx}`} className="item-card flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-lg border border-border bg-surface/72 transition-[transform] duration-120 ease-out active:scale-96 motion-reduce:transition-none dark:border-white/8 dark:bg-surface/55">
-                  <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-canvas/60">
+                <div key={`${item.tmdb_id}-${idx}`} className="item-card flex cursor-pointer touch-manipulation flex-col overflow-hidden rounded-lg border border-border bg-surface-muted transition-[transform] duration-120 ease-out active:scale-96 motion-reduce:transition-none dark:border-glass-hairline">
+                  <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-scrim">
                     {item.thumb ? <img src={item.thumb} loading="lazy" alt="" className="block h-full w-full object-cover" /> : null}
-                    <span className="type-pill absolute left-1.5 top-1.5 rounded-sm bg-canvas/85 px-1.5 py-0.5 text-[0.60rem] font-extrabold uppercase text-ink">{(item.media_type || '').toUpperCase()}</span>
+                    <span className="type-pill absolute left-1.5 top-1.5 rounded-sm bg-scrim px-1.5 py-0.5 text-[0.60rem] font-extrabold uppercase text-ink">{(item.media_type || '').toUpperCase()}</span>
                   </div>
                   <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
                     <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-[0.74rem] font-extrabold leading-[1.2] text-ink">{item.title}</div>
