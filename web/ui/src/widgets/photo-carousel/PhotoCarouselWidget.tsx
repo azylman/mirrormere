@@ -2,6 +2,7 @@ import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { Icon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
+import { Text } from '@azylman/aerial-ui/text';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import { useEffect, useRef, useState } from 'react';
 import { useWidget } from '../../store/hooks';
@@ -51,7 +52,7 @@ const FADE_CLS = (active: boolean) => (active ? 'transition-opacity duration-700
 const DIPTYCH_MEDIA = 'w-full h-full max-w-full max-h-full min-w-0 min-h-0 object-cover';
 
 function PhotoCarouselLoading() {
-  return <div className="photo-loading flex items-center justify-center h-full text-ink-muted text-base font-bold"><span>Loading photos...</span></div>;
+  return <div className="photo-loading flex items-center justify-center h-full"><Text as="span" size="base" weight="bold" tone="muted">Loading photos...</Text></div>;
 }
 
 interface PhotoCarouselEmptyProps {
@@ -70,7 +71,7 @@ function PhotoCarouselEmpty({ source, needsAuth, syncError, albumUrl }: PhotoCar
       <IconBadge tone="neutral" size="sm" className="empty-icon mb-1">
         <Icon name="photos" size={16} />
       </IconBadge>
-      <span className="empty-title text-sm font-bold text-ink-muted">{emptyTitle}</span>
+      <Text as="span" size="sm" weight="bold" tone="muted" className="empty-title">{emptyTitle}</Text>
       {canConnect && (
         <Button type="button" variant="primary" size="sm" className="photo-connect-btn mt-2" onClick={(e) => { e.stopPropagation(); window.EmberBridge?.connectGooglePhotos?.(albumUrl); }}>Connect Google Photos</Button>
       )}

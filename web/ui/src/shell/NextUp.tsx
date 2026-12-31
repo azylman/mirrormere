@@ -2,6 +2,7 @@ import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { Icon } from '@azylman/aerial-ui/icon';
+import { Text } from '@azylman/aerial-ui/text';
 import { useEffect, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { useDocumentVisible } from '../lifecycle/visibility';
@@ -164,8 +165,6 @@ const ISLAND_PILL_CLS = 'pill-badge next-event-pill live-island-pill flex-row it
 const ISLAND_TRIGGER_CLS = 'flex min-w-0 max-w-[220px] flex-1 flex-row items-center gap-2.5 cursor-pointer text-left';
 const ISLAND_ART_CLS = 'live-island-art h-9 w-9 shrink-0 rounded-full bg-surface-elevated object-cover';
 const ISLAND_META_CLS = 'live-island-meta flex min-w-0 flex-1 flex-col justify-center leading-tight';
-const ISLAND_TITLE_CLS = 'live-island-title overflow-hidden text-ellipsis whitespace-nowrap text-sm font-extrabold text-ink';
-const ISLAND_SUB_CLS = 'live-island-artist overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted';
 const ISLAND_CTRLS_CLS = 'live-island-controls inline-flex shrink-0 items-center gap-1.5';
 
 function renderYtMusicIsland(
@@ -199,8 +198,8 @@ function renderYtMusicIsland(
         >
           <img className={ISLAND_ART_CLS} id="live-island-art" src={np.thumb || DEFAULT_ART} alt="" />
           <div className={ISLAND_META_CLS} id="live-island-meta">
-            <span className={ISLAND_TITLE_CLS} id="live-island-title">{trackTitle}</span>
-            <span className={ISLAND_SUB_CLS} id="live-island-artist">{trackArtist}</span>
+            <Text as="span" size="sm" weight="bold" truncate className="live-island-title" id="live-island-title">{trackTitle}</Text>
+            <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="live-island-artist" id="live-island-artist">{trackArtist}</Text>
           </div>
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
@@ -244,8 +243,8 @@ function renderHaIsland(
         >
           <span className={`live-island-icon-badge inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-base text-ink ${badgeBg}`} id="live-island-icon" aria-hidden="true">{ha.icon}</span>
           <div className={ISLAND_META_CLS} id="live-island-meta">
-            <span className={ISLAND_TITLE_CLS} id="live-island-title">{ha.title}</span>
-            <span className={ISLAND_SUB_CLS} id="live-island-artist">{ha.subtitle}</span>
+            <Text as="span" size="sm" weight="bold" truncate className="live-island-title" id="live-island-title">{ha.title}</Text>
+            <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="live-island-artist" id="live-island-artist">{ha.subtitle}</Text>
           </div>
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
@@ -307,8 +306,8 @@ function renderPlexIsland(
         >
           <img className={ISLAND_ART_CLS} id="live-island-art" src={plex.thumb || DEFAULT_ART} alt="" />
           <div className={ISLAND_META_CLS} id="live-island-meta">
-            <span className={ISLAND_TITLE_CLS} id="live-island-title">{plex.title}</span>
-            <span className={ISLAND_SUB_CLS} id="live-island-artist">{subtitle}</span>
+            <Text as="span" size="sm" weight="bold" truncate className="live-island-title" id="live-island-title">{plex.title}</Text>
+            <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="live-island-artist" id="live-island-artist">{subtitle}</Text>
           </div>
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
@@ -332,7 +331,6 @@ function renderUpcomingPill(
 ) {
   const pillClass = resolved?.isNow ? 'pill-badge next-event-pill status-now' : 'pill-badge next-event-pill';
   const pillTitle = resolved ? `${resolved.label}: ${resolved.title} (${resolved.timeStr})` : 'Next upcoming event';
-  const labelTone = resolved?.isNow ? ' text-danger' : ' text-accent';
 
   return (
     <div className={`header-next-event min-w-0 flex-1 items-center justify-center overflow-hidden px-4${resolved ? ' flex' : ' hidden'}`} id="header-next-event">
@@ -344,11 +342,11 @@ function renderUpcomingPill(
         render={<button type="button" title={pillTitle} onClick={onClick} />}
       >
         <span className="flex min-w-0 flex-row items-center gap-3 px-3 py-2">
-          <span className={`next-event-label shrink-0 text-xs font-extrabold tracking-wider uppercase${labelTone}`} id="next-event-label">{resolved?.label ?? 'NEXT'}</span>
-          <span className="next-event-time shrink-0 font-mono text-sm font-bold whitespace-nowrap text-ink-muted tabular-nums" id="next-event-time">{resolved?.timeStr ?? '--:--'}</span>
-          <span className="next-event-title min-w-0 max-w-[220px] flex-1 overflow-hidden text-sm font-bold text-ellipsis whitespace-nowrap text-ink" id="next-event-title" title={resolved?.title ?? undefined}>
+          <Text as="span" size="xs" weight="bold" tone={resolved?.isNow ? 'danger' : 'accent'} uppercase className="next-event-label shrink-0" id="next-event-label">{resolved?.label ?? 'NEXT'}</Text>
+          <Text as="span" size="sm" weight="bold" tone="muted" mono tabular className="next-event-time shrink-0 whitespace-nowrap" id="next-event-time">{resolved?.timeStr ?? '--:--'}</Text>
+          <Text as="span" size="sm" weight="bold" truncate className="next-event-title min-w-0 max-w-[220px] flex-1" id="next-event-title" title={resolved?.title ?? undefined}>
             {resolved?.title ?? '--'}
-          </span>
+          </Text>
           <Badge tone="danger" size="sm" className="next-event-countdown shrink-0" id="next-event-countdown">{resolved?.countdown ?? ''}</Badge>
         </span>
       </Card>

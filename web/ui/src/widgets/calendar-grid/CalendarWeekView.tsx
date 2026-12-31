@@ -2,6 +2,7 @@ import { Badge } from '@azylman/aerial-ui/badge';
 import { Card } from '@azylman/aerial-ui/card';
 import { Icon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
+import { Text } from '@azylman/aerial-ui/text';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { useEffect, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
@@ -349,11 +350,11 @@ export function CalendarWeekView({
           />
         </>
       ) : (
-        <div className="cf-empty flex flex-col items-center justify-center flex-1 gap-2 text-ink-muted text-sm">
+        <div className="cf-empty flex flex-col items-center justify-center flex-1 gap-2">
           <IconBadge tone="neutral" size="sm">
             <Icon name="calendar" size={16} />
           </IconBadge>
-          <span>No calendar data yet</span>
+          <Text as="span" size="sm" tone="muted">No calendar data yet</Text>
         </div>
       )}
     </div>

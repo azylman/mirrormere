@@ -1,9 +1,11 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
+import { Heading } from '@azylman/aerial-ui/heading';
 import { Icon } from '@azylman/aerial-ui/icon';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { Tabs } from '@azylman/aerial-ui/tabs';
+import { Text } from '@azylman/aerial-ui/text';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import type { FamilyMember, ViewMode } from './types';
 
@@ -55,9 +57,9 @@ export function CalendarHeader({
           <Icon name="calendar" size={18} />
         </div>
 
-        <h2 className="cf-title m-0 text-lg font-[650] tracking-tight text-ink leading-none shrink-0">
+        <Heading level={2} size="lg" className="cf-title m-0 shrink-0">
           {customTitle}
-        </h2>
+        </Heading>
 
         <Card
           variant="recessed"
@@ -156,7 +158,7 @@ export function CalendarHeader({
                 <Toggle
                   type="button"
                   key={m.name || i}
-                  variant="ghost"
+                  variant="segmented"
                   size="sm"
                   touchTarget
                   data-member={m.name}
@@ -172,9 +174,9 @@ export function CalendarHeader({
                       className="cf-member-dot"
                       color={m.color}
                     />
-                    <span className="cf-member-name text-xs font-bold text-ink leading-none">
+                    <Text as="span" size="xs" weight="bold" className="cf-member-name">
                       {m.name}
-                    </span>
+                    </Text>
                   </span>
                 </Toggle>
               );

@@ -3,7 +3,9 @@ import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { Dialog } from '@azylman/aerial-ui/dialog';
+import { Heading } from '@azylman/aerial-ui/heading';
 import { MaskIcon } from '@azylman/aerial-ui/icon';
+import { Text } from '@azylman/aerial-ui/text';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import pinFilledUrl from '../assets/icons/pin-filled.svg';
 import pinOutlineUrl from '../assets/icons/pin-outline.svg';
@@ -315,9 +317,9 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
         >
           <AppHeader sticky={false} className="header-zone layout-editor-toolbar">
             <div className="flex w-full items-center justify-between gap-2">
-              <div className="layout-editor-status flex items-center gap-2 font-sans text-base font-extrabold tracking-wide text-ink" data-testid="layout-editor-status">
+              <Text as="div" size="base" weight="bold" className="layout-editor-status flex items-center gap-2" data-testid="layout-editor-status">
                 {occupied}/{totalCells} cells • Auto-spacer padded
-              </div>
+              </Text>
               {error && <Badge tone="danger" size="sm" className="layout-editor-error">{error}</Badge>}
               <div className="layout-editor-actions flex gap-2.5">
                 <Button
@@ -359,7 +361,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
       <main className="layout-editor-canvas relative flex flex-1 items-stretch justify-center overflow-hidden p-3.5">
         {loading ? (
-          <div className="layout-editor-loading m-auto font-sans text-lg font-extrabold text-ink">Loading layout...</div>
+          <Text as="div" size="lg" weight="bold" className="layout-editor-loading m-auto">Loading layout...</Text>
         ) : (
           <Card
             ref={gridRef}
@@ -413,7 +415,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                 >
                   <div className={isDragging ? 'flex min-h-0 flex-1 flex-col opacity-55' : 'flex min-h-0 flex-1 flex-col'}>
                   <div className="layout-editor-card-header flex items-center gap-2 border-b border-border bg-surface-elevated px-4 py-3">
-                    <span className="layout-editor-card-title min-w-0 flex-1 overflow-hidden font-sans text-sm font-extrabold text-ellipsis whitespace-nowrap text-ink">{w.widget_id}</span>
+                    <Text as="span" size="sm" weight="bold" truncate className="layout-editor-card-title min-w-0 flex-1">{w.widget_id}</Text>
                     <Badge tone="accent" size="sm" className="layout-editor-card-type">{w.type}</Badge>
                     <Toggle
                       variant="segmented" size="sm" touchTarget pressed={w.pinned}
@@ -425,9 +427,9 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                     </Toggle>
                   </div>
                   <div className="layout-editor-card-body flex flex-1 items-center justify-center p-3">
-                    <span className="layout-editor-card-dim font-sans text-xl font-extrabold tracking-wide text-ink">
+                    <Heading as="span" size="xl" className="layout-editor-card-dim">
                       {w.dimensions[0]}×{w.dimensions[1]}
-                    </span>
+                    </Heading>
                   </div>
                   <div className="layout-editor-card-footer flex flex-wrap gap-1.5 gap-y-6 border-t border-border bg-surface-elevated px-3.5 py-3">
                     {w.supported_dimensions.map(([cols, rows]) => {

@@ -2,6 +2,7 @@ import { Badge } from '@azylman/aerial-ui/badge';
 import { Card } from '@azylman/aerial-ui/card';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
+import { Text } from '@azylman/aerial-ui/text';
 import flairBirthdayUrl from '../../assets/icons/flair-birthday.svg';
 import flairDentistUrl from '../../assets/icons/flair-dentist.svg';
 import flairFlightUrl from '../../assets/icons/flair-flight.svg';
@@ -351,7 +352,7 @@ export function CalendarTimelineAxis({ weekVM, timeFormat }: { weekVM?: FamilyVi
           })
         ) : (
           <div className="h-full flex flex-col justify-between text-right pr-1">
-            {weekVM?.hour_markers?.map((marker, idx) => <span key={idx} className="cf-hour-marker leading-none text-ink-muted">{fmt(marker)}</span>)}
+            {weekVM?.hour_markers?.map((marker, idx) => <Text as="span" key={idx} size="xs" weight="bold" tone="muted" mono tabular className="cf-hour-marker">{fmt(marker)}</Text>)}
           </div>
         )}
       </div>

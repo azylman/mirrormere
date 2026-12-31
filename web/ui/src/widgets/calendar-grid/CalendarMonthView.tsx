@@ -3,6 +3,7 @@ import { Button } from '@azylman/aerial-ui/button';
 import { Icon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
+import { Text } from '@azylman/aerial-ui/text';
 import { detectDaySpecialStatus } from './CalendarWeekBands';
 import { resolveConfiguredSpecialDayLabel, stripMealiePrefix } from './dateUtils';
 import type { FamilyEvent, FamilyMember, FamilyMonthViewModel, ViewMode } from './types';
@@ -67,11 +68,11 @@ export function CalendarMonthView({
     >
       {monthVM?.days && members.length > 0 ? (
         <>
-          <div className="cf-month-weekdays grid grid-cols-7 gap-1 pb-1 border-b border-border text-center text-xs font-bold text-ink-muted">
+          <div className="cf-month-weekdays grid grid-cols-7 gap-1 pb-1 border-b border-border">
             {monthVM.weekday_headers?.map((header) => (
-              <span key={header} className="cf-weekday-header">
+              <Text as="span" key={header} size="xs" weight="bold" tone="muted" align="center" className="cf-weekday-header">
                 {header}
-              </span>
+              </Text>
             ))}
           </div>
 
@@ -133,9 +134,9 @@ export function CalendarMonthView({
                           {day.day_of_month}
                         </Badge>
                       ) : (
-                        <span className="cf-day-num text-ink text-xs font-bold leading-tight">
+                        <Text as="span" size="xs" weight="bold" className="cf-day-num">
                           {day.day_of_month}
-                        </span>
+                        </Text>
                       )}
                       {specialStatus === 'birthday' && (
                         <Badge
@@ -206,9 +207,9 @@ export function CalendarMonthView({
                                 onOpenModal(ev, day.date);
                               }}
                             >
-                              <span className="min-w-0 truncate text-xs text-ink-muted leading-tight">
+                              <Text as="span" size="xs" tone="muted" truncate className="min-w-0">
                                 {stripMealiePrefix(ev.title)}
-                              </span>
+                              </Text>
                             </Button>
                           ))}
                           {day.events.length > 2 && (
@@ -222,9 +223,9 @@ export function CalendarMonthView({
                                 if (day.date) onSelectDay?.(day.date);
                               }}
                             >
-                              <span className="text-xs text-ink-muted leading-none">
+                              <Text as="span" size="xs" tone="muted">
                                 +{day.events.length - 2} more
-                              </span>
+                              </Text>
                             </Button>
                           )}
                         </>
@@ -240,9 +241,9 @@ export function CalendarMonthView({
                             onOpenModal({ id: day.date, title: day.event_title ?? '' }, day.date);
                           }}
                         >
-                          <span className="min-w-0 truncate text-xs text-ink-muted leading-tight">
+                          <Text as="span" size="xs" tone="muted" truncate className="min-w-0">
                             {stripMealiePrefix(day.event_title)}
-                          </span>
+                          </Text>
                         </Button>
                       )
                     ) : null}
@@ -253,11 +254,11 @@ export function CalendarMonthView({
           </div>
         </>
       ) : (
-        <div className="cf-empty cf-month-empty flex flex-col items-center justify-center flex-1 gap-2 text-ink-muted text-sm">
+        <div className="cf-empty cf-month-empty flex flex-col items-center justify-center flex-1 gap-2">
           <IconBadge tone="neutral" size="sm">
             <Icon name="calendar" size={16} />
           </IconBadge>
-          <span>No calendar data yet</span>
+          <Text as="span" size="sm" tone="muted">No calendar data yet</Text>
         </div>
       )}
     </div>

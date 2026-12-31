@@ -1,4 +1,5 @@
 import { Card } from '@azylman/aerial-ui/card';
+import { Text } from '@azylman/aerial-ui/text';
 import { useHeader } from '../store/hooks';
 import { WeatherIcon } from '../widgets/weather-forecast/WeatherIcon';
 
@@ -84,9 +85,9 @@ export function WeatherPill() {
           </span>
           <div className="weather-details flex flex-col justify-center leading-tight" id="weather-details">
             <div className="weather-primary-row flex items-baseline gap-2">
-              <span className="weather-temp font-sans text-lg leading-none font-semibold tracking-tight text-ink tabular-nums" id="weather-temp">
+              <Text as="span" size="lg" weight="semibold" tabular className="weather-temp" id="weather-temp">
                 {tempText}
-              </span>
+              </Text>
             </div>
             <span className="weather-desc text-xs leading-tight font-extrabold tracking-normal text-ok capitalize" id="weather-desc">
               {descText}

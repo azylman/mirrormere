@@ -12,6 +12,7 @@ import { Banner } from '@azylman/aerial-ui/banner';
 import { Button } from '@azylman/aerial-ui/button';
 import { Slider } from '@azylman/aerial-ui/slider';
 import { StatusDot, type StatusDotTone } from '@azylman/aerial-ui/status-dot';
+import { Text } from '@azylman/aerial-ui/text';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
@@ -290,7 +291,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
   if (snapshot === null) {
     return (
       <div className={STATE_VIEW_CLS} data-widget-id={id}>
-        <div className="cast-state-title text-base font-bold text-ink">Loading Cast Control...</div>
+        <Text as="div" size="base" weight="bold" className="cast-state-title">Loading Cast Control...</Text>
       </div>
     );
   }
@@ -298,9 +299,9 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
   if (activeDevice === null) {
     return (
       <div className={STATE_VIEW_CLS} data-widget-id={id}>
-        <div className="cast-state-title text-base font-bold text-ink">No cast devices configured.</div>
+        <Text as="div" size="base" weight="bold" className="cast-state-title">No cast devices configured.</Text>
         {!snapshot.ws_connected ? (
-          <div className="cast-state-sub text-sm text-ink-muted">Waiting for connection...</div>
+          <Text as="div" size="sm" tone="muted" className="cast-state-sub">Waiting for connection...</Text>
         ) : null}
       </div>
     );
@@ -420,10 +421,10 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
                         <Slider.Root className="cast-volume-slider min-w-[80px] flex-1 cursor-pointer touch-none justify-center" size="md" touchTarget min={0} max={1} step={0.01} value={volumeValue} data-prevent-screen-swipe="" onValueChange={(v) => { handleVolumeChange(activeDevice, v); }} onValueCommitted={(v) => { handleVolumeCommit(activeDevice, v); }}>
                           <Slider.Control><Slider.Track><Slider.Indicator /><Slider.Thumb aria-label="Volume" /></Slider.Track></Slider.Control>
                         </Slider.Root>
-                        <span className="cast-volume-value min-w-[36px] text-right text-xs font-bold tabular-nums text-ink-muted">{volumePercent}%</span>
+                        <Text as="span" size="xs" weight="bold" tone="muted" align="right" tabular className="cast-volume-value min-w-[36px]">{volumePercent}%</Text>
                       </>
                     ) : (
-                      <span className="cast-volume-unavailable text-xs font-semibold text-ink-muted">Vol —</span>
+                      <Text as="span" size="xs" weight="semibold" tone="muted" className="cast-volume-unavailable">Vol —</Text>
                     )
                   ) : null}
                 </div>

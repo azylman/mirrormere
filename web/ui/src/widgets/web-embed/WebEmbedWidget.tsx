@@ -1,3 +1,4 @@
+import { Text } from '@azylman/aerial-ui/text';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
 
@@ -20,8 +21,10 @@ export function WebEmbedWidget({ id, type }: WidgetComponentProps) {
   return (
     <div className="widget-web-embed flex h-full min-h-0 w-full flex-col overflow-hidden" data-widget-type={type}>
       <div className="web-embed-header flex shrink-0 select-none touch-none items-center justify-between border-b border-border bg-surface-muted px-3.5 py-2">
-        <span className="truncate text-sm font-semibold tracking-wide text-ink">{headerTitle}</span>
-        <span className="shrink-0 pl-2 text-xs text-ink-muted">Swipe bar or edges to turn page</span>
+        <Text as="span" size="sm" weight="semibold" truncate>{headerTitle}</Text>
+        <div className="shrink-0 pl-2">
+          <Text as="span" size="xs" tone="muted">Swipe bar or edges to turn page</Text>
+        </div>
       </div>
       <div className="web-embed-body relative flex min-h-0 w-full flex-1">
         <div
@@ -36,8 +39,10 @@ export function WebEmbedWidget({ id, type }: WidgetComponentProps) {
             allow="fullscreen; autoplay"
           />
         ) : (
-          <div className="flex flex-1 items-center justify-center p-4 text-sm text-ink-muted">
-            No embed URL configured.
+          <div className="flex flex-1 items-center justify-center p-4">
+            <Text as="div" size="sm" tone="muted">
+              No embed URL configured.
+            </Text>
           </div>
         )}
         <div

@@ -1,3 +1,4 @@
+import { Text } from '@azylman/aerial-ui/text';
 import { useEffect, useState } from 'react';
 import { useDocumentVisible } from '../lifecycle/visibility';
 import { useHeader } from '../store/hooks';
@@ -175,8 +176,10 @@ export function Clock({ timezone: propTimezone, locale: propLocale }: ClockProps
       </div>
       <div className="header-date-stack flex flex-row items-baseline gap-1.5 leading-tight" id="header-date-stack">
         <div className="header-date flex flex-row items-baseline gap-1.5 leading-tight" id="header-date">
-          <span className="header-date-weekday text-sm font-semibold tracking-tight text-ink">{parts.weekday}</span>
-          <span className="header-date-full text-sm font-medium text-ink-muted opacity-75">{parts.fullDate}</span>
+          <Text as="span" size="sm" weight="semibold" className="header-date-weekday">{parts.weekday}</Text>
+          <span className="inline-flex opacity-75">
+            <Text as="span" size="sm" weight="medium" tone="muted" className="header-date-full">{parts.fullDate}</Text>
+          </span>
         </div>
       </div>
     </div>

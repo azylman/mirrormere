@@ -2,6 +2,7 @@ import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { Icon } from '@azylman/aerial-ui/icon';
+import { Text } from '@azylman/aerial-ui/text';
 import { memo } from 'react';
 import { YtMusicPlayIcon, YtMusicSpeakerIcon } from './YtMusicIcons';
 import { YtMusicTransport } from './YtMusicTransport';
@@ -98,12 +99,12 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
           alt={np.title || 'Now Playing'}
         />
         <div className="np-meta flex min-w-0 flex-1 flex-col gap-1">
-          <div className="np-title overflow-hidden text-ellipsis whitespace-nowrap text-lg font-extrabold text-ink" id="np-title">
+          <Text as="div" size="lg" weight="bold" truncate className="np-title" id="np-title">
             {currentTitle}
-          </div>
-          <div className="np-artist overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold text-ink-muted" id="np-artist">
+          </Text>
+          <Text as="div" size="sm" weight="semibold" tone="muted" truncate className="np-artist" id="np-artist">
             {currentArtist}
-          </div>
+          </Text>
         </div>
         <YtMusicTransport
           np={np}
@@ -119,7 +120,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       {/* 3. Up Next Queue Section */}
       <div className="np-queue-section flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
         <div className="np-queue-header flex shrink-0 items-center justify-between px-1">
-          <span className="np-queue-label text-sm font-extrabold uppercase tracking-wider text-ink-muted">Up Next</span>
+          <Text as="span" size="sm" weight="bold" tone="muted" uppercase className="np-queue-label">Up Next</Text>
           <span className="np-queue-count text-xs font-semibold text-ink-muted opacity-80">
             {queue.length} {queue.length === 1 ? 'track' : 'tracks'}
           </span>
@@ -166,7 +167,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                       )}
                       {t.title}
                     </div>
-                    <div className="np-queue-artist overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{t.artist}</div>
+                    <Text as="div" size="xs" weight="semibold" tone="muted" truncate className="np-queue-artist">{t.artist}</Text>
                   </div>
                   </span>
                 </Card>

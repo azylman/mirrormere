@@ -3,6 +3,7 @@ import { Card } from '@azylman/aerial-ui/card';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { Popover } from '@azylman/aerial-ui/popover';
+import { Text } from '@azylman/aerial-ui/text';
 import { Toggle, ToggleGroup } from '@azylman/aerial-ui/toggle';
 import type { RefObject } from 'react';
 import themeAutoUrl from '../assets/icons/theme-auto.svg';
@@ -89,7 +90,7 @@ export function HeaderSettingsPopover({
             <div className="flex w-74 max-w-[calc(100vw-32px)] flex-col gap-3 p-3.5 font-sans text-ink [contain:layout_style]">
               <div className="settings-section flex flex-col gap-2.5">
                 <div className="settings-section-header flex items-center justify-between gap-2 px-0.5">
-                  <span className="settings-section-label font-sans text-xs font-extrabold tracking-wider uppercase text-ink-muted">Theme</span>
+                  <Text as="span" size="xs" weight="bold" tone="muted" uppercase className="settings-section-label">Theme</Text>
                   <Badge tone="neutral" size="sm" className="settings-section-badge" id="settings-theme-status">
                     {themeStatusText}
                   </Badge>
@@ -161,8 +162,8 @@ export function HeaderSettingsPopover({
                     <span className="flex w-full flex-row items-center justify-start gap-3 px-3 py-2.5">
                       <IconBadge tone="accent" size="md" className="settings-action-badge">{GRID_ICON}</IconBadge>
                       <span className="settings-action-copy flex min-w-0 flex-1 flex-col">
-                        <span className="settings-action-title font-sans text-sm leading-tight font-extrabold">Edit Layout</span>
-                        <span className="settings-action-subtitle text-xs leading-tight font-semibold text-ink-muted">Rearrange &amp; resize widgets</span>
+                        <Text as="span" size="sm" weight="bold" className="settings-action-title">Edit Layout</Text>
+                        <Text as="span" size="xs" weight="semibold" tone="muted" className="settings-action-subtitle">Rearrange &amp; resize widgets</Text>
                       </span>
                       {CHEVRON_ICON}
                     </span>
