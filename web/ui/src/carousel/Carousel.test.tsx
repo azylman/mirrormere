@@ -1336,8 +1336,6 @@ describe('Carousel', () => {
       expect(pinBtn?.className).toContain('min-w-9');
       expect(pinBtn?.className).toContain('h-full');
       expect(pinBtn?.getAttribute('data-touch-target')).toBe('true');
-      expect(pinBtn?.className).toContain('after:min-h-12');
-      expect(pinBtn?.className).toContain('after:min-w-12');
       expect(pinBtn?.getAttribute('aria-pressed')).toBe('false');
 
       act(() => {

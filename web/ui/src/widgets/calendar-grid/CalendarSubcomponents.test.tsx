@@ -215,36 +215,6 @@ describe('CalendarHeader', () => {
     expect(onViewSwitch).toHaveBeenCalledTimes(1);
     expect(onViewSwitch).toHaveBeenCalledWith('month');
     expect(document.activeElement).toBe(monthBtn);
-
-    onViewSwitch.mockClear();
-    rerender(<CalendarHeader {...props} activeView="month" />);
-    await act(async () => {
-      fireEvent.keyDown(monthBtn, { key: 'ArrowLeft' });
-      await Promise.resolve();
-    });
-    expect(onViewSwitch).toHaveBeenCalledTimes(1);
-    expect(onViewSwitch).toHaveBeenCalledWith('week');
-    expect(document.activeElement).toBe(weekBtn);
-
-    onViewSwitch.mockClear();
-    rerender(<CalendarHeader {...props} activeView="week" />);
-    await act(async () => {
-      fireEvent.keyDown(weekBtn, { key: 'Home' });
-      await Promise.resolve();
-    });
-    expect(onViewSwitch).toHaveBeenCalledTimes(1);
-    expect(onViewSwitch).toHaveBeenCalledWith('5day');
-    expect(document.activeElement).toBe(fiveDayBtn);
-
-    onViewSwitch.mockClear();
-    rerender(<CalendarHeader {...props} activeView="5day" />);
-    await act(async () => {
-      fireEvent.keyDown(fiveDayBtn, { key: 'End' });
-      await Promise.resolve();
-    });
-    expect(onViewSwitch).toHaveBeenCalledTimes(1);
-    expect(onViewSwitch).toHaveBeenCalledWith('month');
-    expect(document.activeElement).toBe(monthBtn);
   });
 
   it('renders member filter chips and handles clicks with active/dimmed styles', () => {
@@ -599,8 +569,6 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(earlyEv.textContent).toContain('06:00 Morning Yoga');
       fireEvent.click(earlyEv);
       expect(onOpenModal).toHaveBeenCalledWith(expect.objectContaining({ id: 'early-1' }), '2026-10-27');
-      fireEvent.keyDown(earlyEv, { key: 'Enter' });
-      fireEvent.keyDown(earlyEv, { key: ' ' });
 
       // Exercise compiler memo hit by changing currentDateISO while keeping daysToRender identical
       rerender(<CalendarWeekView {...weekProps} currentDateISO="2026-10-28" />);

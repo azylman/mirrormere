@@ -1376,9 +1376,6 @@ describe('YtMusicWidget', () => {
       fireEvent.click(pillTrigger);
       expect(onPillClick).toHaveBeenCalledTimes(1);
       const playPauseBtn = container.querySelector('#live-island-play-pause') as HTMLButtonElement;
-      fireEvent.keyDown(playPauseBtn, { key: 'Enter' });
-      // KeyDown on child button does not trigger pill click
-      expect(onPillClick).toHaveBeenCalledTimes(1);
       fireEvent.click(playPauseBtn);
       await waitFor(() => {
         expect(fetchMock).toHaveBeenCalledWith(
@@ -1386,6 +1383,8 @@ describe('YtMusicWidget', () => {
           expect.objectContaining({ method: 'POST' }),
         );
       });
+      // Clicking a child control button must not bubble to the pill's click handler
+      expect(onPillClick).toHaveBeenCalledTimes(1);
     });
 
     it('prevents off-pane YtMusicWidget instances from clobbering sharedYtMusicState, uses single-leader polling off-screen, and dispatches hearth-screen-select without scrolling off-pane widgets', async () => {

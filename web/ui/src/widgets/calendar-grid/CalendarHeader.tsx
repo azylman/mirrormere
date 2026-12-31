@@ -31,6 +31,9 @@ const VIEW_TABS: readonly { view: ViewMode; label: string }[] = [
   { view: 'month', label: 'Month' },
 ];
 
+// @azylman/aerial-ui Button does not expose a touchTarget prop in 0.1.47.
+const BUTTON_TOUCH_TARGET_CLS = 'mm-touch-target-hit';
+
 export function CalendarHeader({
   customTitle,
   activeView,
@@ -76,7 +79,7 @@ export function CalendarHeader({
         <Card
           variant="inset"
           padding="none"
-          className="cf-date-row cf-date-pill inline-flex flex-row items-center gap-0.5 shrink-0"
+          className="cf-date-row cf-date-pill inline-flex flex-row items-center gap-0.5 shrink-0 overflow-visible"
         >
           <IconButton
             type="button"
@@ -158,7 +161,7 @@ export function CalendarHeader({
             type="button"
             variant="primary"
             size="xs"
-            className={`cf-today-badge ml-1${pageOffset !== 0 ? '' : ' hidden'}`}
+            className={`cf-today-badge ml-1 ${BUTTON_TOUCH_TARGET_CLS}${pageOffset !== 0 ? '' : ' hidden'}`}
             title="Return to today"
             onClick={onResetDate}
           >
