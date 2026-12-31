@@ -338,6 +338,9 @@ func (r *AssetReloader) computePackageHash(pkg *domain.Package) string {
 	hasher.Write([]byte{0})
 
 	for _, f := range []struct{ path, desc string }{{pkg.ManifestPath, "manifest"}, {pkg.ViewPath, "view template"}} {
+		if f.path == "" {
+			continue
+		}
 		warnKey := "pkg:" + f.desc + ":" + f.path
 		if data, err := os.ReadFile(f.path); err != nil {
 			r.warnOnceLocked(warnKey, "failed to read package "+f.desc+" for hash", err, "path", f.path)

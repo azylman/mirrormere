@@ -2,7 +2,6 @@ package render_test
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -248,13 +247,18 @@ func TestEngine_RenderWidget_Errors(t *testing.T) {
 	syntaxPkg := createTestPackage(t, tmpDir, "syntax-pkg", `{{.InvalidField | nonExistentFunc}}`)
 	missingFilePkg := createTestPackage(t, tmpDir, "missing-file-pkg", `test`)
 	_ = os.Remove(missingFilePkg.ViewPath)
+	noViewPkg := &domain.Package{
+		Type: "no-view-pkg", Source: "builtin", Dir: tmpDir,
+		Manifest: domain.WidgetManifest{Name: "no-view-pkg", Version: "1.0.0", Provider: "spacer", DefaultDimensions: domain.Dimension{Cols: 2, Rows: 1}},
+	}
 	execErrPkg := createTestPackage(t, tmpDir, "exec-err-pkg", `{{.Data.NonExistentField.SubField}}`)
 
-	pkgs := map[string]*domain.Package{"syntax-pkg": syntaxPkg, "missing-file-pkg": missingFilePkg, "exec-err-pkg": execErrPkg}
+	pkgs := map[string]*domain.Package{"syntax-pkg": syntaxPkg, "missing-file-pkg": missingFilePkg, "no-view-pkg": noViewPkg, "exec-err-pkg": execErrPkg}
 	snap := &config.Snapshot{
 		Config: &config.Config{Display: config.DisplayConfig{Widgets: []config.WidgetConfig{
 			{ID: "w-syntax", Type: "syntax-pkg"},
 			{ID: "w-missing-file", Type: "missing-file-pkg"},
+			{ID: "w-no-view", Type: "no-view-pkg"},
 			{ID: "w-exec-err", Type: "exec-err-pkg"},
 			{ID: "w-missing-pkg", Type: "nonexistent"},
 		}}},
@@ -278,6 +282,7 @@ func TestEngine_RenderWidget_Errors(t *testing.T) {
 		{name: "missing package in resolver", widgetID: "w-missing-pkg", wantErr: "failed to load package for widget type"},
 		{name: "template syntax error", widgetID: "w-syntax", wantErr: "template syntax error"},
 		{name: "missing template file on disk", widgetID: "w-missing-file", wantErr: "no such file or directory"},
+		{name: "react-only package without legacy view", widgetID: "w-no-view", wantErr: "has no legacy view template"},
 		{name: "template execution error", widgetID: "w-exec-err", wantErr: "failed to execute template"},
 	}
 
@@ -360,106 +365,6 @@ func TestSanitizeConfig(t *testing.T) {
 	nestedMap := testutil.As[map[string]any](t, got["nested"])
 	if nestedMap["public"] != "show" || nestedMap["bypass_cache"] != true || nestedMap["secret"] != nil || nestedMap["sub_token_env"] != nil {
 		t.Errorf("nested map sanitization failed: %v", nestedMap)
-	}
-}
-
-func TestEngine_BuiltinWidgetPackages(t *testing.T) {
-	t.Parallel()
-	repoWidgetsDir := filepath.Join("..", "..", "widgets")
-	packages := loadRepoPackages(t, "weather-forecast", "calendar-feed", "tasks", "photo-carousel", "chat-log")
-
-	raw, err := os.ReadFile(filepath.Join(repoWidgetsDir, "chat-log", "testdata", "sample.json"))
-	if err != nil {
-		t.Fatalf("failed to read sample payload: %v", err)
-	}
-	var chatSample map[string]any
-	if err := json.Unmarshal(raw, &chatSample); err != nil {
-		t.Fatalf("invalid sample payload: %v", err)
-	}
-
-	fixedNow := time.Date(2026, 9, 26, 12, 0, 0, 0, time.UTC)
-	weatherData := sampleWeatherData()
-	calData := sampleCalendarData()
-	emptyCalData := provider.CalendarSnapshot{LastSync: "2026-09-26T12:00:00Z", SyncStatus: "ok", Events: []provider.CalendarEvent{}}
-	tasksLoaded, tasksEmpty, tasksUnnamed := sampleTasksData(fixedNow)
-	photoData := samplePhotoData()
-
-	tests := []struct {
-		name            string
-		widgetType      string
-		dims            []int
-		cfg             map[string]any
-		state           mockState
-		nilResolver     bool
-		wantContains    []string
-		wantNotContains []string
-	}{
-		{
-			name: "weather-forecast loaded without name", widgetType: "weather-forecast", dims: []int{2, 1},
-			state:           mockState{data: weatherData, state: "healthy", timestamp: "2026-09-26T12:00:00Z"},
-			wantContains:    []string{"72", "Mainly Clear", "weather-partly-cloudy", "weather-meta-precip", "Precipitation: 10%", "10%", "weather-meta-humidity", "Humidity: 45%", "weather-meta-wind", "Now", "weather-micro-stats", "weather-icon-badge", "weather-condition-text", "weather-temp-range", "H: 75° • L: 55°"},
-			wantNotContains: []string{"💧", "🍃", "📍", "weather-location-name"},
-		},
-		{name: "weather-forecast loading", widgetType: "weather-forecast", dims: []int{2, 1}, state: mockState{data: nil, state: "healthy"}, wantContains: []string{"Loading weather forecast..."}},
-		{name: "weather-forecast named", widgetType: "weather-forecast", dims: []int{2, 1}, cfg: map[string]any{"name": "Home"}, state: mockState{data: weatherData, state: "healthy", timestamp: "2026-09-26T12:00:00Z"}, wantContains: []string{"weather-location-name", "Home"}},
-		{name: "weather-forecast loc-named", widgetType: "weather-forecast", dims: []int{2, 1}, cfg: map[string]any{"location_name": "Ayda's School"}, state: mockState{data: weatherData, state: "healthy", timestamp: "2026-09-26T12:00:00Z"}, wantContains: []string{"weather-location-name", "Ayda"}},
-		{name: "weather-forecast loading named", widgetType: "weather-forecast", dims: []int{2, 1}, cfg: map[string]any{"name": "Home"}, state: mockState{data: nil, state: "healthy"}, wantContains: []string{"Home", "Loading weather forecast..."}},
-		{
-			name: "calendar-feed loaded", widgetType: "calendar-feed", dims: []int{4, 2},
-			cfg:             map[string]any{"title": "Family Schedule", "calendars": []any{map[string]any{"name": "Active Family", "color": "#3b82f6", "enabled": true}, map[string]any{"name": "Disabled Work", "color": "#ef4444", "enabled": false}}},
-			state:           mockState{data: calData, state: "healthy", timestamp: "2026-09-26T12:00:00Z"},
-			wantContains:    []string{"Soccer Practice", "Community Park Field 2", "Family Calendar", "Trash", "All Day", "Family Schedule", "Active Family", "1 Calendar"},
-			wantNotContains: []string{"Ancient Practice", "Bring soccer balls and water bottles", "Upcoming", "Disabled Work"},
-		},
-		{name: "calendar-feed empty", widgetType: "calendar-feed", dims: []int{4, 2}, state: mockState{data: emptyCalData, state: "healthy", timestamp: "2026-09-26T12:00:00Z"}, wantContains: []string{"No upcoming events", "Upcoming"}, wantNotContains: []string{"calendar-header-chips"}},
-		{name: "calendar-feed loading", widgetType: "calendar-feed", dims: []int{4, 2}, state: mockState{data: nil, state: "healthy"}, wantContains: []string{"Loading calendar"}},
-		{
-			name: "tasks loaded", widgetType: "tasks", dims: []int{3, 2}, state: mockState{data: tasksLoaded, state: "healthy", timestamp: "2026-09-26T12:00:00Z"},
-			wantContains:    []string{"Groceries", "Oat Milk", "Coffee Beans", "task-item-done", "@Alpha", "1 to do", "tasks-sparkle-icon", "tasks-icon-box", "tasks-progress"},
-			wantNotContains: []string{"tasks-source-badge", "✅"},
-		},
-		{name: "tasks empty", widgetType: "tasks", dims: []int{3, 2}, state: mockState{data: tasksEmpty, state: "healthy", timestamp: "2026-09-26T12:00:00Z"}, wantContains: []string{"All tasks completed"}},
-		{name: "tasks loading", widgetType: "tasks", dims: []int{3, 2}, state: mockState{data: nil, state: "healthy"}, wantContains: []string{"Loading checklist..."}},
-		{name: "tasks unnamed", widgetType: "tasks", dims: []int{3, 2}, state: mockState{data: tasksUnnamed, state: "healthy", timestamp: "2026-09-26T12:00:00Z"}, wantContains: []string{"Checklist"}},
-		{
-			name: "photo-carousel cover", widgetType: "photo-carousel", dims: []int{3, 2}, state: mockState{data: photoData, state: "healthy"}, nilResolver: true,
-			wantContains:    []string{`data-fit="cover"`, "=w3840-h2160", `photo-backdrop-current" src="https://lh3.googleusercontent.com/pw/TEST=w96-h54-c"`, `{"album_name":"Family Memories"`},
-			wantNotContains: []string{`<script type="application/json" class="photo-carousel-data">"`},
-		},
-		{name: "chat-log loaded", widgetType: "chat-log", dims: []int{3, 2}, state: mockState{data: chatSample, state: "healthy", timestamp: "2026-01-02T18:42:00Z"}, wantContains: []string{"Kitchen assistant", "18:42", "sam", "What is on the calendar tomorrow?", "Dentist at 9:00 and soccer practice at 4:30.", "chat-log-human", "chat-log-agent"}},
-		{name: "chat-log empty", widgetType: "chat-log", dims: []int{3, 2}, state: mockState{data: map[string]any{}, state: "healthy", timestamp: "2026-01-02T18:42:00Z"}, wantContains: []string{"No messages yet"}},
-		{name: "chat-log escape", widgetType: "chat-log", dims: []int{3, 2}, state: mockState{data: map[string]any{"messages": []any{map[string]any{"role": "agent", "text": "<script>alert(1)</script>"}}}, state: "healthy", timestamp: "2026-01-02T18:42:00Z"}, wantContains: []string{"Chat"}, wantNotContains: []string{"<script>alert"}},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			widgetID := "w-" + tc.widgetType
-			snap := &config.Snapshot{
-				Config:   &config.Config{Display: config.DisplayConfig{Widgets: []config.WidgetConfig{{ID: widgetID, Type: tc.widgetType, Dimensions: tc.dims, Config: tc.cfg}}}},
-				Packages: packages,
-			}
-			var res render.PackageResolver
-			if !tc.nilResolver {
-				res = &testutil.Packages{ByType: packages}
-			}
-			eng := render.NewEngine(res, &mockSnapshotProvider{snapshot: snap, states: map[string]mockState{widgetID: tc.state}}, render.WithNowFunc(func() time.Time { return fixedNow }))
-			htmlBytes, err := eng.RenderWidget(context.Background(), widgetID)
-			if err != nil {
-				t.Fatalf("RenderWidget failed: %v", err)
-			}
-			out := string(htmlBytes)
-			for _, want := range tc.wantContains {
-				if !strings.Contains(out, want) {
-					t.Errorf("output missing %q: %s", want, out)
-				}
-			}
-			for _, notWant := range tc.wantNotContains {
-				if strings.Contains(out, notWant) {
-					t.Errorf("output unexpectedly contains %q: %s", notWant, out)
-				}
-			}
-		})
 	}
 }
 

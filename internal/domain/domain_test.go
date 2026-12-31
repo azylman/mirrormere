@@ -357,7 +357,6 @@ func TestPackage_Methods(t *testing.T) {
 		Source:       "builtin",
 		Dir:          "/app/widgets/spacer",
 		ManifestPath: "/app/widgets/spacer/manifest.yaml",
-		ViewPath:     "/app/widgets/spacer/views/widget.html",
 		AssetsDir:    "/app/widgets/spacer/assets",
 	}
 

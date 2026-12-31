@@ -19,7 +19,7 @@ const (
 
 	// ManifestFilename is the required widget manifest definition file.
 	ManifestFilename = "manifest.yaml"
-	// ViewFilename is the required semantic HTML template file.
+	// ViewFilename is the optional legacy HTML template file for custom non-React packages.
 	ViewFilename = "views/widget.html"
 	// AssetsDirname is the optional static assets directory.
 	AssetsDirname = "assets"
@@ -54,11 +54,16 @@ func (l *Loader) LoadPackage(widgetType string) (*domain.Package, error) {
 
 func (*Loader) loadPackageFromDir(pkgDir, widgetType, source string) (*domain.Package, error) {
 	if !CheckPackageCompleteness(pkgDir) {
-		return nil, fmt.Errorf("widget package at %s is incomplete: missing required file manifest.yaml (or views/widget.html); overriding a widget type requires a complete package", pkgDir)
+		return nil, fmt.Errorf("widget package at %s is incomplete: missing required file manifest.yaml; overriding a widget type requires a complete package", pkgDir)
 	}
 
 	manifestPath := filepath.Join(pkgDir, ManifestFilename)
-	viewPath := filepath.Join(pkgDir, ViewFilename)
+
+	var viewPath string
+	candidateView := filepath.Join(pkgDir, ViewFilename)
+	if fi, err := os.Stat(candidateView); err == nil && !fi.IsDir() {
+		viewPath = candidateView
+	}
 
 	var assetsDir string
 	if fi, err := os.Stat(filepath.Join(pkgDir, AssetsDirname)); err == nil && fi.IsDir() {
@@ -89,10 +94,8 @@ func (*Loader) loadPackageFromDir(pkgDir, widgetType, source string) (*domain.Pa
 	}, nil
 }
 
-// CheckPackageCompleteness verifies whether a package directory contains both required files
-// (manifest.yaml and views/widget.html).
+// CheckPackageCompleteness verifies whether a package directory contains the required manifest.yaml file.
 func CheckPackageCompleteness(pkgDir string) bool {
 	_, mErr := os.Stat(filepath.Join(pkgDir, ManifestFilename))
-	_, vErr := os.Stat(filepath.Join(pkgDir, ViewFilename))
-	return mErr == nil && vErr == nil
+	return mErr == nil
 }

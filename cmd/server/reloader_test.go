@@ -250,7 +250,7 @@ func prepareReloaderSetup(t *testing.T, env *reloaderTestEnv, setup, act string)
 	}
 	name, man, view, aName, aBody := "c-pkg", "default", "<div>c</div>", "", ""
 	if setup == "custom_incomplete" {
-		name, view = "bad-pkg", ""
+		name, man, view = "bad-pkg", "", "<div>orphan</div>"
 	}
 	if setup == "custom_assets" {
 		name, aName, aBody = "a-pkg", "icons/i.svg", "<svg>1</svg>"
@@ -276,8 +276,10 @@ func applyReloaderAct(t *testing.T, env *reloaderTestEnv, act string) {
 		err = os.WriteFile(filepath.Join(env.customDir, "a-pkg", "assets", "icons", "i.svg"), []byte("<svg>2</svg>"), 0o644)
 	case "remove_view":
 		err = os.Remove(filepath.Join(pCustom, "views", "widget.html"))
+	case "remove_manifest":
+		err = os.Remove(filepath.Join(pCustom, "manifest.yaml"))
 	case "promote":
-		writeWidgetPkg(t, env.customDir, "bad-pkg", "", "<div>promoted</div>", "", "")
+		writeWidgetPkg(t, env.customDir, "bad-pkg", "default", "", "", "")
 	case "delete_pkg":
 		_ = os.RemoveAll(pCustom)
 		_ = os.RemoveAll(filepath.Join(env.customDir, "bad-pkg"))
@@ -343,7 +345,8 @@ func TestAssetReloader_ReloadWidgets(t *testing.T) {
 		{"assets_mod", "custom_assets", "modify_asset", events.EventWidgetReload, true, false, ""},
 		{"incomplete_err", "custom_incomplete", "none", events.EventSystemStatus, true, false, config.ConfigStatusError},
 		{"promo_ok", "custom_incomplete", "promote", events.EventWidgetReload, true, false, config.ConfigStatusOK},
-		{"complete_to_incomplete", "custom", "remove_view", events.EventSystemStatus, true, false, config.ConfigStatusError},
+		{"remove_optional_view", "custom", "remove_view", events.EventWidgetReload, true, false, ""},
+		{"complete_to_incomplete", "custom", "remove_manifest", events.EventSystemStatus, true, false, config.ConfigStatusError},
 		{"del_pkg", "custom", "delete_pkg", events.EventWidgetReload, true, false, ""},
 		{"del_incomplete", "custom_incomplete", "delete_pkg", events.EventSystemStatus, true, false, config.ConfigStatusOK},
 		{"combined", "builtin", "combined", events.EventWidgetReload, true, true, ""},
@@ -400,10 +403,16 @@ func TestAssetReloader_Reload(t *testing.T) {
 }
 
 func TestAssetReloader_ComputePackageHash(t *testing.T) {
+	readableManifest := filepath.Join(t.TempDir(), "manifest.yaml")
+	if err := os.WriteFile(readableManifest, []byte("name: test\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	tests := []struct {
-		name     string
-		pkg      *domain.Package
-		wantZero bool
+		name           string
+		pkg            *domain.Package
+		wantZero       bool
+		wantLogContain string
+		wantLogAbsent  string
 	}{
 		{
 			name: "missing_paths",
@@ -412,15 +421,32 @@ func TestAssetReloader_ComputePackageHash(t *testing.T) {
 				ViewPath:     "/nonexistent/widget.html",
 				AssetsDir:    "/nonexistent/assets",
 			},
-			wantZero: false,
+			wantZero:       false,
+			wantLogContain: "failed to read package view template",
+		},
+		{
+			name: "react_only_empty_view_path",
+			pkg: &domain.Package{
+				ManifestPath: readableManifest,
+			},
+			wantZero:      false,
+			wantLogAbsent: "failed to read package",
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := NewAssetReloader("", nil, "", "", nil, nil, nil, nil)
+			var logs bytes.Buffer
+			logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelWarn}))
+			r := NewAssetReloader("", nil, "", "", nil, nil, nil, logger)
 			h := r.computePackageHash(tc.pkg)
 			if (h == "") != tc.wantZero {
 				t.Fatalf("computePackageHash() = %q, wantZero = %v", h, tc.wantZero)
+			}
+			if tc.wantLogContain != "" && !strings.Contains(logs.String(), tc.wantLogContain) {
+				t.Fatalf("expected log containing %q, got: %s", tc.wantLogContain, logs.String())
+			}
+			if tc.wantLogAbsent != "" && strings.Contains(logs.String(), tc.wantLogAbsent) {
+				t.Fatalf("unexpected log containing %q: %s", tc.wantLogAbsent, logs.String())
 			}
 		})
 	}

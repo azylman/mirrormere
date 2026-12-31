@@ -2,10 +2,10 @@
 
 ## Rendering under the React UI
 
-A widget package is a directory with `manifest.yaml` and `views/widget.html`, plus an optional `assets/`
-directory. Built-in packages live in `widgets/`, custom ones in `/config/widgets/`. The React shell
-(`/display`) renders a package without a React component from the server fragment at
-`GET api/widgets/{id}/render`.
+A widget package is a directory with `manifest.yaml`, plus optional `views/widget.html` (for custom
+legacy HTML-template packages) and `assets/` directories. Built-in packages live in `widgets/`,
+custom ones in `/config/widgets/`. The React shell (`/display`) renders a package without a React
+component from the server fragment at `GET api/widgets/{id}/render`.
 
 The React shell looks up a component for each widget type in `WIDGET_COMPONENTS`
 (`web/ui/src/widgets/registry.ts`). A type with no entry renders through `LegacyWidget`

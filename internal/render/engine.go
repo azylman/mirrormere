@@ -195,6 +195,10 @@ func (e *Engine) getOrCompileTemplate(pkg *domain.Package) (*template.Template, 
 		return cached, nil
 	}
 
+	if pkg.ViewPath == "" {
+		return nil, fmt.Errorf("widget type %q has no legacy view template", pkg.Type)
+	}
+
 	content, err := os.ReadFile(pkg.ViewPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read widget view template at %q: %w", pkg.ViewPath, err)

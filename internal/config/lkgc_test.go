@@ -166,7 +166,7 @@ func verifyManagerPackageErrors(t *testing.T, m *config.Manager) {
 	checkStatus(config.ConfigStatusOK, "")
 	m.SetPackageError("pkg-a", fmt.Errorf("manifest.yaml missing"))
 	checkStatus(config.ConfigStatusError, "manifest.yaml missing")
-	m.SetPackageError("pkg-b", fmt.Errorf("views/widget.html missing"))
+	m.SetPackageError("pkg-b", fmt.Errorf("manifest.yaml invalid"))
 	beforeNoOp := m.Status()
 	if m.ClearPackageError("pkg-nonexistent") {
 		t.Error("expected false when clearing nonexistent package error")
@@ -177,7 +177,7 @@ func verifyManagerPackageErrors(t *testing.T, m *config.Manager) {
 	if !m.ClearPackageError("pkg-a") {
 		t.Error("expected true when clearing pkg-a")
 	}
-	checkStatus(config.ConfigStatusError, "views/widget.html missing")
+	checkStatus(config.ConfigStatusError, "manifest.yaml invalid")
 	if !m.ClearPackageError("pkg-b") {
 		t.Error("expected true when clearing pkg-b")
 	}
@@ -191,7 +191,7 @@ func verifyManagerPackageErrors(t *testing.T, m *config.Manager) {
 	m.SetErrorStatus(nil)
 	checkStatus(config.ConfigStatusError, "file read error")
 
-	m.SetPackageError("orphan-widget", fmt.Errorf("views/widget.html missing"))
+	m.SetPackageError("orphan-widget", fmt.Errorf("manifest.yaml invalid"))
 	checkStatus(config.ConfigStatusError, "")
 	if _, _, err := m.Reload([]byte(validBaseYAML)); err != nil {
 		t.Fatalf("Reload failed: %v", err)

@@ -44,7 +44,8 @@ Widgets in Mirrormere are modular packages containing a server-side data provide
 
 - **Data Provider**: Scheduled or WebSocket-driven worker responsible for fetching and caching state (e.g. Google Calendar OAuth / CalDAV sync, Open-Meteo weather, Home Assistant state streams).
 - **View Adapter**:
-  - `widget.html`: Unified semantic HTML layout rendered dynamically into the canvas and styled via the base HUD stylesheet (`web/static/css/hud.css`) with optional volume-mounted overrides (`/config/custom.css` within `-v ./config:/config:ro`) layered on top. Templates are loaded directly from disk (built-ins at `/app/widgets/<type>/`, custom at `/config/widgets/<type>/`) supporting instant in-process hot-reloading without container restarts. E-ink displays are rendered via an optional headless capture sidecar, eliminating dual SVG templates.
+  - Built-in widgets render as React components under `web/ui/src/widgets/<type>/` inside the `web/templates/display_react.html` shell, backed by `widgets/<type>/manifest.yaml`.
+  - Custom legacy packages under `/config/widgets/<type>/` may optionally supply `views/widget.html` (and `assets/`), rendered via `GET /api/widgets/{id}/render` through `LegacyWidget`. Optional volume-mounted stylesheet overrides (`/config/custom.css` within `-v ./config:/config:ro`) layer on top. E-ink displays are rendered via an optional headless capture sidecar, eliminating dual SVG templates.
 
 ### Deployment-Specific Widget Declarations
 In alignment with Mirrormere's decoupled deployment topology, each independent instance declares exactly the widgets it needs in its local `config.yaml` (`display.widgets`). Interactive-only widgets (such as Chromecast UVC capture or video streams) are simply omitted from configurations targeting static ambient displays.
@@ -59,7 +60,7 @@ mirrormere/
 ├── cmd/
 │   └── server/             # mirrormere-core entrypoint binary (main.go)
 ├── internal/               # Private Go core application packages (api, config, layout, providers, storage)
-├── widgets/                # Core widget packages (manifest.yaml, views/widget.html, assets/)
+├── widgets/                # Core widget packages (manifest.yaml; optional views/widget.html and assets/ for custom legacy packages)
 ├── web/                    # Web display client runtime (static CSS/JS HUD tokens, display_react.html shell)
 ├── sidecars/               # Off-device server sidecars (eink-renderer, voice-fingerprinter, hass-proxy)
 ├── client/                 # On-device hardware daemons (ear, remote, cast-watcher, eink-node)

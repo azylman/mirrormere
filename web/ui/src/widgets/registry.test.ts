@@ -12,7 +12,7 @@ describe('widget registry', () => {
     expect(widgetComponentFor('__proto__')).toBeUndefined();
   });
 
-  it('registers spacer, tasks, weather-forecast, chat-log, calendar-feed, calendar-grid, photo-carousel, live-view, plex-recent, home-assistant, yt-music, and cast-control components', () => {
+  it('registers spacer, tasks, weather-forecast, chat-log, calendar-feed, calendar-grid, photo-carousel, live-view, plex-recent, home-assistant, yt-music, cast-control, and web-embed components', () => {
     expect(widgetComponentFor('spacer')).toBeDefined();
     expect(widgetComponentFor('tasks')).toBeDefined();
     expect(widgetComponentFor('weather-forecast')).toBeDefined();
@@ -25,6 +25,7 @@ describe('widget registry', () => {
     expect(widgetComponentFor('home-assistant')).toBeDefined();
     expect(widgetComponentFor('yt-music')).toBeDefined();
     expect(widgetComponentFor('cast-control')).toBeDefined();
+    expect(widgetComponentFor('web-embed')).toBeDefined();
   });
 
   it('returns a registered component by type', () => {

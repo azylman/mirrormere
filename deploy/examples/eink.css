@@ -11,9 +11,9 @@
    light or dark before that pass - no gradients, glows, blur, or
    transitions, all of which dither into noise.
 
-    "No e-ink CSS in the widget": calendar-grid's core template
-   (widgets/calendar-grid/views/widget.html) is unconditional, full-color
-   HTML with inline member/event colors bound from the server-side view
+    "No e-ink CSS in the widget": calendar-grid's React components
+   (web/ui/src/widgets/calendar-grid/) render unconditional, full-color
+   markup with inline member/event colors bound from the server-side view
    model. This stylesheet supplies the e-ink presentation for it - pattern
    fills on `.cf-member-chip`/`.cf-owner-chip` and
    `.cf-event`/`.cf-day-event`/`.cf-edge-event` keyed to each member's `pattern`,
@@ -238,7 +238,7 @@ div[data-widget-type="calendar-grid"] .cf-member-chip {
 }
 
 /* Pattern fills, keyed to each member's config-level `pattern`. Applied to both the legend chip and any event card
-   the pattern's owner appears first on (widget.html: `.cf-pattern-<name>`
+   the pattern's owner appears first on (web/ui/src/widgets/calendar-grid/: `.cf-pattern-<name>`
    on `.cf-member-chip`/`.cf-owner-chip` and `.cf-event`/`.cf-day-event`/`.cf-edge-event` alike). "solid" is a flat black fill
    with white content; an event/chip with no claimed owner carries no
    `.cf-pattern-*` class at all and keeps the plain white-fill/black-border
