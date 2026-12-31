@@ -272,14 +272,12 @@ export function CalendarFeedWidget({
                       </div>
                       {calName && (
                         ev.color ? (
-                          <Badge
-                            size="sm"
-                            tone="neutral"
-                            className="event-calendar-pill cf-event-pill-colored shrink-0"
+                          <span
+                            className="event-calendar-pill cf-event-pill-colored inline-flex shrink-0 items-center rounded-full px-2 py-0.5 font-mono text-xs leading-4 font-medium whitespace-nowrap tabular-nums"
                             style={{ '--pill-color': ev.color } as CSSProperties}
                           >
                             <span className="font-bold tracking-normal">{calName}</span>
-                          </Badge>
+                          </span>
                         ) : (
                           <Badge
                             size="sm"

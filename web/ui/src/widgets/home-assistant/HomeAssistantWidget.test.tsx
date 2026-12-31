@@ -525,8 +525,16 @@ describe('HomeAssistantWidget', () => {
 
     const { container } = render(<HomeAssistantWidget id="ha-multi" type="home-assistant" />);
     expect(container.querySelectorAll('.ha-entity-row')).toHaveLength(12);
-    expect(container.querySelector('[data-entity-id="binary_sensor.front_motion"]')?.classList.contains('is-active')).toBe(true);
-    expect(container.querySelector('[data-entity-id="light.living_room"]')?.classList.contains('is-active')).toBe(false);
+    const motionRow = container.querySelector('[data-entity-id="binary_sensor.front_motion"]');
+    const lightRow = container.querySelector('[data-entity-id="light.living_room"]');
+    expect(motionRow?.classList.contains('is-active')).toBe(true);
+    expect(motionRow?.getAttribute('data-tone')).toBe('accent');
+    expect(motionRow?.getAttribute('data-selected')).toBe('true');
+    expect(motionRow?.firstElementChild?.classList.contains('bg-accent-soft')).toBe(true);
+    expect(lightRow?.classList.contains('is-active')).toBe(false);
+    expect(lightRow?.getAttribute('data-tone')).toBe('default');
+    expect(lightRow?.getAttribute('data-selected')).toBeNull();
+    expect(lightRow?.firstElementChild?.classList.contains('bg-surface-muted')).toBe(true);
     expect(container.querySelector('[data-entity-id="sensor.kitchen_temperature"] .ha-sensor-val')?.textContent).toBe('72.4');
     expect(container.querySelector('[data-entity-id="sensor.kitchen_temperature"] .ha-sensor-unit')?.textContent).toBe('°F');
     expect(container.querySelector('[data-entity-id="binary_sensor.front_motion"] .ha-binary-pill')?.textContent).toContain('Motion');

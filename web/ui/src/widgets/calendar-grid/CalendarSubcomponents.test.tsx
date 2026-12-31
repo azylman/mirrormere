@@ -121,19 +121,25 @@ describe('CalendarEventModal', () => {
   });
 
   it('renders owner chips with initials, colors, and pattern classes', () => {
-    const event: FamilyEvent = { id: 'chip-1', title: 'Family Dinner', owners: ['Alpha', 'Sam'], initials: ['A', 'S'], colors: ['#ff6f59', '#8b60ed'], patterns: ['solid', 'striped'] };
+    const event: FamilyEvent = { id: 'chip-1', title: 'Family Dinner', owners: ['Alpha', 'Sam', 'Kai'], initials: ['A', 'S', 'K'], colors: ['#ff6f59', '#8b60ed', '#10b981'], patterns: ['solid', 'striped', 'outline'] };
     render(
       <CalendarEventModal event={event} dateLabel="Oct 27" onClose={vi.fn()} />
     );
 
     const chips = document.body.querySelectorAll('.cf-modal-owner-chip');
-    expect(chips.length).toBe(2);
+    expect(chips.length).toBe(3);
     expect(itemAt(chips, 0).classList.contains('cf-pattern-solid')).toBe(true);
+    expect(itemAt(chips, 0).getAttribute('data-tone')).toBe('neutral');
     expect(itemAt(chips, 1).classList.contains('cf-pattern-striped')).toBe(true);
+    expect(itemAt(chips, 2).classList.contains('cf-pattern-outline')).toBe(true);
+    expect(itemAt(chips, 2).classList.contains('cf-pattern-outline-surface')).toBe(false);
+    expect(itemAt(chips, 2).parentElement?.classList.contains('cf-pattern-outline-surface')).toBe(true);
+    expect(itemAt(chips, 2).parentElement?.classList.contains('border')).toBe(false);
 
     const badges = document.body.querySelectorAll('.cf-modal-owner-badge');
     expect(itemAt(badges, 0).textContent).toBe('A');
     expect(itemAt(badges, 1).textContent).toBe('S');
+    expect(itemAt(badges, 2).textContent).toBe('K');
   });
 
   it('handles Mealie emoji description stripping and preserves long text without truncation', () => {

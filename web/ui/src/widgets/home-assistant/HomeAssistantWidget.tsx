@@ -235,9 +235,20 @@ function renderEntityControlRow(entityId: string, ctx: Ctx, customName?: string,
   const entity = ctx.entities[entityId];
   const name = getEntityName(entity, entityId, customName);
   const state = entity?.state ?? 'unavailable';
+  const isOn = state === 'on';
   return (
-    <Card key={key} variant="recessed" padding="none" className={`ha-entity-row ha-domain-${domain}${state === 'on' ? ' is-active' : ''}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
-      <div className="flex w-full items-center justify-between px-2.5 py-1.5">
+    <Card
+      key={key}
+      variant="recessed"
+      padding="none"
+      tone={isOn ? 'accent' : 'default'}
+      selected={isOn}
+      className={`ha-entity-row ha-domain-${domain}${isOn ? ' is-active' : ''}`}
+      data-entity-id={entityId}
+      data-domain={domain}
+      data-state={state}
+    >
+      <div className={`flex w-full items-center justify-between px-2.5 py-1.5 ${isOn ? 'bg-accent-soft' : 'bg-surface-muted'}`}>
         <div className="ha-row-left flex items-center gap-2.5 min-w-0 flex-1"><span className="ha-row-icon text-lg shrink-0">{getDomainIcon(domain, state)}</span><div className="ha-row-meta flex flex-col min-w-0"><div className="ha-row-name text-sm font-medium truncate">{name}</div><div className="ha-row-state-label text-xs text-ink-muted">{formatStateLabel(domain, state, entity?.attributes)}</div></div></div>
         <div className="ha-row-actions flex items-center shrink-0" data-prevent-screen-swipe="">{renderDomainTouchControls(domain, entityId, name, ctx, entity)}</div>
       </div>

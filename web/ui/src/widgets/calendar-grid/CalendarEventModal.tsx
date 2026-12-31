@@ -160,14 +160,8 @@ export function CalendarEventModal({
                     event.initials?.[i] || (ownerName ? ownerName.charAt(0).toUpperCase() : '');
                   const color = event.colors?.[i] || event.color;
                   const pattern = event.patterns?.[i] || event.pattern || 'solid';
-                  const patternExtra = pattern === 'outline' ? ' cf-pattern-outline-surface' : '';
-                  return (
-                    <Badge
-                      key={i}
-                      tone="neutral"
-                      size="sm"
-                      className={`cf-modal-owner-chip cf-pattern-${pattern}${patternExtra}`}
-                    >
+                  const chipContent = (
+                    <>
                       <span
                         className="cf-modal-owner-badge cf-owner-dot-fill inline-flex items-center justify-center w-4.5 h-4.5 rounded-full text-xs font-extrabold"
                         style={color ? ({ '--cf-owner-color': color } as CSSProperties) : undefined}
@@ -175,8 +169,29 @@ export function CalendarEventModal({
                         {initial}
                       </span>
                       {ownerName && <span className="cf-modal-owner-name">{ownerName}</span>}
+                    </>
+                  );
+                  const badge = (
+                    <Badge
+                      key={pattern === 'outline' ? undefined : i}
+                      tone="neutral"
+                      size="sm"
+                      className={`cf-modal-owner-chip cf-pattern-${pattern}`}
+                    >
+                      {chipContent}
                     </Badge>
                   );
+                  if (pattern === 'outline') {
+                    return (
+                      <span
+                        key={i}
+                        className="cf-pattern-outline-surface inline-flex rounded-full p-0.5"
+                      >
+                        {badge}
+                      </span>
+                    );
+                  }
+                  return badge;
                 })}
               </div>
             )}
