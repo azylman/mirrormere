@@ -76,7 +76,7 @@ export const CastProgressBar = memo(function CastProgressBar({
   const elapsed = clamp(basePosition + deltaSeconds, 0, mediaDuration);
 
   return (
-    <div className="cast-progress flex min-w-0 flex-col gap-1">
+    <div className="cast-progress mt-1.5 flex min-w-0 flex-col gap-1 cast-short-narrow:mt-0 cast-short-wide:mt-0">
       <Progress.Root
         size="xs"
         tone="accent"

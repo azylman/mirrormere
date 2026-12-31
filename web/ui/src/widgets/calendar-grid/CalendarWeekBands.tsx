@@ -174,8 +174,8 @@ export function CalendarAllDayBand({
   if (visibleAllDayEvents.length > 0) {
     return (
       <div
-        className={`cf-allday-band cf-week-allday-grid cf-cols-grid${ml} grid grid-flow-dense gap-[3px] pb-1.5 mb-1.5 border-b border-dashed border-border`}
-        style={{ '--cf-cols': daysToRender.length } as CSSProperties}
+        className={`cf-allday-band cf-week-allday-grid${ml} grid grid-flow-dense gap-[3px] pb-1.5 mb-1.5 border-b border-dashed border-border`}
+        style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
       >
         {visibleAllDayEvents.map((ev) => {
           const mealieImg = resolveMealieEventImage(ev);
@@ -216,8 +216,8 @@ export function CalendarAllDayBand({
   if (daysToRender.some((d) => d.all_day && d.all_day.length > 0)) {
     return (
       <div
-        className={`cf-allday-band cf-week-allday-grid cf-cols-grid${ml} grid gap-[3px] pb-1.5 mb-1.5 border-b border-dashed border-border`}
-        style={{ '--cf-cols': daysToRender.length } as CSSProperties}
+        className={`cf-allday-band cf-week-allday-grid${ml} grid gap-[3px] pb-1.5 mb-1.5 border-b border-dashed border-border`}
+        style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
       >
         {daysToRender.map((day) => (
           <div key={day.date} className="cf-day-allday-col flex flex-col gap-0.5">
@@ -270,8 +270,8 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
     : 'pt-1 mt-1 border-t border-dashed border-border';
   return (
     <div
-      className={`cf-edge-band ${isEarly ? 'cf-week-early-grid' : 'cf-week-late-grid'} cf-cols-grid${ml} grid gap-[3px] ${edgeBorderClass}`}
-      style={{ '--cf-cols': daysToRender.length } as CSSProperties}
+      className={`cf-edge-band ${isEarly ? 'cf-week-early-grid' : 'cf-week-late-grid'}${ml} grid gap-[3px] ${edgeBorderClass}`}
+      style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
     >
       {daysToRender.map((day) => (
         <div key={day.date} className={`${isEarly ? 'cf-day-early-col' : 'cf-day-late-col'} flex flex-col gap-0.5`}>
@@ -373,7 +373,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
   };
   if (ev.color) cardStyle['--cf-event-color'] = ev.color;
   if (ev.text_color) cardStyle['--cf-event-fg'] = ev.text_color;
-  const titleStyle = hasOwnerDots ? ({ '--cf-pr': `${ownerDotColors.length * 8 + 2}px` } as CSSProperties) : undefined;
+  const titleStyle = hasOwnerDots ? ({ paddingRight: `${ownerDotColors.length * 8 + 2}px` } as CSSProperties) : undefined;
   const toneClass = ev.color ? TINTED_EVENT_CLASS : `cf-event-untinted-border${ev.text_color ? ' cf-event-fg' : ''}`;
   return (
     <Card
@@ -387,11 +387,11 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
       {hasOwnerDots ? (
         <span className="cf-event-owner-dots absolute top-[3px] right-[3px] inline-flex items-center gap-0.5 pointer-events-none z-[2]" aria-hidden="true">
           {ownerDotColors.map((color, idx) => (
-            <StatusDot key={idx} size="xs" {...(color ? { color } : { tone: 'accent' })} className={`cf-event-owner-dot cf-event-owner-dot-ring ${color ? 'cf-dot-fill' : ''}`} style={color ? ({ '--cf-dot-color': color } as CSSProperties) : undefined} />
+            <StatusDot key={idx} size="xs" {...(color ? { color } : { tone: 'accent' })} className="cf-event-owner-dot cf-event-owner-dot-ring" />
           ))}
         </span>
       ) : null}
-      <div className={`cf-event-title overflow-hidden whitespace-normal [overflow-wrap:break-word] break-words leading-tight flex-none w-full box-border min-w-0 py-0.5 pl-[5px] pr-[3px] text-xs font-bold${hasOwnerDots ? ' cf-event-title-pad' : ''}`} style={titleStyle}>
+      <div className="cf-event-title overflow-hidden whitespace-normal [overflow-wrap:break-word] break-words leading-tight flex-none w-full box-border min-w-0 py-0.5 pl-[5px] pr-[3px] text-xs font-bold" style={titleStyle}>
         {minuteBadge ? <span className="cf-event-min-badge font-mono tabular-nums text-xs font-bold opacity-80 mr-0.5">{minuteBadge}</span> : null}
         {ev.title}
       </div>
@@ -448,8 +448,8 @@ export function CalendarWeekMealRow({ daysToRender, marginLeftClass, onOpenModal
   if (!daysToRender.some((d) => d.meals && d.meals.length > 0)) return null;
   return (
     <div
-      className={`cf-week-meal-row cf-cols-grid${marginLeftClass ? ` ${marginLeftClass}` : ''} grid gap-[3px] pt-1.5 mt-1.5 border-t border-dashed border-border shrink-0`}
-      style={{ '--cf-cols': daysToRender.length } as CSSProperties}
+      className={`cf-week-meal-row${marginLeftClass ? ` ${marginLeftClass}` : ''} grid gap-[3px] pt-1.5 mt-1.5 border-t border-dashed border-border shrink-0`}
+      style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
     >
       {daysToRender.map((day) => (
         <div key={day.date} className="cf-week-meal-cell flex flex-col gap-1 min-w-0" data-date={day.date}>

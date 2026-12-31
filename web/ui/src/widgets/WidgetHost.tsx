@@ -1,8 +1,18 @@
+import { Card } from '@azylman/aerial-ui/card';
 import { createElement, Suspense, useEffect, useRef, type CSSProperties } from 'react';
 import { ChunkErrorBoundary } from '../shell/ChunkErrorBoundary';
 import { hydratedReloadCount, needsHydrate, useDisplayStore } from '../store';
 import { useWidget } from '../store/hooks';
 import { LEGACY_WIDGET_FALLBACK, widgetComponentFor } from './registry';
+
+const FLUSH_WIDGET_TYPES = new Set([
+  'yt-music',
+  'cast-control',
+  'plex-recent',
+  'home-assistant',
+  'live-view',
+  'photo-carousel',
+]);
 
 export interface WidgetHostProps {
   id: string;
@@ -75,20 +85,38 @@ export function WidgetHost({ id, origin, dimensions }: WidgetHostProps) {
   // No meta yet means no type to pick a component for; the cell stays empty until the detail arrives.
   const componentFn = type === undefined ? undefined : (widgetComponentFor(type) ?? LEGACY_WIDGET_FALLBACK);
   const placeholder = <div className="widget-card-placeholder">{type ?? ''}</div>;
+  const content = componentFn ? (
+    <ChunkErrorBoundary label={`widget:${type ?? id}`} fallback={placeholder} resetKey={type}>
+      <Suspense fallback={placeholder}>{createElement(componentFn, { id, type: type ?? '' })}</Suspense>
+    </ChunkErrorBoundary>
+  ) : (
+    placeholder
+  );
+  const isBare = type === 'spacer' || componentFn === LEGACY_WIDGET_FALLBACK;
+  if (isBare) {
+    return (
+      <div
+        className={`widget-card flex flex-col box-border overflow-hidden${type === 'spacer' ? ' pointer-events-none' : ''}`}
+        data-widget-id={id}
+        data-widget-type={type}
+        style={cellStyle(origin, dimensions)}
+      >
+        {content}
+      </div>
+    );
+  }
+  const isSchoolDayWeather = type === 'weather-forecast' && entry.meta?.config.mode === 'school-day';
+  const padding = (type !== undefined && FLUSH_WIDGET_TYPES.has(type)) || isSchoolDayWeather ? 'none' : 'md';
   return (
-    <div
-      className="widget-card flex flex-col box-border overflow-hidden rounded-3xl border border-border bg-surface p-[18px] shadow-sm transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md data-[widget-type=weather-forecast]:has-[.weather-school-day-strip]:p-[6px] data-[widget-type=yt-music]:p-0 data-[widget-type=cast-control]:p-0 data-[widget-type=plex-recent]:p-0 data-[widget-type=home-assistant]:p-0 data-[widget-type=live-view]:p-0 data-[widget-type=photo-carousel]:p-0 data-[widget-type=spacer]:p-0 data-[widget-type=spacer]:bg-transparent data-[widget-type=spacer]:border-none data-[widget-type=spacer]:shadow-none data-[widget-type=spacer]:pointer-events-none has-[>.widget-spacer]:p-0 has-[>.widget-spacer]:bg-transparent has-[>.widget-spacer]:border-none has-[>.widget-spacer]:shadow-none has-[>.widget-spacer]:pointer-events-none has-[>.widget-legacy]:p-0 has-[>.widget-legacy]:bg-transparent has-[>.widget-legacy]:border-none has-[>.widget-legacy]:shadow-none"
+    <Card
+      padding={padding}
+      elevation="sm"
+      className="widget-card box-border transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
       data-widget-id={id}
       data-widget-type={type}
       style={cellStyle(origin, dimensions)}
     >
-      {componentFn ? (
-        <ChunkErrorBoundary label={`widget:${type ?? id}`} fallback={placeholder} resetKey={type}>
-          <Suspense fallback={placeholder}>{createElement(componentFn, { id, type: type ?? '' })}</Suspense>
-        </ChunkErrorBoundary>
-      ) : (
-        placeholder
-      )}
-    </div>
+      {content}
+    </Card>
   );
 }

@@ -1,7 +1,7 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Card } from '@azylman/aerial-ui/card';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
 import { useDisplayStore } from '../../store';
@@ -147,8 +147,8 @@ export function CalendarWeekView({
           <div className="cf-week-body flex flex-1 min-h-0 gap-1 relative">
             {hasTimelineMarkers ? <CalendarTimelineAxis weekVM={weekVM} timeFormat={inferredTimeFormat} /> : null}
             <div
-              className="cf-week-grid cf-cols-grid grid gap-[3px] flex-1 min-h-0"
-              style={{ '--cf-cols': daysToRender.length } as CSSProperties}
+              className="cf-week-grid grid gap-[3px] flex-1 min-h-0"
+              style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
             >
               {daysToRender.map((day) => {
                 const dayAllEvents: FamilyEvent[] = [

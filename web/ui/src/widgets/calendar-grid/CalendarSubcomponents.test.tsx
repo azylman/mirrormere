@@ -733,8 +733,8 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(multiCard.querySelector('.cf-event-min-badge')).toBeNull();
       const dots = multiCard.querySelectorAll('.cf-event-owner-dot');
       expect(dots.length).toBe(2);
-      expect((itemAt(dots, 0) as HTMLElement).style.getPropertyValue('--cf-dot-color')).toBe('#ff6f59');
-      expect((itemAt(dots, 1) as HTMLElement).style.getPropertyValue('--cf-dot-color')).toBe('#8b60ed');
+      expect((itemAt(dots, 0) as HTMLElement).style.getPropertyValue('--ae-status-dot-color')).toBe('#ff6f59');
+      expect((itemAt(dots, 1) as HTMLElement).style.getPropertyValue('--ae-status-dot-color')).toBe('#8b60ed');
       expect(multiCard.getAttribute('aria-label')).toContain('Family Dinner, 6:30pm to 8pm, Home');
 
       // Multi-owner fallback via initials -> resolves member colors
@@ -742,8 +742,8 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(fallbackCard.querySelector('.cf-event-min-badge')?.textContent).toBe(':15');
       const fallbackDots = fallbackCard.querySelectorAll('.cf-event-owner-dot');
       expect(fallbackDots.length).toBe(2);
-      expect((itemAt(fallbackDots, 0) as HTMLElement).style.getPropertyValue('--cf-dot-color')).toBe('#ff6f59');
-      expect((itemAt(fallbackDots, 1) as HTMLElement).style.getPropertyValue('--cf-dot-color')).toBe('#8b60ed');
+      expect((itemAt(fallbackDots, 0) as HTMLElement).style.getPropertyValue('--ae-status-dot-color')).toBe('#ff6f59');
+      expect((itemAt(fallbackDots, 1) as HTMLElement).style.getPropertyValue('--ae-status-dot-color')).toBe('#8b60ed');
     });
 
     it('renders column all_day events when visibleAllDayEvents is empty', () => {

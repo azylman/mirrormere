@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../store';
 import type { ScreenLayout, ScreensResponse } from '../sse/types';
 import captureSource from '../../../../sidecars/eink-renderer/src/capture.js?raw';
-import stylesSource from '../index.css?raw';
 import { Carousel, panesFor, paneKey, SCREEN_SELECT_DEBOUNCE_MS } from './Carousel';
 import { SETTLE_FALLBACK_MS } from './track';
 import { PaneContext } from './PaneContext';
@@ -689,8 +688,11 @@ describe('Carousel', () => {
       expect(activeDot()).toBe(1);
     });
 
-    it('declares touch-action: none on .screen-indicator so touch drags do not fire pointercancel', () => {
-      expect(stylesSource).toMatch(/\.screen-indicator\s*\{[^}]*touch-action:\s*none\s*;/);
+    it('applies touch-none on .screen-indicator so touch drags do not fire pointercancel', async () => {
+      stubScreensApi(screens);
+      render(<Carousel />);
+      await act(async () => {});
+      expect(pill().classList.contains('touch-none')).toBe(true);
     });
   });
 

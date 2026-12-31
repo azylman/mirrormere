@@ -24,7 +24,7 @@ export function flushCompositorPaint(): void {
   if (!hb) {
     hb = document.createElement('div');
     hb.id = 'mm-compositor-heartbeat';
-    hb.className = 'mm-compositor-heartbeat fixed right-0 bottom-0 size-px pointer-events-none z-[99999] [contain:strict] overflow-hidden select-none [clip-path:inset(50%)] will-change-[transform,opacity] [html[data-visible="false"]_&]:[animation-play-state:paused] motion-reduce:animate-none';
+    hb.className = 'mm-compositor-heartbeat animate-[mm-compositor-pulse_2s_infinite_linear] fixed right-0 bottom-0 size-px pointer-events-none z-[99999] [contain:strict] overflow-hidden select-none [clip-path:inset(50%)] will-change-[transform,opacity] [html[data-visible="false"]_&]:[animation-play-state:paused] motion-reduce:animate-none';
     hb.style.opacity = '0.999';
     if (typeof hb.setAttribute === 'function') {
       hb.setAttribute('aria-hidden', 'true');
