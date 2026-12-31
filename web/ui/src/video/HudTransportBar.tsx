@@ -64,7 +64,7 @@ export function HudTransportBar({
       <button
         type="button"
         id="video-hud-prev-btn"
-        className="video-hud-btn video-hud-prev video-hud-media-btn inline-flex size-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-elevated p-0 text-lg font-extrabold text-danger touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] dark:text-accent motion-reduce:transition-none"
+        className="video-hud-btn video-hud-prev video-hud-media-btn inline-flex size-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-elevated p-0 text-lg font-extrabold text-accent touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
         aria-label="Previous Episode"
         title="Previous Episode"
         onClick={onPrevious}
@@ -75,7 +75,7 @@ export function HudTransportBar({
       <button
         type="button"
         id="video-hud-rewind-btn"
-        className="video-hud-btn video-hud-skip video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-surface-elevated px-4 text-sm font-extrabold text-danger touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] dark:text-accent motion-reduce:transition-none"
+        className="video-hud-btn video-hud-skip video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-surface-elevated px-4 text-sm font-extrabold text-accent touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
         aria-label="Rewind 10 Seconds"
         title="Rewind 10 Seconds"
         onClick={onRewind}
@@ -92,7 +92,7 @@ export function HudTransportBar({
           {currentTimeStr}
         </span>
         <div
-          className={`video-hud-progress-track group relative -my-[18px] h-2.5 flex-1 cursor-pointer rounded-sm bg-surface-muted bg-clip-content py-[18px] touch-none before:absolute before:-inset-y-[18px] before:inset-x-0 before:cursor-pointer before:content-[''] hover:bg-surface-elevated dark:bg-accent-soft dark:hover:bg-accent-soft${isScrubbing ? ' is-scrubbing bg-surface-elevated dark:bg-accent-soft' : ''}`}
+          className={`video-hud-progress-track group relative -my-[18px] h-2.5 flex-1 cursor-pointer rounded-sm bg-surface-muted bg-clip-content py-[18px] touch-none before:absolute before:-inset-y-[18px] before:inset-x-0 before:cursor-pointer before:content-[''] hover:bg-surface-elevated${isScrubbing ? ' is-scrubbing bg-surface-elevated' : ''}`}
           id="video-hud-progress-track"
           onPointerDown={onTrackPointerDown}
           onPointerMove={onTrackPointerMove}
@@ -100,7 +100,7 @@ export function HudTransportBar({
           onPointerCancel={onTrackPointerCancel}
         >
           <div
-            className={`video-hud-progress-fill relative h-full w-0 rounded-sm bg-danger dark:bg-accent ${isScrubbing ? 'transition-none' : 'transition-[width] duration-[250ms] ease-linear motion-reduce:transition-none'}`}
+            className={`video-hud-progress-fill relative h-full w-0 rounded-sm bg-accent ${isScrubbing ? 'transition-none' : 'transition-[width] duration-[250ms] ease-linear motion-reduce:transition-none'}`}
             id="video-hud-progress-fill"
             style={{ width: `${progressPercent.toFixed(1)}%` }}
           >
@@ -115,7 +115,7 @@ export function HudTransportBar({
       <button
         type="button"
         id="video-hud-forward-btn"
-        className="video-hud-btn video-hud-skip video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-surface-elevated px-4 text-sm font-extrabold text-danger touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] dark:text-accent motion-reduce:transition-none"
+        className="video-hud-btn video-hud-skip video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-surface-elevated px-4 text-sm font-extrabold text-accent touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
         aria-label="Fast Forward 10 Seconds"
         title="Fast Forward 10 Seconds"
         onClick={onFastForward}
@@ -126,7 +126,7 @@ export function HudTransportBar({
       <button
         type="button"
         id="video-hud-next-btn"
-        className="video-hud-btn video-hud-next video-hud-media-btn inline-flex size-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-elevated p-0 text-lg font-extrabold text-danger touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] dark:text-accent motion-reduce:transition-none"
+        className="video-hud-btn video-hud-next video-hud-media-btn inline-flex size-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-elevated p-0 text-lg font-extrabold text-accent touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
         aria-label="Next Episode"
         title="Next Episode"
         onClick={onNext}

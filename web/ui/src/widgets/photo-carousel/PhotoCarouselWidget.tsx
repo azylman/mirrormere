@@ -41,7 +41,7 @@ declare global {
 const LAYER_BASE = 'absolute inset-0 m-auto backface-hidden will-change-[opacity]';
 const LAYER_CONTAIN = `${LAYER_BASE} max-w-[calc(100%-28px)] max-h-[calc(100%-28px)] w-auto h-auto object-contain object-center rounded-2xl shadow-xl`;
 const LAYER_COVER = `${LAYER_BASE} max-w-full max-h-full w-full h-full object-cover object-[50%_25%] rounded-none shadow-none`;
-const BACKDROP_LAYER = 'absolute -inset-[30px] w-[calc(100%+60px)] h-[calc(100%+60px)] object-cover blur-[32px] saturate-[1.2] brightness-[0.82] scale-[1.08] backface-hidden will-change-[opacity]';
+const BACKDROP_LAYER = 'absolute -inset-[30px] w-[calc(100%+60px)] h-[calc(100%+60px)] object-cover blur-2xl saturate-125 brightness-75 scale-[1.08] backface-hidden will-change-[opacity]';
 const FADE_CLS = (active: boolean) => (active ? 'transition-opacity duration-[850ms] ease-in-out' : 'transition-none');
 const NAV_BTN = 'w-[42px] h-[42px] min-w-[42px] min-h-[42px] p-0 rounded-full border cursor-pointer inline-flex items-center justify-center shrink-0 touch-manipulation select-none transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-in-out active:scale-[0.94] [&_svg]:block [&_svg]:pointer-events-none [&_svg]:shrink-0';
 const NAV_BTN_IDLE = `${NAV_BTN} bg-surface-elevated border-border text-accent hover:bg-surface hover:border-accent-border`;
@@ -216,7 +216,7 @@ interface PhotoTransportControlsProps {
 }
 function PhotoTransportControls({ visible, isPaused, onPrev, onNext, onTogglePause }: PhotoTransportControlsProps) {
   return (
-    <div className={`photo-transport-controls absolute bottom-[14px] left-1/2 -translate-x-1/2 z-[4] inline-flex flex-row items-center justify-center gap-2 p-1.5 rounded-full bg-scrim border border-border dark:border-accent-border shadow-md box-border transition-[opacity,background-color,border-color,box-shadow] duration-200 ease-in-out${visible ? ' visible opacity-100 pointer-events-auto' : ' opacity-0 pointer-events-none'}`} onClick={(e) => { e.stopPropagation(); }}>
+    <div className={`photo-transport-controls absolute bottom-[14px] left-1/2 -translate-x-1/2 z-[4] inline-flex flex-row items-center justify-center gap-2 p-1.5 rounded-full bg-scrim border border-border shadow-md box-border transition-[opacity,background-color,border-color,box-shadow] duration-200 ease-in-out${visible ? ' visible opacity-100 pointer-events-auto' : ' opacity-0 pointer-events-none'}`} onClick={(e) => { e.stopPropagation(); }}>
       <button type="button" className={`photo-nav-btn photo-nav-prev ${NAV_BTN_IDLE}`} aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); onPrev(); }}><HudPrevIcon /></button>
       <button type="button" className={`photo-nav-btn photo-pause-pill ${isPaused ? `${NAV_BTN} bg-accent-solid border-accent-solid text-accent-fg shadow-sm hover:bg-accent-solid-hover hover:border-accent-solid-hover hover:text-accent-fg` : NAV_BTN_IDLE}`} aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'} aria-pressed={isPaused} data-paused={isPaused ? 'true' : 'false'} onClick={(e) => { e.stopPropagation(); onTogglePause(); }}>
         {isPaused ? <HudPlayIcon /> : <HudPauseIcon />}

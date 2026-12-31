@@ -73,7 +73,7 @@ export function CalendarMonthView({
     >
       {monthVM?.days && members.length > 0 ? (
         <>
-          <div className="cf-month-weekdays cf-subtle-divider grid grid-cols-7 gap-1 pb-1 border-b dark:border-border text-center text-xs font-bold text-ink-muted">
+          <div className="cf-month-weekdays cf-subtle-divider grid grid-cols-7 gap-1 pb-1 border-b border-border text-center text-xs font-bold text-ink-muted">
             {monthVM.weekday_headers?.map((header) => (
               <span key={header} className="cf-weekday-header">
                 {header}
@@ -95,7 +95,7 @@ export function CalendarMonthView({
               <div
                 key={day.date}
                 className={`cf-month-day cf-month-day-surface flex flex-col min-w-0 min-h-0 px-1 py-[3px] rounded-md border overflow-hidden relative${
-                  !day.is_current_month ? ' cf-other-month opacity-[0.38]' : ''
+                  !day.is_current_month ? ' cf-other-month opacity-40' : ''
                 }${day.is_today ? ' cf-today outline outline-1 outline-accent z-[2]' : ''}${
                   day.is_weekend ? ' cf-weekend cf-month-day-weekend' : ''
                 }${day.events_count && day.events_count > 0 ? ' cf-has-events' : ''}${

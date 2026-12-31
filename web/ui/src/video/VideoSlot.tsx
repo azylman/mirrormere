@@ -114,7 +114,7 @@ function TileOverlay({
       {onTileFocusToggle ? (
         <button
           type="button"
-          className="video-multicam-hit-target absolute inset-0 z-[25] m-0 size-full cursor-pointer border-0 bg-transparent p-0 touch-manipulation focus-visible:outline-[3px] focus-visible:outline-offset-[-3px] focus-visible:outline-accent"
+          className="video-multicam-hit-target absolute inset-0 z-[25] m-0 size-full cursor-pointer border-0 bg-transparent p-0 touch-manipulation focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
           aria-label={focusLabel}
           aria-pressed={pressed}
           onClick={(e) => {
@@ -352,7 +352,7 @@ export function VideoSlot({
       {stream && protocol === 'mjpeg' && (
         <img
           ref={imgRef}
-          className="video-stream-media block size-full bg-black object-contain"
+          className="video-stream-media block size-full bg-media-stage object-contain"
           alt={`Stream ${stream.id}`}
           src={stream.stream_url}
           onLoad={(e) => {
@@ -369,7 +369,7 @@ export function VideoSlot({
 
       {posterSrc && (
         <img
-          className="video-stream-poster video-stream-media pointer-events-none absolute inset-0 block size-full bg-black object-contain"
+          className="video-stream-poster video-stream-media pointer-events-none absolute inset-0 block size-full bg-media-stage object-contain"
           src={posterSrc}
           alt=""
           aria-hidden="true"
@@ -382,7 +382,7 @@ export function VideoSlot({
       {stream && protocol !== 'mjpeg' && (
         <video
           ref={videoRef}
-          className="video-stream-media block size-full touch-none bg-black object-contain"
+          className="video-stream-media block size-full touch-none bg-media-stage object-contain"
           autoPlay
           playsInline
           muted={!isPresentationPrimary}

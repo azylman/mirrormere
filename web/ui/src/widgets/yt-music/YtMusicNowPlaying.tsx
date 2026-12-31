@@ -94,7 +94,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       </div>
 
       {/* 2. Hero Player Deck */}
-      <div className="player-deck flex shrink-0 items-center gap-[clamp(12px,2.2cqmin,20px)] rounded-2xl border border-border bg-surface-muted px-[clamp(14px,2.6cqmin,24px)] py-[clamp(12px,2.2cqmin,20px)] dark:border-border">
+      <div className="player-deck flex shrink-0 items-center gap-[clamp(12px,2.2cqmin,20px)] rounded-2xl border border-border bg-surface-muted px-[clamp(14px,2.6cqmin,24px)] py-[clamp(12px,2.2cqmin,20px)]">
         <img
           className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover${fallbackArtFilter(artSrc)}`}
           id="np-art"
@@ -139,7 +139,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
               return (
                 <div
                   key={queueKey}
-                  className={`np-queue-row flex cursor-pointer touch-manipulation items-center gap-[clamp(8px,1.6cqmin,14px)] rounded-xl border px-[clamp(10px,1.8cqmin,16px)] py-[clamp(7px,1.4cqmin,12px)] transition-[background-color,transform] duration-150 active:scale-98 motion-reduce:transition-none ${isCurrent ? 'active border-danger-border bg-danger-soft' : 'border-border bg-surface-muted dark:border-border'}`}
+                  className={`np-queue-row flex cursor-pointer touch-manipulation items-center gap-[clamp(8px,1.6cqmin,14px)] rounded-xl border px-[clamp(10px,1.8cqmin,16px)] py-[clamp(7px,1.4cqmin,12px)] transition-[background-color,transform] duration-150 active:scale-98 motion-reduce:transition-none ${isCurrent ? 'active border-danger-border bg-danger-soft' : 'border-border bg-surface-muted'}`}
                   role="button"
                   tabIndex={0}
                   aria-label={`Play ${t.title} by ${t.artist}`}

@@ -185,10 +185,10 @@ export function CalendarFeedWidget({
                 <span
                   className={`day-pill-badge rounded-full px-2.5 py-[3px] text-xs font-extrabold tracking-wide uppercase inline-flex items-center whitespace-nowrap shrink-0 ${
                     group.rel === 'Today'
-                      ? 'day-pill-today bg-danger-soft text-danger dark:bg-transparent dark:pl-0.5'
+                      ? 'day-pill-today bg-danger-soft text-danger'
                       : group.rel === 'Tomorrow'
-                        ? 'day-pill-tomorrow bg-accent-soft text-accent dark:bg-transparent dark:pl-0.5'
-                        : 'day-pill-future bg-surface-elevated text-ink border border-border dark:bg-transparent dark:text-ink-subtle dark:border-0 dark:pl-0.5'
+                        ? 'day-pill-tomorrow bg-accent-soft text-accent'
+                        : 'day-pill-future bg-surface-elevated text-ink border border-border'
                   }`}
                 >
                   {group.rel === 'Today'
@@ -226,7 +226,7 @@ export function CalendarFeedWidget({
                         }
                       }}
                     >
-                      <div className="event-time-col w-[52px] min-w-[52px] py-[3px] flex flex-col items-center justify-center rounded-lg bg-surface border border-border shadow-sm shrink-0 dark:bg-accent-soft dark:border-0 dark:shadow-none">
+                      <div className="event-time-col w-[52px] min-w-[52px] py-[3px] flex flex-col items-center justify-center rounded-lg bg-surface border border-border shadow-sm shrink-0">
                         {isAllDay ? (
                           <span className="event-time-chip event-time-allday text-xs font-extrabold text-danger leading-tight text-center px-1 py-0.5 tabular-nums">
                             All Day
@@ -280,8 +280,8 @@ export function CalendarFeedWidget({
                         <span
                           className={`event-calendar-pill inline-flex items-center px-[7px] py-0.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 tracking-normal ${
                             ev.color
-                              ? 'cf-event-pill-colored dark:border-0 dark:pr-0 dark:opacity-[0.78]'
-                              : 'bg-danger-soft text-danger dark:bg-transparent dark:text-accent dark:border-0 dark:pr-0 dark:opacity-[0.78]'
+                              ? 'cf-event-pill-colored'
+                              : 'bg-accent-soft text-accent'
                           }`}
                           style={
                             ev.color

@@ -174,7 +174,7 @@ export function Clock({ timezone: propTimezone, locale: propLocale }: ClockProps
         </span>
       </div>
       <div className="header-date-stack flex flex-row items-baseline gap-1.5 leading-tight" id="header-date-stack">
-        <div className="header-date flex flex-row items-baseline gap-1.5 leading-tight dark:text-accent" id="header-date">
+        <div className="header-date flex flex-row items-baseline gap-1.5 leading-tight" id="header-date">
           <span className="header-date-weekday text-sm font-semibold tracking-tight text-ink">{parts.weekday}</span>
           <span className="header-date-full text-sm font-medium text-ink-muted opacity-75">{parts.fullDate}</span>
         </div>
