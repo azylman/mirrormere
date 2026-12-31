@@ -1,3 +1,4 @@
+import { Icon } from '@azylman/aerial-ui/icon';
 import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -20,21 +21,12 @@ export interface HeaderSettingsMenuProps {
 }
 
 const GEAR_ICON = (
-  <svg
-    className="header-settings-icon size-[22px] transition-transform duration-[220ms] ease-[cubic-bezier(0.4,0,0.2,1)] group-data-[open=true]:rotate-[30deg] motion-reduce:transition-none"
-    width={22}
-    height={22}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
+  <Icon
+    name="settings"
+    size={22}
     strokeWidth={1.9}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx={12} cy={12} r={3} />
-    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-  </svg>
+    className="header-settings-icon transition-transform duration-[220ms] ease-[cubic-bezier(0.4,0,0.2,1)] group-data-[open=true]:rotate-[30deg] motion-reduce:transition-none"
+  />
 );
 
 export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) {

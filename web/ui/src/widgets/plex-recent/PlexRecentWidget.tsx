@@ -1,10 +1,13 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
+import { Dialog } from '@azylman/aerial-ui/dialog';
+import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { SearchInput } from '@azylman/aerial-ui/search-input';
 import { Tabs } from '@azylman/aerial-ui/tabs';
-import { memo, useEffect, useMemo, useRef, useState, ViewTransition } from 'react';
+import tvIconUrl from '../../assets/icons/tv.svg';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
 import { setSharedPlexSession } from '../../shell/nextUpHelpers';
@@ -62,33 +65,18 @@ function formatBadge(item: PlexItem): string {
 }
 
 const POSTER_GRID_CLS = 'plex-poster-grid poster-grid grid flex-1 touch-pan-y grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-[9px] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]';
-const MODAL_CLS = 'overlay-modal absolute inset-0 z-50 box-border flex-col bg-scrim px-3.5 py-3';
+const MODAL_CLS = 'overlay-modal flex flex-col';
 
 function TvIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mr-1.5 align-middle">
-      <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
-      <polyline points="17 2 12 7 7 2" />
-    </svg>
-  );
+  return <MaskIcon src={tvIconUrl} size={16} className="mr-1.5 align-middle" />;
 }
 
 function HourglassIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mr-1.5 align-middle">
-      <path d="M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
-    </svg>
-  );
+  return <Icon name="hourglass" size={16} className="mr-1.5 align-middle" />;
 }
 
 function WarningIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mr-1.5 align-middle">
-      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-      <line x1="12" y1="9" x2="12" y2="13" />
-      <line x1="12" y1="17" x2="12.01" y2="17" />
-    </svg>
-  );
+  return <Icon name="warning" size={16} className="mr-1.5 align-middle" />;
 }
 
 /**
@@ -318,7 +306,8 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
           type="button"
           variant="primary"
           size="xs"
-          className="req-open-btn mm-touch-target-hit shrink-0"
+          touchTarget
+          className="req-open-btn shrink-0"
           id="open-seerr-btn"
           aria-label="Request media"
           onClick={() => { setIsSeerrOpen(true); }}
@@ -363,114 +352,130 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
       </div>
 
       {/* Detail Popover + Play on Living Room TV */}
-      <ViewTransition default="none">
-        <div className={`${MODAL_CLS} ${selectedItem ? 'open flex' : 'hidden'}`} id="detail-modal" data-prevent-screen-swipe="">
-          {selectedItem && (
-            <div className="detail-content flex flex-1 items-start gap-3.5 overflow-hidden">
-              <img className="detail-poster aspect-[2/3] w-[120px] shrink-0 rounded-lg bg-surface-muted object-cover shadow-sm" id="detail-poster" src={selectedItem.thumb || ''} alt="" />
-              <div className="detail-info flex h-full flex-1 flex-col gap-1.5 overflow-hidden">
-                <div className="detail-header flex items-start justify-between gap-2">
-                  <div>
-                    <div className="detail-title text-base font-extrabold leading-tight text-ink" id="detail-title">{selectedItem.title || 'Untitled'}</div>
-                    <div className="detail-sub text-xs font-bold text-warn" id="detail-sub">{formatDetailSub(selectedItem)}</div>
-                  </div>
-                  <IconButton
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    touchTarget
-                    className="seerr-btn seerr-close"
-                    id="close-detail-btn"
-                    aria-label="Close details"
-                    onClick={() => { setSelectedItem(null); }}
-                  >
-                    ✕
-                  </IconButton>
-                </div>
-                <div className="detail-summary flex-1 touch-pan-y overflow-y-auto overscroll-contain pr-1 text-xs leading-snug text-ink-muted [scrollbar-width:thin]" id="detail-summary">{selectedItem.summary || 'No summary available.'}</div>
-                {selectedItem.category !== 'upcoming' && selectedItem.category !== 'audiobook' && (
-                  <div className="detail-actions mt-1.5 flex shrink-0 gap-2">
-                    <Button
+      <Dialog.Root
+        animated={false}
+        open={Boolean(selectedItem)}
+        onOpenChange={(open) => { if (!open) setSelectedItem(null); }}
+      >
+        <Dialog.Portal>
+          <Dialog.Backdrop />
+          <Dialog.Popup size="fullscreen" flush className={`${MODAL_CLS} open flex`} id="detail-modal" data-prevent-screen-swipe="" aria-label={selectedItem?.title || 'Media details'}>
+            {selectedItem && (
+              <div className="detail-content flex flex-1 items-start gap-3.5 overflow-hidden px-3.5 py-3">
+                <img className="detail-poster aspect-[2/3] w-[120px] shrink-0 rounded-lg bg-surface-muted object-cover shadow-sm" id="detail-poster" src={selectedItem.thumb || ''} alt="" />
+                <div className="detail-info flex h-full flex-1 flex-col gap-1.5 overflow-hidden">
+                  <div className="detail-header flex items-start justify-between gap-2">
+                    <div>
+                      <Dialog.Title className="detail-title" id="detail-title">{selectedItem.title || 'Untitled'}</Dialog.Title>
+                      <div className="detail-sub text-xs font-bold text-warn" id="detail-sub">{formatDetailSub(selectedItem)}</div>
+                    </div>
+                    <IconButton
                       type="button"
-                      variant="primary"
+                      variant="secondary"
                       size="sm"
-                      className="tv-play-btn"
-                      id="tv-play-btn"
-                      aria-label={playBtnAriaLabel}
-                      disabled={tvPlayState === 'loading' || tvPlayState === 'success'}
-                      onClick={() => { void handleTvPlay(); /* handles its own errors */ }}
+                      touchTarget
+                      className="seerr-btn seerr-close"
+                      id="close-detail-btn"
+                      aria-label="Close details"
+                      onClick={() => { setSelectedItem(null); }}
                     >
-                      {playBtnContent}
-                    </Button>
+                      ✕
+                    </IconButton>
                   </div>
-                )}
+                  <div className="detail-summary flex-1 touch-pan-y overflow-y-auto overscroll-contain pr-1 text-xs leading-snug text-ink-muted [scrollbar-width:thin]" id="detail-summary">{selectedItem.summary || 'No summary available.'}</div>
+                  {selectedItem.category !== 'upcoming' && selectedItem.category !== 'audiobook' && (
+                    <div className="detail-actions mt-1.5 flex shrink-0 gap-2">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        className="tv-play-btn"
+                        id="tv-play-btn"
+                        aria-label={playBtnAriaLabel}
+                        disabled={tvPlayState === 'loading' || tvPlayState === 'success'}
+                        onClick={() => { void handleTvPlay(); /* handles its own errors */ }}
+                      >
+                        {playBtnContent}
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      </ViewTransition>
+            )}
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {/* Seerr Request Modal */}
-      <ViewTransition default="none">
-        <div className={`${MODAL_CLS} ${isSeerrOpen ? 'open flex' : 'hidden'}`} id="seerr-modal" data-prevent-screen-swipe="">
-          <form className="seerr-bar mb-2.5 flex shrink-0 gap-2" id="seerr-form" onSubmit={(e) => { void handleSeerrSearch(e); /* handles its own errors */ }}>
-            <SearchInput
-              ref={seerrInputRef}
-              shape="pill"
-              size="sm"
-              className="flex-1"
-              inputClassName="seerr-input"
-              data-prevent-screen-swipe=""
-              id="seerr-input"
-              value={seerrQuery}
-              onValueChange={setSeerrQuery}
-              placeholder="Search Seerr for a movie or TV show..."
-              autoComplete="off"
-            />
-            <Button type="submit" variant="primary" size="sm" className="seerr-btn" aria-label="Search Seerr">Search</Button>
-            <Button type="button" variant="secondary" size="sm" className="seerr-btn seerr-close" id="close-seerr-btn" aria-label="Close search" onClick={() => { setIsSeerrOpen(false); }}>Close</Button>
-          </form>
-          <div className={POSTER_GRID_CLS} id="seerr-results">
-            {seerrSearching && <div className="text-sm text-ink-muted opacity-70">Searching Seerr...</div>}
-            {seerrSearchError && <div className="text-sm text-danger">Search failed</div>}
-            {!seerrSearching && !seerrSearchError && seerrResults.map((item, idx) => {
-              const reqStatus = reqStatusMap[item.tmdb_id];
-              const isDone = item.status === 'available' || item.status === 'requested' || reqStatus === 'requested';
-              const isDisabled = isDone || reqStatus === 'requesting';
-              let btnLabel = '+ Request';
-              if (item.status === 'available') btnLabel = '✓ In Plex';
-              else if (item.status === 'requested' || reqStatus === 'requested') btnLabel = '✓ Requested';
-              else if (reqStatus === 'requesting') btnLabel = 'Requesting...';
-              else if (reqStatus === 'error') btnLabel = 'Error';
-              return (
-                <Card key={`${item.tmdb_id}-${idx}`} padding="none" variant="recessed" className="item-card">
-                  <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-scrim">
-                    {item.thumb ? <img src={item.thumb} loading="lazy" alt="" className="block h-full w-full object-cover" /> : null}
-                    <Badge tone="neutral" size="xs" shape="square" className="type-pill absolute left-1.5 top-1.5">{(item.media_type || '').toUpperCase()}</Badge>
-                  </div>
-                  <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
-                    <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-xs font-extrabold leading-tight text-ink">{item.title}</div>
-                    <div className="sub overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{item.year || ''}</div>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="xs"
-                      className="req-action-btn mt-1 w-full"
-                      data-type={item.media_type}
-                      data-id={String(item.tmdb_id)}
-                      aria-label={btnLabel}
-                      disabled={isDisabled}
-                      onClick={() => { void handleSeerrRequest(item); /* handles its own errors */ }}
-                    >
-                      {btnLabel}
-                    </Button>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        </div>
-      </ViewTransition>
+      <Dialog.Root
+        animated={false}
+        open={isSeerrOpen}
+        onOpenChange={(open) => { setIsSeerrOpen(open); }}
+      >
+        <Dialog.Portal>
+          <Dialog.Backdrop />
+          <Dialog.Popup size="fullscreen" flush className={`${MODAL_CLS} open flex`} id="seerr-modal" data-prevent-screen-swipe="" aria-label="Request media">
+            <div className="flex flex-1 flex-col overflow-hidden px-3.5 py-3">
+            <form className="seerr-bar mb-2.5 flex shrink-0 gap-2" id="seerr-form" onSubmit={(e) => { void handleSeerrSearch(e); /* handles its own errors */ }}>
+              <SearchInput
+                ref={seerrInputRef}
+                shape="pill"
+                size="sm"
+                className="flex-1"
+                inputClassName="seerr-input"
+                data-prevent-screen-swipe=""
+                id="seerr-input"
+                value={seerrQuery}
+                onValueChange={setSeerrQuery}
+                placeholder="Search Seerr for a movie or TV show..."
+                autoComplete="off"
+              />
+              <Button type="submit" variant="primary" size="sm" className="seerr-btn" aria-label="Search Seerr">Search</Button>
+              <Button type="button" variant="secondary" size="sm" className="seerr-btn seerr-close" id="close-seerr-btn" aria-label="Close search" onClick={() => { setIsSeerrOpen(false); }}>Close</Button>
+            </form>
+            <div className={POSTER_GRID_CLS} id="seerr-results">
+              {seerrSearching && <div className="text-sm text-ink-muted opacity-70">Searching Seerr...</div>}
+              {seerrSearchError && <div className="text-sm text-danger">Search failed</div>}
+              {!seerrSearching && !seerrSearchError && seerrResults.map((item, idx) => {
+                const reqStatus = reqStatusMap[item.tmdb_id];
+                const isDone = item.status === 'available' || item.status === 'requested' || reqStatus === 'requested';
+                const isDisabled = isDone || reqStatus === 'requesting';
+                let btnLabel = '+ Request';
+                if (item.status === 'available') btnLabel = '✓ In Plex';
+                else if (item.status === 'requested' || reqStatus === 'requested') btnLabel = '✓ Requested';
+                else if (reqStatus === 'requesting') btnLabel = 'Requesting...';
+                else if (reqStatus === 'error') btnLabel = 'Error';
+                return (
+                  <Card key={`${item.tmdb_id}-${idx}`} padding="none" variant="recessed" className="item-card">
+                    <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-scrim">
+                      {item.thumb ? <img src={item.thumb} loading="lazy" alt="" className="block h-full w-full object-cover" /> : null}
+                      <Badge tone="neutral" size="xs" shape="square" className="type-pill absolute left-1.5 top-1.5">{(item.media_type || '').toUpperCase()}</Badge>
+                    </div>
+                    <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
+                      <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-xs font-extrabold leading-tight text-ink">{item.title}</div>
+                      <div className="sub overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{item.year || ''}</div>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="xs"
+                        className="req-action-btn mt-1 w-full"
+                        data-type={item.media_type}
+                        data-id={String(item.tmdb_id)}
+                        aria-label={btnLabel}
+                        disabled={isDisabled}
+                        onClick={() => { void handleSeerrRequest(item); /* handles its own errors */ }}
+                      >
+                        {btnLabel}
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+            </div>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 });

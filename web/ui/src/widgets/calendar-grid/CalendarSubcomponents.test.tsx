@@ -1464,7 +1464,7 @@ describe('useCalendarRangeData & useInactivityReset', () => {
         for (const flair of flairs) {
           const { container } = render(renderEventFlairWatermark(flair));
           expect(container.querySelector('.cf-event-flair-watermark')).not.toBeNull();
-          expect(container.querySelector('svg')).not.toBeNull();
+          expect(container.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
         }
       });
     });

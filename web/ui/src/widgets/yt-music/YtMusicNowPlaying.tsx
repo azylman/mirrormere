@@ -1,6 +1,7 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
+import { Icon } from '@azylman/aerial-ui/icon';
 import { memo } from 'react';
 import { YtMusicPlayIcon, YtMusicSpeakerIcon } from './YtMusicIcons';
 import { YtMusicTransport } from './YtMusicTransport';
@@ -76,16 +77,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
           aria-label="Browse Library"
           onClick={onBrowseLibrary}
         >
-          <svg
-            viewBox="0 0 24 24"
-            width="14"
-            height="14"
-            fill="currentColor"
-            aria-hidden="true"
-            className="mr-1.5 align-middle"
-          >
-            <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
-          </svg>
+          <Icon name="arrow-left" size={14} className="mr-1.5 align-middle" />
           Browse Library
         </Button>
 

@@ -84,7 +84,7 @@ describe('WeatherForecastWidget', () => {
     // Header
     expect(root?.querySelector('.weather-location-name')?.textContent).toBe('Lakeside');
     expect(root?.querySelector('.weather-condition-text')?.textContent).toBe('Sunny');
-    expect(root?.querySelector('.weather-icon-badge svg')).not.toBeNull();
+    expect(root?.querySelector('.weather-icon-badge [data-slot="mask-icon"]')).not.toBeNull();
 
     // Main temp and high/low
     expect(root?.querySelector('.weather-temp-main')?.textContent).toBe('68°F');
@@ -400,57 +400,56 @@ describe('WeatherIcon component', () => {
   for (const token of tokens) {
     it(`renders declarative SVG for token: ${token}`, () => {
       const { container } = render(<WeatherIcon name={token} size={24} />);
-      const svg = container.querySelector('svg');
-      expect(svg).not.toBeNull();
-      expect(svg?.classList.contains(`mm-icon-${token}`)).toBe(true);
-      expect(svg?.getAttribute('width')).toBe('24');
-      expect(svg?.getAttribute('height')).toBe('24');
-      expect(svg?.children.length).toBeGreaterThan(0);
+      const icon = container.querySelector<HTMLElement>('[data-slot="mask-icon"]');
+      expect(icon).not.toBeNull();
+      expect(icon?.classList.contains(`mm-icon-${token}`)).toBe(true);
+      expect(icon?.style.width).toBe('24px');
+      expect(icon?.style.height).toBe('24px');
     });
   }
 
   it('clamps size within [12, 64] and defaults to 20', () => {
     const { container: defaultContainer } = render(<WeatherIcon name="weather-sunny" />);
-    expect(defaultContainer.querySelector('svg')?.getAttribute('width')).toBe('20');
+    expect(defaultContainer.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.width).toBe('20px');
 
     const { container: smallContainer } = render(<WeatherIcon name="weather-sunny" size={8} />);
-    expect(smallContainer.querySelector('svg')?.getAttribute('width')).toBe('12');
+    expect(smallContainer.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.width).toBe('12px');
 
     const { container: largeContainer } = render(<WeatherIcon name="weather-sunny" size={120} />);
-    expect(largeContainer.querySelector('svg')?.getAttribute('width')).toBe('64');
+    expect(largeContainer.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.width).toBe('64px');
   });
 
   it('falls back to weather-cloudy for unknown or null tokens and sanitizes token', () => {
     const { container: nullContainer } = render(<WeatherIcon name={null} />);
-    expect(nullContainer.querySelector('svg')?.classList.contains('mm-icon-weather-cloudy')).toBe(
+    expect(nullContainer.querySelector('[data-slot="mask-icon"]')?.classList.contains('mm-icon-weather-cloudy')).toBe(
       true,
     );
 
     const { container: emptyContainer } = render(<WeatherIcon name="" />);
-    expect(emptyContainer.querySelector('svg')?.classList.contains('mm-icon-weather-cloudy')).toBe(
+    expect(emptyContainer.querySelector('[data-slot="mask-icon"]')?.classList.contains('mm-icon-weather-cloudy')).toBe(
       true,
     );
 
     const { container: spacesContainer } = render(<WeatherIcon name="   " size={NaN} />);
-    expect(spacesContainer.querySelector('svg')?.classList.contains('mm-icon-weather-cloudy')).toBe(
+    expect(spacesContainer.querySelector('[data-slot="mask-icon"]')?.classList.contains('mm-icon-weather-cloudy')).toBe(
       true,
     );
-    expect(spacesContainer.querySelector('svg')?.getAttribute('width')).toBe('20');
+    expect(spacesContainer.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.width).toBe('20px');
 
     const { container: negContainer } = render(<WeatherIcon name="weather-sunny" size={-5} />);
-    expect(negContainer.querySelector('svg')?.getAttribute('width')).toBe('20');
+    expect(negContainer.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.width).toBe('20px');
 
     const { container: zeroContainer } = render(<WeatherIcon name="weather-sunny" size={0} />);
-    expect(zeroContainer.querySelector('svg')?.getAttribute('width')).toBe('20');
+    expect(zeroContainer.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.width).toBe('20px');
 
     const { container: unknownContainer } = render(<WeatherIcon name="unsupported <script>" />);
     expect(
-      unknownContainer.querySelector('svg')?.classList.contains('mm-icon-unsupportedscript'),
+      unknownContainer.querySelector('[data-slot="mask-icon"]')?.classList.contains('mm-icon-unsupportedscript'),
     ).toBe(true);
 
     const { container: pureSpecialContainer } = render(<WeatherIcon name="###$$$@@@" />);
     expect(
-      pureSpecialContainer.querySelector('svg')?.classList.contains('mm-icon-weather-cloudy'),
+      pureSpecialContainer.querySelector('[data-slot="mask-icon"]')?.classList.contains('mm-icon-weather-cloudy'),
     ).toBe(true);
   });
 
@@ -458,10 +457,10 @@ describe('WeatherIcon component', () => {
     const { container, rerender } = render(
       <WeatherIcon name="weather-sunny" className="custom-test-class" />,
     );
-    expect(container.querySelector('svg')?.classList.contains('custom-test-class')).toBe(true);
+    expect(container.querySelector('[data-slot="mask-icon"]')?.classList.contains('custom-test-class')).toBe(true);
 
     rerender(<WeatherIcon name="weather-sunny" className="updated-test-class" />);
-    expect(container.querySelector('svg')?.classList.contains('updated-test-class')).toBe(true);
+    expect(container.querySelector('[data-slot="mask-icon"]')?.classList.contains('updated-test-class')).toBe(true);
   });
 });
 
@@ -570,22 +569,22 @@ describe('WeatherHourlyGraph component', () => {
     const { container: c1 } = render(
       <WeatherIcon name="weather-sunny" size={100} className="large-icon" />,
     );
-    const svg1 = c1.querySelector('svg');
-    expect(svg1?.getAttribute('width')).toBe('64');
-    expect(svg1?.getAttribute('height')).toBe('64');
-    expect(svg1?.classList.contains('large-icon')).toBe(true);
+    const icon1 = c1.querySelector<HTMLElement>('[data-slot="mask-icon"]');
+    expect(icon1?.style.width).toBe('64px');
+    expect(icon1?.style.height).toBe('64px');
+    expect(icon1?.classList.contains('large-icon')).toBe(true);
 
     // Clamping < 12 to 12
     const { container: c2 } = render(<WeatherIcon name="weather-cloudy" size={5} />);
-    const svg2 = c2.querySelector('svg');
-    expect(svg2?.getAttribute('width')).toBe('12');
-    expect(svg2?.getAttribute('height')).toBe('12');
+    const icon2 = c2.querySelector<HTMLElement>('[data-slot="mask-icon"]');
+    expect(icon2?.style.width).toBe('12px');
+    expect(icon2?.style.height).toBe('12px');
 
     // Invalid / NaN / negative size defaults to 20
     const { container: cDef1 } = render(<WeatherIcon name="weather-sunny" size={-10} />);
-    expect(cDef1.querySelector('svg')?.getAttribute('width')).toBe('20');
+    expect(cDef1.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.width).toBe('20px');
     const { container: cDef2 } = render(<WeatherIcon name="weather-sunny" size={NaN} />);
-    expect(cDef2.querySelector('svg')?.getAttribute('width')).toBe('20');
+    expect(cDef2.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.width).toBe('20px');
 
     // All WeatherIconGlyph branches
     const glyphs = [
@@ -595,22 +594,22 @@ describe('WeatherHourlyGraph component', () => {
     ];
     for (const glyph of glyphs) {
       const { container } = render(<WeatherIcon name={glyph} />);
-      expect(container.querySelector('svg')).not.toBeNull();
+      expect(container.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
       const { container: glyphContainer } = render(<svg><WeatherIconGlyph name={glyph} /></svg>);
       expect(glyphContainer.querySelector('path')).not.toBeNull();
     }
 
     // Name normalization: empty, whitespace, null, undefined, special chars sanitization
     const { container: cEmpty } = render(<WeatherIcon name="" />);
-    expect(cEmpty.querySelector('svg')?.classList.contains('mm-icon-weather-cloudy')).toBe(true);
+    expect(cEmpty.querySelector('[data-slot="mask-icon"]')?.classList.contains('mm-icon-weather-cloudy')).toBe(true);
     const { container: cSpaces } = render(<WeatherIcon name="   " />);
-    expect(cSpaces.querySelector('svg')?.classList.contains('mm-icon-weather-cloudy')).toBe(true);
+    expect(cSpaces.querySelector('[data-slot="mask-icon"]')?.classList.contains('mm-icon-weather-cloudy')).toBe(true);
     const { container: cNull } = render(<WeatherIcon name={null} />);
-    expect(cNull.querySelector('svg')?.classList.contains('mm-icon-weather-cloudy')).toBe(true);
+    expect(cNull.querySelector('[data-slot="mask-icon"]')?.classList.contains('mm-icon-weather-cloudy')).toBe(true);
     const { container: cSpecial } = render(<WeatherIcon name="weather$$sunny!!" />);
-    expect(cSpecial.querySelector('svg')?.classList.contains('mm-icon-weathersunny')).toBe(true);
+    expect(cSpecial.querySelector('[data-slot="mask-icon"]')?.classList.contains('mm-icon-weathersunny')).toBe(true);
     const { container: cAllSpecial } = render(<WeatherIcon name="$$$###@@@" />);
-    expect(cAllSpecial.querySelector('svg')?.classList.contains('mm-icon-weather-cloudy')).toBe(true);
+    expect(cAllSpecial.querySelector('[data-slot="mask-icon"]')?.classList.contains('mm-icon-weather-cloudy')).toBe(true);
 
     // WeatherIconGlyph standalone direct render inside SVG with special characters
     const { container: cGlyphSpecial } = render(<svg><WeatherIconGlyph name="weather#fog" /></svg>);

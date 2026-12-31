@@ -1,6 +1,8 @@
+import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import unlockUrl from '../assets/icons/unlock.svg';
 
 /** Horizontal movement that counts as a pill swipe: at least 40 px, with a 1.2:1 horizontal-to-vertical ratio. */
 const PILL_SWIPE_PX = 40;
@@ -101,30 +103,17 @@ export function ScreenIndicator({
           data-pinned={pinned ? 'true' : 'false'}
           onClick={onTogglePin}
         >
-          <PinLockIcon
-            shackle={pinned ? 'M7 11V7a5 5 0 0 1 10 0v4' : 'M7 11V7a5 5 0 0 1 9.9-1'}
-          />
+          <PinLockIcon pinned={pinned} />
         </Toggle>
       ) : null}
     </div>
   );
 }
 
-function PinLockIcon({ shackle }: { shackle: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="12"
-      height="12"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-      <path d={shackle} />
-    </svg>
+function PinLockIcon({ pinned }: { pinned: boolean }) {
+  return pinned ? (
+    <Icon name="lock" size={12} />
+  ) : (
+    <MaskIcon src={unlockUrl} size={12} />
   );
 }

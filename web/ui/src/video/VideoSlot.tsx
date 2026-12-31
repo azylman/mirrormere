@@ -1,5 +1,6 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
+import { Spinner } from '@azylman/aerial-ui/spinner';
 import { useEffect, useRef, useState } from 'react';
 import type { VideoSource } from '../sse/types';
 import { useTouchForwarding } from './useTouchForwarding';
@@ -358,7 +359,9 @@ export function VideoSlot({
           className={`video-stream-spinner mm-video-spinner-backdrop pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 transition-[opacity,visibility] duration-[400ms] ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
           aria-label="Waking Stream"
         >
-          <div className="video-spinner-ring size-12 animate-spin rounded-full border-4 border-accent-border border-t-accent will-change-transform [html[data-visible='false']_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none" />
+          <span className="text-accent [html[data-visible='false']_&_svg]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&_svg]:[animation-play-state:paused]">
+            <Spinner size="lg" className="video-spinner-ring" />
+          </span>
           <span className="video-spinner-text font-sans text-sm font-medium tracking-wider text-accent">Waking Stream...</span>
         </div>
       )}

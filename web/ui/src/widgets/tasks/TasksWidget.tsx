@@ -1,6 +1,7 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Banner } from '@azylman/aerial-ui/banner';
 import { Card } from '@azylman/aerial-ui/card';
+import { Icon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { useEffect, useRef, useState } from 'react';
 import { useWidget } from '../../store/hooks';
@@ -92,34 +93,14 @@ function renderTasksHeader(title: string, stats?: { remaining: number; total: nu
     <div className="tasks-header flex items-center justify-between pb-3 border-b border-border mb-[14px]">
       <div className="tasks-header-left flex items-center gap-[10px] min-w-0">
         <div className="tasks-icon-box flex items-center justify-center shrink-0 bg-transparent text-ok" aria-hidden="true">
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
+          <Icon name="check" size={15} strokeWidth={3} />
         </div>
         <span className="tasks-title text-lg font-[650] text-ink leading-tight tracking-tight">{title}</span>
       </div>
       {stats && (
         <Badge tone="neutral" size="sm" className="tasks-progress tasks-summary shrink-0 gap-1">
           {stats.remaining === 0 && stats.total > 0 ? 'All done' : `${stats.remaining} left`}
-          <svg
-            width="9"
-            height="9"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            className="tasks-sparkle-icon shrink-0"
-            aria-hidden="true"
-          >
-            <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
-          </svg>
+          <Icon name="sparkle" size={9} className="tasks-sparkle-icon" />
         </Badge>
       )}
     </div>
@@ -130,19 +111,7 @@ function renderTasksEmptyState() {
   return (
     <div className="tasks-empty flex flex-col items-center justify-center h-full text-center gap-1 p-3">
       <IconBadge tone="ok" size="lg" shape="circle" className="tasks-empty-icon mb-1" aria-hidden="true">
-        <svg
-          width="26"
-          height="26"
-          viewBox="0 0 24 24"
-          fill="none"
-          className="stroke-ok"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-          <polyline points="22 4 12 14.01 9 11.01" />
-        </svg>
+        <Icon name="check-circle" size={26} strokeWidth={2.5} />
       </IconBadge>
       <span className="empty-title text-base font-extrabold text-ink">All tasks completed!</span>
       <span className="empty-subtitle text-sm font-semibold text-ink-muted mt-1">Time to put your feet up</span>
@@ -214,18 +183,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
         <div className="task-check-glyph flex items-center justify-center shrink-0">
           {isDone ? (
             <IconBadge tone="ok" size="xs" shape="circle" className="task-checkbox-done" aria-hidden="true">
-              <svg
-                width="11"
-                height="11"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+              <Icon name="check" size={11} strokeWidth={3.5} />
             </IconBadge>
           ) : (
             <IconBadge tone="accent" size="xs" shape="circle" className="task-checkbox-ring" aria-hidden="true" />

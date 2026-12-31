@@ -104,7 +104,7 @@ describe('ScreenIndicator', () => {
       expect(pinBtn?.getAttribute('aria-label')).toBe('Pin current screen');
       expect(pinBtn?.getAttribute('aria-pressed')).toBe('false');
       expect(pinBtn?.getAttribute('data-pinned')).toBe('false');
-      expect(pinBtn?.querySelector('svg')).not.toBeNull();
+      expect(pinBtn?.querySelector('svg, [data-slot="mask-icon"]')).not.toBeNull();
     });
 
     it('renders pin button with pinned active state attributes and icon', () => {
@@ -127,7 +127,7 @@ describe('ScreenIndicator', () => {
       expect(pinBtn?.getAttribute('aria-label')).toBe('Unpin screen rotation');
       expect(pinBtn?.getAttribute('aria-pressed')).toBe('true');
       expect(pinBtn?.getAttribute('data-pinned')).toBe('true');
-      expect(pinBtn?.querySelector('svg')).not.toBeNull();
+      expect(pinBtn?.querySelector('svg, [data-slot="mask-icon"]')).not.toBeNull();
     });
 
     it('calls onTogglePin on click', () => {

@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactElement } from 'react';
 import { Card } from '@azylman/aerial-ui/card';
 import { Dialog } from '@azylman/aerial-ui/dialog';
+import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
+import mapPinUrl from '../../assets/icons/map-pin.svg';
 import {
   detectEventFlair,
   isMealieImageSource,
@@ -124,21 +126,7 @@ export function CalendarEventModal({
             {/* Date & Time */}
             {modalDateTimeDisplay ? (
               <div className="cf-modal-time text-sm text-ink-muted flex items-center gap-1.5">
-                <svg
-                  className="cf-modal-icon shrink-0"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
+                <Icon name="clock" size={14} strokeWidth={2.2} className="cf-modal-icon" />
                 <span>{modalDateTimeDisplay}</span>
               </div>
             ) : null}
@@ -154,21 +142,7 @@ export function CalendarEventModal({
               </div>
             ) : event.location?.trim() && !isMealieImageSource(event.location) ? (
               <div className="cf-modal-location text-sm text-ink-muted flex items-center gap-1.5">
-                <svg
-                  className="cf-modal-icon shrink-0"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-                  <circle cx="12" cy="10" r="3" />
-                </svg>
+                <MaskIcon src={mapPinUrl} size={14} className="cf-modal-icon" />
                 <span>{event.location}</span>
               </div>
             ) : null}

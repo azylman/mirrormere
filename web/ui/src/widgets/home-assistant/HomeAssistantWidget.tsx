@@ -1,3 +1,4 @@
+import { AppHeader } from '@azylman/aerial-ui/app-header';
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Banner } from '@azylman/aerial-ui/banner';
 import { Button } from '@azylman/aerial-ui/button';
@@ -124,14 +125,18 @@ export const HomeAssistantWidget = memo(function HomeAssistantWidget({ id }: Wid
 
   return (
     <div className="widget-home-assistant flex flex-col h-full w-full p-4 box-border text-ink overflow-hidden" data-widget-type="home-assistant" data-widget-id={id}>
-      <header className="ha-header flex items-center justify-between mb-3 pb-2 border-b border-border">
-        <div className="ha-title-wrap flex items-center gap-2"><span className="ha-icon text-xl leading-none">🏠</span><h2 className="ha-title m-0 text-lg font-semibold text-ink">{title}</h2></div>
-        {data.last_updated && (
-          <span className="ha-last-updated text-xs text-ink-muted" title={data.last_updated}>
-            {new Date(data.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-          </span>
-        )}
-      </header>
+      <div className="mb-3 border-b border-border pb-2">
+        <AppHeader variant="transparent" sticky={false} blur={false} className="ha-header min-h-0">
+          <div className="flex w-full items-center justify-between">
+            <div className="ha-title-wrap flex items-center gap-2"><span className="ha-icon text-xl leading-none">🏠</span><h2 className="ha-title m-0 text-lg font-semibold text-ink">{title}</h2></div>
+            {data.last_updated && (
+              <span className="ha-last-updated text-xs text-ink-muted" title={data.last_updated}>
+                {new Date(data.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+          </div>
+        </AppHeader>
+      </div>
 
       {actionError && (
         <Banner
@@ -417,7 +422,7 @@ function renderCover(entityId: string, inFlight: boolean, sendAction: (p: Action
   return (
     <div className="ha-btn-group flex flex-wrap gap-1 gap-y-[18px] items-center">
       {(['open_cover', 'stop_cover', 'close_cover'] as const).map((s) => (
-        <Button key={s} variant="secondary" size="xs" className="ha-btn ha-btn-cover mm-touch-target-hit" disabled={inFlight} onClick={() => { void sendAction({ domain: 'cover', service: s, entity_id: entityId }); }} data-action={s.split('_')[0]}>
+        <Button key={s} variant="secondary" size="xs" touchTarget className="ha-btn ha-btn-cover" disabled={inFlight} onClick={() => { void sendAction({ domain: 'cover', service: s, entity_id: entityId }); }} data-action={s.split('_')[0]}>
           {s === 'open_cover' ? 'Open' : s === 'stop_cover' ? 'Stop' : 'Close'}
         </Button>
       ))}
@@ -450,7 +455,7 @@ function renderDomainTouchControls(domain: string, entityId: string, name: strin
     case 'cover': return renderCover(entityId, inFlight, ctx.sendAction);
     case 'lock': {
       const isLocked = state === 'locked';
-      return <Button variant={isLocked ? 'danger' : 'secondary'} size="xs" className={`ha-btn mm-touch-target-hit ${isLocked ? 'ha-btn-locked' : 'ha-btn-unlocked'}`} disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'lock', service: isLocked ? 'unlock' : 'lock', entity_id: entityId }); }} data-action="toggle-lock">{isLocked ? 'Unlock' : 'Lock'}</Button>;
+      return <Button variant={isLocked ? 'danger' : 'secondary'} size="xs" touchTarget className={`ha-btn ${isLocked ? 'ha-btn-locked' : 'ha-btn-unlocked'}`} disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'lock', service: isLocked ? 'unlock' : 'lock', entity_id: entityId }); }} data-action="toggle-lock">{isLocked ? 'Unlock' : 'Lock'}</Button>;
     }
     case 'climate': {
       const targetTemp = (attrs.temperature as number | undefined) ?? 70;
@@ -463,9 +468,9 @@ function renderDomainTouchControls(domain: string, entityId: string, name: strin
       );
     }
     case 'media_player': return renderMedia(entityId, state === 'playing', inFlight, ctx.sendAction);
-    case 'camera': return <Button variant="secondary" size="xs" className="ha-btn ha-btn-camera mm-touch-target-hit" disabled={inFlight} onClick={() => { ctx.refreshCamera(entityId); }} data-action="refresh">Refresh</Button>;
-    case 'scene': return <Button variant="primary" size="xs" className="ha-btn ha-btn-primary mm-touch-target-hit" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'scene', service: 'turn_on', entity_id: entityId }); }} data-action="activate">Activate</Button>;
-    case 'script': return <Button variant="primary" size="xs" className="ha-btn ha-btn-primary mm-touch-target-hit" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'script', service: 'turn_on', entity_id: entityId }); }} data-action="run">Run</Button>;
+    case 'camera': return <Button variant="secondary" size="xs" touchTarget className="ha-btn ha-btn-camera" disabled={inFlight} onClick={() => { ctx.refreshCamera(entityId); }} data-action="refresh">Refresh</Button>;
+    case 'scene': return <Button variant="primary" size="xs" touchTarget className="ha-btn ha-btn-primary" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'scene', service: 'turn_on', entity_id: entityId }); }} data-action="activate">Activate</Button>;
+    case 'script': return <Button variant="primary" size="xs" touchTarget className="ha-btn ha-btn-primary" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'script', service: 'turn_on', entity_id: entityId }); }} data-action="run">Run</Button>;
     case 'sensor': return <Badge tone="neutral" size="sm" className="ha-sensor-pill gap-1" data-state={state}><span className="ha-sensor-val font-semibold">{state}</span>{Boolean(attrs.unit_of_measurement) && <span className="ha-sensor-unit text-xs text-ink-muted">{String(attrs.unit_of_measurement)}</span>}</Badge>;
     case 'binary_sensor': return <Badge tone={isOn ? 'ok' : 'neutral'} size="xs" className={`ha-binary-pill gap-[0.35rem] ${isOn ? 'is-active' : 'is-clear'}`} data-state={state}><StatusDot tone={isOn ? 'ok' : 'neutral'} size="xs" className="ha-pill-dot" /><span className="ha-pill-text">{getBinaryLabel(isOn, attrs.device_class as string | undefined)}</span></Badge>;
     default: return <div className="ha-generic-state text-sm text-ink-muted">{state}</div>;

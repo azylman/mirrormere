@@ -1,6 +1,5 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
-import { Card } from '@azylman/aerial-ui/card';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { detectDaySpecialStatus } from './CalendarWeekBands';
 import { resolveConfiguredSpecialDayLabel, stripMealiePrefix } from './dateUtils';
@@ -103,14 +102,11 @@ export function CalendarMonthView({
                 }
               };
               return (
-                <Card
+                <div
                   key={day.date}
-                  variant="inset"
-                  padding="none"
-                  tone={day.is_today ? 'accent' : 'default'}
-                  className={`cf-month-day cf-month-day-surface flex flex-col min-w-0 min-h-0 overflow-hidden relative${
+                  className={`cf-month-day cf-month-day-surface flex flex-col min-w-0 min-h-0 overflow-hidden relative rounded-lg border${
                     !day.is_current_month ? ' cf-other-month' : ''
-                  }${day.is_today ? ' cf-today z-[2]' : ''}${
+                  }${day.is_today ? ' cf-today z-[2] border-accent-border' : ''}${
                     day.is_weekend ? ' cf-weekend cf-month-day-weekend' : ''
                   }${day.events_count && day.events_count > 0 ? ' cf-has-events' : ''}${specialClass}`}
                   data-date={day.date}
@@ -119,17 +115,12 @@ export function CalendarMonthView({
                   data-clickable={isClickable ? 'true' : undefined}
                 >
                   {isClickable && (
-                    <Card
-                      padding="none"
-                      interactive
-                      className="cf-month-day-trigger absolute inset-0"
-                      render={
-                        <button
-                          type="button"
-                          aria-label={firstEvent?.title || day.event_title || day.date}
-                          onClick={openDayEvent}
-                        />
-                      }
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="cf-month-day-trigger absolute inset-0 h-full w-full"
+                      aria-label={firstEvent?.title || day.event_title || day.date}
+                      onClick={openDayEvent}
                     />
                   )}
                   <div className={`relative z-[1] flex flex-col min-w-0 min-h-0 px-1 py-[3px] pointer-events-none${!day.is_current_month ? ' opacity-40' : ''}`}>
@@ -252,7 +243,7 @@ export function CalendarMonthView({
                       )
                     ) : null}
                   </div>
-                </Card>
+                </div>
               );
             })}
           </div>

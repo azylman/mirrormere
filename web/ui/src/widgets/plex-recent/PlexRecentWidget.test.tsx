@@ -229,21 +229,21 @@ describe('PlexRecentWidget', () => {
     const duneCard = itemAt(container.querySelectorAll('#poster-grid .item-card'), 0);
     fireEvent.click(duneCard);
 
-    // Detail modal opens
-    const modal = container.querySelector('#detail-modal');
+    // Detail modal opens (rendered via Dialog.Portal into document.body)
+    const modal = document.querySelector('#detail-modal');
     expect(modal?.classList.contains('open')).toBe(true);
 
-    const titleEl = container.querySelector('#detail-title');
+    const titleEl = document.querySelector('#detail-title');
     expect(titleEl?.textContent).toBe('Dune: Part Two');
 
-    const subEl = container.querySelector('#detail-sub');
+    const subEl = document.querySelector('#detail-sub');
     expect(subEl?.textContent).toBe('2024 · ★ 8.5');
 
-    const summaryEl = container.querySelector('#detail-summary');
+    const summaryEl = document.querySelector('#detail-summary');
     expect(summaryEl?.textContent).toContain('Paul Atreides unites with Chani');
 
     // Living Room TV play button is present for movie
-    const playBtn = container.querySelector('#tv-play-btn') as HTMLButtonElement;
+    const playBtn = document.querySelector('#tv-play-btn') as HTMLButtonElement;
     expect(playBtn).not.toBeNull();
     expect(playBtn.textContent).toContain('Play on Living Room TV');
 
@@ -268,9 +268,11 @@ describe('PlexRecentWidget', () => {
     });
 
     // Close detail modal
-    const closeBtn = container.querySelector('#close-detail-btn') as HTMLButtonElement;
+    const closeBtn = document.querySelector('#close-detail-btn') as HTMLButtonElement;
     fireEvent.click(closeBtn);
-    expect(modal?.classList.contains('open')).toBe(false);
+    await waitFor(() => {
+      expect(document.querySelector('#detail-modal')).toBeNull();
+    });
   });
 
   it('hides Living Room TV playback button for audiobook and upcoming categories', async () => {
@@ -284,14 +286,17 @@ describe('PlexRecentWidget', () => {
     const audioCard = itemAt(container.querySelectorAll('#poster-grid .item-card'), 2);
     fireEvent.click(audioCard);
 
-    const modal = container.querySelector('#detail-modal');
+    const modal = document.querySelector('#detail-modal');
     expect(modal?.classList.contains('open')).toBe(true);
-    expect(container.querySelector('#detail-title')?.textContent).toBe('Project Hail Mary');
+    expect(document.querySelector('#detail-title')?.textContent).toBe('Project Hail Mary');
     // TV play button must NOT be present
-    expect(container.querySelector('#tv-play-btn')).toBeNull();
+    expect(document.querySelector('#tv-play-btn')).toBeNull();
 
     // Close modal
-    fireEvent.click(container.querySelector('#close-detail-btn') as HTMLButtonElement);
+    fireEvent.click(document.querySelector('#close-detail-btn') as HTMLButtonElement);
+    await waitFor(() => {
+      expect(document.querySelector('#detail-modal')).toBeNull();
+    });
 
     // Switch to Upcoming tab
     const upcomingTab = container.querySelector('.tab-btn[data-cat="upcoming"]') as HTMLButtonElement;
@@ -300,9 +305,9 @@ describe('PlexRecentWidget', () => {
     // Click Upcoming card
     const upCard = container.querySelector('#poster-grid .item-card') as HTMLElement;
     fireEvent.click(upCard);
-    expect(container.querySelector('#detail-title')?.textContent).toBe('Gladiator II');
+    expect(document.querySelector('#detail-title')?.textContent).toBe('Gladiator II');
     // TV play button must NOT be present
-    expect(container.querySelector('#tv-play-btn')).toBeNull();
+    expect(document.querySelector('#tv-play-btn')).toBeNull();
   });
 
   it('opens Seerr modal, executes search, displays statuses, and handles request POST', async () => {
@@ -312,15 +317,15 @@ describe('PlexRecentWidget', () => {
     const openReqBtn = container.querySelector('#open-seerr-btn') as HTMLButtonElement;
     fireEvent.click(openReqBtn);
 
-    const seerrModal = container.querySelector('#seerr-modal');
+    const seerrModal = document.querySelector('#seerr-modal');
     expect(seerrModal?.classList.contains('open')).toBe(true);
 
-    const seerrInput = container.querySelector('#seerr-input') as HTMLInputElement;
+    const seerrInput = document.querySelector('#seerr-input') as HTMLInputElement;
     fireEvent.change(seerrInput, { target: { value: 'Batman' } });
     expect(seerrInput.value).toBe('Batman');
 
     // Submit search form
-    const form = container.querySelector('#seerr-form') as HTMLFormElement;
+    const form = document.querySelector('#seerr-form') as HTMLFormElement;
     fireEvent.submit(form);
 
     await waitFor(() => {
@@ -330,11 +335,11 @@ describe('PlexRecentWidget', () => {
     });
 
     await waitFor(() => {
-      const resultCards = container.querySelectorAll('#seerr-results .item-card');
+      const resultCards = document.querySelectorAll('#seerr-results .item-card');
       expect(resultCards.length).toBe(3);
     });
 
-    const resultButtons = container.querySelectorAll<HTMLButtonElement>('#seerr-results .req-action-btn');
+    const resultButtons = document.querySelectorAll<HTMLButtonElement>('#seerr-results .req-action-btn');
     expect(resultButtons.length).toBe(3);
 
     // Item 101: available -> "✓ In Plex", disabled
@@ -370,9 +375,11 @@ describe('PlexRecentWidget', () => {
     });
 
     // Close Seerr modal
-    const closeSeerrBtn = container.querySelector('#close-seerr-btn') as HTMLButtonElement;
+    const closeSeerrBtn = document.querySelector('#close-seerr-btn') as HTMLButtonElement;
     fireEvent.click(closeSeerrBtn);
-    expect(seerrModal?.classList.contains('open')).toBe(false);
+    await waitFor(() => {
+      expect(document.querySelector('#seerr-modal')).toBeNull();
+    });
   });
 
   it('respects custom api_base configured in widget meta', async () => {
@@ -453,9 +460,13 @@ describe('PlexRecentWidget', () => {
     });
 
     expect(container.querySelector('.tabs')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
-    expect(container.querySelector('#detail-modal')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
-    expect(container.querySelector('#seerr-modal')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
-    expect(container.querySelector('.seerr-input')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
+    expect(container.querySelector('.item-card')).not.toBeNull();
+    fireEvent.click(container.querySelector('.item-card')!);
+    expect(document.querySelector('#detail-modal')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
+    fireEvent.click(document.querySelector('#close-detail-btn')!);
+    fireEvent.click(container.querySelector('#open-seerr-btn')!);
+    expect(document.querySelector('#seerr-modal')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
+    expect(document.querySelector('.seerr-input')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
   });
 
   it('covers fallback badges, TV play failure, Seerr search/request errors, and modal close buttons', async () => {
@@ -505,43 +516,43 @@ describe('PlexRecentWidget', () => {
 
     // Open detail modal on movie without summary or badge, trigger failing TV play, then close
     fireEvent.click(container.querySelectorAll('.item-card')[0]!);
-    expect(container.querySelector('#detail-summary')?.textContent).toBe('No summary available.');
-    fireEvent.click(container.querySelector('#tv-play-btn')!);
+    expect(document.querySelector('#detail-summary')?.textContent).toBe('No summary available.');
+    fireEvent.click(document.querySelector('#tv-play-btn')!);
     await waitFor(() => {
-      expect(container.querySelector('#tv-play-btn')?.textContent).toContain('Launch Error');
+      expect(document.querySelector('#tv-play-btn')?.textContent).toContain('Launch Error');
     });
-    fireEvent.click(container.querySelector('#close-detail-btn')!);
+    fireEvent.click(document.querySelector('#close-detail-btn')!);
 
     // Open Seerr modal, submit empty query, submit failing query, then succeeding query + failing request
     fireEvent.click(container.querySelector('#open-seerr-btn')!);
-    fireEvent.submit(container.querySelector('#seerr-form')!);
-    fireEvent.change(container.querySelector('#seerr-input')!, { target: { value: 'alien' } });
-    fireEvent.submit(container.querySelector('#seerr-form')!);
+    fireEvent.submit(document.querySelector('#seerr-form')!);
+    fireEvent.change(document.querySelector('#seerr-input')!, { target: { value: 'alien' } });
+    fireEvent.submit(document.querySelector('#seerr-form')!);
     await waitFor(() => {
-      expect(container.querySelector('#seerr-results')?.textContent).toContain('Search failed');
+      expect(document.querySelector('#seerr-results')?.textContent).toContain('Search failed');
     });
 
     seerrSearchShouldFail = false;
-    fireEvent.submit(container.querySelector('#seerr-form')!);
+    fireEvent.submit(document.querySelector('#seerr-form')!);
     await waitFor(() => {
-      expect(container.querySelectorAll('#seerr-results .req-action-btn').length).toBe(2);
+      expect(document.querySelectorAll('#seerr-results .req-action-btn').length).toBe(2);
     });
 
     // Trigger HTTP 500 request error -> shows 'Error' label (line 379)
-    const reqBtns = container.querySelectorAll('#seerr-results .req-action-btn');
+    const reqBtns = document.querySelectorAll('#seerr-results .req-action-btn');
     fireEvent.click(reqBtns[1]!);
     await waitFor(() => {
-      expect(container.querySelectorAll('#seerr-results .req-action-btn')[1]?.textContent).toBe('Error');
+      expect(document.querySelectorAll('#seerr-results .req-action-btn')[1]?.textContent).toBe('Error');
     });
 
     // Trigger thrown request error
     seerrReqMode = 'throw';
-    fireEvent.click(container.querySelectorAll('#seerr-results .req-action-btn')[1]!);
+    fireEvent.click(document.querySelectorAll('#seerr-results .req-action-btn')[1]!);
     await waitFor(() => {
-      expect(container.querySelectorAll('#seerr-results .req-action-btn')[1]?.textContent).toBe('Error');
+      expect(document.querySelectorAll('#seerr-results .req-action-btn')[1]?.textContent).toBe('Error');
     });
 
-    fireEvent.click(container.querySelector('#close-seerr-btn')!);
+    fireEvent.click(document.querySelector('#close-seerr-btn')!);
   });
 
   it('renders item cards as native accessible buttons', async () => {

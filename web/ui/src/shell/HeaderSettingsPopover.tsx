@@ -1,8 +1,10 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Card } from '@azylman/aerial-ui/card';
+import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { Popover } from '@azylman/aerial-ui/popover';
 import { Toggle, ToggleGroup } from '@azylman/aerial-ui/toggle';
 import type { RefObject } from 'react';
+import themeAutoUrl from '../assets/icons/theme-auto.svg';
 import type { ThemeMode } from './theme';
 
 export interface HeaderSettingsPopoverProps {
@@ -18,101 +20,14 @@ export interface HeaderSettingsPopoverProps {
   onOpenLayoutEditor: () => void;
 }
 
-const SUN_ICON = (
-  <svg
-    className="settings-option-icon size-[17px] shrink-0"
-    width={18}
-    height={18}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx={12} cy={12} r={4.5} />
-    <line x1={12} y1={2} x2={12} y2={4} />
-    <line x1={12} y1={20} x2={12} y2={22} />
-    <line x1={4.93} y1={4.93} x2={6.34} y2={6.34} />
-    <line x1={17.66} y1={17.66} x2={19.07} y2={19.07} />
-    <line x1={2} y1={12} x2={4} y2={12} />
-    <line x1={20} y1={12} x2={22} y2={12} />
-    <line x1={4.93} y1={19.07} x2={6.34} y2={17.66} />
-    <line x1={17.66} y1={6.34} x2={19.07} y2={4.93} />
-  </svg>
-);
-
-const MOON_ICON = (
-  <svg
-    className="settings-option-icon size-[17px] shrink-0"
-    width={18}
-    height={18}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-  </svg>
-);
-
-const AUTO_ICON = (
-  <svg
-    className="settings-option-icon size-[17px] shrink-0"
-    width={18}
-    height={18}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx={12} cy={12} r={9} />
-    <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" />
-  </svg>
-);
-
-const GRID_ICON = (
-  <svg
-    className="settings-action-icon"
-    width={20}
-    height={20}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.9}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect x={3} y={3} width={7} height={7} rx={1.5} />
-    <rect x={14} y={3} width={7} height={7} rx={1.5} />
-    <rect x={3} y={14} width={7} height={7} rx={1.5} />
-    <rect x={14} y={14} width={7} height={7} rx={1.5} />
-  </svg>
-);
-
+const SUN_ICON = <Icon name="sun" size={17} className="settings-option-icon" />;
+const MOON_ICON = <Icon name="moon" size={17} className="settings-option-icon" />;
+const AUTO_ICON = <MaskIcon src={themeAutoUrl} size={17} className="settings-option-icon" />;
+const GRID_ICON = <Icon name="grid" size={20} strokeWidth={1.9} className="settings-action-icon" />;
 const CHEVRON_ICON = (
-  <svg
-    className="settings-action-chevron shrink-0 text-ink-muted"
-    width={18}
-    height={18}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2.2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <polyline points="9 18 15 12 9 6" />
-  </svg>
+  <span className="shrink-0 text-ink-muted inline-flex">
+    <Icon name="chevron-right" size={18} strokeWidth={2.2} className="settings-action-chevron" />
+  </span>
 );
 
 const POPOVER_COLLISION_AVOIDANCE = {

@@ -1,4 +1,7 @@
+import { MaskIcon } from '@azylman/aerial-ui/icon';
 import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Spinner } from '@azylman/aerial-ui/spinner';
+import tvIconUrl from '../assets/icons/tv.svg';
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { useVideo } from '../store/hooks';
@@ -207,25 +210,12 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
         onPointerUp={handlePointerUp}
         onClick={handleClick}
       >
-        <svg
-          className={`header-video-icon block size-6 stroke-current transition-opacity duration-200 ease-out motion-reduce:transition-none${isLoading ? ' opacity-15' : ''}`}
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <rect width="20" height="15" x="2" y="7" rx="2" ry="2" />
-          <polyline points="17 2 12 7 7 2" />
-        </svg>
-        <span
-          className={`header-video-spinner absolute size-5 rounded-full border-2 border-accent-border border-t-accent animate-spin [html[data-visible="false"]_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none${isLoading ? ' block' : ' hidden'}`}
-          id="header-video-spinner"
-          aria-hidden="true"
-        />
+        <span className={`inline-flex transition-opacity duration-200 ease-out motion-reduce:transition-none${isLoading ? ' opacity-15' : ''}`}>
+          <MaskIcon src={tvIconUrl} size={24} className="header-video-icon block" />
+        </span>
+        <span className={`absolute [html[data-visible="false"]_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused]${isLoading ? ' block' : ' hidden'}`}>
+          <Spinner id="header-video-spinner" size="md" className="header-video-spinner" />
+        </span>
       </IconButton>
     </div>
   );
