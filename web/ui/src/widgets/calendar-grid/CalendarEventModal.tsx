@@ -182,12 +182,12 @@ export function CalendarEventModal({
                   const ownerName = event.owners?.[i] || '';
                   const initial =
                     event.initials?.[i] || (ownerName ? ownerName.charAt(0).toUpperCase() : '');
-                  const color = event.colors?.[i] || event.color || 'var(--ae-accent)';
+                  const color = event.colors?.[i] || event.color;
                   const pattern = event.patterns?.[i] || event.pattern || 'solid';
                   const patternExtra = pattern === 'dots'
-                    ? ' bg-[radial-gradient(rgb(var(--ae-dark-ink-rgb)/0.25)_1.5px,rgb(var(--ae-dark-ink-rgb)/0)_1.5px)] bg-[length:6px_6px]'
+                    ? ' cf-pattern-dots-surface'
                     : pattern === 'outline'
-                    ? ' border-2 border-dashed border-[rgb(var(--ae-dark-ink-rgb)/0.7)] shadow-[inset_0_0_0_1px_rgb(var(--ae-dark-canvas-rgb)/0.4)]'
+                    ? ' cf-pattern-outline-surface'
                     : '';
                   return (
                     <span
@@ -195,8 +195,8 @@ export function CalendarEventModal({
                       className={`cf-modal-owner-chip cf-pattern-${pattern}${patternExtra} inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-lg text-[0.72rem] font-semibold bg-surface-elevated border border-border text-ink`}
                     >
                       <span
-                        className="cf-modal-owner-badge inline-flex items-center justify-center w-[18px] h-[18px] rounded-full text-[0.65rem] font-extrabold bg-[var(--cf-owner-color)]"
-                        style={{ '--cf-owner-color': color } as CSSProperties}
+                        className="cf-modal-owner-badge cf-owner-dot-fill inline-flex items-center justify-center w-[18px] h-[18px] rounded-full text-[0.65rem] font-extrabold"
+                        style={color ? ({ '--cf-owner-color': color } as CSSProperties) : undefined}
                       >
                         {initial}
                       </span>

@@ -463,12 +463,12 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
           poster={posterUrl || undefined}
           style={videoStyle}
         />
-        <div className="live-view-badge absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-[3px] rounded-full bg-[rgb(var(--ae-dark-canvas-rgb)/0.8)] z-[2] pointer-events-none">
-          <span className="live-view-dot w-1.5 h-1.5 rounded-full bg-ok shadow-[0_0_6px_var(--ae-ok)]" />
-          <span className="live-view-title text-[0.8rem] font-semibold text-white tracking-[0.03em] text-shadow-[0_1px_2px_rgb(var(--ae-dark-canvas-rgb)/0.8)]">{title}</span>
+        <div className="live-view-badge mm-video-badge absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-[3px] rounded-full z-[2] pointer-events-none">
+          <span className="live-view-dot mm-video-badge-dot w-1.5 h-1.5 rounded-full bg-ok" />
+          <span className="live-view-title mm-video-text-shadow text-[0.8rem] font-semibold text-white tracking-[0.03em]">{title}</span>
         </div>
-        <div className={`live-view-spinner absolute inset-0 items-center justify-center bg-canvas/85 z-10 pointer-events-none ${isLoading ? 'flex' : 'hidden'}`}>
-          <div className="video-spinner-ring w-9 h-9 rounded-full border-[3px] border-accent/20 border-t-accent shadow-[0_0_12px_var(--ae-accent)] animate-spin motion-reduce:animate-none" />
+        <div className={`live-view-spinner absolute inset-0 items-center justify-center bg-scrim z-10 pointer-events-none ${isLoading ? 'flex' : 'hidden'}`}>
+          <div className="video-spinner-ring mm-video-spinner-ring w-9 h-9 rounded-full border-[3px] border-accent-border border-t-accent animate-spin motion-reduce:animate-none" />
         </div>
       </div>
     </div>

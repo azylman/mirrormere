@@ -78,7 +78,7 @@ export const CastProgressBar = memo(function CastProgressBar({
   return (
     <div className="cast-progress mt-1.5 flex min-w-0 flex-col gap-1">
       <div
-        className="cast-progress-track relative h-[5px] w-full overflow-hidden rounded-full bg-ink/16 dark:bg-white/20"
+        className="cast-progress-track relative h-[5px] w-full overflow-hidden rounded-full bg-surface-muted"
         role="progressbar"
         aria-label="Playback progress"
         aria-valuemin={0}

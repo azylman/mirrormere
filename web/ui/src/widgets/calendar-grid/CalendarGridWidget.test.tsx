@@ -1242,7 +1242,7 @@ describe('CalendarGridWidget', () => {
 
       const { container } = render(<CalendarGridWidget id="cal-grid" type="calendar-grid" />);
       const grid = container.querySelector('.widget-calendar-grid') as HTMLElement;
-      expect(grid.style.getPropertyValue('--cf-shared')).toBe('var(--ae-accent)');
+      expect(grid.style.getPropertyValue('--cf-shared')).toBe('');
       expect(grid.style.getPropertyValue('--cf-member-0')).toBe('#111');
       expect(grid.style.getPropertyValue('--cf-member-0-text')).toBe('#fff');
       expect(container.textContent).toContain('Calendar');

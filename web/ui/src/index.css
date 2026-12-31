@@ -55,6 +55,360 @@
   .mm-compositor-heartbeat {
     animation: mm-compositor-pulse 2s infinite linear;
   }
+
+  /* Video / live-view overlay surface helpers using canonical Aerial tokens */
+  .mm-pill-glass-shadow {
+    box-shadow: var(--ae-glass-highlight), var(--ae-glass-shadow-sm);
+  }
+
+  .mm-video-badge {
+    background-color: rgb(var(--ae-dark-canvas-rgb) / 0.8);
+  }
+
+  .mm-video-spinner-backdrop {
+    background-color: rgb(var(--ae-dark-canvas-rgb) / 0.9);
+  }
+
+  .mm-video-badge-dot {
+    box-shadow: 0 0 6px var(--ae-ok);
+  }
+
+  .mm-video-spinner-ring {
+    box-shadow: 0 0 12px var(--ae-accent);
+  }
+
+  .mm-video-text-shadow {
+    text-shadow: 0 1px 2px rgb(var(--ae-dark-canvas-rgb) / 0.8);
+  }
+
+  .mm-photo-meta-overlay {
+    color: rgb(var(--ae-dark-ink-rgb) / 0.92);
+    text-shadow: 0 1px 2px rgb(var(--ae-dark-canvas-rgb) / 0.7);
+  }
+
+  .mm-dark-scrim-t {
+    background-image: linear-gradient(to top, rgb(var(--ae-dark-canvas-rgb) / 0.85), transparent);
+  }
+
+  .mm-dark-scrim-t-soft {
+    background-image: linear-gradient(to top, rgb(var(--ae-dark-canvas-rgb) / 0.6), transparent);
+  }
+
+  .mm-dark-scrim-t-strong {
+    background-image: linear-gradient(
+      to top,
+      rgb(var(--ae-dark-canvas-rgb) / 0.9) 0%,
+      rgb(var(--ae-dark-canvas-rgb) / 0.6) 55%,
+      transparent 100%
+    );
+  }
+
+  .mm-picture-state-ink {
+    color: rgb(var(--ae-dark-ink-rgb) / 0.8);
+  }
+
+  /* Task checkbox subtle semantic shadows */
+  .task-checkbox-done {
+    box-shadow: 0 1px 3px rgb(var(--ae-ok-rgb) / 0.25);
+  }
+
+  .task-checkbox-ring {
+    box-shadow: 0 1px 3px rgb(var(--ae-accent-rgb) / 0.15);
+  }
+
+  /* YouTube Music volume slider semantic danger override */
+  .ytm-vol-slider {
+    color: var(--ae-danger);
+  }
+
+  .ytm-vol-slider [data-slot="slider-indicator"],
+  .ytm-vol-slider [role="slider"] {
+    background-color: var(--ae-danger);
+  }
+
+  /* Calendar feed & grid dynamic CSS variable consumers */
+  .cf-scroll-mask {
+    mask-image: linear-gradient(
+      to bottom,
+      var(--ae-ink) 0%,
+      var(--ae-ink) 91%,
+      rgb(var(--ae-ink-rgb) / 0) 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      var(--ae-ink) 0%,
+      var(--ae-ink) 91%,
+      rgb(var(--ae-ink-rgb) / 0) 100%
+    );
+  }
+
+  .cf-dot-fill {
+    background-color: var(--cf-dot-color, var(--ae-danger));
+  }
+
+  .cf-dot-shared-fill {
+    background-color: var(--cf-dot-color, var(--cf-shared, var(--ae-accent)));
+  }
+
+  .cf-owner-dot-fill {
+    background-color: var(--cf-owner-color, var(--ae-accent));
+  }
+
+  .cf-event-owner-dot-ring {
+    box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--ae-dark-ink) 75%, transparent);
+  }
+
+  .cf-event-pill-colored {
+    background-color: color-mix(in srgb, var(--pill-color) 12%, var(--ae-surface));
+    color: var(--pill-color);
+  }
+
+  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-event-pill-colored {
+    background-color: transparent;
+    color: color-mix(in srgb, var(--pill-color) 78%, var(--ae-dark-ink));
+  }
+
+  .cf-cols-grid {
+    grid-template-columns: repeat(var(--cf-cols), minmax(0, 1fr));
+  }
+
+  .cf-event-solid-bg {
+    background-color: var(--cf-event-color);
+  }
+
+  .cf-event-edge-bg {
+    background-color: var(--cf-event-bg);
+  }
+
+  .cf-event-fg {
+    color: var(--cf-event-fg);
+  }
+
+  .cf-event-tinted {
+    background-color: color-mix(in srgb, var(--cf-event-color) 14%, transparent);
+    border: 0;
+    border-left: 3.5px solid var(--cf-event-color);
+    border-radius: var(--ae-radius-md);
+    box-shadow: none;
+    color: color-mix(in srgb, var(--cf-event-color) 52%, var(--ae-light-ink));
+  }
+
+  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-event-tinted {
+    background-color: color-mix(in srgb, var(--cf-event-color) 24%, transparent);
+    color: color-mix(in srgb, var(--cf-event-color) 36%, var(--ae-dark-ink));
+  }
+
+  .cf-event-untinted-border {
+    border: 1px solid rgb(var(--ae-dark-canvas-rgb) / 0.12);
+  }
+
+  .cf-event-title-pad {
+    padding-right: var(--cf-pr);
+  }
+
+  .cf-pattern-dots-surface {
+    background-image: radial-gradient(
+      rgb(var(--ae-dark-ink-rgb) / 0.25) 1.5px,
+      rgb(var(--ae-dark-ink-rgb) / 0) 1.5px
+    );
+    background-size: 6px 6px;
+  }
+
+  .cf-pattern-outline-surface {
+    border: 2px dashed rgb(var(--ae-dark-ink-rgb) / 0.7);
+    box-shadow: inset 0 0 0 1px rgb(var(--ae-dark-canvas-rgb) / 0.4);
+  }
+
+  .cf-month-day-surface {
+    background-color: rgb(var(--ae-dark-ink-rgb) / 0.04);
+    border-color: rgb(var(--ae-dark-ink-rgb) / 0.05);
+  }
+
+  .cf-month-day-weekend {
+    background-color: rgb(var(--ae-dark-ink-rgb) / 0.02);
+  }
+
+  .cf-special-wash-birthday {
+    background-image: linear-gradient(
+      to bottom,
+      rgb(var(--ae-accent-rgb) / 0.1),
+      rgb(var(--ae-accent-rgb) / 0.015) 45%,
+      transparent
+    );
+  }
+
+  .cf-special-wash-holiday {
+    background-image: linear-gradient(
+      to bottom,
+      rgb(var(--ae-warn-rgb) / 0.1),
+      rgb(var(--ae-warn-rgb) / 0.015) 45%,
+      transparent
+    );
+  }
+
+  .cf-collapsed-gap-hatch {
+    border-color: rgb(var(--ae-ink-rgb) / 0.14);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--ae-ink) 4%, transparent),
+      color-mix(in srgb, var(--ae-ink) 4%, transparent) 3px,
+      transparent 3px,
+      transparent 6px
+    );
+  }
+
+  .cf-collapsed-gap-hatch::before {
+    border-top-color: rgb(var(--ae-ink-rgb) / 0.35);
+  }
+
+  .cf-mealie-pill-surface {
+    background-color: rgb(var(--ae-dark-canvas-rgb) / 0.5);
+  }
+
+  .cf-subtle-divider {
+    border-color: rgb(var(--ae-ink-rgb) / 0.08);
+  }
+
+  .cf-subtle-border {
+    border-color: rgb(var(--ae-ink-rgb) / 0.12);
+  }
+
+  .cf-subtle-dashed-border {
+    border-color: rgb(var(--ae-ink-rgb) / 0.1);
+  }
+
+  .cf-subtle-day-border {
+    border-color: rgb(var(--ae-ink-rgb) / 0.07);
+  }
+
+  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-subtle-day-border {
+    border-color: rgb(var(--ae-dark-ink-rgb) / 0.07);
+  }
+
+  .cf-subtle-track {
+    background-color: rgb(var(--ae-ink-rgb) / 0.04);
+    border-color: rgb(var(--ae-ink-rgb) / 0.08);
+  }
+
+  .cf-subtle-chip-bg {
+    background-color: rgb(var(--ae-ink-rgb) / 0.06);
+  }
+
+  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-subtle-chip-bg {
+    background-color: rgb(var(--ae-dark-ink-rgb) / 0.08);
+  }
+
+  .cf-subtle-fill {
+    background-color: rgb(var(--ae-ink-rgb) / 0.05);
+    border-color: rgb(var(--ae-ink-rgb) / 0.12);
+  }
+
+  .cf-subtle-hover:hover {
+    background-color: rgb(var(--ae-ink-rgb) / 0.02);
+  }
+
+  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-subtle-hover:hover {
+    background-color: rgb(var(--ae-dark-ink-rgb) / 0.04);
+  }
+
+  .cf-nav-hover:hover,
+  .cf-nav-hover:active {
+    background-color: rgb(var(--ae-ink-rgb) / 0.08);
+  }
+
+  .cf-view-btn-idle {
+    color: rgb(var(--ae-ink-rgb) / 0.72);
+  }
+
+  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-view-btn-idle {
+    color: rgb(var(--ae-ink-rgb) / 0.65);
+  }
+
+  /* Weather hourly gradient stops & school-day character cards */
+  .weather-grad-stop-start {
+    stop-color: var(--ae-accent);
+    stop-opacity: 0.25;
+  }
+
+  .weather-grad-stop-end {
+    stop-color: var(--ae-accent);
+    stop-opacity: 0;
+  }
+
+  .weather-school-day-slot {
+    background-color: var(--ae-dark-canvas);
+    border: 2px solid rgb(var(--ae-dark-ink-rgb) / 0.32);
+  }
+
+  .weather-school-day-slot[data-birthday="true"] {
+    box-shadow: inset 0 0 0 2px rgb(var(--ae-warn-rgb) / 0.72);
+  }
+
+  .weather-school-day-slot::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: var(--weather-scrim-opacity, 1);
+    background-image: linear-gradient(
+      90deg,
+      rgb(var(--ae-dark-canvas-rgb) / 0.92) 0%,
+      rgb(var(--ae-dark-canvas-rgb) / 0.82) 28%,
+      rgb(var(--ae-dark-canvas-rgb) / 0.58) 44%,
+      rgb(var(--ae-dark-canvas-rgb) / 0.22) 56%,
+      transparent 66%
+    );
+  }
+
+  .weather-school-day-name {
+    color: rgb(var(--ae-dark-ink-rgb) / 0.94);
+    text-shadow: 0 2px 6px rgb(var(--ae-dark-canvas-rgb) / 0.85);
+  }
+
+  .weather-school-day-birthday-badge {
+    background-color: rgb(var(--ae-warn-rgb) / 0.92);
+    color: var(--ae-dark-canvas);
+    box-shadow: 0 2px 6px rgb(var(--ae-dark-canvas-rgb) / 0.45);
+  }
+
+  .weather-school-day-style-badge {
+    background-color: rgb(var(--ae-dark-canvas-rgb) / 0.76);
+    color: rgb(var(--ae-dark-ink-rgb) / 0.9);
+  }
+
+  .weather-school-day-temp {
+    color: var(--ae-dark-ink);
+    text-shadow: 0 3px 10px rgb(var(--ae-dark-canvas-rgb) / 0.9);
+  }
+
+  .weather-school-day-outfit {
+    color: var(--ae-dark-ink);
+    text-shadow: 0 2px 8px rgb(var(--ae-dark-canvas-rgb) / 0.95);
+  }
+
+  .weather-school-day-forecast {
+    color: rgb(var(--ae-dark-ink-rgb) / 0.92);
+    text-shadow: 0 2px 6px rgb(var(--ae-dark-canvas-rgb) / 0.9);
+  }
+
+  /* Custom slim scrollbar thumb */
+  .mm-scrollbar-thin {
+    scrollbar-width: thin;
+  }
+
+  .mm-scrollbar-thin::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .mm-scrollbar-thin::-webkit-scrollbar-thumb {
+    border-radius: var(--ae-radius-full);
+    background-color: rgb(var(--ae-ink-rgb) / 0.2);
+  }
+
+  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .mm-scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--ae-dark-ink-rgb) / 0.18);
+  }
 }
 
 @keyframes mm-compositor-pulse {

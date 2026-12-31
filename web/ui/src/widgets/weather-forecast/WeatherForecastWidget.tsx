@@ -302,21 +302,21 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
       {slots.map((item) => (
         <div
           key={item.slot}
-          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-[14px] rounded-2xl overflow-hidden bg-[var(--ae-dark-canvas)] shadow-none border-2 border-[rgb(var(--ae-dark-ink-rgb)/0.32)] [contain:layout_paint] data-[birthday=true]:shadow-[inset_0_0_0_2px_rgb(var(--ae-warn-rgb)/0.72)] before:content-[''] before:absolute before:inset-0 before:z-[1] before:pointer-events-none before:opacity-[var(--weather-scrim-opacity,1)] before:bg-[linear-gradient(90deg,rgb(var(--ae-dark-canvas-rgb)/0.92)_0%,rgb(var(--ae-dark-canvas-rgb)/0.82)_28%,rgb(var(--ae-dark-canvas-rgb)/0.58)_44%,rgb(var(--ae-dark-canvas-rgb)/0.22)_56%,transparent_66%)]`}
+          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-[14px] rounded-2xl overflow-hidden shadow-none [contain:layout_paint]`}
           data-slot={item.slot}
           data-day={item.isTomorrow ? 'tomorrow' : 'today'}
           data-birthday={item.birthdayBanner ? 'true' : undefined}
         >
-          <span className={`weather-school-day-name weather-school-day-slot-name relative z-[2] text-[0.88rem] font-extrabold uppercase tracking-[0.04em] text-[rgb(var(--ae-dark-ink-rgb)/0.94)] [text-shadow:0_2px_6px_rgb(var(--ae-dark-canvas-rgb)/0.85)] ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</span>
-          {item.birthdayBanner && <span className="weather-school-day-birthday-badge relative z-[2] inline-flex items-center px-2 py-[2px] mt-[2px] rounded-full bg-[rgb(var(--ae-warn-rgb)/0.92)] text-[var(--ae-dark-canvas)] text-[0.74rem] font-extrabold tracking-[0.02em] shadow-[0_2px_6px_rgb(var(--ae-dark-canvas-rgb)/0.45)]">{item.birthdayBanner}</span>}
+          <span className={`weather-school-day-name weather-school-day-slot-name relative z-[2] text-[0.88rem] font-extrabold uppercase tracking-[0.04em] ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</span>
+          {item.birthdayBanner && <span className="weather-school-day-birthday-badge relative z-[2] inline-flex items-center px-2 py-[2px] mt-[2px] rounded-full text-[0.74rem] font-extrabold tracking-[0.02em]">{item.birthdayBanner}</span>}
           {activeStyleLabel && item.slot === 'evening' && (
-            <span className="weather-school-day-style-badge absolute top-[10px] right-3 z-[2] text-[0.68rem] font-bold px-2 py-[2px] rounded-full bg-[rgb(var(--ae-dark-canvas-rgb)/0.76)] text-[rgb(var(--ae-dark-ink-rgb)/0.90)] pointer-events-none tracking-[0.02em]">{activeStyleLabel}</span>
+            <span className="weather-school-day-style-badge absolute top-[10px] right-3 z-[2] text-[0.68rem] font-bold px-2 py-[2px] rounded-full pointer-events-none tracking-[0.02em]">{activeStyleLabel}</span>
           )}
-          <span className="weather-school-day-temp relative z-[2] text-[2.85rem] font-black leading-[1.02] tracking-[-0.03em] text-[var(--ae-dark-ink)] [text-shadow:0_3px_10px_rgb(var(--ae-dark-canvas-rgb)/0.90)] mb-auto tabular-nums">{item.temp}°</span>
+          <span className="weather-school-day-temp relative z-[2] text-[2.85rem] font-black leading-[1.02] tracking-[-0.03em] mb-auto tabular-nums">{item.temp}°</span>
           <span className="weather-school-day-state weather-school-day-condition hidden">{item.state}</span>
           <div className="weather-school-day-copy relative z-[2] flex flex-col justify-end self-start max-w-[58%] gap-[2px] mt-auto">
-            <span className="weather-school-day-outfit text-[0.96rem] font-extrabold leading-[1.2] text-[var(--ae-dark-ink)] [text-shadow:0_2px_8px_rgb(var(--ae-dark-canvas-rgb)/0.95)]">{item.outfitLabel}</span>
-            <span className="weather-school-day-forecast text-[0.82rem] font-bold leading-[1.2] text-[rgb(var(--ae-dark-ink-rgb)/0.92)] [text-shadow:0_2px_6px_rgb(var(--ae-dark-canvas-rgb)/0.90)]">{item.forecastSummary}</span>
+            <span className="weather-school-day-outfit text-[0.96rem] font-extrabold leading-[1.2]">{item.outfitLabel}</span>
+            <span className="weather-school-day-forecast text-[0.82rem] font-bold leading-[1.2]">{item.forecastSummary}</span>
           </div>
           <img className="weather-school-day-sprite absolute inset-0 w-full h-full object-cover object-right rounded-none z-0" src={item.spriteUrl} alt={item.state} />
         </div>

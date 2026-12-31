@@ -37,7 +37,7 @@ export function HudTopBar({
     <div className="video-hud-header pointer-events-auto flex w-full items-start justify-between">
       {/* Unified horizontal capsule in upper left: Back + Home */}
       <div
-        className="video-hud-capsule-top-left video-hud-nav-bar pointer-events-auto absolute top-6 left-6 z-[85] box-border flex flex-row items-center gap-2 rounded-full border-[1.5px] border-border bg-surface/95 p-1.5 shadow-glass"
+        className="video-hud-capsule-top-left video-hud-nav-bar pointer-events-auto absolute top-6 left-6 z-[85] box-border flex flex-row items-center gap-2 rounded-full border-[1.5px] border-border bg-scrim p-1.5 shadow-glass"
         id="video-hud-nav-bar"
         style={{ display: isMedia ? '' : 'none' }}
         onPointerDown={stopProp}
@@ -65,13 +65,13 @@ export function HudTopBar({
         </button>
       </div>
 
-      <span id="video-hud-title" className="video-hud-title pointer-events-auto absolute top-6 left-1/2 z-[85] box-border inline-flex h-[54px] min-h-[54px] max-w-[50vw] [transform:translateX(-50%)] items-center justify-center overflow-hidden rounded-full border-[1.5px] border-border bg-surface/95 px-6 font-sans text-[1.15rem] font-bold text-ellipsis whitespace-nowrap text-ink shadow-glass">
+      <span id="video-hud-title" className="video-hud-title pointer-events-auto absolute top-6 left-1/2 z-[85] box-border inline-flex h-[54px] min-h-[54px] max-w-[50vw] [transform:translateX(-50%)] items-center justify-center overflow-hidden rounded-full border-[1.5px] border-border bg-scrim px-6 font-sans text-[1.15rem] font-bold text-ellipsis whitespace-nowrap text-ink shadow-glass">
         {titleText}
       </span>
 
       {/* Unified vertical frosted pill in upper right: Dismiss + Volume + Mute */}
       <div
-        className="video-hud-capsule-top-right video-hud-side-rail pointer-events-auto absolute top-6 right-6 z-[85] box-border flex h-[270px] w-[54px] flex-col items-center justify-between rounded-full border-[1.5px] border-border bg-surface/95 p-1.5 shadow-glass"
+        className="video-hud-capsule-top-right video-hud-side-rail pointer-events-auto absolute top-6 right-6 z-[85] box-border flex h-[270px] w-[54px] flex-col items-center justify-between rounded-full border-[1.5px] border-border bg-scrim p-1.5 shadow-glass"
         id="video-hud-side-rail"
         onPointerDown={stopProp}
         onTouchStart={stopProp}

@@ -537,7 +537,7 @@ describe('WeatherHourlyGraph component', () => {
         x: 50, y: 50, lineY1: 54, precipProb: 40, precipY: 12, icon: 'weather-rainy',
         iconTranslateX: 40, iconY: 14, iconScale: 0.8, tempRound: 65, tempY: 44,
         tempFontSize: 12, circleR: 3.5, timeLabel: 'Now', timeWeight: '800',
-        timeColor: '#000', timeY: 102, timeFontSize: 11,
+        timeColor: 'fill-accent', timeY: 102, timeFontSize: 11,
       }],
     });
     const { container: cFull } = render(<WeatherHourlyGraph hourly={[{ temp: 65 }]} />);
@@ -554,7 +554,7 @@ describe('WeatherHourlyGraph component', () => {
         x: 50, y: 50, lineY1: 54, precipProb: 0, precipY: 12, icon: 'weather-sunny',
         iconTranslateX: 40, iconY: 14, iconScale: 0.8, tempRound: 65, tempY: 44,
         tempFontSize: 12, circleR: 3.5, timeLabel: 'Now', timeWeight: '800',
-        timeColor: '#000', timeY: 102, timeFontSize: 11,
+        timeColor: 'fill-accent', timeY: 102, timeFontSize: 11,
       }],
     });
     const { container: cEmpty } = render(<WeatherHourlyGraph hourly={[{ temp: 65 }]} />);

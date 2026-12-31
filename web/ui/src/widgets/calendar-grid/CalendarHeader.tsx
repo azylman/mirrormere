@@ -21,13 +21,13 @@ export interface CalendarHeaderProps {
 }
 
 const NAV_BTN_CLASS =
-  'cf-nav-btn bg-transparent border-0 text-ink-muted cursor-pointer min-w-0 min-h-0 w-[22px] h-[22px] p-0 leading-none rounded-full inline-flex items-center justify-center touch-manipulation select-none transition-[color,background-color,transform] duration-150 ease-out hover:text-ink hover:bg-ink/[0.08] active:text-ink active:bg-ink/[0.08] active:scale-[0.92] [&_svg]:block';
+  'cf-nav-btn cf-nav-hover bg-transparent border-0 text-ink-muted cursor-pointer min-w-0 min-h-0 w-[22px] h-[22px] p-0 leading-none rounded-full inline-flex items-center justify-center touch-manipulation select-none transition-[color,background-color,transform] duration-150 ease-out hover:text-ink active:text-ink active:scale-[0.92] [&_svg]:block';
 
 const VIEW_BTN_BASE =
-  'cf-view-btn bg-transparent border-0 text-ink/[0.72] text-[0.72rem] font-medium min-w-0 min-h-8 px-[13px] py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink dark:text-ink/[0.65] dark:hover:text-ink';
+  'cf-view-btn cf-view-btn-idle bg-transparent border-0 text-[0.72rem] font-medium min-w-0 min-h-8 px-[13px] py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink dark:hover:text-ink';
 
 const VIEW_BTN_ACTIVE =
-  'active bg-white text-ink font-semibold shadow-sm dark:bg-white/[0.18] dark:text-white dark:font-semibold dark:shadow-glass-sm';
+  'active bg-white text-ink font-semibold shadow-sm dark:bg-surface-elevated dark:text-white dark:font-semibold dark:shadow-glass-sm';
 
 const VIEW_TABS: readonly { view: ViewMode; label: string }[] = [
   { view: '5day', label: '5-Day' },
@@ -76,7 +76,7 @@ export function CalendarHeader({
   };
 
   return (
-    <div className="cf-header flex items-center justify-between w-full pb-2 mb-2 border-b border-ink/[0.08] dark:border-border">
+    <div className="cf-header cf-subtle-divider flex items-center justify-between w-full pb-2 mb-2 border-b dark:border-border">
       <div className="cf-header-left flex items-center gap-3 min-w-0">
         <div className="cf-title-badge bg-transparent border-0 shadow-none w-auto h-auto p-0 rounded-lg text-accent flex items-center justify-center shrink-0">
           <svg
@@ -100,7 +100,7 @@ export function CalendarHeader({
           {customTitle}
         </h2>
 
-        <div className="cf-date-row cf-date-pill inline-flex items-center gap-0.5 bg-ink/[0.04] border border-ink/[0.08] dark:border-border rounded-full px-1 py-0.5 shrink-0">
+        <div className="cf-date-row cf-date-pill cf-subtle-track inline-flex items-center gap-0.5 border dark:border-border rounded-full px-1 py-0.5 shrink-0">
           <button
             type="button"
             className={`${NAV_BTN_CLASS} cf-prev-btn`}
@@ -201,9 +201,9 @@ export function CalendarHeader({
               const isSelected = selectedMember === m.name;
               const isDimmed = Boolean(selectedMember && selectedMember !== m.name);
               const patternClass = m.pattern === 'dots'
-                ? 'bg-[radial-gradient(rgb(var(--ae-dark-ink-rgb)/0.25)_1.5px,rgb(var(--ae-dark-ink-rgb)/0)_1.5px)] bg-[length:6px_6px]'
+                ? 'cf-pattern-dots-surface'
                 : m.pattern === 'outline'
-                ? 'border-2 border-dashed border-[rgb(var(--ae-dark-ink-rgb)/0.7)] shadow-[inset_0_0_0_1px_rgb(var(--ae-dark-canvas-rgb)/0.4)]'
+                ? 'cf-pattern-outline-surface'
                 : '';
               return (
                 <button
@@ -220,7 +220,7 @@ export function CalendarHeader({
                   <StatusDot
                     className="cf-member-dot"
                     size="xs"
-                    color={`var(--cf-member-${i}, ${m.color})`}
+                    color={m.color}
                   />
                   <span className="cf-member-name text-[0.70rem] font-bold text-ink leading-none">
                     {m.name}
@@ -232,7 +232,7 @@ export function CalendarHeader({
         )}
 
         <div
-          className="cf-view-switcher inline-flex items-center bg-ink/[0.06] dark:bg-white/[0.08] rounded-full p-[3px] gap-0.5 border-0 shadow-none"
+          className="cf-view-switcher cf-subtle-chip-bg inline-flex items-center rounded-full p-[3px] gap-0.5 border-0 shadow-none"
           role="tablist"
           aria-label="Calendar view"
           onKeyDown={handleTabKeyDown}

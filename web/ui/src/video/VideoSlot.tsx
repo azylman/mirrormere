@@ -124,7 +124,7 @@ function TileOverlay({
         />
       ) : null}
       {tileLabel ? (
-        <span className="video-tile-badge pointer-events-none absolute bottom-3 left-3 z-[35] inline-flex max-w-[calc(100%-24px)] items-center overflow-hidden rounded-full border border-glass-hairline bg-canvas/90 px-3 py-[5px] font-sans text-sm leading-[1.2] font-bold tracking-[0.01em] text-ellipsis whitespace-nowrap text-ink transition-opacity duration-150 ease-out motion-reduce:transition-none" aria-hidden="true">
+        <span className="video-tile-badge pointer-events-none absolute bottom-3 left-3 z-[35] inline-flex max-w-[calc(100%-24px)] items-center overflow-hidden rounded-full border border-glass-hairline bg-scrim px-3 py-[5px] font-sans text-sm leading-[1.2] font-bold tracking-[0.01em] text-ellipsis whitespace-nowrap text-ink transition-opacity duration-150 ease-out motion-reduce:transition-none" aria-hidden="true">
           {tileLabel}
         </span>
       ) : null}
@@ -341,10 +341,10 @@ export function VideoSlot({
     >
       {showSpinner && isPresentationPrimary && (
         <div
-          className={`video-stream-spinner pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-[rgb(var(--ae-dark-canvas-rgb)/0.9)] transition-[opacity,visibility] duration-[400ms] ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
+          className={`video-stream-spinner mm-video-spinner-backdrop pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 transition-[opacity,visibility] duration-[400ms] ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
           aria-label="Waking Stream"
         >
-          <div className="video-spinner-ring size-12 animate-spin rounded-full border-[3px] border-accent/20 border-t-accent will-change-transform [html[data-visible='false']_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none" />
+          <div className="video-spinner-ring size-12 animate-spin rounded-full border-[3px] border-accent-border border-t-accent will-change-transform [html[data-visible='false']_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none" />
           <span className="video-spinner-text font-sans text-[0.85rem] font-medium tracking-[0.05em] text-accent">Waking Stream...</span>
         </div>
       )}
