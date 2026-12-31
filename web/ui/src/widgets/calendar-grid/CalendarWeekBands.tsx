@@ -200,7 +200,7 @@ export function CalendarAllDayBand({
           return (
             <div
               key={ev.id}
-              className={`cf-event cf-allday cf-event-clickable${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} relative text-[0.68rem] font-bold rounded-md px-1.5 py-[3px] overflow-hidden text-ellipsis whitespace-nowrap cursor-pointer touch-manipulation active:brightness-125 ${isMealie ? 'flex items-center gap-1.5' : ''} ${toneClass}`}
+              className={`cf-event cf-allday cf-event-clickable${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} relative text-xs font-bold rounded-md px-1.5 py-[3px] overflow-hidden text-ellipsis whitespace-nowrap cursor-pointer touch-manipulation active:brightness-125 ${isMealie ? 'flex items-center gap-1.5' : ''} ${toneClass}`}
               role="button" tabIndex={0} aria-label={`${ev.title} (All Day)`}
               data-event-id={ev.id} data-event-title={ev.title} data-event-allday="true"
               data-event-location={ev.location} data-event-description={ev.description}
@@ -234,7 +234,7 @@ export function CalendarAllDayBand({
               return (
                 <div key={ev.id} className="cf-edge-band cf-allday-band-local cf-subtle-fill flex flex-col gap-0.5 px-1 py-0.5 rounded-md border border-dashed shrink-0">
                   <div
-                    className={`cf-event cf-allday cf-event-clickable${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} relative text-[0.65rem] font-bold rounded px-1 py-0.5 cursor-pointer touch-manipulation overflow-hidden text-ellipsis whitespace-nowrap active:brightness-125 ${isMealie ? 'flex items-center gap-1.5' : ''} ${toneClass}`}
+                    className={`cf-event cf-allday cf-event-clickable${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} relative text-xs font-bold rounded px-1 py-0.5 cursor-pointer touch-manipulation overflow-hidden text-ellipsis whitespace-nowrap active:brightness-125 ${isMealie ? 'flex items-center gap-1.5' : ''} ${toneClass}`}
                     role="button" tabIndex={0} title={ev.title} aria-label={`${ev.title} (All Day)`}
                     data-event-id={ev.id} data-event-title={ev.title} data-event-allday="true"
                     data-event-location={ev.location} data-event-description={ev.description}
@@ -287,7 +287,7 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
             return (
               <div key={ev.id} className={`cf-edge-band ${isEarly ? 'cf-early-band' : 'cf-late-band'} cf-subtle-fill flex flex-col gap-0.5 px-1 py-0.5 rounded-md border border-dashed shrink-0`}>
                 <div
-                  className={`cf-edge-event cf-event-clickable${eventPatternClass(ev.pattern)} text-[0.60rem] font-bold px-1 py-0.5 rounded overflow-hidden text-ellipsis whitespace-nowrap cursor-pointer touch-manipulation active:brightness-125${ev.color ? ' cf-event-edge-bg' : ''}${ev.text_color ? ' cf-event-fg' : ''}`}
+                  className={`cf-edge-event cf-event-clickable${eventPatternClass(ev.pattern)} text-xs font-bold px-1 py-0.5 rounded overflow-hidden text-ellipsis whitespace-nowrap cursor-pointer touch-manipulation active:brightness-125${ev.color ? ' cf-event-edge-bg' : ''}${ev.text_color ? ' cf-event-fg' : ''}`}
                   role="button" tabIndex={0}
                   title={`${isEarly ? 'Early event' : 'Late event'}: ${startDisplay} ${ev.title}${ev.location ? ` (${ev.location})` : ''}`}
                   aria-label={`${isEarly ? 'Early event' : 'Late event'}: ${ev.title} at ${startDisplay}`}
@@ -333,7 +333,7 @@ export function CalendarTimelineAxis({ weekVM, timeFormat }: { weekVM?: FamilyVi
   return (
     <div className={`cf-timeline-axis ${is12h ? 'w-7' : 'w-[38px]'} flex flex-col shrink-0 select-none`}>
       <div className="cf-timeline-spacer h-[54px] shrink-0" />
-      <div className={`cf-timeline-markers flex-1 relative min-h-0 mb-1 font-mono tabular-nums ${is12h ? 'text-[0.58rem]' : 'text-[0.54rem]'} font-bold text-ink-muted`}>
+      <div className={`cf-timeline-markers flex-1 relative min-h-0 mb-1 font-mono tabular-nums ${is12h ? 'text-xs' : 'text-xs'} font-bold text-ink-muted`}>
         {weekVM?.timeline_markers && weekVM.timeline_markers.length > 0 ? (
           weekVM.timeline_markers.map((marker: TimelineMarker, idx: number) => {
             const alignClass = marker.is_start ? 'translate-y-0' : marker.is_end ? '-translate-y-full' : '-translate-y-1/2';
@@ -396,11 +396,11 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
           ))}
         </span>
       ) : null}
-      <div className={`cf-event-title overflow-hidden whitespace-normal [overflow-wrap:break-word] break-words leading-[1.15] flex-none w-full box-border min-w-0 text-[0.65rem] font-bold${hasOwnerDots ? ' cf-event-title-pad' : ''}`} style={titleStyle}>
-        {minuteBadge ? <span className="cf-event-min-badge font-mono tabular-nums text-[0.56rem] font-bold opacity-[0.82] mr-0.5">{minuteBadge}</span> : null}
+      <div className={`cf-event-title overflow-hidden whitespace-normal [overflow-wrap:break-word] break-words leading-tight flex-none w-full box-border min-w-0 text-xs font-bold${hasOwnerDots ? ' cf-event-title-pad' : ''}`} style={titleStyle}>
+        {minuteBadge ? <span className="cf-event-min-badge font-mono tabular-nums text-xs font-bold opacity-[0.82] mr-0.5">{minuteBadge}</span> : null}
         {ev.title}
       </div>
-      {ev.location ? <div className="cf-event-location flex-none w-full box-border text-[0.55rem] opacity-90 overflow-hidden text-ellipsis whitespace-nowrap">{ev.location}</div> : null}
+      {ev.location ? <div className="cf-event-location flex-none w-full box-border text-xs opacity-90 overflow-hidden text-ellipsis whitespace-nowrap">{ev.location}</div> : null}
       {flair && renderEventFlairWatermark(flair)}
     </div>
   );
@@ -438,9 +438,9 @@ function CalendarDayMealBar({ meals, dayDate, onOpenModal }: { meals?: FamilyEve
             onKeyDown={(e) => { handleBandEventKeyDown(e, () => { onOpenModal(ev, dayDate); }); }}
           >
             {imgSrc && <img src={imgSrc} alt="" className="cf-mealie-photo absolute inset-0 w-full h-full object-cover block z-0" />}
-            <span className="cf-mealie-pill cf-mealie-pill-surface absolute top-1.5 left-1.5 z-[2] px-[7px] py-0.5 rounded-full text-[0.56rem] font-extrabold tracking-[0.02em] text-white backdrop-blur-[6px] leading-[1.2] pointer-events-none">🍽️ Dinner</span>
+            <span className="cf-mealie-pill cf-mealie-pill-surface absolute top-1.5 left-1.5 z-[2] px-[7px] py-0.5 rounded-full text-xs font-extrabold tracking-wide text-white backdrop-blur-sm leading-tight pointer-events-none">🍽️ Dinner</span>
             <div className="cf-mealie-scrim mm-dark-scrim-t-strong absolute inset-x-0 bottom-0 z-[1] px-2 pt-5 pb-[7px] flex items-end pointer-events-none">
-              <span className="cf-mealie-title line-clamp-3 text-[0.70rem] font-extrabold leading-[1.2] text-white break-words drop-shadow-sm">{cleanTitle}</span>
+              <span className="cf-mealie-title line-clamp-3 text-xs font-extrabold leading-tight text-white break-words drop-shadow-sm">{cleanTitle}</span>
             </div>
           </div>
         );

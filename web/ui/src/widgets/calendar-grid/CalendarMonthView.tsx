@@ -73,7 +73,7 @@ export function CalendarMonthView({
     >
       {monthVM?.days && members.length > 0 ? (
         <>
-          <div className="cf-month-weekdays cf-subtle-divider grid grid-cols-7 gap-1 pb-1 border-b dark:border-border text-center text-[0.70rem] font-bold text-ink-muted">
+          <div className="cf-month-weekdays cf-subtle-divider grid grid-cols-7 gap-1 pb-1 border-b dark:border-border text-center text-xs font-bold text-ink-muted">
             {monthVM.weekday_headers?.map((header) => (
               <span key={header} className="cf-weekday-header">
                 {header}
@@ -115,7 +115,7 @@ export function CalendarMonthView({
                 }}
               >
                 <div
-                  className="cf-month-day-header flex items-center justify-between text-[0.68rem] font-bold leading-[1.2] cursor-pointer"
+                  className="cf-month-day-header flex items-center justify-between text-xs font-bold leading-tight cursor-pointer"
                   role="button"
                   tabIndex={0}
                   {...daySelectHandlers(day.date, onSelectDay)}
@@ -123,19 +123,19 @@ export function CalendarMonthView({
                   <span
                     className={`cf-day-num${
                       day.is_today
-                        ? ' cf-today-num bg-accent-solid text-accent-fg rounded-full w-4 h-4 inline-flex items-center justify-center text-[0.60rem] font-extrabold'
+                        ? ' cf-today-num bg-accent-solid text-accent-fg rounded-full w-4 h-4 inline-flex items-center justify-center text-xs font-extrabold'
                         : ' text-ink'
                     }`}
                   >
                     {day.day_of_month}
                   </span>
                   {specialStatus === 'birthday' && (
-                    <span className="cf-special-pill cf-pill-birthday inline-flex items-center justify-center gap-[3px] text-[0.55rem] font-semibold px-1.5 py-px rounded-full leading-[1.15] whitespace-nowrap tracking-[0.01em] mt-0.5 pointer-events-none box-border bg-accent-soft text-accent border-0">
+                    <span className="cf-special-pill cf-pill-birthday inline-flex items-center justify-center gap-[3px] text-xs font-semibold px-1.5 py-px rounded-full leading-tight whitespace-nowrap tracking-normal mt-0.5 pointer-events-none box-border bg-accent-soft text-accent border-0">
                       {bdayPillText}
                     </span>
                   )}
                   {specialStatus === 'holiday' && (
-                    <span className="cf-special-pill cf-pill-holiday inline-flex items-center justify-center gap-[3px] text-[0.55rem] font-semibold px-1.5 py-px rounded-full leading-[1.15] whitespace-nowrap tracking-[0.01em] mt-0.5 pointer-events-none box-border bg-warn-soft text-warn border-0">
+                    <span className="cf-special-pill cf-pill-holiday inline-flex items-center justify-center gap-[3px] text-xs font-semibold px-1.5 py-px rounded-full leading-tight whitespace-nowrap tracking-normal mt-0.5 pointer-events-none box-border bg-warn-soft text-warn border-0">
                       ✨ Holiday
                     </span>
                   )}
@@ -167,7 +167,7 @@ export function CalendarMonthView({
                       {day.events.slice(0, 2).map((ev) => (
                         <div
                           key={ev.id}
-                          className="cf-month-event-title cf-event-clickable text-[0.60rem] text-ink-muted overflow-hidden text-ellipsis whitespace-nowrap mt-0.5 leading-[1.2] cursor-pointer touch-manipulation active:brightness-125"
+                          className="cf-month-event-title cf-event-clickable text-xs text-ink-muted overflow-hidden text-ellipsis whitespace-nowrap mt-0.5 leading-tight cursor-pointer touch-manipulation active:brightness-125"
                           data-event-id={ev.id}
                           title={ev.title}
                           onClick={(e) => {
@@ -180,7 +180,7 @@ export function CalendarMonthView({
                       ))}
                       {day.events.length > 2 && (
                         <div
-                          className="cf-month-more text-[0.55rem] text-ink-muted leading-[1.1] mt-px cursor-pointer"
+                          className="cf-month-more text-xs text-ink-muted leading-none mt-px cursor-pointer"
                           role="button"
                           tabIndex={0}
                           {...daySelectHandlers(day.date, onSelectDay)}
@@ -191,7 +191,7 @@ export function CalendarMonthView({
                     </>
                   ) : (
                     <div
-                      className="cf-month-event-title cf-event-clickable text-[0.60rem] text-ink-muted overflow-hidden text-ellipsis whitespace-nowrap mt-0.5 leading-[1.2] cursor-pointer touch-manipulation active:brightness-125"
+                      className="cf-month-event-title cf-event-clickable text-xs text-ink-muted overflow-hidden text-ellipsis whitespace-nowrap mt-0.5 leading-tight cursor-pointer touch-manipulation active:brightness-125"
                       title={day.event_title}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -208,7 +208,7 @@ export function CalendarMonthView({
           </div>
         </>
       ) : (
-        <div className="cf-empty cf-month-empty flex items-center justify-center flex-1 text-ink-muted text-[0.9rem]">
+        <div className="cf-empty cf-month-empty flex items-center justify-center flex-1 text-ink-muted text-sm">
           <span>No calendar data yet</span>
         </div>
       )}

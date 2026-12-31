@@ -24,10 +24,10 @@ const NAV_BTN_CLASS =
   'cf-nav-btn cf-nav-hover border-0 text-ink-muted cursor-pointer min-w-0 min-h-0 w-[22px] h-[22px] p-0 leading-none rounded-full inline-flex items-center justify-center touch-manipulation select-none transition-[color,background-color,transform] duration-150 ease-out hover:text-ink active:text-ink active:scale-[0.92] [&_svg]:block';
 
 const VIEW_BTN_BASE =
-  'cf-view-btn cf-view-btn-idle bg-transparent border-0 text-[0.72rem] font-medium min-w-0 min-h-8 px-[13px] py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink dark:hover:text-ink';
+  'cf-view-btn cf-view-btn-idle bg-transparent border-0 text-xs font-medium min-w-0 min-h-8 px-[13px] py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink dark:hover:text-ink';
 
 const VIEW_BTN_ACTIVE =
-  'active bg-white text-ink font-semibold shadow-sm dark:bg-surface-elevated dark:text-white dark:font-semibold dark:shadow-glass-sm';
+  'active bg-white text-ink font-semibold shadow-sm dark:bg-surface-elevated dark:text-white dark:font-semibold dark:shadow-sm';
 
 const VIEW_TABS: readonly { view: ViewMode; label: string }[] = [
   { view: '5day', label: '5-Day' },
@@ -96,7 +96,7 @@ export function CalendarHeader({
           </svg>
         </div>
 
-        <h2 className="cf-title m-0 text-[1.12rem] font-[650] tracking-[-0.025em] text-ink leading-none shrink-0">
+        <h2 className="cf-title m-0 text-lg font-[650] tracking-tight text-ink leading-none shrink-0">
           {customTitle}
         </h2>
 
@@ -121,7 +121,7 @@ export function CalendarHeader({
               <polyline points="15 18 9 12 15 6" />
             </svg>
           </button>
-          <div className="cf-subtitle flex items-center px-1.5 text-[0.80rem] font-bold text-ink whitespace-nowrap">
+          <div className="cf-subtitle flex items-center px-1.5 text-sm font-bold text-ink whitespace-nowrap">
             <span
               className={`cf-range-label cf-label-5day font-bold${
                 activeView === '5day' ? '' : ' hidden'
@@ -173,7 +173,7 @@ export function CalendarHeader({
           </button>
           <button
             type="button"
-            className={`cf-today-badge relative ml-1 min-w-0 min-h-0 text-[0.62rem] font-extrabold px-[7px] py-0.5 rounded-full bg-accent-solid text-accent-fg cursor-pointer border-0 touch-manipulation select-none tracking-[0.04em] transition-[transform,filter] duration-150 ease-out active:scale-95 active:brightness-110 before:content-[''] before:absolute before:top-1/2 before:left-1/2 before:w-full before:h-full before:min-w-12 before:min-h-12 before:-translate-x-1/2 before:-translate-y-1/2${
+            className={`cf-today-badge relative ml-1 min-w-0 min-h-0 text-xs font-extrabold px-[7px] py-0.5 rounded-full bg-accent-solid text-accent-fg cursor-pointer border-0 touch-manipulation select-none tracking-wide transition-[transform,filter] duration-150 ease-out active:scale-95 active:brightness-110 before:content-[''] before:absolute before:top-1/2 before:left-1/2 before:w-full before:h-full before:min-w-12 before:min-h-12 before:-translate-x-1/2 before:-translate-y-1/2${
               pageOffset !== 0 ? '' : ' hidden'
             }`}
             title="Return to today"
@@ -185,7 +185,7 @@ export function CalendarHeader({
 
         {syncMessage && (
           <span
-            className="cf-sync-indicator inline-flex items-center text-[0.65rem] font-bold px-1.5 py-px rounded-full bg-accent-soft border border-accent text-accent tracking-[0.02em]"
+            className="cf-sync-indicator inline-flex items-center text-xs font-bold px-1.5 py-px rounded-full bg-accent-soft border border-accent text-accent tracking-wide"
             role="status"
             aria-live="polite"
           >
@@ -224,7 +224,7 @@ export function CalendarHeader({
                     size="xs"
                     color={m.color}
                   />
-                  <span className="cf-member-name text-[0.70rem] font-bold text-ink leading-none">
+                  <span className="cf-member-name text-xs font-bold text-ink leading-none">
                     {m.name}
                   </span>
                 </button>

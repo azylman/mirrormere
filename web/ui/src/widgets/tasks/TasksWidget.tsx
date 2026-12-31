@@ -101,10 +101,10 @@ function renderTasksHeader(title: string, stats?: { remaining: number; total: nu
             <polyline points="20 6 9 17 4 12" />
           </svg>
         </div>
-        <span className="tasks-title text-[1.12rem] font-[650] text-ink leading-[1.2] tracking-[-0.025em]">{title}</span>
+        <span className="tasks-title text-lg font-[650] text-ink leading-tight tracking-tight">{title}</span>
       </div>
       {stats && (
-        <span className="tasks-progress tasks-summary text-[0.72rem] font-[650] bg-glass-inset text-ink-muted px-[11px] py-1 rounded-full tracking-[0.01em] shrink-0 inline-flex items-center gap-1 border border-border">
+        <span className="tasks-progress tasks-summary text-xs font-[650] bg-surface-muted text-ink-muted px-[11px] py-1 rounded-full tracking-normal shrink-0 inline-flex items-center gap-1 border border-border">
           {stats.remaining === 0 && stats.total > 0 ? 'All done' : `${stats.remaining} left`}
           <svg
             width="9"
@@ -140,8 +140,8 @@ function renderTasksEmptyState() {
           <polyline points="22 4 12 14.01 9 11.01" />
         </svg>
       </div>
-      <span className="empty-title text-[1.05rem] font-extrabold text-ink">All tasks completed!</span>
-      <span className="empty-subtitle text-[0.82rem] font-semibold text-ink-muted mt-1">Time to put your feet up</span>
+      <span className="empty-title text-base font-extrabold text-ink">All tasks completed!</span>
+      <span className="empty-subtitle text-sm font-semibold text-ink-muted mt-1">Time to put your feet up</span>
     </div>
   );
 }
@@ -177,8 +177,8 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
         ? ' opacity-[0.62]'
         : '';
   const stateClass = isDone
-    ? 'task-item-done bg-surface-elevated border border-border dark:bg-glass-inset dark:border-none'
-    : 'task-item-active bg-surface border-[1.5px] border-accent-border shadow-glass-sm cursor-pointer active:scale-[0.98] dark:bg-glass-inset dark:border-[0.5px] dark:border-border dark:shadow-none';
+    ? 'task-item-done bg-surface-elevated border border-border dark:bg-surface-muted dark:border-none'
+    : 'task-item-active bg-surface border border-accent-border shadow-sm cursor-pointer active:scale-[0.98] dark:bg-surface-muted dark:border dark:border-border dark:shadow-none';
   const completingClass = isPendingUndo
     ? ' completing pending-undo pointer-events-auto cursor-pointer'
     : isCompleting
@@ -226,9 +226,9 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
         )}
       </div>
       <div className="task-body flex flex-col overflow-hidden flex-1 min-w-0 gap-[2px]">
-        <span className={`task-title text-[0.82rem] font-bold leading-[1.25] whitespace-nowrap overflow-hidden text-ellipsis ${isDone ? 'line-through text-ink-muted' : 'text-ink'}`}>{title}</span>
+        <span className={`task-title text-sm font-bold leading-tight whitespace-nowrap overflow-hidden text-ellipsis ${isDone ? 'line-through text-ink-muted' : 'text-ink'}`}>{title}</span>
         {hasTags && (
-          <div className="task-tags flex flex-wrap gap-[6px] text-[0.68rem] font-bold items-center mt-[1px]">
+          <div className="task-tags flex flex-wrap gap-[6px] text-xs font-bold items-center mt-[1px]">
             {section ? (
               <span className="task-tag-section text-accent">#{section}</span>
             ) : null}
@@ -236,13 +236,13 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
               <span className="task-tag-assignee text-ink-muted">@{assignee}</span>
             ) : null}
             {dueDate ? (
-              <span className="task-tag-due inline-flex items-center px-[6px] py-[1px] rounded-full bg-danger-soft text-danger text-[0.68rem] font-extrabold">{dueDate}</span>
+              <span className="task-tag-due inline-flex items-center px-[6px] py-[1px] rounded-full bg-danger-soft text-danger text-xs font-extrabold">{dueDate}</span>
             ) : null}
           </div>
         )}
       </div>
       {isPendingUndo && (
-        <span className="task-undo-badge ml-auto text-[0.72rem] font-bold px-2 py-[2px] rounded-full bg-accent-soft text-accent border border-accent shrink-0" aria-label="Tap to undo">
+        <span className="task-undo-badge ml-auto text-xs font-bold px-2 py-[2px] rounded-full bg-accent-soft text-accent border border-accent shrink-0" aria-label="Tap to undo">
           Undo
         </span>
       )}
@@ -402,7 +402,7 @@ export function TasksWidget({ id }: WidgetComponentProps) {
   return (
     <div className="widget-tasks flex flex-col flex-1 min-h-0 w-full h-full">
       {isError && (
-        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-[0.85rem] font-semibold mb-[6px] shrink-0">
+        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-sm font-semibold mb-[6px] shrink-0">
           <span className="error-icon">⚠</span>
           <span>Widget Error</span>
         </div>
@@ -411,7 +411,7 @@ export function TasksWidget({ id }: WidgetComponentProps) {
       {!isHydrated ? (
         <>
           {customTitle ? renderTasksHeader(customTitle) : null}
-          <div className="tasks-loading flex items-center justify-center h-full text-ink-muted text-[0.85rem] font-semibold">
+          <div className="tasks-loading flex items-center justify-center h-full text-ink-muted text-sm font-semibold">
             <span>Loading checklist...</span>
           </div>
         </>

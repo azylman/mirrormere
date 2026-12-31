@@ -20,7 +20,7 @@ export function StatusDot() {
   return (
     <div className="header-status flex items-center" id="header-status" style={{ display: visible ? '' : 'none' }}>
       <div
-        className={`status-jewel flex size-9 items-center justify-center rounded-full border-[1.5px] shadow-glass-sm transition-[background-color,border-color] duration-200 ease-out motion-reduce:transition-none${statusClass === 'status-degraded' ? ' border-warn-border bg-warn-soft' : statusClass === 'status-error' ? ' border-danger-border bg-danger-soft' : ' border-glass-hairline bg-surface'}`}
+        className={`status-jewel flex size-9 items-center justify-center rounded-full border shadow-sm transition-[background-color,border-color] duration-200 ease-out motion-reduce:transition-none${statusClass === 'status-degraded' ? ' border-warn-border bg-warn-soft' : statusClass === 'status-error' ? ' border-danger-border bg-danger-soft' : ' border-border bg-surface'}`}
         title={title}
       >
         <span

@@ -113,7 +113,7 @@ export function unavailableCard(id: string): HTMLElement {
   const card = document.createElement('div');
   card.className = 'widget-card border-danger';
   const message = document.createElement('div');
-  message.className = 'text-danger text-[0.9rem]';
+  message.className = 'text-danger text-sm';
   message.textContent = `Widget ${id} unavailable`;
   card.appendChild(message);
   return card;

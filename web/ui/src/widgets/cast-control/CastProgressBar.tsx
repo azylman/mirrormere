@@ -90,7 +90,7 @@ export const CastProgressBar = memo(function CastProgressBar({
           style={{ transform: `scaleX(${ratio})` }}
         />
       </div>
-      <div className="cast-progress-times flex justify-between text-[0.72rem] font-semibold text-ink-muted">
+      <div className="cast-progress-times flex justify-between text-xs font-semibold text-ink-muted">
         <span className="cast-progress-time tabular-nums">{formatSeconds(elapsed)}</span>
         <span className="cast-progress-time tabular-nums">{formatSeconds(mediaDuration)}</span>
       </div>

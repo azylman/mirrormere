@@ -436,7 +436,7 @@ export function CalendarGridWidget({
       onPointerDown={handleUserActivity}
     >
       {isError && (
-        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-[0.85rem] font-semibold mb-[6px] shrink-0">
+        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-sm font-semibold mb-[6px] shrink-0">
           <span className="error-icon">⚠</span>
           <span>Widget Error</span>
         </div>

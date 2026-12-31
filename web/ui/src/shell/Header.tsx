@@ -33,7 +33,7 @@ export function HeaderVoice() {
       id="header-voice"
     >
       <div
-        className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-2xl shadow-glass-sm transition-[background-color] duration-[250ms] ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
+        className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-2xl shadow-sm transition-[background-color] duration-[250ms] ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
         id="voice-indicator"
       >
         <span
@@ -55,7 +55,7 @@ export function HeaderVoice() {
         {statusText || null}
       </span>
       <div
-        className="voice-transcript mx-6 min-w-0 flex-1 overflow-hidden text-left text-[1.35rem] font-extrabold text-ellipsis whitespace-nowrap text-ink italic"
+        className="voice-transcript mx-6 min-w-0 flex-1 overflow-hidden text-left text-xl font-extrabold text-ellipsis whitespace-nowrap text-ink italic"
         id="voice-transcript"
         style={{ display: transcriptText ? undefined : 'none' }}
       >
@@ -63,7 +63,7 @@ export function HeaderVoice() {
       </div>
       <button
         id="header-voice-dismiss-btn"
-        className="header-voice-dismiss flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-[0.95rem] font-extrabold text-ink shadow-glass-sm transition-[background-color,transform] duration-150 ease-out hover:bg-surface-elevated active:scale-95 motion-reduce:transition-none"
+        className="header-voice-dismiss flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-base font-extrabold text-ink shadow-sm transition-[background-color,transform] duration-150 ease-out hover:bg-surface-elevated active:scale-95 motion-reduce:transition-none"
         type="button"
         aria-label="Dismiss Voice"
         title="Dismiss Voice"

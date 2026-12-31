@@ -266,20 +266,20 @@ function renderCurrentHeader(props: WeatherCurrentHeaderProps) {
         </div>
         <div className="weather-header-titles flex flex-col min-w-0">
           {locationName ? (
-            <h2 className="weather-location-name text-[1.05rem] font-extrabold text-ink tracking-[-0.01em] leading-[1.2] m-0 whitespace-nowrap overflow-hidden text-ellipsis">{locationName}</h2>
+            <h2 className="weather-location-name text-base font-extrabold text-ink tracking-tight leading-tight m-0 whitespace-nowrap overflow-hidden text-ellipsis">{locationName}</h2>
           ) : (
-            <h2 className="weather-header-title text-[1.05rem] font-extrabold text-ink tracking-[-0.01em] leading-[1.2] m-0 whitespace-nowrap overflow-hidden text-ellipsis">Weather</h2>
+            <h2 className="weather-header-title text-base font-extrabold text-ink tracking-tight leading-tight m-0 whitespace-nowrap overflow-hidden text-ellipsis">Weather</h2>
           )}
-          <span className="weather-condition-text text-[0.8rem] font-semibold text-ink-muted leading-[1.2] whitespace-nowrap overflow-hidden text-ellipsis">{conditionText || 'Forecast'}</span>
+          <span className="weather-condition-text text-sm font-semibold text-ink-muted leading-tight whitespace-nowrap overflow-hidden text-ellipsis">{conditionText || 'Forecast'}</span>
         </div>
       </div>
 
       {hasCurrent && (
-        <div className="weather-header-right text-right flex flex-col items-end shrink-0 leading-[1.1]">
-          <div className="weather-temp-main weather-current-main bubbly-font font-sans text-[1.95rem] font-black text-ink leading-none tabular-nums" title={conditionText}>
+        <div className="weather-header-right text-right flex flex-col items-end shrink-0 leading-none">
+          <div className="weather-temp-main weather-current-main bubbly-font font-sans text-3xl font-black text-ink leading-none tabular-nums" title={conditionText}>
             {roundedTemp}{tempUnit}
           </div>
-          {hasDaily && <div className="weather-temp-range text-[0.76rem] font-extrabold text-ink-muted mt-[3px] tracking-[0.02em] tabular-nums">H: {maxTemp}° • L: {minTemp}°</div>}
+          {hasDaily && <div className="weather-temp-range text-xs font-extrabold text-ink-muted mt-[3px] tracking-wide tabular-nums">H: {maxTemp}° • L: {minTemp}°</div>}
         </div>
       )}
     </div>
@@ -307,16 +307,16 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
           data-day={item.isTomorrow ? 'tomorrow' : 'today'}
           data-birthday={item.birthdayBanner ? 'true' : undefined}
         >
-          <span className={`weather-school-day-name weather-school-day-slot-name relative z-[2] text-[0.88rem] font-extrabold uppercase tracking-[0.04em] ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</span>
-          {item.birthdayBanner && <span className="weather-school-day-birthday-badge relative z-[2] inline-flex items-center px-2 py-[2px] mt-[2px] rounded-full text-[0.74rem] font-extrabold tracking-[0.02em]">{item.birthdayBanner}</span>}
+          <span className={`weather-school-day-name weather-school-day-slot-name relative z-[2] text-sm font-extrabold uppercase tracking-wide ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</span>
+          {item.birthdayBanner && <span className="weather-school-day-birthday-badge relative z-[2] inline-flex items-center px-2 py-[2px] mt-[2px] rounded-full text-xs font-extrabold tracking-wide">{item.birthdayBanner}</span>}
           {activeStyleLabel && item.slot === 'evening' && (
-            <span className="weather-school-day-style-badge absolute top-[10px] right-3 z-[2] text-[0.68rem] font-bold px-2 py-[2px] rounded-full pointer-events-none tracking-[0.02em]">{activeStyleLabel}</span>
+            <span className="weather-school-day-style-badge absolute top-[10px] right-3 z-[2] text-xs font-bold px-2 py-[2px] rounded-full pointer-events-none tracking-wide">{activeStyleLabel}</span>
           )}
-          <span className="weather-school-day-temp relative z-[2] text-[2.85rem] font-black leading-[1.02] tracking-[-0.03em] mb-auto tabular-nums">{item.temp}°</span>
+          <span className="weather-school-day-temp relative z-[2] text-5xl font-black leading-none tracking-tight mb-auto tabular-nums">{item.temp}°</span>
           <span className="weather-school-day-state weather-school-day-condition hidden">{item.state}</span>
           <div className="weather-school-day-copy relative z-[2] flex flex-col justify-end self-start max-w-[58%] gap-[2px] mt-auto">
-            <span className="weather-school-day-outfit text-[0.96rem] font-extrabold leading-[1.2]">{item.outfitLabel}</span>
-            <span className="weather-school-day-forecast text-[0.82rem] font-bold leading-[1.2]">{item.forecastSummary}</span>
+            <span className="weather-school-day-outfit text-base font-extrabold leading-tight">{item.outfitLabel}</span>
+            <span className="weather-school-day-forecast text-sm font-bold leading-tight">{item.forecastSummary}</span>
           </div>
           <img className="weather-school-day-sprite absolute inset-0 w-full h-full object-cover object-right rounded-none z-0" src={item.spriteUrl} alt={item.state} />
         </div>
@@ -336,8 +336,8 @@ function renderHourlySection({ hourly, widgetId }: WeatherHourlySectionProps) {
           <WeatherHourlyGraph hourly={hourly} widgetId={widgetId} />
         </div>
       ) : (
-        <div className="weather-empty flex flex-col items-center justify-center flex-1 text-ink-muted text-[0.9rem] gap-[6px]">
-          <span className="empty-icon text-[2.5rem] mb-2">
+        <div className="weather-empty flex flex-col items-center justify-center flex-1 text-ink-muted text-sm gap-[6px]">
+          <span className="empty-icon text-4xl mb-2">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" />
               <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
@@ -345,7 +345,7 @@ function renderHourlySection({ hourly, widgetId }: WeatherHourlySectionProps) {
               <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
             </svg>
           </span>
-          <span className="empty-title text-[1.05rem] font-extrabold text-ink">No hourly forecast available</span>
+          <span className="empty-title text-base font-extrabold text-ink">No hourly forecast available</span>
         </div>
       )}
     </div>
@@ -357,19 +357,19 @@ interface WeatherMicroStatsProps { humidity: string; windSpeed: number; windUnit
 function renderMicroStats({ humidity, windSpeed, windUnit, precipProb }: WeatherMicroStatsProps) {
   return (
     <div className="weather-micro-stats flex items-center justify-between pt-[10px] border-t border-border mt-auto shrink-0 group-has-[.weather-school-day-strip]/weather:hidden">
-      <span className="weather-meta-stat weather-meta-humidity inline-flex items-center gap-[6px] text-[0.82rem] font-extrabold text-ink-muted" title={`Humidity: ${humidity}`}>
+      <span className="weather-meta-stat weather-meta-humidity inline-flex items-center gap-[6px] text-sm font-extrabold text-ink-muted" title={`Humidity: ${humidity}`}>
         <svg className="weather-meta-icon w-4 h-4 shrink-0 opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
         </svg>
         <span>{humidity}</span>
       </span>
-      <span className="weather-meta-stat weather-meta-wind inline-flex items-center gap-[6px] text-[0.82rem] font-extrabold text-ink-muted" title={`Wind: ${windSpeed} ${windUnit}`}>
+      <span className="weather-meta-stat weather-meta-wind inline-flex items-center gap-[6px] text-sm font-extrabold text-ink-muted" title={`Wind: ${windSpeed} ${windUnit}`}>
         <svg className="weather-meta-icon w-4 h-4 shrink-0 opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" /><path d="M9.6 4.6A2 2 0 1 1 11 8H2" /><path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
         </svg>
         <span>{windSpeed} {windUnit}</span>
       </span>
-      <span className="weather-meta-stat weather-meta-precip inline-flex items-center gap-[6px] text-[0.82rem] font-extrabold text-info" title={`Precipitation: ${precipProb}%`}>
+      <span className="weather-meta-stat weather-meta-precip inline-flex items-center gap-[6px] text-sm font-extrabold text-info" title={`Precipitation: ${precipProb}%`}>
         <svg className="weather-meta-icon w-4 h-4 shrink-0 opacity-85 text-info" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M22 12a10.06 10.06 0 0 0-20 0Z" /><path d="M12 12v8a2 2 0 0 0 4 0" /><path d="M12 2v1" />
         </svg>
@@ -466,7 +466,7 @@ export function WeatherForecastWidget({ id }: WidgetComponentProps) {
   return (
     <div className="widget-weather group/weather flex flex-col flex-1 justify-between min-h-0 w-full h-full overflow-hidden has-[.weather-school-day-strip]:block has-[.weather-school-day-strip]:p-0">
       {isError && (
-        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-[0.85rem] font-semibold mb-[6px] shrink-0">
+        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-sm font-semibold mb-[6px] shrink-0">
           <span className="error-icon">⚠</span>
           <span>Widget Error</span>
         </div>
@@ -483,7 +483,7 @@ export function WeatherForecastWidget({ id }: WidgetComponentProps) {
           {renderMicroStats({ humidity, windSpeed, windUnit, precipProb })}
         </>
       ) : (
-        <div className="weather-loading flex flex-col items-center justify-center flex-1 text-ink-muted text-[0.9rem] gap-[6px]">
+        <div className="weather-loading flex flex-col items-center justify-center flex-1 text-ink-muted text-sm gap-[6px]">
           <span>Loading weather forecast...</span>
         </div>
       )}

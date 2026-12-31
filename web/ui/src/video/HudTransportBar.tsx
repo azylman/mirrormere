@@ -44,7 +44,7 @@ export function HudTransportBar({
 
   return (
     <div
-      className={`video-hud-controls video-hud-bottom-bar absolute bottom-8 left-1/2 z-[85] box-border flex w-[calc(100%-64px)] max-w-[960px] [transform:translateX(-50%)] flex-row items-center justify-center gap-3 rounded-full border-[1.5px] border-border bg-scrim px-5 py-2.5 shadow-glass${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
+      className={`video-hud-controls video-hud-bottom-bar absolute bottom-8 left-1/2 z-[85] box-border flex w-[calc(100%-64px)] max-w-[960px] [transform:translateX(-50%)] flex-row items-center justify-center gap-3 rounded-full border border-border bg-scrim px-5 py-2.5 shadow-md${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
       id="video-hud-bottom-bar"
       style={{ display: isPlaybackActive ? '' : 'none' }}
       onPointerDown={stopProp}
@@ -53,7 +53,7 @@ export function HudTransportBar({
       <button
         type="button"
         id="video-hud-cc-btn"
-        className="video-hud-btn video-hud-cc video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border-[1.5px] border-border bg-surface-elevated px-4 text-[0.95rem] font-extrabold tracking-[0.5px] text-ink touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
+        className="video-hud-btn video-hud-cc video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-elevated px-4 text-base font-extrabold tracking-wide text-ink touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
         aria-label="Closed Captions"
         title="Closed Captions"
         onClick={onCaptions}
@@ -64,7 +64,7 @@ export function HudTransportBar({
       <button
         type="button"
         id="video-hud-prev-btn"
-        className="video-hud-btn video-hud-prev video-hud-media-btn inline-flex size-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border-[1.5px] border-border bg-surface-elevated p-0 text-[1.1rem] font-extrabold text-danger touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] dark:text-accent motion-reduce:transition-none"
+        className="video-hud-btn video-hud-prev video-hud-media-btn inline-flex size-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-elevated p-0 text-lg font-extrabold text-danger touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] dark:text-accent motion-reduce:transition-none"
         aria-label="Previous Episode"
         title="Previous Episode"
         onClick={onPrevious}
@@ -75,7 +75,7 @@ export function HudTransportBar({
       <button
         type="button"
         id="video-hud-rewind-btn"
-        className="video-hud-btn video-hud-skip video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full border-[1.5px] border-border bg-surface-elevated px-4 text-[0.85rem] font-extrabold text-danger touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] dark:text-accent motion-reduce:transition-none"
+        className="video-hud-btn video-hud-skip video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-surface-elevated px-4 text-sm font-extrabold text-danger touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] dark:text-accent motion-reduce:transition-none"
         aria-label="Rewind 10 Seconds"
         title="Rewind 10 Seconds"
         onClick={onRewind}
@@ -88,7 +88,7 @@ export function HudTransportBar({
         id="video-hud-progress-container"
         style={{ display: hasProgress ? '' : 'none' }}
       >
-        <span className="video-hud-time video-hud-time-current min-w-11 text-center font-mono text-[0.95rem] font-bold text-ink-muted tabular-nums select-none" id="video-hud-time-current">
+        <span className="video-hud-time video-hud-time-current min-w-11 text-center font-mono text-base font-bold text-ink-muted tabular-nums select-none" id="video-hud-time-current">
           {currentTimeStr}
         </span>
         <div
@@ -104,10 +104,10 @@ export function HudTransportBar({
             id="video-hud-progress-fill"
             style={{ width: `${progressPercent.toFixed(1)}%` }}
           >
-            <div className={`video-hud-progress-thumb pointer-events-none absolute top-1/2 -right-2.5 size-5 [transform:translateY(-50%)] rounded-full bg-surface shadow-glass-sm transition-transform duration-150 ease-out group-hover:scale-100 motion-reduce:transition-none${isScrubbing ? ' scale-100' : ' scale-0'}`} id="video-hud-progress-thumb" />
+            <div className={`video-hud-progress-thumb pointer-events-none absolute top-1/2 -right-2.5 size-5 [transform:translateY(-50%)] rounded-full bg-surface shadow-sm transition-transform duration-150 ease-out group-hover:scale-100 motion-reduce:transition-none${isScrubbing ? ' scale-100' : ' scale-0'}`} id="video-hud-progress-thumb" />
           </div>
         </div>
-        <span className="video-hud-time video-hud-time-total min-w-11 text-center font-mono text-[0.95rem] font-bold text-ink-muted tabular-nums select-none" id="video-hud-time-total">
+        <span className="video-hud-time video-hud-time-total min-w-11 text-center font-mono text-base font-bold text-ink-muted tabular-nums select-none" id="video-hud-time-total">
           {totalTimeStr}
         </span>
       </div>
@@ -115,7 +115,7 @@ export function HudTransportBar({
       <button
         type="button"
         id="video-hud-forward-btn"
-        className="video-hud-btn video-hud-skip video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full border-[1.5px] border-border bg-surface-elevated px-4 text-[0.85rem] font-extrabold text-danger touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] dark:text-accent motion-reduce:transition-none"
+        className="video-hud-btn video-hud-skip video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-surface-elevated px-4 text-sm font-extrabold text-danger touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] dark:text-accent motion-reduce:transition-none"
         aria-label="Fast Forward 10 Seconds"
         title="Fast Forward 10 Seconds"
         onClick={onFastForward}
@@ -126,7 +126,7 @@ export function HudTransportBar({
       <button
         type="button"
         id="video-hud-next-btn"
-        className="video-hud-btn video-hud-next video-hud-media-btn inline-flex size-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border-[1.5px] border-border bg-surface-elevated p-0 text-[1.1rem] font-extrabold text-danger touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] dark:text-accent motion-reduce:transition-none"
+        className="video-hud-btn video-hud-next video-hud-media-btn inline-flex size-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-elevated p-0 text-lg font-extrabold text-danger touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] dark:text-accent motion-reduce:transition-none"
         aria-label="Next Episode"
         title="Next Episode"
         onClick={onNext}

@@ -180,7 +180,7 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
   }
 
   const btnClass = [
-    'header-video-btn mm-pill-glass-shadow relative inline-flex size-[52px] min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center rounded-full border-[0.5px] border-glass-hairline bg-glass-card p-0 text-ink touch-manipulation select-none transition-[transform,border-color,box-shadow,color] duration-150 ease-out hover:border-accent hover:text-accent active:scale-[0.92] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none',
+    'header-video-btn mm-pill-glass-shadow relative inline-flex size-[52px] min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center rounded-full border border-border bg-surface p-0 text-ink touch-manipulation select-none transition-[transform,border-color,box-shadow,color] duration-150 ease-out hover:border-accent hover:text-accent active:scale-[0.92] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none',
     isLoading ? 'loading pointer-events-none border-accent' : '',
     hasError ? 'error border-danger text-danger animate-pulse motion-reduce:animate-none' : '',
   ]
