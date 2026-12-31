@@ -642,7 +642,7 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       markers = container.querySelectorAll('.cf-hour-marker');
       expect(markers.length).toBe(3);
       expect(itemAt(markers, 0).textContent).toBe('08:00');
-      expect((container.querySelector('.cf-timeline-axis') as HTMLElement).classList.contains('w-[38px]')).toBe(true);
+      expect((container.querySelector('.cf-timeline-axis') as HTMLElement).classList.contains('w-12')).toBe(true);
 
       const weekVM12h: FamilyViewModel = {
         range_start: '2026-10-25',
@@ -666,7 +666,7 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(itemAt(markers, 0).textContent).toBe('9a');
       expect(itemAt(markers, 1).textContent).toBe('12p');
       expect(itemAt(markers, 2).textContent).toBe('8p');
-      expect((container.querySelector('.cf-timeline-axis') as HTMLElement).classList.contains('w-7')).toBe(true);
+      expect((container.querySelector('.cf-timeline-axis') as HTMLElement).classList.contains('w-12')).toBe(true);
     });
 
     it('renders headerless event cards with off-hour minute badges and multi-owner dots only', () => {

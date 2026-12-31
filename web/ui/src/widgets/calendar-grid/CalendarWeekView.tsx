@@ -119,9 +119,8 @@ export function CalendarWeekView({
     weekVM?.timeline_markers?.length || weekVM?.hour_markers?.length
   );
   const inferredTimeFormat = inferTimeFormat(weekVM);
-  const is12h = inferredTimeFormat?.toLowerCase() === '12h';
-  const marginLeftClass = hasTimelineMarkers ? (is12h ? 'ml-8' : 'ml-[42px]') : undefined;
-  const overlayLeftClass = hasTimelineMarkers ? (is12h ? 'left-8' : 'left-[42px]') : 'left-0';
+  const marginLeftClass = hasTimelineMarkers ? 'ml-13' : undefined;
+  const overlayLeftClass = hasTimelineMarkers ? 'left-13' : 'left-0';
   const collapsedGaps: CollapsedHoursGap[] = weekVM?.collapsed_gaps ?? [];
   const canSelectDay = activeView === 'week' || activeView === '5day';
 

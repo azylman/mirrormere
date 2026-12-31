@@ -331,9 +331,9 @@ export function CalendarTimelineAxis({ weekVM, timeFormat }: { weekVM?: FamilyVi
   const is12h = (timeFormat ?? weekVM?.time_format)?.toLowerCase() === '12h';
   const fmt = (label: string) => (is12h ? formatCompactTimeLabel(label, '12h') : label);
   return (
-    <div className={`cf-timeline-axis ${is12h ? 'w-7' : 'w-[38px]'} flex flex-col shrink-0 select-none`}>
+    <div className="cf-timeline-axis w-12 flex flex-col shrink-0 select-none">
       <div className="cf-timeline-spacer h-[54px] shrink-0" />
-      <div className={`cf-timeline-markers flex-1 relative min-h-0 mb-1 font-mono tabular-nums ${is12h ? 'text-xs' : 'text-xs'} font-bold text-ink-muted`}>
+      <div className="cf-timeline-markers flex-1 relative min-h-0 mb-1 font-mono tabular-nums text-xs font-bold text-ink-muted">
         {weekVM?.timeline_markers && weekVM.timeline_markers.length > 0 ? (
           weekVM.timeline_markers.map((marker: TimelineMarker, idx: number) => {
             const alignClass = marker.is_start ? 'translate-y-0' : marker.is_end ? '-translate-y-full' : '-translate-y-1/2';

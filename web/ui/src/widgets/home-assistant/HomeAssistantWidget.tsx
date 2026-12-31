@@ -227,7 +227,7 @@ function renderEntityControlRow(entityId: string, ctx: Ctx, customName?: string,
   const name = getEntityName(entity, entityId, customName);
   const state = entity?.state ?? 'unavailable';
   return (
-    <div key={key} className={`ha-entity-row ha-domain-${domain} flex items-center justify-between px-[0.6rem] py-[0.4rem] rounded-lg ${state === 'on' ? 'is-active bg-surface-muted' : 'bg-surface-muted'}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
+    <div key={key} className={`ha-entity-row ha-domain-${domain} flex items-center justify-between px-[0.6rem] py-[0.4rem] rounded-lg ${state === 'on' ? 'is-active bg-accent-soft' : 'bg-surface-muted'}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
       <div className="ha-row-left flex items-center gap-[0.6rem] min-w-0 flex-1"><span className="ha-row-icon text-lg shrink-0">{getDomainIcon(domain, state)}</span><div className="ha-row-meta flex flex-col min-w-0"><div className="ha-row-name text-sm font-medium truncate">{name}</div><div className="ha-row-state-label text-xs text-ink-muted">{formatStateLabel(domain, state, entity?.attributes)}</div></div></div>
       <div className="ha-row-actions flex items-center shrink-0" data-prevent-screen-swipe="">{renderDomainTouchControls(domain, entityId, ctx, entity)}</div>
     </div>
