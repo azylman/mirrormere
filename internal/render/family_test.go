@@ -1,11 +1,7 @@
 package render
 
 import (
-	"bytes"
-	"html/template"
 	"maps"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -70,27 +66,6 @@ func findViewEvent(view *FamilyViewModel, evID string) (*FamilyEvent, string) {
 		}
 	}
 	return nil, ""
-}
-
-func renderWidgetTemplate(t *testing.T, widgetDir string, ctx Context) string {
-	t.Helper()
-	now := testNow
-	if n, ok := ctx.Config["__now"].(time.Time); ok {
-		now = n
-	}
-	tmplPath := filepath.Join("..", "..", "widgets", widgetDir, "views", "widget.html")
-	if _, err := os.Stat(tmplPath); os.IsNotExist(err) && widgetDir == "calendar-family" {
-		tmplPath = filepath.Join("..", "..", "widgets", "calendar-grid", "views", "widget.html")
-	}
-	tmpl, err := template.New("widget.html").Funcs(StandardFuncMap(func() time.Time { return now })).ParseFiles(tmplPath)
-	if err != nil {
-		t.Fatalf("failed to parse %s widget template: %v", widgetDir, err)
-	}
-	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, ctx); err != nil {
-		t.Fatalf("failed to execute %s widget template: %v", widgetDir, err)
-	}
-	return buf.String()
 }
 
 type buildFamilyViewExpectations struct {

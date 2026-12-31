@@ -65,7 +65,7 @@ func TestWalkingSkeleton_EndToEnd(t *testing.T) {
 		{"/display", "text/html; charset=utf-8", []string{`id="root"`, `data-timezone="America/Los_Angeles"`, `data-grid="6x2"`, `src="static/ui/app.js"`}},
 		{"/static/js/perf.js", "text/javascript; charset=utf-8", []string{"PerformanceObserver"}},
 		{"/style.css", "text/css; charset=utf-8", nil},
-		{"/api/widgets/spacer-1/render", "text/html; charset=utf-8", []string{"widget-spacer", `data-widget-id="spacer-1"`, `data-widget-type="spacer"`}},
+		{"/api/widgets/spacer-1", "application/json", []string{`"widget_id":"spacer-1"`, `"type":"spacer"`}},
 	}
 	for _, tc := range tests {
 		rec := httptest.NewRecorder()

@@ -250,7 +250,7 @@ func prepareReloaderSetup(t *testing.T, env *reloaderTestEnv, setup, act string)
 	}
 	name, man, view, aName, aBody := "c-pkg", "default", "<div>c</div>", "", ""
 	if setup == "custom_incomplete" {
-		name, view = "bad-pkg", ""
+		name, man, view = "bad-pkg", "", "<div>orphan</div>"
 	}
 	if setup == "custom_assets" {
 		name, aName, aBody = "a-pkg", "icons/i.svg", "<svg>1</svg>"
@@ -276,8 +276,10 @@ func applyReloaderAct(t *testing.T, env *reloaderTestEnv, act string) {
 		err = os.WriteFile(filepath.Join(env.customDir, "a-pkg", "assets", "icons", "i.svg"), []byte("<svg>2</svg>"), 0o644)
 	case "remove_view":
 		err = os.Remove(filepath.Join(pCustom, "views", "widget.html"))
+	case "remove_manifest":
+		err = os.Remove(filepath.Join(pCustom, "manifest.yaml"))
 	case "promote":
-		writeWidgetPkg(t, env.customDir, "bad-pkg", "", "<div>promoted</div>", "", "")
+		writeWidgetPkg(t, env.customDir, "bad-pkg", "default", "", "", "")
 	case "delete_pkg":
 		_ = os.RemoveAll(pCustom)
 		_ = os.RemoveAll(filepath.Join(env.customDir, "bad-pkg"))
@@ -343,7 +345,8 @@ func TestAssetReloader_ReloadWidgets(t *testing.T) {
 		{"assets_mod", "custom_assets", "modify_asset", events.EventWidgetReload, true, false, ""},
 		{"incomplete_err", "custom_incomplete", "none", events.EventSystemStatus, true, false, config.ConfigStatusError},
 		{"promo_ok", "custom_incomplete", "promote", events.EventWidgetReload, true, false, config.ConfigStatusOK},
-		{"complete_to_incomplete", "custom", "remove_view", events.EventSystemStatus, true, false, config.ConfigStatusError},
+		{"remove_optional_view", "custom", "remove_view", events.EventWidgetReload, true, false, ""},
+		{"complete_to_incomplete", "custom", "remove_manifest", events.EventSystemStatus, true, false, config.ConfigStatusError},
 		{"del_pkg", "custom", "delete_pkg", events.EventWidgetReload, true, false, ""},
 		{"del_incomplete", "custom_incomplete", "delete_pkg", events.EventSystemStatus, true, false, config.ConfigStatusOK},
 		{"combined", "builtin", "combined", events.EventWidgetReload, true, true, ""},
@@ -411,6 +414,13 @@ func TestAssetReloader_ComputePackageHash(t *testing.T) {
 				ManifestPath: "/nonexistent/manifest.yaml",
 				ViewPath:     "/nonexistent/widget.html",
 				AssetsDir:    "/nonexistent/assets",
+			},
+			wantZero: false,
+		},
+		{
+			name: "react_only_empty_view_path",
+			pkg: &domain.Package{
+				ManifestPath: "/nonexistent/manifest.yaml",
 			},
 			wantZero: false,
 		},

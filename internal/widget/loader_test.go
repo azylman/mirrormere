@@ -61,6 +61,32 @@ func TestLoader_WholePackageOverride(t *testing.T) {
 	}
 }
 
+func setupLoadPackageDirs(t *testing.T, pkgName, manifest, view string, inCustom bool) (string, string) {
+	t.Helper()
+	tmp := t.TempDir()
+	b, c := filepath.Join(tmp, "b"), filepath.Join(tmp, "c")
+	if err := os.MkdirAll(b, 0o755); err != nil {
+		t.Fatalf("MkdirAll b: %v", err)
+	}
+	if err := os.MkdirAll(c, 0o755); err != nil {
+		t.Fatalf("MkdirAll c: %v", err)
+	}
+	if pkgName == ".git" {
+		if err := os.MkdirAll(filepath.Join(c, ".git"), 0o755); err != nil {
+			t.Fatalf("MkdirAll .git: %v", err)
+		}
+		return b, c
+	}
+	if manifest != "" || view != "" {
+		dir := b
+		if inCustom {
+			dir = c
+		}
+		createPackageFixture(t, dir, pkgName, manifest, view, false)
+	}
+	return b, c
+}
+
 func TestLoader_LoadPackage(t *testing.T) {
 	t.Parallel()
 	type testCase struct {
@@ -73,10 +99,10 @@ func TestLoader_LoadPackage(t *testing.T) {
 	tests := []testCase{
 		tc("custom", "custom-w", weatherManifest, "<div></div>", "custom", "", true),
 		tc("builtin", "builtin-w", calManifest, "<div></div>", "builtin", "", false),
+		tc("manifest_only", "react-only", weatherManifest, "", "custom", "", true),
 		tc("missing", "non-existent", "", "", "", "not found", false),
 		tc("hidden", ".hidden", "", "", "", "not found", false),
 		tc("missing_manifest", "bad-no-manifest", "", "<div></div>", "", "missing required file manifest.yaml", true),
-		tc("missing_view", "bad-no-view", weatherManifest, "", "", "missing required file manifest.yaml (or views/widget.html)", true),
 		tc("yaml_syntax_error", "bad-yaml", "name: [unclosed", "<div></div>", "", "manifest syntax error", false),
 		tc("disallowed_default", "has-default", defaultManifest, "<div></div>", "", "declares disallowed keyword 'default'", false),
 		tc("hidden_dirs_skipped", ".git", "", "", "", "not found", true),
@@ -84,29 +110,13 @@ func TestLoader_LoadPackage(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			tmp := t.TempDir()
-			b, c := filepath.Join(tmp, "b"), filepath.Join(tmp, "c")
-			if err := os.MkdirAll(b, 0o755); err != nil {
-				t.Fatalf("MkdirAll b: %v", err)
-			}
-			if err := os.MkdirAll(c, 0o755); err != nil {
-				t.Fatalf("MkdirAll c: %v", err)
-			}
-			if tt.pkgName == ".git" {
-				if err := os.MkdirAll(filepath.Join(c, ".git"), 0o755); err != nil {
-					t.Fatalf("MkdirAll .git: %v", err)
-				}
-			} else if tt.manifest != "" || tt.view != "" {
-				dir := b
-				if tt.inCustom {
-					dir = c
-				}
-				createPackageFixture(t, dir, tt.pkgName, tt.manifest, tt.view, false)
-			}
-			loader := widget.NewLoader(b, c)
-			pkg, err := loader.LoadPackage(tt.pkgName)
-			if (err != nil) != (tt.wantErr != "") || (tt.wantErr != "" && !strings.Contains(err.Error(), tt.wantErr)) || (err == nil && pkg.Source != tt.wantSource) {
+			b, c := setupLoadPackageDirs(t, tt.pkgName, tt.manifest, tt.view, tt.inCustom)
+			pkg, err := widget.NewLoader(b, c).LoadPackage(tt.pkgName)
+			if (err != nil) != (tt.wantErr != "") || (tt.wantErr != "" && !strings.Contains(err.Error(), tt.wantErr)) {
 				t.Fatalf("LoadPackage(%q) = (%v, %v), want source=%q, err=%q", tt.pkgName, pkg, err, tt.wantSource, tt.wantErr)
+			}
+			if err == nil && (pkg.Source != tt.wantSource || (pkg.ViewPath != "") != (tt.view != "")) {
+				t.Fatalf("LoadPackage(%q) = (source=%q, view=%q), want source=%q, wantView=%v", tt.pkgName, pkg.Source, pkg.ViewPath, tt.wantSource, tt.view != "")
 			}
 		})
 	}
@@ -121,7 +131,7 @@ func TestCheckPackageCompleteness(t *testing.T) {
 	}{
 		{"complete", "name: test", "<div></div>", true},
 		{"no_manifest", "", "<div></div>", false},
-		{"no_view", "name: test", "", false},
+		{"manifest_only", "name: test", "", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -154,6 +164,7 @@ func TestBuiltinPackagesAndAliases(t *testing.T) {
 			t.Parallel()
 			pkg, err := loader.LoadPackage(tc.name)
 			if err != nil || pkg.Type != tc.wantType || pkg.Manifest.Provider != tc.wantProv ||
+				pkg.ViewPath != "" ||
 				pkg.Manifest.DefaultDimensions.Cols != tc.wantCols || pkg.Manifest.DefaultDimensions.Rows != tc.wantRows ||
 				(tc.suppDims > 0 && len(pkg.Manifest.SupportedDimensions) != tc.suppDims) ||
 				(tc.hasConf && pkg.Manifest.ConfigSchema == nil) || pkg.Manifest.Validate() != nil {
@@ -175,6 +186,9 @@ func TestLoader_LegacyTestFixture(t *testing.T) {
 	}
 	if !pkg.HasAssets() {
 		t.Error("legacy-test fixture should expose an assets directory")
+	}
+	if pkg.ViewPath == "" {
+		t.Error("legacy-test fixture should expose a ViewPath")
 	}
 }
 
