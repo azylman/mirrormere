@@ -119,7 +119,7 @@ export function VoiceHud() {
         <Card
           id="voice-toast"
           variant="default"
-          padding="xs"
+          padding="none"
           interactive
           className={`voice-toast hidden flex-row${visible ? ' visible' : ''}`}
           style={{ display: visible ? 'flex' : 'none' }}
@@ -131,16 +131,18 @@ export function VoiceHud() {
             />
           }
         >
-          <span
-            id="voice-toast-badge"
-            className="voice-toast-badge"
-            data-engine={badgeText ?? undefined}
-            style={{ display: badgeText ? undefined : 'none' }}
-          >
-            {badgeText || null}
-          </span>
-          <span id="voice-toast-body" className="voice-toast-body">
-            {bodyText || null}
+          <span className="flex flex-row items-center gap-2 px-3 py-2">
+            <span
+              id="voice-toast-badge"
+              className="voice-toast-badge"
+              data-engine={badgeText ?? undefined}
+              style={{ display: badgeText ? undefined : 'none' }}
+            >
+              {badgeText || null}
+            </span>
+            <span id="voice-toast-body" className="voice-toast-body">
+              {bodyText || null}
+            </span>
           </span>
         </Card>
       </div>

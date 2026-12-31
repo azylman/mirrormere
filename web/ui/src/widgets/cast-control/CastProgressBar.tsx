@@ -78,7 +78,7 @@ export const CastProgressBar = memo(function CastProgressBar({
   return (
     <div className="cast-progress mt-1.5 flex min-w-0 flex-col gap-1 cast-short-narrow:mt-0 cast-short-wide:mt-0">
       <Progress.Root
-        size="xs"
+        size="sm"
         tone="accent"
         active={state === 'playing'}
         value={Math.round(elapsed)}

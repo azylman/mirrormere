@@ -10,7 +10,6 @@ import volumeMuteUrl from '../../assets/icons/volume-mute.svg';
 import volumeUrl from '../../assets/icons/volume.svg';
 import { Banner } from '@azylman/aerial-ui/banner';
 import { Button } from '@azylman/aerial-ui/button';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { Slider } from '@azylman/aerial-ui/slider';
 import { StatusDot, type StatusDotTone } from '@azylman/aerial-ui/status-dot';
 import { Toggle } from '@azylman/aerial-ui/toggle';
@@ -111,7 +110,7 @@ const DevicePillStrip = memo(function DevicePillStrip({
           <Toggle
             type="button"
             key={device.entity_id}
-            variant="pill"
+            variant="segmented"
             size="sm"
             touchTarget
             pressed={isSelected}
@@ -123,7 +122,6 @@ const DevicePillStrip = memo(function DevicePillStrip({
           >
             <StatusDot
               tone={DOT_TONE[dotState] ?? 'neutral'}
-              size="sm"
               pulse={dotState === 'playing' && isVisible}
               className={`cast-status-dot is-${dotState}`}
             />
@@ -282,7 +280,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
   if (entry.state === 'error') {
     return (
       <div className={STATE_VIEW_CLS} data-widget-id={id}>
-        <Banner tone="danger" size="sm" role="alert" className="cast-state-title w-auto">
+        <Banner tone="danger" role="alert" className="cast-state-title w-auto">
           Unable to load Cast Control.
         </Banner>
       </div>
@@ -337,14 +335,13 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
           onSelect={handleSelectDevice}
         />
         {!snapshot.ws_connected ? (
-          <Badge tone="warn" size="xs" role="status" className="cast-offline-badge shrink-0">Reconnecting</Badge>
+          <Badge tone="warn" size="sm" role="status" className="cast-offline-badge shrink-0">Reconnecting</Badge>
         ) : null}
       </div>
 
       {actionError !== null ? (
         <Banner
           tone="danger"
-          size="sm"
           role="alert"
           dismissLabel="Dismiss error"
           onDismiss={() => { setActionError(null); }}
@@ -371,11 +368,11 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
             ) : null}
             <div className="cast-badges mt-0.5 flex min-w-0 items-center justify-center gap-1.5 cast-wide:justify-start cast-short-narrow:hidden cast-short-wide:hidden">
               {activeDevice.app_name !== undefined ? (
-                <Badge tone="neutral" size="xs" className="cast-app-badge max-w-[160px] overflow-hidden">
+                <Badge tone="neutral" size="sm" className="cast-app-badge max-w-[160px] overflow-hidden">
                   <span className="overflow-hidden text-ellipsis whitespace-nowrap">{activeDevice.app_name}</span>
                 </Badge>
               ) : null}
-              <Badge tone={BADGE_TONE[dotState] ?? 'neutral'} size="xs" className={`cast-state-badge is-${dotState} max-w-[160px] overflow-hidden`}>
+              <Badge tone={BADGE_TONE[dotState] ?? 'neutral'} size="sm" className={`cast-state-badge is-${dotState} max-w-[160px] overflow-hidden`}>
                 <span className="overflow-hidden text-ellipsis whitespace-nowrap">{stateDisplayLabel(activeDevice.state)}</span>
               </Badge>
             </div>
@@ -396,31 +393,31 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
               data-prevent-screen-swipe=""
             >
               <div className="cast-transport flex items-center justify-center gap-3">
-                <IconButton type="button" variant="secondary" size="touch" className="cast-btn" aria-label="Previous track" disabled={isBusy || !supportsPrev} onClick={() => { void sendAction(activeDevice, 'media_previous_track'); }}>
+                <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="cast-btn" aria-label="Previous track" disabled={isBusy || !supportsPrev} onClick={() => { void sendAction(activeDevice, 'media_previous_track'); }}>
                   <CastPrevIcon />
-                </IconButton>
-                <Button type="button" variant="primary" size="touch" className="cast-btn cast-btn-primary" aria-label={isPlaying ? 'Pause' : 'Play'} disabled={isBusy || !supportsPlayPause} onClick={() => { void sendAction(activeDevice, 'media_play_pause'); }}>
+                </Button>
+                <Button type="button" variant="primary" size="md" touchTarget className="cast-btn cast-btn-primary" aria-label={isPlaying ? 'Pause' : 'Play'} disabled={isBusy || !supportsPlayPause} onClick={() => { void sendAction(activeDevice, 'media_play_pause'); }}>
                   {isPlaying ? <CastPauseIcon /> : <CastPlayIcon />}
                 </Button>
-                <IconButton type="button" variant="secondary" size="touch" className="cast-btn" aria-label="Next track" disabled={isBusy || !supportsNext} onClick={() => { void sendAction(activeDevice, 'media_next_track'); }}>
+                <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="cast-btn" aria-label="Next track" disabled={isBusy || !supportsNext} onClick={() => { void sendAction(activeDevice, 'media_next_track'); }}>
                   <CastNextIcon />
-                </IconButton>
-                <IconButton type="button" variant="secondary" size="touch" className="cast-btn" aria-label="Stop" disabled={isBusy || !supportsStop} onClick={() => { void sendAction(activeDevice, 'media_stop'); }}>
+                </Button>
+                <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="cast-btn" aria-label="Stop" disabled={isBusy || !supportsStop} onClick={() => { void sendAction(activeDevice, 'media_stop'); }}>
                   <CastStopIcon />
-                </IconButton>
+                </Button>
               </div>
 
               {supportsVolumeSet || supportsVolumeMute ? (
                 <div className="cast-volume flex w-full min-w-0 items-center gap-2 cast-xl:w-auto cast-xl:max-w-[240px] cast-xl:flex-[1_1_160px]" data-prevent-screen-swipe="">
                   {supportsVolumeMute ? (
-                    <Toggle type="button" variant="pill" size="touch" pressed={isMuted} className={`cast-btn cast-btn-mute${isMuted ? ' is-muted' : ''}`} aria-label={isMuted ? 'Unmute' : 'Mute'} disabled={isBusy} onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}>
+                    <Toggle type="button" variant="segmented" size="md" touchTarget pressed={isMuted} className={`cast-btn cast-btn-mute${isMuted ? ' is-muted' : ''}`} aria-label={isMuted ? 'Unmute' : 'Mute'} disabled={isBusy} onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}>
                       {isMuted ? <CastMutedIcon /> : <CastVolumeIcon />}
                     </Toggle>
                   ) : null}
                   {supportsVolumeSet ? (
                     hasVolumeLevel ? (
                       <>
-                        <Slider.Root className="cast-volume-slider min-w-[80px] flex-1 cursor-pointer touch-none justify-center" size="touch" min={0} max={1} step={0.01} value={volumeValue} data-prevent-screen-swipe="" onValueChange={(v) => { handleVolumeChange(activeDevice, v); }} onValueCommitted={(v) => { handleVolumeCommit(activeDevice, v); }}>
+                        <Slider.Root className="cast-volume-slider min-w-[80px] flex-1 cursor-pointer touch-none justify-center" size="md" touchTarget min={0} max={1} step={0.01} value={volumeValue} data-prevent-screen-swipe="" onValueChange={(v) => { handleVolumeChange(activeDevice, v); }} onValueCommitted={(v) => { handleVolumeCommit(activeDevice, v); }}>
                           <Slider.Control><Slider.Track><Slider.Indicator /><Slider.Thumb aria-label="Volume" /></Slider.Track></Slider.Control>
                         </Slider.Root>
                         <span className="cast-volume-value min-w-[36px] text-right text-xs font-bold tabular-nums text-ink-muted">{volumePercent}%</span>

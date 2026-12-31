@@ -295,7 +295,6 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
   return (
     <Dialog.Root
-      animated={false}
       open
       onOpenChange={(open) => {
         if (!open) {
@@ -304,16 +303,17 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop />
+        <Dialog.Backdrop data-motion="reduced" />
         <Dialog.Popup
           size="fullscreen"
           flush
+          data-motion="reduced"
           id="layout-editor-overlay"
           className="layout-editor-overlay flex flex-col select-none"
           data-prevent-screen-swipe="true"
           aria-label="Layout Editor"
         >
-          <AppHeader variant="bar" sticky={false} className="header-zone layout-editor-toolbar">
+          <AppHeader sticky={false} className="header-zone layout-editor-toolbar">
             <div className="flex w-full items-center justify-between gap-2">
               <div className="layout-editor-status flex items-center gap-2 font-sans text-base font-extrabold tracking-wide text-ink" data-testid="layout-editor-status">
                 {occupied}/{totalCells} cells • Auto-spacer padded
@@ -363,8 +363,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
         ) : (
           <Card
             ref={gridRef}
-            padding="sm"
-            elevation="sm"
+            padding="default"
             className="layout-editor-grid relative grid h-full w-full gap-3.5"
             data-testid="layout-editor-grid"
             style={gridStyle}
@@ -399,7 +398,6 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                 <Card
                   key={w.widget_id}
                   padding="none"
-                  elevation="sm"
                   tone={w.pinned ? 'warn' : 'default'}
                   className={`widget-card layout-editor-card relative z-10 flex cursor-grab flex-col overflow-hidden touch-none transition-[box-shadow,border-color,transform] duration-150 ease-out motion-reduce:transition-none ${w.pinned ? 'pinned' : ''} ${isDragging ? 'dragging cursor-grabbing' : ''}`}
                   data-widget-id={w.widget_id}
@@ -416,9 +414,9 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                   <div className={isDragging ? 'flex min-h-0 flex-1 flex-col opacity-55' : 'flex min-h-0 flex-1 flex-col'}>
                   <div className="layout-editor-card-header flex items-center gap-2 border-b border-border bg-surface-elevated px-4 py-3">
                     <span className="layout-editor-card-title min-w-0 flex-1 overflow-hidden font-sans text-sm font-extrabold text-ellipsis whitespace-nowrap text-ink">{w.widget_id}</span>
-                    <Badge tone="accent" size="xs" className="layout-editor-card-type">{w.type}</Badge>
+                    <Badge tone="accent" size="sm" className="layout-editor-card-type">{w.type}</Badge>
                     <Toggle
-                      variant="pill" size="xs" touchTarget pressed={w.pinned}
+                      variant="segmented" size="sm" touchTarget pressed={w.pinned}
                       className={`layout-editor-pin-btn${w.pinned ? ' active' : ''}`}
                       type="button" aria-label={w.pinned ? 'Unpin Widget' : 'Pin Widget'} title={w.pinned ? 'Unpin Widget' : 'Pin Widget'}
                       onClick={(e) => { e.stopPropagation(); handleTogglePin(w.widget_id); }}
@@ -436,7 +434,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                       const isActive = w.dimensions[0] === cols && w.dimensions[1] === rows;
                       return (
                         <Toggle
-                          key={`${cols}x${rows}`} variant="pill" size="xs" touchTarget pressed={isActive}
+                          key={`${cols}x${rows}`} variant="segmented" size="sm" touchTarget pressed={isActive}
                           className={`layout-editor-size-chip${isActive ? ' active' : ''}`}
                           type="button" aria-label={`Resize to ${cols} by ${rows}`}
                           onClick={(e) => { e.stopPropagation(); handleResize(w.widget_id, [cols, rows]); }}

@@ -360,7 +360,7 @@ export function VideoSlot({
           aria-label="Waking Stream"
         >
           <span className="text-accent [html[data-visible='false']_&_svg]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&_svg]:[animation-play-state:paused]">
-            <Spinner size="lg" className="video-spinner-ring" />
+            <Spinner size="md" className="video-spinner-ring" />
           </span>
           <span className="video-spinner-text font-sans text-sm font-medium tracking-wider text-accent">Waking Stream...</span>
         </div>

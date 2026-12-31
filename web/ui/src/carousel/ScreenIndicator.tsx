@@ -1,5 +1,5 @@
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Button } from '@azylman/aerial-ui/button';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import unlockUrl from '../assets/icons/unlock.svg';
@@ -71,11 +71,12 @@ export function ScreenIndicator({
       onPointerCancel={onPointerCancel}
     >
       {dots.map((i) => (
-        <IconButton
+        <Button
           key={i}
           type="button"
           variant="ghost"
-          size="xs"
+          size="sm"
+          iconOnly
           touchTarget
           className={i === active ? 'screen-indicator-dot screen-dot active group h-full min-w-9' : 'screen-indicator-dot screen-dot group h-full min-w-9'}
           aria-label={`Screen ${i + 1} of ${total}`}
@@ -89,13 +90,13 @@ export function ScreenIndicator({
           >
             <span className={`screen-indicator-pill-body absolute top-0 left-1 h-2 w-[18px] will-change-transform transition-transform duration-[250ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none${i === active ? ' scale-x-100 bg-accent' : ' scale-x-0 bg-ink-muted'}`} />
           </span>
-        </IconButton>
+        </Button>
       ))}
       {visible && onTogglePin ? (
         <Toggle
           type="button"
           variant="ghost"
-          size="xs"
+          size="sm"
           touchTarget
           pressed={pinned}
           className={pinned ? 'screen-indicator-pin active h-full min-w-9' : 'screen-indicator-pin h-full min-w-9'}

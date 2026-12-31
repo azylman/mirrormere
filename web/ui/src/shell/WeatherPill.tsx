@@ -74,23 +74,24 @@ export function WeatherPill() {
   return (
     <div className="header-weather flex items-center" id="header-weather">
       <Card
-        className="pill-badge weather-pill flex-row items-center gap-3.5"
+        className="pill-badge weather-pill"
         id="weather-pill"
-        padding="xs"
-        elevation="sm"
+        padding="none"
       >
-        <span className="weather-condition inline-flex shrink-0 items-center justify-center leading-none" id="weather-condition" title={conditionToken || undefined}>
-          <WeatherIcon name={iconKey} size={26} />
-        </span>
-        <div className="weather-details flex flex-col justify-center leading-tight" id="weather-details">
-          <div className="weather-primary-row flex items-baseline gap-[7px]">
-            <span className="weather-temp font-sans text-lg leading-none font-semibold tracking-tight text-ink tabular-nums" id="weather-temp">
-              {tempText}
+        <div className="flex flex-row items-center gap-3.5 px-3.5 py-2">
+          <span className="weather-condition inline-flex shrink-0 items-center justify-center leading-none" id="weather-condition" title={conditionToken || undefined}>
+            <WeatherIcon name={iconKey} size={26} />
+          </span>
+          <div className="weather-details flex flex-col justify-center leading-tight" id="weather-details">
+            <div className="weather-primary-row flex items-baseline gap-[7px]">
+              <span className="weather-temp font-sans text-lg leading-none font-semibold tracking-tight text-ink tabular-nums" id="weather-temp">
+                {tempText}
+              </span>
+            </div>
+            <span className="weather-desc text-xs leading-tight font-extrabold tracking-normal text-ok capitalize" id="weather-desc">
+              {descText}
             </span>
           </div>
-          <span className="weather-desc text-xs leading-tight font-extrabold tracking-normal text-ok capitalize" id="weather-desc">
-            {descText}
-          </span>
         </div>
       </Card>
     </div>

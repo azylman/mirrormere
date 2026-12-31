@@ -445,13 +445,13 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
     <div className="live-view-viewport absolute inset-0 flex h-full w-full items-center justify-center overflow-hidden bg-media-stage">
       <img ref={imgRef} className={`live-view-mjpeg absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`} alt={title} src={cachedSnapshotUrl ?? undefined} style={showImg ? undefined : { display: 'none' }} />
       <video ref={videoRef} className={`live-view-media absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`} autoPlay playsInline muted poster={posterUrl || undefined} style={videoStyle} />
-      <Badge surface="media-strong" size="sm" className="live-view-badge absolute top-2 left-2 z-[2] pointer-events-none">
-        <StatusDot tone="ok" size="xs" className="live-view-dot mm-video-badge-dot" />
+      <Badge surface="media" size="sm" className="live-view-badge absolute top-2 left-2 z-[2] pointer-events-none">
+        <StatusDot tone="ok" className="live-view-dot mm-video-badge-dot" />
         <span className="live-view-title mm-video-text-shadow text-sm font-semibold tracking-wide">{title}</span>
       </Badge>
       <div className={`live-view-spinner mm-video-spinner-backdrop absolute inset-0 items-center justify-center z-10 pointer-events-none ${isLoading ? 'flex' : 'hidden'}`}>
         <span className="text-accent">
-          <Spinner size="lg" className="video-spinner-ring mm-video-spinner-ring" />
+          <Spinner size="md" className="video-spinner-ring mm-video-spinner-ring" />
         </span>
       </div>
     </div>

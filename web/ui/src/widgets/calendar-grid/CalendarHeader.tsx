@@ -2,7 +2,6 @@ import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { Icon } from '@azylman/aerial-ui/icon';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { Tabs } from '@azylman/aerial-ui/tabs';
 import { Toggle } from '@azylman/aerial-ui/toggle';
@@ -61,14 +60,15 @@ export function CalendarHeader({
         </h2>
 
         <Card
-          variant="inset"
+          variant="recessed"
           padding="none"
           className="cf-date-row cf-date-pill inline-flex flex-row items-center gap-0.5 shrink-0 overflow-visible"
         >
-          <IconButton
+          <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
+            iconOnly
             touchTarget
             className="cf-nav-btn cf-prev-btn"
             aria-label="Previous date range"
@@ -76,7 +76,7 @@ export function CalendarHeader({
             onClick={onPrev}
           >
             <Icon name="chevron-left" size={13} strokeWidth={2.6} />
-          </IconButton>
+          </Button>
           <div className="cf-subtitle flex items-center px-1 text-sm font-bold text-ink whitespace-nowrap">
             <span
               className={`cf-range-label cf-label-5day font-bold${
@@ -107,10 +107,11 @@ export function CalendarHeader({
               {rangeLabelDay}
             </span>
           </div>
-          <IconButton
+          <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
+            iconOnly
             touchTarget
             className="cf-nav-btn cf-next-btn"
             aria-label="Next date range"
@@ -118,11 +119,11 @@ export function CalendarHeader({
             onClick={onNext}
           >
             <Icon name="chevron-right" size={13} strokeWidth={2.6} />
-          </IconButton>
+          </Button>
           <Button
             type="button"
             variant="primary"
-            size="xs"
+            size="sm"
             touchTarget
             className={`cf-today-badge ml-1${pageOffset !== 0 ? '' : ' hidden'}`}
             title="Return to today"
@@ -135,7 +136,7 @@ export function CalendarHeader({
         {syncMessage && (
           <Badge
             tone="accent"
-            size="xs"
+            size="sm"
             className="cf-sync-indicator"
             role="status"
             aria-live="polite"
@@ -156,7 +157,7 @@ export function CalendarHeader({
                   type="button"
                   key={m.name || i}
                   variant="ghost"
-                  size="xs"
+                  size="sm"
                   touchTarget
                   data-member={m.name}
                   pressed={isSelected}
@@ -169,7 +170,6 @@ export function CalendarHeader({
                   <span className={`inline-flex items-center gap-[5px]${isDimmed ? ' opacity-45' : ' opacity-100'}`}>
                     <StatusDot
                       className="cf-member-dot"
-                      size="xs"
                       color={m.color}
                     />
                     <span className="cf-member-name text-xs font-bold text-ink leading-none">

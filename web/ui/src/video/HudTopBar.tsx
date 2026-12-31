@@ -1,5 +1,5 @@
 import { Badge } from '@azylman/aerial-ui/badge';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Button } from '@azylman/aerial-ui/button';
 import { Slider } from '@azylman/aerial-ui/slider';
 import { HudBackIcon, HudHomeIcon, HudMuteIcon, HudUnmuteIcon } from './HudIcons';
 
@@ -45,10 +45,11 @@ export function HudTopBar({
         onPointerDown={stopProp}
         onTouchStart={stopProp}
       >
-        <IconButton
+        <Button
           type="button"
           variant="secondary"
           size="md"
+          iconOnly
           touchTarget
           id="video-hud-back-btn"
           className="video-hud-btn video-hud-nav-btn"
@@ -57,11 +58,12 @@ export function HudTopBar({
           onClick={onBack}
         >
           <HudBackIcon />
-        </IconButton>
-        <IconButton
+        </Button>
+        <Button
           type="button"
           variant="secondary"
           size="md"
+          iconOnly
           touchTarget
           id="video-hud-home-btn"
           className="video-hud-btn video-hud-nav-btn"
@@ -70,7 +72,7 @@ export function HudTopBar({
           onClick={onHome}
         >
           <HudHomeIcon />
-        </IconButton>
+        </Button>
       </div>
 
       <div className="pointer-events-none absolute top-6 left-1/2 z-[85] -translate-x-1/2">
@@ -91,10 +93,11 @@ export function HudTopBar({
         onPointerDown={stopProp}
         onTouchStart={stopProp}
       >
-        <IconButton
+        <Button
           type="button"
           variant="secondary"
           size="md"
+          iconOnly
           touchTarget
           id="video-hud-dismiss-btn"
           className="video-hud-btn video-hud-dismiss"
@@ -103,12 +106,13 @@ export function HudTopBar({
           onClick={onDismiss}
         >
           ✕
-        </IconButton>
+        </Button>
         <div className={`video-hud-volume-container my-1.5 box-border flex h-[110px] w-8 items-center justify-center py-1 transition-opacity duration-200 ease-out motion-reduce:transition-none${isMuted ? ' opacity-40' : ''}`}>
           <Slider.Root
             id="video-hud-volume-slider"
             className={`video-hud-volume-slider relative m-0 flex h-full w-7 justify-center touch-none${isMuted ? ' muted' : ''}`}
-            size="touch"
+            size="md"
+            touchTarget
             orientation="vertical"
             min={0}
             max={100}
@@ -129,10 +133,11 @@ export function HudTopBar({
             </Slider.Control>
           </Slider.Root>
         </div>
-        <IconButton
+        <Button
           type="button"
           variant={isMuted ? 'ghost' : 'secondary'}
           size="md"
+          iconOnly
           touchTarget
           id="video-hud-mute-btn"
           className={`video-hud-btn video-hud-mute${isMuted ? ' muted' : ''}`}
@@ -147,7 +152,7 @@ export function HudTopBar({
           >
             {isMuted ? <HudMuteIcon /> : <HudUnmuteIcon />}
           </span>
-        </IconButton>
+        </Button>
       </div>
     </div>
   );

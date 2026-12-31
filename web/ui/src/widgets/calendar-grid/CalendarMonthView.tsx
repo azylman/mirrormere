@@ -127,7 +127,7 @@ export function CalendarMonthView({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       className="cf-month-day-header pointer-events-auto w-full justify-between"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -135,7 +135,7 @@ export function CalendarMonthView({
                       }}
                     >
                       {day.is_today ? (
-                        <Badge tone="accent" size="xs" className="cf-day-num cf-today-num">
+                        <Badge tone="accent" size="sm" className="cf-day-num cf-today-num">
                           {day.day_of_month}
                         </Badge>
                       ) : (
@@ -146,7 +146,7 @@ export function CalendarMonthView({
                       {specialStatus === 'birthday' && (
                         <Badge
                           tone="accent"
-                          size="xs"
+                          size="sm"
                           className="cf-special-pill cf-pill-birthday pointer-events-none"
                         >
                           {bdayPillText}
@@ -155,7 +155,7 @@ export function CalendarMonthView({
                       {specialStatus === 'holiday' && (
                         <Badge
                           tone="warn"
-                          size="xs"
+                          size="sm"
                           className="cf-special-pill cf-pill-holiday pointer-events-none"
                         >
                           ✨ Holiday
@@ -172,7 +172,6 @@ export function CalendarMonthView({
                           return (
                             <StatusDot
                               key={dIdx}
-                              size="xs"
                               tone={dot.is_shared ? 'accent' : 'danger'}
                               {...(dotColor ? { color: dotColor } : {})}
                               className={`cf-month-dot cf-pattern-${dot.pattern || 'solid'} ${dotPatternClass(dot.pattern)} ${
@@ -193,7 +192,7 @@ export function CalendarMonthView({
                               key={ev.id}
                               type="button"
                               variant="ghost"
-                              size="xs"
+                              size="sm"
                               className="cf-month-event-title cf-event-clickable pointer-events-auto w-full justify-start overflow-hidden"
                               data-event-id={ev.id}
                               title={ev.title}
@@ -211,7 +210,7 @@ export function CalendarMonthView({
                             <Button
                               type="button"
                               variant="ghost"
-                              size="xs"
+                              size="sm"
                               className="cf-month-more pointer-events-auto w-full justify-start"
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -228,7 +227,7 @@ export function CalendarMonthView({
                         <Button
                           type="button"
                           variant="ghost"
-                          size="xs"
+                          size="sm"
                           className="cf-month-event-title cf-event-clickable pointer-events-auto w-full justify-start overflow-hidden"
                           title={day.event_title}
                           onClick={(e) => {

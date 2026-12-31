@@ -1,5 +1,5 @@
 import { Icon } from '@azylman/aerial-ui/icon';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Button } from '@azylman/aerial-ui/button';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { fetchLayoutEditor } from '../editor/api';
@@ -103,12 +103,14 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
 
   return (
     <div className="header-settings relative inline-flex items-center" id="header-settings">
-      <IconButton
+      <Button
         ref={triggerRef}
         id="header-settings-btn"
         type="button"
         variant="secondary"
-        size="touch"
+        size="md"
+        iconOnly
+        touchTarget
         className="header-settings-btn group relative"
         aria-label="Display Settings"
         aria-haspopup="dialog"
@@ -140,11 +142,10 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
         }}
       >
         {GEAR_ICON}
-      </IconButton>
+      </Button>
       {themeMode === 'manual' ? (
         <StatusDot
           tone="accent"
-          size="xs"
           className="pointer-events-none absolute right-[5px] bottom-[5px]"
         />
       ) : null}

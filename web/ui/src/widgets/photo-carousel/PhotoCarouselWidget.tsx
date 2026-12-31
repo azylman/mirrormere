@@ -1,6 +1,5 @@
 import { Button } from '@azylman/aerial-ui/button';
 import { Icon } from '@azylman/aerial-ui/icon';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import { useEffect, useRef, useState } from 'react';
 import { useWidget } from '../../store/hooks';
@@ -119,7 +118,7 @@ function PhotoMediaSlot({
           onClick={isPlaying && isGif ? (e) => { e.stopPropagation(); onStopVideo(); } : undefined}
         />
       )}
-      {canPlay && isPlayable && Boolean(rawUrl) && !isPlaying && <IconButton type="button" variant="secondary" size="touch" className="photo-video-play-btn pointer-events-auto absolute top-[14px] right-[14px] z-[4]" aria-label="Play video" onClick={(e) => { e.stopPropagation(); onPlayVideo(rawUrl); }}><span className="inline-flex [&_svg]:size-[22px]"><HudPlayIcon /></span></IconButton>}
+      {canPlay && isPlayable && Boolean(rawUrl) && !isPlaying && <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="photo-video-play-btn pointer-events-auto absolute top-[14px] right-[14px] z-[4]" aria-label="Play video" onClick={(e) => { e.stopPropagation(); onPlayVideo(rawUrl); }}><span className="inline-flex [&_svg]:size-[22px]"><HudPlayIcon /></span></Button>}
     </>
   );
 }
@@ -215,9 +214,9 @@ interface PhotoTransportControlsProps {
 function PhotoTransportControls({ visible, isPaused, onPrev, onNext, onTogglePause }: PhotoTransportControlsProps) {
   return (
     <div role="toolbar" aria-label="Photo controls" className={`photo-transport-controls absolute bottom-[14px] left-1/2 -translate-x-1/2 z-[5] inline-flex flex-row items-center justify-center gap-2 p-1.5 rounded-full bg-scrim border border-border shadow-md box-border transition-[opacity,background-color,border-color,box-shadow] duration-200 ease-in-out${visible ? ' visible opacity-100 pointer-events-auto' : ' opacity-0 pointer-events-none'}`}>
-      <IconButton type="button" variant="secondary" size="md" touchTarget className="photo-nav-btn photo-nav-prev" aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); onPrev(); }}><HudPrevIcon /></IconButton>
-      <Toggle type="button" variant="pill" size="md" touchTarget pressed={isPaused} className="photo-nav-btn photo-pause-pill" aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'} data-paused={isPaused ? 'true' : 'false'} onClick={(e) => { e.stopPropagation(); onTogglePause(); }}>{isPaused ? <HudPlayIcon /> : <HudPauseIcon />}</Toggle>
-      <IconButton type="button" variant="secondary" size="md" touchTarget className="photo-nav-btn photo-nav-next" aria-label="Next photo" onClick={(e) => { e.stopPropagation(); onNext(); }}><HudNextIcon /></IconButton>
+      <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="photo-nav-btn photo-nav-prev" aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); onPrev(); }}><HudPrevIcon /></Button>
+      <Toggle type="button" variant="media" size="md" touchTarget pressed={isPaused} className="photo-nav-btn photo-pause-pill" aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'} data-paused={isPaused ? 'true' : 'false'} onClick={(e) => { e.stopPropagation(); onTogglePause(); }}>{isPaused ? <HudPlayIcon /> : <HudPauseIcon />}</Toggle>
+      <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="photo-nav-btn photo-nav-next" aria-label="Next photo" onClick={(e) => { e.stopPropagation(); onNext(); }}><HudNextIcon /></Button>
     </div>
   );
 }
@@ -463,7 +462,7 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
       ) : (
         <div className="photo-viewport dither absolute inset-0 w-full h-full overflow-hidden rounded-xl flex items-center justify-center bg-surface">
           <PhotoBackdrop currentUrl={current.backdropUrl} nextUrl={next.backdropUrl} isTransitioning={isTransitioning} hasBackdrop={hasBackdrop} isCurrentPane={isCurrentPane} />
-          {photos.length > 1 && <Button type="button" variant="ghost" size="touch" className="photo-stage-hit-target absolute inset-0 z-[2] size-full touch-manipulation" aria-label="Previous or next photo" onClick={handleStageClick} />}
+          {photos.length > 1 && <Button type="button" variant="ghost" size="md" touchTarget className="photo-stage-hit-target absolute inset-0 z-[2] size-full touch-manipulation" aria-label="Previous or next photo" onClick={handleStageClick} />}
           <PhotoForeground
             currentUrl={current.fgUrl} currentSecondaryUrl={current.companionFgUrl || undefined}
             currentRawUrl={current.rawUrl} currentSecondaryRawUrl={current.companionRawUrl}

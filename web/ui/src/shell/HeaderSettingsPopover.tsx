@@ -50,7 +50,6 @@ export function HeaderSettingsPopover({
 }: HeaderSettingsPopoverProps) {
   return (
     <Popover.Root
-      animated={false}
       open={open}
       onOpenChange={(nextOpen, eventDetails) => {
         if (
@@ -79,6 +78,7 @@ export function HeaderSettingsPopover({
         >
           <Popover.Popup
             id="header-settings-menu"
+            data-motion="reduced"
             className="header-settings-popover flex w-[296px] max-w-[calc(100vw-32px)] flex-col"
             aria-label="Display Settings"
             data-prevent-screen-swipe="true"
@@ -95,7 +95,8 @@ export function HeaderSettingsPopover({
                 </div>
                 <ToggleGroup
                   variant="segmented"
-                  size="touch"
+                  size="md"
+                  touchTarget
                   className="settings-theme-segment grid w-full grid-cols-3"
                   aria-label="Color Theme"
                   value={[override ?? 'auto']}
@@ -145,9 +146,9 @@ export function HeaderSettingsPopover({
                   <Card
                     id="header-layout-btn"
                     variant="recessed"
-                    padding="xs"
+                    padding="none"
                     interactive
-                    className="settings-action-btn w-full flex-row items-center justify-start gap-3"
+                    className="settings-action-btn w-full"
                     render={
                       <button
                         type="button"
@@ -156,12 +157,14 @@ export function HeaderSettingsPopover({
                       />
                     }
                   >
-                    <span className="settings-action-badge inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">{GRID_ICON}</span>
-                    <span className="settings-action-copy flex min-w-0 flex-1 flex-col">
-                      <span className="settings-action-title font-sans text-sm leading-tight font-extrabold">Edit Layout</span>
-                      <span className="settings-action-subtitle text-xs leading-tight font-semibold text-ink-muted">Rearrange &amp; resize widgets</span>
+                    <span className="flex w-full flex-row items-center justify-start gap-3 px-3 py-2.5">
+                      <span className="settings-action-badge inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">{GRID_ICON}</span>
+                      <span className="settings-action-copy flex min-w-0 flex-1 flex-col">
+                        <span className="settings-action-title font-sans text-sm leading-tight font-extrabold">Edit Layout</span>
+                        <span className="settings-action-subtitle text-xs leading-tight font-semibold text-ink-muted">Rearrange &amp; resize widgets</span>
+                      </span>
+                      {CHEVRON_ICON}
                     </span>
-                    {CHEVRON_ICON}
                   </Card>
                 </div>
               ) : null}

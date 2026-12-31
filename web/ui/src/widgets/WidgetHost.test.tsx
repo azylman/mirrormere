@@ -342,11 +342,11 @@ describe('WidgetHost Card padding and clipping', () => {
     useDisplayStore.setState(initial, true);
   });
 
-  it('keeps md padding for school-day weather without current conditions and drops padding once current conditions arrive', () => {
+  it('keeps default padding for school-day weather without current conditions and drops padding once current conditions arrive', () => {
     seedWidget('wx-empty', widgetMeta('weather-forecast', { mode: 'school-day' }, [2, 1]), undefined, 'loading');
     const empty = render(<WidgetHost id="wx-empty" origin={[0, 0]} dimensions={[2, 1]} />);
     const emptyCard = empty.container.querySelector('.widget-card');
-    expect(emptyCard?.getAttribute('data-padding')).toBe('md');
+    expect(emptyCard?.getAttribute('data-padding')).toBe('default');
     expect(emptyCard?.classList.contains('flex')).toBe(true);
     expect(emptyCard?.classList.contains('flex-col')).toBe(true);
     expect(emptyCard?.classList.contains('overflow-hidden')).toBe(true);
@@ -354,12 +354,12 @@ describe('WidgetHost Card padding and clipping', () => {
 
     seedWidget('wx-error', widgetMeta('weather-forecast', { mode: 'school-day' }, [2, 1]), {}, 'error');
     const errored = render(<WidgetHost id="wx-error" origin={[0, 0]} dimensions={[2, 1]} />);
-    expect(errored.container.querySelector('.widget-card')?.getAttribute('data-padding')).toBe('md');
+    expect(errored.container.querySelector('.widget-card')?.getAttribute('data-padding')).toBe('default');
     errored.unmount();
 
     seedWidget('wx-array', widgetMeta('weather-forecast', { mode: 'school-day' }, [2, 1]), [], 'error');
     const arrData = render(<WidgetHost id="wx-array" origin={[0, 0]} dimensions={[2, 1]} />);
-    expect(arrData.container.querySelector('.widget-card')?.getAttribute('data-padding')).toBe('md');
+    expect(arrData.container.querySelector('.widget-card')?.getAttribute('data-padding')).toBe('default');
     arrData.unmount();
 
     seedWidget('wx-ready', widgetMeta('weather-forecast', { mode: 'school-day' }, [2, 1]), { current: { temperature: 64 } }, 'healthy');
@@ -379,7 +379,7 @@ describe('WidgetHost Card padding and clipping', () => {
 
     seedWidget('wx-normal', widgetMeta('weather-forecast', {}, [2, 1]), { current: { temperature: 64 } }, 'healthy');
     const normal = render(<WidgetHost id="wx-normal" origin={[0, 0]} dimensions={[2, 1]} />);
-    expect(normal.container.querySelector('.widget-card')?.getAttribute('data-padding')).toBe('md');
+    expect(normal.container.querySelector('.widget-card')?.getAttribute('data-padding')).toBe('default');
     normal.unmount();
   });
 });

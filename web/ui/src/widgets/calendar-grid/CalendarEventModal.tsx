@@ -94,7 +94,6 @@ export function CalendarEventModal({
 
   return (
     <Dialog.Root
-      animated={false}
       open={Boolean(event)}
       onOpenChange={(open) => {
         if (!open) {
@@ -104,10 +103,11 @@ export function CalendarEventModal({
     >
       {event ? (
         <Dialog.Portal>
-          <Dialog.Backdrop className="cf-modal-backdrop" />
+          <Dialog.Backdrop data-motion="reduced" className="cf-modal-backdrop" />
           <Dialog.Popup
             size="sm"
             flush
+            data-motion="reduced"
             className="cf-modal-popup w-[min(440px,calc(100vw-32px))]"
             aria-label={modalTitle}
           >
@@ -206,14 +206,16 @@ export function CalendarEventModal({
               return (
                 <Card
                   variant="recessed"
-                  padding="xs"
+                  padding="none"
                   className={`cf-modal-description overflow-y-auto break-words whitespace-pre-wrap overscroll-contain ${
                     isMealie ? 'max-h-[320px]' : 'max-h-[120px]'
                   }`}
                 >
-                  <span className={isMealie ? 'text-sm leading-normal text-ink-muted' : 'text-xs leading-snug text-ink-muted'}>
-                    {desc}
-                  </span>
+                  <div className="px-3 py-2">
+                    <span className={isMealie ? 'text-sm leading-normal text-ink-muted' : 'text-xs leading-snug text-ink-muted'}>
+                      {desc}
+                    </span>
+                  </div>
                 </Card>
               );
             })() : null}

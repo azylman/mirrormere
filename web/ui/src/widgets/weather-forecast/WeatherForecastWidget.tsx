@@ -268,7 +268,7 @@ function renderCurrentHeader(props: WeatherCurrentHeaderProps) {
   return (
     <div className="weather-header flex items-center justify-between pb-3 border-b border-border mb-[6px] shrink-0 group-has-[.weather-school-day-strip]/weather:hidden">
       <div className="weather-header-left flex items-center gap-3 min-w-0">
-        <IconBadge tone="warn" size="lg" shape="rounded" className="weather-icon-badge" title={conditionText}>
+        <IconBadge tone="warn" size="md" className="weather-icon-badge" title={conditionText}>
           <WeatherIcon name={iconName} size={20} />
         </IconBadge>
         <div className="weather-header-titles flex flex-col min-w-0">
@@ -316,12 +316,12 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
         >
           <span className={`weather-school-day-name weather-school-day-slot-name relative z-[2] text-sm font-extrabold uppercase tracking-wide ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</span>
           {item.birthdayBanner && (
-            <Badge tone="warn" size="xs" className="weather-school-day-birthday-badge relative z-[2] mt-[2px]">
+            <Badge tone="warn" size="sm" className="weather-school-day-birthday-badge relative z-[2] mt-[2px]">
               <span className="font-extrabold tracking-wide">{item.birthdayBanner}</span>
             </Badge>
           )}
           {activeStyleLabel && item.slot === 'evening' && (
-            <Badge surface="media-strong" size="xs" className="weather-school-day-style-badge absolute top-[10px] right-3 z-[2] pointer-events-none">
+            <Badge surface="media" size="sm" className="weather-school-day-style-badge absolute top-[10px] right-3 z-[2] pointer-events-none">
               <span className="font-bold tracking-wide">{activeStyleLabel}</span>
             </Badge>
           )}
@@ -468,7 +468,7 @@ export function WeatherForecastWidget({ id }: WidgetComponentProps) {
   return (
     <div className="widget-weather group/weather flex flex-col flex-1 justify-between min-h-0 w-full h-full overflow-hidden has-[.weather-school-day-strip]:block has-[.weather-school-day-strip]:p-0">
       {isError && (
-        <Banner tone="danger" size="sm" icon={<span className="error-icon">⚠</span>} className="widget-error-banner mb-[6px] shrink-0">
+        <Banner tone="danger" icon={<span className="error-icon">⚠</span>} className="widget-error-banner mb-[6px] shrink-0">
           Widget Error
         </Banner>
       )}

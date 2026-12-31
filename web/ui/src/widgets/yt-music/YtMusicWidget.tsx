@@ -45,9 +45,9 @@ function MediaTile({
   return (
     <Card
       variant="recessed"
-      padding="xs"
+      padding="none"
       interactive
-      className={`media-tile w-full flex-row items-center gap-[clamp(8px,1.6cqmin,14px)] touch-manipulation active:scale-97${isArtist ? ' kind-artist' : ''}`}
+      className={`media-tile w-full touch-manipulation active:scale-97${isArtist ? ' kind-artist' : ''}`}
       render={
         <button
           type="button"
@@ -57,15 +57,17 @@ function MediaTile({
         />
       }
     >
-      <img className={`tile-img h-[clamp(46px,8.8cqmin,72px)] w-[clamp(46px,8.8cqmin,72px)] shrink-0 bg-surface-muted object-cover ${isArtist ? 'rounded-full' : 'rounded-xl'} ${tileImgFilter(imgSrc, tileIndex)}`} src={imgSrc} loading="lazy" alt="" />
-      <div className="tile-meta min-w-0 flex-1">
-        <div className="tile-title overflow-hidden text-ellipsis whitespace-nowrap text-base font-extrabold text-ink">
-          {isPlaying && <span aria-hidden="true" className="mr-1 inline-flex align-middle"><YtMusicPlayIcon /></span>}
-          {title}
+      <span className="flex w-full flex-row items-center gap-[clamp(8px,1.6cqmin,14px)] px-2.5 py-2">
+        <img className={`tile-img h-[clamp(46px,8.8cqmin,72px)] w-[clamp(46px,8.8cqmin,72px)] shrink-0 bg-surface-muted object-cover ${isArtist ? 'rounded-full' : 'rounded-xl'} ${tileImgFilter(imgSrc, tileIndex)}`} src={imgSrc} loading="lazy" alt="" />
+        <div className="tile-meta min-w-0 flex-1">
+          <div className="tile-title overflow-hidden text-ellipsis whitespace-nowrap text-base font-extrabold text-ink">
+            {isPlaying && <span aria-hidden="true" className="mr-1 inline-flex align-middle"><YtMusicPlayIcon /></span>}
+            {title}
+          </div>
+          {sub && <div className="tile-sub overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{sub}</div>}
+          {badge && <span className="tile-badge mt-[3px] inline-block rounded bg-surface-muted px-1.5 py-0.5 text-xs font-bold uppercase text-ink-muted">{badge}</span>}
         </div>
-        {sub && <div className="tile-sub overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{sub}</div>}
-        {badge && <span className="tile-badge mt-[3px] inline-block rounded bg-surface-muted px-1.5 py-0.5 text-xs font-bold uppercase text-ink-muted">{badge}</span>}
-      </div>
+      </span>
     </Card>
   );
 }
@@ -82,9 +84,9 @@ function YtMusicHeader({ accounts, activeAccountId, isLocalSpeaker, onSelectAcco
   return (
     <div className="ytm-header flex shrink-0 items-center justify-between gap-[clamp(8px,1.5cqmin,14px)]">
       <div className="ytm-account-wrap flex min-w-0 items-center gap-2">
-        <Select.Root animated={false} size="sm" items={accountItems} value={activeAccountId ?? accounts[0]?.id ?? ''} onValueChange={(v) => { if (v) onSelectAccount(v); }}>
+        <Select.Root size="sm" items={accountItems} value={activeAccountId ?? accounts[0]?.id ?? ''} onValueChange={(v) => { if (v) onSelectAccount(v); }}>
           <Select.Trigger id="account-picker" className="ytm-account-select account-pill w-auto max-w-[240px]" aria-label="Select Account"><Select.Value /></Select.Trigger>
-          <Select.Portal><Select.Positioner><Select.Popup>
+          <Select.Portal><Select.Positioner><Select.Popup data-motion="reduced">
             {accounts.map((acc) => <Select.Item key={acc.id} value={acc.id}>{acc.name}{acc.handle ? ` (${acc.handle})` : ''}</Select.Item>)}
           </Select.Popup></Select.Positioner></Select.Portal>
         </Select.Root>
@@ -109,7 +111,7 @@ function YtMusicSpeakerBar({ speakers, activeSpeaker, onSelectSpeaker }: {
         return (
           <Toggle
             type="button"
-            variant="pill"
+            variant="segmented"
             size="sm"
             pressed={isActive}
             key={s.entity_id}
@@ -136,12 +138,13 @@ function YtMusicMiniPlayer({
   'use no memo';
   const artSrc = np.thumb || DEFAULT_ART;
   return (
-    <Card variant="recessed" padding="sm" className="player-deck shrink-0 flex-row items-center gap-[clamp(12px,2.2cqmin,20px)]">
+    <Card variant="recessed" padding="default" className="player-deck shrink-0 flex-row items-center gap-[clamp(12px,2.2cqmin,20px)]">
       <img className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover ${artSrc.includes('ytube_music_player') ? '[filter:hue-rotate(12deg)_saturate(0.75)_brightness(1.06)]' : ''}`} id="np-art" src={artSrc} alt={np.title || 'Now Playing'} />
       <Button
         type="button"
         variant="ghost"
-        size="touch"
+        size="md"
+        touchTarget
         className="np-meta min-w-0 flex-1 flex-col items-start justify-center gap-0.5 overflow-hidden"
         aria-label="Open now playing"
         onClick={onOpenNowPlaying}
@@ -457,10 +460,10 @@ export const YtMusicWidget = memo(function YtMusicWidget({ id }: WidgetComponent
           <YtMusicSpeakerBar speakers={speakers} activeSpeaker={currentActiveSpeaker} onSelectSpeaker={(spkId) => void handleSelectSpeaker(spkId)} />
           <YtMusicMiniPlayer np={np} startingPlayback={startingPlayback} onShuffle={handleShuffle} onPrev={() => void postControl('prev')} onPlayPause={() => void handlePlayPause()} onNext={() => void postControl('next')} onStop={() => void handleStop()} onVolumeChange={handleVolumeChange} onOpenNowPlaying={() => { if (np.title) setUserBrowsing(false); }} />
           <div className="sub-toolbar flex shrink-0 items-center gap-[clamp(8px,1.5cqmin,14px)]">
-            <Toggle type="button" variant="pill" size="sm" pressed={activeTab === 'playlists' || activeTab === 'discovery'} className={`mode-btn shrink-0${activeTab === 'playlists' || activeTab === 'discovery' ? ' active' : ''}`} data-tab="playlists" aria-label="Playlists" onClick={() => { setActiveTab('playlists'); }}>Playlists</Toggle>
-            <Toggle type="button" variant="pill" size="sm" pressed={activeTab === 'queue'} className={`mode-btn shrink-0${activeTab === 'queue' ? ' active' : ''}`} data-tab="queue" aria-label="Queue" onClick={() => { setActiveTab('queue'); }}>Queue</Toggle>
+            <Toggle type="button" variant="segmented" size="sm" pressed={activeTab === 'playlists' || activeTab === 'discovery'} className={`mode-btn shrink-0${activeTab === 'playlists' || activeTab === 'discovery' ? ' active' : ''}`} data-tab="playlists" aria-label="Playlists" onClick={() => { setActiveTab('playlists'); }}>Playlists</Toggle>
+            <Toggle type="button" variant="segmented" size="sm" pressed={activeTab === 'queue'} className={`mode-btn shrink-0${activeTab === 'queue' ? ' active' : ''}`} data-tab="queue" aria-label="Queue" onClick={() => { setActiveTab('queue'); }}>Queue</Toggle>
             <form className="search-form flex flex-1 gap-2" id="search-form" onSubmit={(e) => void handleSearchSubmit(e)}>
-              <SearchInput shape="pill" size="sm" className="flex-1" inputClassName="search-input" data-prevent-screen-swipe="" id="search-input" aria-label="Search YouTube Music" placeholder="Search YouTube Music songs or artists..." autoComplete="off" value={searchQuery} onValueChange={setSearchQuery} />
+              <SearchInput size="sm" className="flex-1" inputClassName="search-input" data-prevent-screen-swipe="" id="search-input" aria-label="Search YouTube Music" placeholder="Search YouTube Music songs or artists..." autoComplete="off" value={searchQuery} onValueChange={setSearchQuery} />
               <Button type="submit" variant={activeTab === 'search' ? 'primary' : 'secondary'} size="sm" className={`mode-btn shrink-0${activeTab === 'search' ? ' active' : ''}`} aria-label="Search">Search</Button>
             </form>
           </div>

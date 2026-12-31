@@ -1,5 +1,4 @@
 import { Button } from '@azylman/aerial-ui/button';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { HudFastForwardIcon, HudNextIcon, HudPrevIcon, HudRewindIcon } from './HudIcons';
 
 export interface HudTransportBarProps {
@@ -55,7 +54,8 @@ export function HudTransportBar({
       <Button
         type="button"
         variant="secondary"
-        size="touch"
+        size="md"
+        touchTarget
         id="video-hud-cc-btn"
         className="video-hud-btn video-hud-cc video-hud-media-btn shrink-0"
         aria-label="Closed Captions"
@@ -65,10 +65,12 @@ export function HudTransportBar({
         CC
       </Button>
 
-      <IconButton
+      <Button
         type="button"
         variant="secondary"
-        size="touch"
+        size="md"
+        iconOnly
+        touchTarget
         id="video-hud-prev-btn"
         className="video-hud-btn video-hud-prev video-hud-media-btn shrink-0"
         aria-label="Previous Episode"
@@ -76,12 +78,13 @@ export function HudTransportBar({
         onClick={onPrevious}
       >
         <HudPrevIcon />
-      </IconButton>
+      </Button>
 
       <Button
         type="button"
         variant="secondary"
-        size="touch"
+        size="md"
+        touchTarget
         id="video-hud-rewind-btn"
         className="video-hud-btn video-hud-skip video-hud-media-btn shrink-0"
         aria-label="Rewind 10 Seconds"
@@ -123,7 +126,8 @@ export function HudTransportBar({
       <Button
         type="button"
         variant="secondary"
-        size="touch"
+        size="md"
+        touchTarget
         id="video-hud-forward-btn"
         className="video-hud-btn video-hud-skip video-hud-media-btn shrink-0"
         aria-label="Fast Forward 10 Seconds"
@@ -133,10 +137,12 @@ export function HudTransportBar({
         <HudFastForwardIcon /> 10s
       </Button>
 
-      <IconButton
+      <Button
         type="button"
         variant="secondary"
-        size="touch"
+        size="md"
+        iconOnly
+        touchTarget
         id="video-hud-next-btn"
         className="video-hud-btn video-hud-next video-hud-media-btn shrink-0"
         aria-label="Next Episode"
@@ -144,7 +150,7 @@ export function HudTransportBar({
         onClick={onNext}
       >
         <HudNextIcon />
-      </IconButton>
+      </Button>
     </div>
   );
 }
