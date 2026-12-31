@@ -178,7 +178,7 @@ export function CalendarWeekView({
                 const specialClass = specialStatus ? SPECIAL_WASH_CLASS[specialStatus] : '';
                 const daySurfaceClass = day.is_today
                   ? 'cf-today bg-accent-soft rounded-xl border-l-0'
-                  : 'cf-subtle-day-border border-l first:border-l-0 bg-transparent rounded-none';
+                  : 'border-border border-l first:border-l-0 bg-transparent rounded-none';
 
                 return (
                   <div
@@ -193,7 +193,7 @@ export function CalendarWeekView({
                       className={`cf-day-header min-h-[44px] h-auto relative z-[2] box-border text-center pb-1.5 shrink-0 bg-transparent border-b${
                         day.is_today
                           ? ' border-accent-border rounded-none'
-                          : ' cf-subtle-day-border'
+                          : ' border-border'
                       }${canSelectDay ? ' cursor-pointer' : ''}`}
                       role={canSelectDay ? 'button' : undefined}
                       tabIndex={canSelectDay ? 0 : undefined}

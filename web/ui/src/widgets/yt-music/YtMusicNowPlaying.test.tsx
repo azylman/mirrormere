@@ -55,6 +55,7 @@ describe('YtMusicNowPlaying', () => {
 
     const volSlider = container.querySelector('#vol-slider')!;
     expect(volSlider.hasAttribute('data-prevent-screen-swipe')).toBe(true);
+    expect(volSlider.getAttribute('data-tone')).toBe('danger');
     const volInput = volSlider.querySelector('input[type="range"]') as HTMLInputElement;
     expect(volInput).not.toBeNull();
     expect(volInput.value).toBe('50');

@@ -22,8 +22,6 @@
     background-color: var(--ae-canvas);
     color: var(--ae-ink);
     font-family: var(--font-sans);
-    letter-spacing: normal;
-    line-height: normal;
     transition-property: background-color, color;
     transition-duration: 0.6s;
     transition-timing-function: ease;
@@ -57,10 +55,6 @@
   }
 
   /* Video / live-view overlay surface helpers using canonical Aerial tokens */
-  .mm-pill-glass-shadow {
-    box-shadow: var(--ae-glass-highlight), var(--ae-glass-shadow-sm);
-  }
-
   .mm-video-badge {
     background-color: rgb(var(--ae-dark-canvas-rgb) / 0.8);
   }
@@ -107,25 +101,6 @@
     color: rgb(var(--ae-dark-ink-rgb) / 0.8);
   }
 
-  /* Task checkbox subtle semantic shadows */
-  .task-checkbox-done {
-    box-shadow: 0 1px 3px rgb(var(--ae-ok-rgb) / 0.25);
-  }
-
-  .task-checkbox-ring {
-    box-shadow: 0 1px 3px rgb(var(--ae-accent-rgb) / 0.15);
-  }
-
-  /* YouTube Music volume slider semantic danger override */
-  .ytm-vol-slider {
-    color: var(--ae-danger);
-  }
-
-  .ytm-vol-slider [data-slot="slider-indicator"],
-  .ytm-vol-slider [role="slider"] {
-    background-color: var(--ae-danger);
-  }
-
   /* Calendar feed & grid dynamic CSS variable consumers */
   .cf-scroll-mask {
     mask-image: linear-gradient(
@@ -159,13 +134,8 @@
   }
 
   .cf-event-pill-colored {
-    background-color: color-mix(in srgb, var(--pill-color) 12%, var(--ae-surface));
-    color: var(--pill-color);
-  }
-
-  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-event-pill-colored {
-    background-color: transparent;
-    color: color-mix(in srgb, var(--pill-color) 78%, var(--ae-dark-ink));
+    background-color: color-mix(in srgb, var(--pill-color) 14%, var(--ae-surface));
+    color: color-mix(in srgb, var(--pill-color) 72%, var(--ae-ink));
   }
 
   .cf-cols-grid {
@@ -185,17 +155,12 @@
   }
 
   .cf-event-tinted {
-    background-color: color-mix(in srgb, var(--cf-event-color) 14%, transparent);
+    background-color: color-mix(in srgb, var(--cf-event-color) 18%, var(--ae-surface));
     border: 0;
     border-left: 3.5px solid var(--cf-event-color);
     border-radius: var(--ae-radius-md);
     box-shadow: none;
-    color: color-mix(in srgb, var(--cf-event-color) 52%, var(--ae-light-ink));
-  }
-
-  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-event-tinted {
-    background-color: color-mix(in srgb, var(--cf-event-color) 24%, transparent);
-    color: color-mix(in srgb, var(--cf-event-color) 36%, var(--ae-dark-ink));
+    color: color-mix(in srgb, var(--cf-event-color) 44%, var(--ae-ink));
   }
 
   .cf-event-untinted-border {
@@ -267,83 +232,6 @@
 
   .cf-mealie-pill-surface {
     background-color: rgb(var(--ae-dark-canvas-rgb) / 0.5);
-  }
-
-  .cf-subtle-divider {
-    border-color: rgb(var(--ae-ink-rgb) / 0.08);
-  }
-
-  .cf-subtle-border {
-    border-color: rgb(var(--ae-ink-rgb) / 0.12);
-  }
-
-  .cf-subtle-dashed-border {
-    border-color: rgb(var(--ae-ink-rgb) / 0.1);
-  }
-
-  .cf-subtle-day-border {
-    border-color: rgb(var(--ae-ink-rgb) / 0.07);
-  }
-
-  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-subtle-day-border {
-    border-color: rgb(var(--ae-dark-ink-rgb) / 0.07);
-  }
-
-  .cf-subtle-track {
-    background-color: rgb(var(--ae-ink-rgb) / 0.04);
-    border-color: rgb(var(--ae-ink-rgb) / 0.08);
-  }
-
-  .cf-header-chips-surface {
-    background-color: var(--ae-surface-elevated);
-    border-color: var(--ae-border);
-  }
-
-  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-header-chips-surface {
-    background-color: rgb(var(--ae-dark-ink-rgb) / 0.08);
-    border-color: rgb(var(--ae-dark-ink-rgb) / 0.1);
-  }
-
-  .cf-subtle-chip-bg {
-    background-color: rgb(var(--ae-ink-rgb) / 0.06);
-  }
-
-  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-subtle-chip-bg {
-    background-color: rgb(var(--ae-dark-ink-rgb) / 0.08);
-  }
-
-  .cf-subtle-fill {
-    background-color: rgb(var(--ae-ink-rgb) / 0.05);
-    border-color: rgb(var(--ae-ink-rgb) / 0.12);
-  }
-
-  .cf-subtle-hover {
-    background-color: transparent;
-  }
-
-  .cf-subtle-hover:hover {
-    background-color: rgb(var(--ae-ink-rgb) / 0.02);
-  }
-
-  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-subtle-hover:hover {
-    background-color: rgb(var(--ae-dark-ink-rgb) / 0.04);
-  }
-
-  .cf-nav-hover {
-    background-color: transparent;
-  }
-
-  .cf-nav-hover:hover,
-  .cf-nav-hover:active {
-    background-color: rgb(var(--ae-ink-rgb) / 0.08);
-  }
-
-  .cf-view-btn-idle {
-    color: rgb(var(--ae-ink-rgb) / 0.72);
-  }
-
-  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-view-btn-idle {
-    color: rgb(var(--ae-ink-rgb) / 0.65);
   }
 
   /* Weather hourly gradient stops & school-day character cards */
@@ -427,10 +315,6 @@
   .mm-scrollbar-thin::-webkit-scrollbar-thumb {
     border-radius: var(--ae-radius-full);
     background-color: rgb(var(--ae-ink-rgb) / 0.2);
-  }
-
-  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .mm-scrollbar-thin::-webkit-scrollbar-thumb {
-    background-color: rgb(var(--ae-dark-ink-rgb) / 0.18);
   }
 }
 

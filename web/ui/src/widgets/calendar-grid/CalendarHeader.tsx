@@ -21,13 +21,13 @@ export interface CalendarHeaderProps {
 }
 
 const NAV_BTN_CLASS =
-  'cf-nav-btn cf-nav-hover border-0 text-ink-muted cursor-pointer min-w-0 min-h-0 w-[22px] h-[22px] p-0 leading-none rounded-full inline-flex items-center justify-center touch-manipulation select-none transition-[color,background-color,transform] duration-150 ease-out hover:text-ink active:text-ink active:scale-[0.92] [&_svg]:block';
+  'cf-nav-btn bg-transparent border-0 text-ink-muted cursor-pointer min-w-0 min-h-0 w-[22px] h-[22px] p-0 leading-none rounded-full inline-flex items-center justify-center touch-manipulation select-none transition-[color,background-color,transform] duration-150 ease-out hover:bg-surface-muted hover:text-ink active:bg-surface-muted active:text-ink active:scale-[0.92] [&_svg]:block';
 
 const VIEW_BTN_BASE =
   'cf-view-btn border-0 text-xs min-w-0 min-h-8 px-[13px] py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink';
 
 const VIEW_BTN_IDLE =
-  'cf-view-btn-idle bg-transparent font-medium';
+  'cf-view-btn-idle bg-transparent font-medium text-ink-muted';
 
 const VIEW_BTN_ACTIVE =
   'active bg-surface text-ink font-semibold shadow-sm';
@@ -79,7 +79,7 @@ export function CalendarHeader({
   };
 
   return (
-    <div className="cf-header cf-subtle-divider flex items-center justify-between w-full pb-2 mb-2 border-b border-border">
+    <div className="cf-header flex items-center justify-between w-full pb-2 mb-2 border-b border-border">
       <div className="cf-header-left flex items-center gap-3 min-w-0">
         <div className="cf-title-badge bg-transparent border-0 shadow-none w-auto h-auto p-0 rounded-lg text-accent flex items-center justify-center shrink-0">
           <svg
@@ -103,7 +103,7 @@ export function CalendarHeader({
           {customTitle}
         </h2>
 
-        <div className="cf-date-row cf-date-pill cf-subtle-track inline-flex items-center gap-0.5 border border-border rounded-full px-1 py-0.5 shrink-0">
+        <div className="cf-date-row cf-date-pill inline-flex items-center gap-0.5 bg-surface-muted border border-border rounded-full px-1 py-0.5 shrink-0">
           <button
             type="button"
             className={`${NAV_BTN_CLASS} cf-prev-btn`}
@@ -237,7 +237,7 @@ export function CalendarHeader({
         )}
 
         <div
-          className="cf-view-switcher cf-subtle-chip-bg inline-flex items-center rounded-full p-[3px] gap-0.5 border-0 shadow-none"
+          className="cf-view-switcher inline-flex items-center rounded-full bg-surface-muted p-[3px] gap-0.5 border-0 shadow-none"
           role="tablist"
           aria-label="Calendar view"
           onKeyDown={handleTabKeyDown}

@@ -179,7 +179,7 @@ export function CalendarAllDayBand({
   if (visibleAllDayEvents.length > 0) {
     return (
       <div
-        className={`cf-allday-band cf-week-allday-grid cf-cols-grid cf-subtle-dashed-border${ml} grid grid-flow-dense gap-[3px] pb-1.5 mb-1.5 border-b border-dashed border-border`}
+        className={`cf-allday-band cf-week-allday-grid cf-cols-grid${ml} grid grid-flow-dense gap-[3px] pb-1.5 mb-1.5 border-b border-dashed border-border`}
         style={{ '--cf-cols': daysToRender.length } as CSSProperties}
       >
         {visibleAllDayEvents.map((ev) => {
@@ -221,7 +221,7 @@ export function CalendarAllDayBand({
   if (daysToRender.some((d) => d.all_day && d.all_day.length > 0)) {
     return (
       <div
-        className={`cf-allday-band cf-week-allday-grid cf-cols-grid cf-subtle-dashed-border${ml} grid gap-[3px] pb-1.5 mb-1.5 border-b border-dashed border-border`}
+        className={`cf-allday-band cf-week-allday-grid cf-cols-grid${ml} grid gap-[3px] pb-1.5 mb-1.5 border-b border-dashed border-border`}
         style={{ '--cf-cols': daysToRender.length } as CSSProperties}
       >
         {daysToRender.map((day) => (
@@ -232,7 +232,7 @@ export function CalendarAllDayBand({
               const flair = eventFlair && !isMealie ? detectEventFlair(ev.title) : null;
               const { style, toneClass } = buildEventTone(ev, isMealie);
               return (
-                <div key={ev.id} className="cf-edge-band cf-allday-band-local cf-subtle-fill flex flex-col gap-0.5 px-1 py-0.5 rounded-md border border-dashed shrink-0">
+                <div key={ev.id} className="cf-edge-band cf-allday-band-local flex flex-col gap-0.5 px-1 py-0.5 rounded-md bg-surface-muted border border-dashed border-border shrink-0">
                   <div
                     className={`cf-event cf-allday cf-event-clickable${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} relative text-xs font-bold rounded px-1 py-0.5 cursor-pointer touch-manipulation overflow-hidden text-ellipsis whitespace-nowrap active:brightness-125 ${isMealie ? 'flex items-center gap-1.5' : ''} ${toneClass}`}
                     role="button" tabIndex={0} title={ev.title} aria-label={`${ev.title} (All Day)`}
@@ -270,8 +270,8 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
   if (!daysToRender.some((d) => Boolean((isEarly ? d.early_events : d.late_events)?.length))) return null;
   const ml = marginLeftClass ? ` ${marginLeftClass}` : '';
   const edgeBorderClass = isEarly
-    ? 'pb-1 mb-1 border-b border-dashed cf-subtle-dashed-border border-border'
-    : 'pt-1 mt-1 border-t border-dashed cf-subtle-dashed-border border-border';
+    ? 'pb-1 mb-1 border-b border-dashed border-border'
+    : 'pt-1 mt-1 border-t border-dashed border-border';
   return (
     <div
       className={`cf-edge-band ${isEarly ? 'cf-week-early-grid' : 'cf-week-late-grid'} cf-cols-grid${ml} grid gap-[3px] ${edgeBorderClass}`}
@@ -285,7 +285,7 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
             if (ev.color) colorVars['--cf-event-bg'] = ev.color;
             if (ev.text_color) colorVars['--cf-event-fg'] = ev.text_color;
             return (
-              <div key={ev.id} className={`cf-edge-band ${isEarly ? 'cf-early-band' : 'cf-late-band'} cf-subtle-fill flex flex-col gap-0.5 px-1 py-0.5 rounded-md border border-dashed shrink-0`}>
+              <div key={ev.id} className={`cf-edge-band ${isEarly ? 'cf-early-band' : 'cf-late-band'} flex flex-col gap-0.5 px-1 py-0.5 rounded-md bg-surface-muted border border-dashed border-border shrink-0`}>
                 <div
                   className={`cf-edge-event cf-event-clickable${eventPatternClass(ev.pattern)} text-xs font-bold px-1 py-0.5 rounded overflow-hidden text-ellipsis whitespace-nowrap cursor-pointer touch-manipulation active:brightness-125${ev.color ? ' cf-event-edge-bg' : ''}${ev.text_color ? ' cf-event-fg' : ''}`}
                   role="button" tabIndex={0}
@@ -453,7 +453,7 @@ export function CalendarWeekMealRow({ daysToRender, marginLeftClass, onOpenModal
   if (!daysToRender.some((d) => d.meals && d.meals.length > 0)) return null;
   return (
     <div
-      className={`cf-week-meal-row cf-cols-grid cf-subtle-border${marginLeftClass ? ` ${marginLeftClass}` : ''} grid gap-[3px] pt-1.5 mt-1.5 border-t border-dashed border-border shrink-0`}
+      className={`cf-week-meal-row cf-cols-grid${marginLeftClass ? ` ${marginLeftClass}` : ''} grid gap-[3px] pt-1.5 mt-1.5 border-t border-dashed border-border shrink-0`}
       style={{ '--cf-cols': daysToRender.length } as CSSProperties}
     >
       {daysToRender.map((day) => (

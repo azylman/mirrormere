@@ -98,8 +98,9 @@ export function YtMusicTransport({
         </span>
         <Slider.Root
           id="vol-slider"
-          className="vol-slider ytm-vol-slider w-full min-w-0 cursor-pointer touch-none justify-center"
+          className="vol-slider w-full min-w-0 cursor-pointer touch-none justify-center"
           size="touch"
+          tone="danger"
           min={0}
           max={100}
           value={typeof np.volume === 'number' ? np.volume : 35}
