@@ -21,8 +21,8 @@ import {
 const VOLUME_DEBOUNCE_MS = 150;
 const ACTION_ERROR_TIMEOUT_MS = 8000;
 
-const ROOT_CLS = 'widget-cast-control @container relative h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden bg-transparent font-sans text-ink';
-const INNER_CLS = 'box-border flex h-full min-h-0 w-full min-w-0 flex-1 select-none flex-col justify-between gap-2.5 px-3.5 py-3 @min-[480px]:gap-3.5 @min-[480px]:px-5 @min-[480px]:py-4';
+const ROOT_CLS = 'widget-cast-control relative h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden bg-transparent font-sans text-ink';
+const INNER_CLS = 'cast-inner box-border flex h-full min-h-0 w-full min-w-0 flex-1 select-none flex-col';
 const STATE_VIEW_CLS = `${ROOT_CLS} cast-state-view flex select-none flex-col items-center justify-center gap-1.5 px-3.5 py-3 text-center`;
 const CTRL_BTN_CLS = "cast-btn relative inline-flex h-11 min-h-0 w-11 min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-surface-muted text-ink transition-[background-color,color,transform,opacity] duration-150 ease-out before:absolute before:-inset-0.5 before:content-[''] hover:not-disabled:bg-surface-elevated active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none";
 
@@ -103,7 +103,7 @@ function CastMutedIcon() {
 
 function CastArtworkFallbackIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="h-1/3 w-1/3 max-h-16 max-w-16 min-h-8 min-w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M2 16.1A5 5 0 0 1 5.9 20" />
       <path d="M2 12.05A9 9 0 0 1 9.95 20" />
       <path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" />
@@ -380,77 +380,84 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
         </div>
       ) : null}
 
-      <div className="cast-hero flex min-h-0 min-w-0 flex-1 items-center gap-3.5">
-        <div className="cast-art-wrap flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted @min-[480px]:h-[104px] @min-[480px]:w-[104px] @min-[480px]:rounded-2xl">
-          <CastArtwork artworkUrl={artUrl} isCurrentPane={isCurrentPane} broken={isArtworkBroken} onError={handleArtworkError} />
+      <div className="cast-body cast-hero flex min-h-0 min-w-0 flex-1">
+        <div className="cast-art-stage min-w-0 items-center">
+          <div className="cast-art-wrap flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-surface-muted">
+            <CastArtwork artworkUrl={artUrl} isCurrentPane={isCurrentPane} broken={isArtworkBroken} onError={handleArtworkError} />
+          </div>
         </div>
 
-        <div className="cast-meta flex min-w-0 flex-1 flex-col justify-center gap-1">
-          <div className="cast-title-row flex min-w-0 items-center">
-            <h2 className="cast-track-title m-0 overflow-hidden text-ellipsis whitespace-nowrap text-base font-extrabold leading-tight text-ink @min-[480px]:text-xl">{displayTitle}</h2>
-          </div>
-          {displayArtist !== undefined ? (
-            <div className="cast-track-artist overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold text-ink-muted @min-[480px]:text-base">{displayArtist}</div>
-          ) : null}
-          <div className="cast-badges mt-0.5 flex min-w-0 items-center gap-1.5">
-            {activeDevice.app_name !== undefined ? (
-              <span className="cast-app-badge inline-flex max-w-[140px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-surface-muted px-2 py-0.5 text-xs font-bold text-ink-muted">{activeDevice.app_name}</span>
+        <div className="cast-content flex min-h-0 min-w-0 flex-col">
+          <div className="cast-meta flex min-w-0">
+            <div className="cast-title-row flex min-w-0 max-w-full items-center">
+              <h2 className="cast-track-title m-0 overflow-hidden text-ellipsis whitespace-nowrap font-extrabold leading-tight text-ink">{displayTitle}</h2>
+            </div>
+            {displayArtist !== undefined ? (
+              <div className="cast-track-artist max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-semibold text-ink-muted">{displayArtist}</div>
             ) : null}
-            <span className={`cast-state-badge is-${dotState} inline-flex max-w-[140px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${BADGE_CLS[dotState] ?? 'bg-surface-muted text-ink-muted'}`}>
-              {stateDisplayLabel(activeDevice.state)}
-            </span>
+            <div className="cast-badges min-w-0 items-center gap-1.5">
+              {activeDevice.app_name !== undefined ? (
+                <span className="cast-app-badge inline-flex max-w-[160px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-bold text-ink-muted">{activeDevice.app_name}</span>
+              ) : null}
+              <span className={`cast-state-badge is-${dotState} inline-flex max-w-[160px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${BADGE_CLS[dotState] ?? 'bg-surface-muted text-ink-muted'}`}>
+                {stateDisplayLabel(activeDevice.state)}
+              </span>
+            </div>
           </div>
-          <CastProgressBar
-            state={activeDevice.state}
-            mediaDuration={activeDevice.media_duration}
-            mediaPosition={activeDevice.media_position}
-            mediaPositionUpdatedAt={activeDevice.media_position_updated_at}
-          />
-        </div>
-      </div>
 
-      <div
-        className="cast-controls flex shrink-0 flex-col gap-2 @min-[480px]:flex-row @min-[480px]:items-center @min-[480px]:justify-between @min-[480px]:gap-4"
-        role="toolbar"
-        aria-label="Playback controls"
-        data-prevent-screen-swipe=""
-      >
-        <div className="cast-transport flex items-center justify-center gap-2.5">
-          <button type="button" className={CTRL_BTN_CLS} aria-label="Previous track" disabled={isBusy || !supportsPrev} onClick={() => { void sendAction(activeDevice, 'media_previous_track'); }}>
-            <CastPrevIcon />
-          </button>
-          <button type="button" className="cast-btn cast-btn-primary relative inline-flex h-[50px] min-h-0 w-[50px] min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-accent-solid text-accent-fg transition-[background-color,color,transform,opacity] duration-150 ease-out hover:not-disabled:bg-accent-solid-hover active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none" aria-label={isPlaying ? 'Pause' : 'Play'} disabled={isBusy || !supportsPlayPause} onClick={() => { void sendAction(activeDevice, 'media_play_pause'); }}>
-            {isPlaying ? <CastPauseIcon /> : <CastPlayIcon />}
-          </button>
-          <button type="button" className={CTRL_BTN_CLS} aria-label="Next track" disabled={isBusy || !supportsNext} onClick={() => { void sendAction(activeDevice, 'media_next_track'); }}>
-            <CastNextIcon />
-          </button>
-          <button type="button" className={CTRL_BTN_CLS} aria-label="Stop" disabled={isBusy || !supportsStop} onClick={() => { void sendAction(activeDevice, 'media_stop'); }}>
-            <CastStopIcon />
-          </button>
-        </div>
+          <div className="cast-bottom flex min-w-0 w-full shrink-0 flex-col">
+            <CastProgressBar
+              state={activeDevice.state}
+              mediaDuration={activeDevice.media_duration}
+              mediaPosition={activeDevice.media_position}
+              mediaPositionUpdatedAt={activeDevice.media_position_updated_at}
+            />
 
-        {supportsVolumeSet || supportsVolumeMute ? (
-          <div className="cast-volume flex min-w-0 items-center gap-2 @min-[480px]:max-w-[240px] @min-[480px]:flex-1" data-prevent-screen-swipe="">
-            {supportsVolumeMute ? (
-              <button type="button" className={`cast-btn cast-btn-mute relative inline-flex h-[38px] min-h-0 w-[38px] min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 transition-[background-color,color,transform,opacity] duration-150 ease-out before:absolute before:-inset-[5px] before:content-[''] active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none ${isMuted ? 'is-muted bg-danger-soft text-danger' : 'bg-surface-muted text-ink hover:not-disabled:bg-surface-elevated'}`} aria-label={isMuted ? 'Unmute' : 'Mute'} aria-pressed={isMuted} disabled={isBusy} onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}>
-                {isMuted ? <CastMutedIcon /> : <CastVolumeIcon />}
-              </button>
-            ) : null}
-            {supportsVolumeSet ? (
-              hasVolumeLevel ? (
-                <>
-                  <Slider.Root className="cast-volume-slider min-w-[80px] flex-1 cursor-pointer touch-none justify-center" size="touch" min={0} max={1} step={0.01} value={volumeValue} data-prevent-screen-swipe="" onValueChange={(v) => { handleVolumeChange(activeDevice, v); }} onValueCommitted={(v) => { handleVolumeCommit(activeDevice, v); }}>
-                    <Slider.Control><Slider.Track><Slider.Indicator /><Slider.Thumb aria-label="Volume" /></Slider.Track></Slider.Control>
-                  </Slider.Root>
-                  <span className="cast-volume-value min-w-[36px] text-right text-xs font-bold tabular-nums text-ink-muted">{volumePercent}%</span>
-                </>
-              ) : (
-                <span className="cast-volume-unavailable text-xs font-semibold text-ink-muted">Vol —</span>
-              )
-            ) : null}
+            <div
+              className="cast-controls flex w-full shrink-0 items-center"
+              role="toolbar"
+              aria-label="Playback controls"
+              data-prevent-screen-swipe=""
+            >
+              <div className="cast-transport flex items-center justify-center gap-3">
+                <button type="button" className={CTRL_BTN_CLS} aria-label="Previous track" disabled={isBusy || !supportsPrev} onClick={() => { void sendAction(activeDevice, 'media_previous_track'); }}>
+                  <CastPrevIcon />
+                </button>
+                <button type="button" className="cast-btn cast-btn-primary relative inline-flex h-[50px] min-h-0 w-[50px] min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-accent-solid text-accent-fg transition-[background-color,color,transform,opacity] duration-150 ease-out hover:not-disabled:bg-accent-solid-hover active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none" aria-label={isPlaying ? 'Pause' : 'Play'} disabled={isBusy || !supportsPlayPause} onClick={() => { void sendAction(activeDevice, 'media_play_pause'); }}>
+                  {isPlaying ? <CastPauseIcon /> : <CastPlayIcon />}
+                </button>
+                <button type="button" className={CTRL_BTN_CLS} aria-label="Next track" disabled={isBusy || !supportsNext} onClick={() => { void sendAction(activeDevice, 'media_next_track'); }}>
+                  <CastNextIcon />
+                </button>
+                <button type="button" className={CTRL_BTN_CLS} aria-label="Stop" disabled={isBusy || !supportsStop} onClick={() => { void sendAction(activeDevice, 'media_stop'); }}>
+                  <CastStopIcon />
+                </button>
+              </div>
+
+              {supportsVolumeSet || supportsVolumeMute ? (
+                <div className="cast-volume flex min-w-0 items-center gap-2" data-prevent-screen-swipe="">
+                  {supportsVolumeMute ? (
+                    <button type="button" className={`cast-btn cast-btn-mute relative inline-flex h-[38px] min-h-0 w-[38px] min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 transition-[background-color,color,transform,opacity] duration-150 ease-out before:absolute before:-inset-[5px] before:content-[''] active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none ${isMuted ? 'is-muted bg-danger-soft text-danger' : 'bg-surface-muted text-ink hover:not-disabled:bg-surface-elevated'}`} aria-label={isMuted ? 'Unmute' : 'Mute'} aria-pressed={isMuted} disabled={isBusy} onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}>
+                      {isMuted ? <CastMutedIcon /> : <CastVolumeIcon />}
+                    </button>
+                  ) : null}
+                  {supportsVolumeSet ? (
+                    hasVolumeLevel ? (
+                      <>
+                        <Slider.Root className="cast-volume-slider min-w-[80px] flex-1 cursor-pointer touch-none justify-center" size="touch" min={0} max={1} step={0.01} value={volumeValue} data-prevent-screen-swipe="" onValueChange={(v) => { handleVolumeChange(activeDevice, v); }} onValueCommitted={(v) => { handleVolumeCommit(activeDevice, v); }}>
+                          <Slider.Control><Slider.Track><Slider.Indicator /><Slider.Thumb aria-label="Volume" /></Slider.Track></Slider.Control>
+                        </Slider.Root>
+                        <span className="cast-volume-value min-w-[36px] text-right text-xs font-bold tabular-nums text-ink-muted">{volumePercent}%</span>
+                      </>
+                    ) : (
+                      <span className="cast-volume-unavailable text-xs font-semibold text-ink-muted">Vol —</span>
+                    )
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           </div>
-        ) : null}
+        </div>
       </div>
       </div>
     </div>

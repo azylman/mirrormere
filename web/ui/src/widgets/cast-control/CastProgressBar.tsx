@@ -76,7 +76,7 @@ export const CastProgressBar = memo(function CastProgressBar({
   const ratio = clamp(elapsed / mediaDuration, 0, 1);
 
   return (
-    <div className="cast-progress mt-1.5 flex min-w-0 flex-col gap-1">
+    <div className="cast-progress flex min-w-0 flex-col gap-1">
       <div
         className="cast-progress-track relative h-[5px] w-full overflow-hidden rounded-full bg-surface-muted"
         role="progressbar"

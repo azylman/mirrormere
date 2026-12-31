@@ -24,7 +24,7 @@ const NAV_BTN_CLASS =
   'cf-nav-btn bg-transparent border-0 text-ink-muted cursor-pointer min-w-0 min-h-0 w-[22px] h-[22px] p-0 leading-none rounded-full inline-flex items-center justify-center touch-manipulation select-none transition-[color,background-color,transform] duration-150 ease-out hover:bg-surface-muted hover:text-ink active:bg-surface-muted active:text-ink active:scale-[0.92] [&_svg]:block';
 
 const VIEW_BTN_BASE =
-  'cf-view-btn border-0 text-xs min-w-0 min-h-8 px-[13px] py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink';
+  'cf-view-btn border-0 text-xs min-w-0 min-h-8 px-2 py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink';
 
 const VIEW_BTN_IDLE =
   'cf-view-btn-idle bg-transparent font-medium text-ink-muted';
@@ -79,8 +79,8 @@ export function CalendarHeader({
   };
 
   return (
-    <div className="cf-header flex items-center justify-between w-full pb-2 mb-2 border-b border-border">
-      <div className="cf-header-left flex items-center gap-3 min-w-0">
+    <div className="cf-header flex flex-wrap items-center justify-between gap-x-2 gap-y-2 w-full pb-2 mb-2 border-b border-border">
+      <div className="cf-header-left flex flex-wrap items-center gap-1.5 min-w-0">
         <div className="cf-title-badge bg-transparent border-0 shadow-none w-auto h-auto p-0 rounded-lg text-accent flex items-center justify-center shrink-0">
           <svg
             viewBox="0 0 24 24"
@@ -124,7 +124,7 @@ export function CalendarHeader({
               <polyline points="15 18 9 12 15 6" />
             </svg>
           </button>
-          <div className="cf-subtitle flex items-center px-1.5 text-sm font-bold text-ink whitespace-nowrap">
+          <div className="cf-subtitle flex items-center px-1 text-sm font-bold text-ink whitespace-nowrap">
             <span
               className={`cf-range-label cf-label-5day font-bold${
                 activeView === '5day' ? '' : ' hidden'
@@ -197,9 +197,9 @@ export function CalendarHeader({
         )}
       </div>
 
-      <div className="cf-header-right flex items-center gap-3 shrink-0">
+      <div className="cf-header-right flex flex-wrap items-center gap-2 ml-auto shrink-0">
         {members.length > 0 && (
-          <div className="cf-legend flex items-center gap-1.5 flex-wrap">
+          <div className="cf-legend flex items-center gap-1 flex-wrap">
             {members.map((m, i) => {
               const isSelected = selectedMember === m.name;
               const isDimmed = Boolean(selectedMember && selectedMember !== m.name);
@@ -217,7 +217,7 @@ export function CalendarHeader({
                   data-member={m.name}
                   aria-pressed={isSelected}
                   onClick={() => onSelectMember?.(m.name)}
-                  className={`cf-member-chip cf-pattern-${m.pattern || 'solid'} ${patternClass} relative min-w-12 min-h-0 inline-flex items-center justify-center gap-[5px] bg-transparent${borderResetClass} px-1 py-0.5 rounded-full cursor-pointer touch-manipulation before:content-[''] before:absolute before:top-1/2 before:left-1/2 before:w-full before:h-full before:min-w-12 before:min-h-12 before:-translate-x-1/2 before:-translate-y-1/2${
+                  className={`cf-member-chip cf-pattern-${m.pattern || 'solid'} ${patternClass} relative min-w-0 min-h-0 inline-flex items-center justify-center gap-[5px] bg-transparent${borderResetClass} px-1.5 py-0.5 rounded-full cursor-pointer touch-manipulation before:content-[''] before:absolute before:top-1/2 before:-inset-x-0.5 before:h-full before:min-h-12 before:-translate-y-1/2${
                     isSelected ? ' active' : ''
                   }${isDimmed ? ' dimmed opacity-45' : ' opacity-100'}`}
                   title={m.name}
