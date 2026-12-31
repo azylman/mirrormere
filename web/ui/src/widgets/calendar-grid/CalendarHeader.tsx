@@ -217,7 +217,7 @@ export function CalendarHeader({
                   data-member={m.name}
                   aria-pressed={isSelected}
                   onClick={() => onSelectMember?.(m.name)}
-                  className={`cf-member-chip cf-pattern-${m.pattern || 'solid'} ${patternClass} relative min-w-0 min-h-0 inline-flex items-center justify-center gap-[5px] bg-transparent${borderResetClass} px-1.5 py-0.5 rounded-full cursor-pointer touch-manipulation before:content-[''] before:absolute before:top-1/2 before:left-1/2 before:w-full before:h-full before:min-w-12 before:min-h-12 before:-translate-x-1/2 before:-translate-y-1/2${
+                  className={`cf-member-chip cf-pattern-${m.pattern || 'solid'} ${patternClass} relative min-w-0 min-h-0 inline-flex items-center justify-center gap-[5px] bg-transparent${borderResetClass} px-1.5 py-0.5 rounded-full cursor-pointer touch-manipulation before:content-[''] before:absolute before:top-1/2 before:-inset-x-0.5 before:h-full before:min-h-12 before:-translate-y-1/2${
                     isSelected ? ' active' : ''
                   }${isDimmed ? ' dimmed opacity-45' : ' opacity-100'}`}
                   title={m.name}

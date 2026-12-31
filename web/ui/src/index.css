@@ -309,15 +309,22 @@
     container-type: size;
   }
 
+  .cast-inner {
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+  }
+
   .cast-body {
     flex-direction: column;
     gap: 0.75rem;
   }
 
   .cast-art-stage {
+    display: flex;
     flex: 1 1 0%;
     min-height: 72px;
     justify-content: center;
+    overflow: hidden;
     container-name: cast-art-stage;
     container-type: size;
   }
@@ -333,12 +340,20 @@
   }
 
   .cast-meta {
+    flex-direction: column;
+    gap: 0.25rem;
     align-items: center;
     text-align: center;
   }
 
   .cast-badges {
+    display: flex;
+    margin-top: 0.125rem;
     justify-content: center;
+  }
+
+  .cast-progress {
+    margin-top: 0.375rem;
   }
 
   .cast-track-title {
@@ -347,6 +362,10 @@
 
   .cast-track-artist {
     font-size: 0.875rem;
+  }
+
+  .cast-bottom {
+    gap: 0.625rem;
   }
 
   .cast-controls {
@@ -420,6 +439,115 @@
       width: auto;
       max-width: 240px;
       flex: 1 1 160px;
+    }
+  }
+
+  /* Compact layout for short cards so transport and volume controls never clip */
+  @container cast-widget (max-height: 440px) and ((max-width: 419px) or (max-aspect-ratio: 11999/10000)) {
+    .cast-inner {
+      gap: 0.375rem;
+      padding: 0.5rem 0.75rem;
+    }
+
+    .cast-body {
+      gap: 0.375rem;
+      justify-content: center;
+    }
+
+    .cast-art-stage {
+      display: none;
+    }
+
+    .cast-content {
+      gap: 0.375rem;
+    }
+
+    .cast-meta {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    .cast-title-row,
+    .cast-track-artist {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    .cast-badges {
+      display: none;
+    }
+
+    .cast-track-title {
+      font-size: 1rem;
+    }
+
+    .cast-track-artist {
+      font-size: 0.8125rem;
+    }
+
+    .cast-bottom {
+      gap: 0.25rem;
+    }
+
+    .cast-progress {
+      margin-top: 0;
+    }
+
+    .cast-controls {
+      row-gap: 0.25rem;
+    }
+  }
+
+  @container cast-widget (max-height: 359px) and (min-width: 420px) and (min-aspect-ratio: 6/5) {
+    .cast-inner {
+      gap: 0.375rem;
+      padding: 0.5rem 0.75rem;
+    }
+
+    .cast-body {
+      gap: 0.75rem;
+    }
+
+    .cast-content {
+      gap: 0.375rem;
+      justify-content: center;
+    }
+
+    .cast-meta {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    .cast-title-row,
+    .cast-track-artist {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    .cast-badges {
+      display: none;
+    }
+
+    .cast-track-title {
+      font-size: 1rem;
+    }
+
+    .cast-track-artist {
+      font-size: 0.8125rem;
+    }
+
+    .cast-bottom {
+      gap: 0.25rem;
+    }
+
+    .cast-progress {
+      margin-top: 0;
+    }
+
+    .cast-controls {
+      row-gap: 0.25rem;
     }
   }
 

@@ -22,7 +22,7 @@ const VOLUME_DEBOUNCE_MS = 150;
 const ACTION_ERROR_TIMEOUT_MS = 8000;
 
 const ROOT_CLS = 'widget-cast-control relative h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden bg-transparent font-sans text-ink';
-const INNER_CLS = 'box-border flex h-full min-h-0 w-full min-w-0 flex-1 select-none flex-col gap-3 px-4 py-3.5';
+const INNER_CLS = 'cast-inner box-border flex h-full min-h-0 w-full min-w-0 flex-1 select-none flex-col';
 const STATE_VIEW_CLS = `${ROOT_CLS} cast-state-view flex select-none flex-col items-center justify-center gap-1.5 px-3.5 py-3 text-center`;
 const CTRL_BTN_CLS = "cast-btn relative inline-flex h-11 min-h-0 w-11 min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-surface-muted text-ink transition-[background-color,color,transform,opacity] duration-150 ease-out before:absolute before:-inset-0.5 before:content-[''] hover:not-disabled:bg-surface-elevated active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none";
 
@@ -381,21 +381,21 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
       ) : null}
 
       <div className="cast-body cast-hero flex min-h-0 min-w-0 flex-1">
-        <div className="cast-art-stage flex min-h-0 min-w-0 items-center overflow-hidden">
+        <div className="cast-art-stage min-w-0 items-center">
           <div className="cast-art-wrap flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-surface-muted">
             <CastArtwork artworkUrl={artUrl} isCurrentPane={isCurrentPane} broken={isArtworkBroken} onError={handleArtworkError} />
           </div>
         </div>
 
         <div className="cast-content flex min-h-0 min-w-0 flex-col">
-          <div className="cast-meta flex min-w-0 flex-col gap-1">
+          <div className="cast-meta flex min-w-0">
             <div className="cast-title-row flex min-w-0 max-w-full items-center">
               <h2 className="cast-track-title m-0 overflow-hidden text-ellipsis whitespace-nowrap font-extrabold leading-tight text-ink">{displayTitle}</h2>
             </div>
             {displayArtist !== undefined ? (
               <div className="cast-track-artist max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-semibold text-ink-muted">{displayArtist}</div>
             ) : null}
-            <div className="cast-badges mt-0.5 flex min-w-0 items-center gap-1.5">
+            <div className="cast-badges min-w-0 items-center gap-1.5">
               {activeDevice.app_name !== undefined ? (
                 <span className="cast-app-badge inline-flex max-w-[160px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-bold text-ink-muted">{activeDevice.app_name}</span>
               ) : null}
@@ -405,7 +405,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
             </div>
           </div>
 
-          <div className="cast-bottom flex min-w-0 w-full shrink-0 flex-col gap-2.5">
+          <div className="cast-bottom flex min-w-0 w-full shrink-0 flex-col">
             <CastProgressBar
               state={activeDevice.state}
               mediaDuration={activeDevice.media_duration}
