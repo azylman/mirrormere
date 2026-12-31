@@ -1,6 +1,5 @@
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { Button } from '@azylman/aerial-ui/button';
-import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import unlockUrl from '../assets/icons/unlock.svg';
@@ -88,11 +87,9 @@ export function ScreenIndicator({
             className={`screen-indicator-pill pointer-events-none relative flex h-2 w-6.5 shrink-0 items-center justify-center will-change-[transform,opacity] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none${i === active ? ' opacity-100 group-hover:scale-105' : ' opacity-40 group-hover:scale-110 group-hover:opacity-75'}`}
             aria-hidden="true"
           >
-            {i === active ? (
-              <span className="screen-indicator-pill-body h-2 w-6.5 rounded-full bg-accent will-change-[transform,width] transition-[transform,width,background-color] duration-200 ease-out motion-reduce:transition-none" />
-            ) : (
-              <StatusDot tone="neutral" className="screen-indicator-pill-body" />
-            )}
+            <span
+              className={`screen-indicator-pill-body h-2 w-6.5 rounded-full will-change-[transform,opacity] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none${i === active ? ' scale-x-100 bg-accent' : ' scale-x-35 bg-ink-muted'}`}
+            />
           </span>
         </Button>
       ))}
