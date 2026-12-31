@@ -1493,10 +1493,18 @@ describe('PhotoCarouselWidget component', () => {
       ], 10);
       const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
       expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toContain('-no');
+      const hitTarget = container.querySelector('button.photo-stage-hit-target')!;
+      const fgContainer = container.querySelector('.photo-foreground-container')!;
+      expect(hitTarget.compareDocumentPosition(fgContainer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(hitTarget.classList.contains('z-[2]')).toBe(true);
+      expect(fgContainer.classList.contains('z-[3]')).toBe(true);
+      expect(fgContainer.classList.contains('pointer-events-none')).toBe(true);
       const playBtn = container.querySelector('button.photo-video-play-btn');
+      expect(playBtn?.classList.contains('pointer-events-auto')).toBe(true);
       expect(playBtn?.getAttribute('aria-label')).toBe('Play video');
       fireEvent.click(playBtn!);
       const videoEl = container.querySelector('video.photo-layer.photo-current.photo-video-player') as HTMLVideoElement;
+      expect(videoEl.classList.contains('pointer-events-auto')).toBe(true);
       expect(videoEl.getAttribute('src')).toBe('https://example.com/video1=m22');
       expect(videoEl.getAttribute('poster')).toContain('-no');
       expect(container.querySelector('button.photo-video-play-btn')).toBeNull();

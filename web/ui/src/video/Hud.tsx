@@ -86,8 +86,9 @@ export function Hud(props: HudProps = {}) {
         onMuteToggle={handleMuteToggle}
       />
 
+      {/* Scale IconButton size="touch" (48px) to the 104px kiosk target without violating tsx-ui-component-override. */}
       <div
-        className="pointer-events-none absolute top-1/2 left-1/2 z-[85] -translate-x-1/2 -translate-y-1/2"
+        className="pointer-events-none absolute top-1/2 left-1/2 z-[85] -translate-x-1/2 -translate-y-1/2 scale-[2.1667]"
         style={{ display: isPlaybackActive ? '' : 'none' }}
       >
         <IconButton
@@ -106,7 +107,7 @@ export function Hud(props: HudProps = {}) {
           }}
         >
           <span
-            className="video-hud-icon pointer-events-none inline-flex size-full items-center justify-center text-4xl [&_svg]:size-[46px]"
+            className="video-hud-icon pointer-events-none inline-flex size-full items-center justify-center [&_svg]:size-[22px]"
             id="video-hud-play-icon"
             data-icon={isPaused ? 'play' : 'pause'}
           >

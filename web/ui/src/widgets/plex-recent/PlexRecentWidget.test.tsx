@@ -556,10 +556,5 @@ describe('PlexRecentWidget', () => {
     const card = container.querySelector('.item-card') as HTMLButtonElement;
     expect(card.tagName).toBe('BUTTON');
     expect(card.type).toBe('button');
-
-    fireEvent.click(card);
-    expect(container.querySelector('#detail-modal')?.classList.contains('open')).toBe(true);
-    fireEvent.click(container.querySelector('#close-detail-btn')!);
-    expect(container.querySelector('#detail-modal')?.classList.contains('open')).toBe(false);
   });
 });

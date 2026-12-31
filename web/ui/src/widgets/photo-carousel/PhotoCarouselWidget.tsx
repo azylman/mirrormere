@@ -107,10 +107,10 @@ function PhotoMediaSlot({
   return (
     <>
       {isPlaying && isVideo ? (
-        <video key={rawUrl} className={`${videoClass} z-[4] pointer-events-auto`} data-slide-fit={slideFit} src={getVideoStreamURL(rawUrl, streamSuffixIndex)} poster={url || undefined} autoPlay playsInline onClick={(e) => { e.stopPropagation(); onStopVideo(); }} onEnded={onVideoEnded} onError={onVideoError} />
+        <video key={rawUrl} className={`${videoClass} pointer-events-auto`} data-slide-fit={slideFit} src={getVideoStreamURL(rawUrl, streamSuffixIndex)} poster={url || undefined} autoPlay playsInline onClick={(e) => { e.stopPropagation(); onStopVideo(); }} onEnded={onVideoEnded} onError={onVideoError} />
       ) : (
         <img
-          className={`${imgClass}${isPlaying && isGif ? ' z-[4] pointer-events-auto cursor-pointer' : ' pointer-events-none'}`}
+          className={`${imgClass}${isPlaying && isGif ? ' pointer-events-auto cursor-pointer' : ' pointer-events-none'}`}
           data-slide-fit={slideFit}
           src={activeImgUrl || undefined}
           alt="Photo"
@@ -120,7 +120,7 @@ function PhotoMediaSlot({
           onClick={isPlaying && isGif ? (e) => { e.stopPropagation(); onStopVideo(); } : undefined}
         />
       )}
-      {canPlay && isPlayable && Boolean(rawUrl) && !isPlaying && <IconButton type="button" variant="secondary" size="touch" className="photo-video-play-btn absolute top-[14px] right-[14px] z-[4]" aria-label="Play video" onClick={(e) => { e.stopPropagation(); onPlayVideo(rawUrl); }}><span className="inline-flex [&_svg]:size-[22px]"><HudPlayIcon /></span></IconButton>}
+      {canPlay && isPlayable && Boolean(rawUrl) && !isPlaying && <IconButton type="button" variant="secondary" size="touch" className="photo-video-play-btn pointer-events-auto absolute top-[14px] right-[14px] z-[4]" aria-label="Play video" onClick={(e) => { e.stopPropagation(); onPlayVideo(rawUrl); }}><span className="inline-flex [&_svg]:size-[22px]"><HudPlayIcon /></span></IconButton>}
     </>
   );
 }
@@ -150,7 +150,7 @@ function PhotoForeground({
   const vidCls = 'photo-video-player absolute top-0 left-0 w-full h-full object-cover object-center z-[2] cursor-pointer';
   const singleVidCls = currentFit === 'contain' ? `photo-layer photo-current photo-video-player ${LAYER_CONTAIN} z-[2] cursor-pointer dither` : `photo-layer photo-current ${vidCls} dither`;
   return (
-    <div className="photo-foreground-container absolute inset-0 w-full h-full flex items-center justify-center z-[2] p-0 box-border">
+    <div className="photo-foreground-container pointer-events-none absolute inset-0 z-[3] flex h-full w-full items-center justify-center p-0 box-border">
       {currentSecondaryUrl ? (
         <div className={`photo-layer photo-current photo-foreground-diptych absolute inset-0 grid gap-0 w-full h-full items-center justify-items-center box-border${curVert} dither ${fade}`} data-slide-fit="cover" style={fadeOutStyle}>
           <div className="photo-diptych-slot relative w-full h-full overflow-hidden"><PhotoMediaSlot {...shared} url={currentUrl} rawUrl={currentRawUrl} isVideo={currentIsVideo} isGif={currentIsGif} videoClass={`photo-diptych-item ${vidCls} ${DIPTYCH_MEDIA} dither`} imgClass={`photo-diptych-item photo-current ${DIPTYCH_MEDIA} object-[50%_25%] dither`} /></div>
@@ -464,6 +464,7 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
       ) : (
         <div className="photo-viewport dither absolute inset-0 w-full h-full overflow-hidden rounded-3xl flex items-center justify-center bg-surface">
           <PhotoBackdrop currentUrl={current.backdropUrl} nextUrl={next.backdropUrl} isTransitioning={isTransitioning} hasBackdrop={hasBackdrop} isCurrentPane={isCurrentPane} />
+          {photos.length > 1 && <Button type="button" variant="ghost" size="touch" className="photo-stage-hit-target absolute inset-0 z-[2] size-full touch-manipulation" aria-label="Previous or next photo" onClick={handleStageClick} />}
           <PhotoForeground
             currentUrl={current.fgUrl} currentSecondaryUrl={current.companionFgUrl || undefined}
             currentRawUrl={current.rawUrl} currentSecondaryRawUrl={current.companionRawUrl}
@@ -476,7 +477,6 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
             playingVideoUrl={playingVideoUrl} streamSuffixIndex={streamSuffixIndex}
             onPlayVideo={onPlayVideo} onStopVideo={onStopVideo} onVideoEnded={onVideoEnded} onVideoError={onVideoError}
           />
-          {photos.length > 1 && <Button type="button" variant="ghost" size="touch" className="photo-stage-hit-target absolute inset-0 z-[3] size-full touch-manipulation" aria-label="Previous or next photo" onClick={handleStageClick} />}
           {preloadActivated ? <PhotoPreloadPool photos={photos} baseIndex={activeIndex} widgetId={id} containerSize={containerSize} fitMode={fitMode} /> : null}
           <PhotoMetadataOverlay photo={active.photo} secondaryPhoto={active.companionPhoto} showAlbumName={showAlbumName} />
           {photos.length > 1 && <PhotoTransportControls visible={controlsVisible || isPaused} isPaused={isPaused} onPrev={() => { handleStep('prev'); }} onNext={() => { handleStep('next'); }} onTogglePause={togglePause} />}

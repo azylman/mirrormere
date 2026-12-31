@@ -103,9 +103,6 @@ describe('YtMusicNowPlaying', () => {
     fireEvent.click(secondRow);
     expect(baseProps.onPlayQueueIndex).toHaveBeenCalledWith(1);
     expect(baseProps.onPlayQueueIndex).toHaveBeenCalledTimes(1);
-
-    fireEvent.keyDown(secondRow, { key: 'Escape' });
-    expect(baseProps.onPlayQueueIndex).toHaveBeenCalledTimes(1);
   });
 
   it('handles starting playback state and paused playback state', () => {

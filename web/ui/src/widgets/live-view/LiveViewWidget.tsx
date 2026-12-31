@@ -438,8 +438,9 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
     cachedSnapshotUrl,
   );
 
+  // Keep bg-media-stage on the viewport so fit: contain letterbox stays dark in both Card and div modes without overriding Card surface classes.
   const viewport = (
-    <div className="live-view-viewport absolute inset-0 w-full h-full overflow-hidden flex items-center justify-center">
+    <div className="live-view-viewport absolute inset-0 flex h-full w-full items-center justify-center overflow-hidden bg-media-stage">
       <img ref={imgRef} className={`live-view-mjpeg absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`} alt={title} src={cachedSnapshotUrl ?? undefined} style={showImg ? undefined : { display: 'none' }} />
       <video ref={videoRef} className={`live-view-media absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`} autoPlay playsInline muted poster={posterUrl || undefined} style={videoStyle} />
       <div className="live-view-badge mm-video-badge absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-[3px] rounded-full z-[2] pointer-events-none">
@@ -461,7 +462,7 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
   }
 
   return (
-    <div ref={rootRef as React.RefObject<HTMLDivElement | null>} className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden bg-media-stage rounded-3xl select-none cursor-default${isLoading ? ' loading' : ''}`} data-fit={fit} data-expand="false">
+    <div ref={rootRef as React.RefObject<HTMLDivElement | null>} className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden bg-media-stage rounded-xl border border-border select-none cursor-default${isLoading ? ' loading' : ''}`} data-fit={fit} data-expand="false">
       {viewport}
     </div>
   );
