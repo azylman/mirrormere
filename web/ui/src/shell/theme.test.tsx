@@ -97,7 +97,7 @@ describe('applyThemeToDOM', () => {
     appEl.id = 'mirrormere-app';
     document.body.appendChild(appEl);
 
-    document.documentElement.style.setProperty('--ae-dark-canvas', '#171324');
+    document.documentElement.style.setProperty('--ae-dark-canvas', '#181825');
     document.documentElement.style.setProperty('--ae-light-canvas', '#eff1f5');
   });
 
@@ -121,7 +121,7 @@ describe('applyThemeToDOM', () => {
     expect(document.documentElement.classList.contains('light')).toBe(false);
     expect(document.body.dataset.theme).toBeUndefined();
     expect(appEl.dataset.theme).toBeUndefined();
-    expect(meta.getAttribute('content')).toBe('#171324');
+    expect(meta.getAttribute('content')).toBe('#181825');
 
     applyThemeToDOM('day', document);
     expect(document.documentElement.dataset.theme).toBe('day');
@@ -136,7 +136,7 @@ describe('applyThemeToDOM', () => {
     applyThemeToDOM('night', document);
     const createdMeta = document.querySelector('meta[name="theme-color"]');
     expect(createdMeta).not.toBeNull();
-    expect(createdMeta?.getAttribute('content')).toBe('#171324');
+    expect(createdMeta?.getAttribute('content')).toBe('#181825');
     createdMeta?.remove();
   });
 
@@ -170,9 +170,9 @@ describe('applyThemeToDOM', () => {
 
   it('leaves meta theme-color untouched when canvas CSS token is absent', () => {
     document.documentElement.style.removeProperty('--ae-dark-canvas');
-    meta.setAttribute('content', '#171324');
+    meta.setAttribute('content', '#181825');
     applyThemeToDOM('night', document);
-    expect(meta.getAttribute('content')).toBe('#171324');
+    expect(meta.getAttribute('content')).toBe('#181825');
   });
 });
 
