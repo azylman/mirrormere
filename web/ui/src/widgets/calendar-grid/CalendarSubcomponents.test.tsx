@@ -166,7 +166,7 @@ describe('CalendarEventModal', () => {
 
 describe('CalendarHeader', () => {
 
-  it('switches views and updates aria-selected attributes', () => {
+  it('switches views and updates aria-selected attributes', async () => {
     const onViewSwitch = vi.fn();
     const props = {
       customTitle: 'Family Calendar',
@@ -201,29 +201,17 @@ describe('CalendarHeader', () => {
     fireEvent.click(monthBtn);
     expect(onViewSwitch).toHaveBeenCalledWith('month');
 
+    rerender(<CalendarHeader {...props} activeView="month" />);
     fireEvent.click(weekBtn);
     expect(onViewSwitch).toHaveBeenCalledWith('week');
 
+    rerender(<CalendarHeader {...props} />);
     onViewSwitch.mockClear();
-    fireEvent.keyDown(weekBtn, { key: 'ArrowRight' });
-    expect(onViewSwitch).toHaveBeenCalledTimes(1);
-    expect(onViewSwitch).toHaveBeenCalledWith('month');
-    expect(document.activeElement).toBe(monthBtn);
-
-    onViewSwitch.mockClear();
-    fireEvent.keyDown(monthBtn, { key: 'ArrowLeft' });
-    expect(onViewSwitch).toHaveBeenCalledTimes(1);
-    expect(onViewSwitch).toHaveBeenCalledWith('week');
-    expect(document.activeElement).toBe(weekBtn);
-
-    onViewSwitch.mockClear();
-    fireEvent.keyDown(weekBtn, { key: 'Home' });
-    expect(onViewSwitch).toHaveBeenCalledTimes(1);
-    expect(onViewSwitch).toHaveBeenCalledWith('5day');
-    expect(document.activeElement).toBe(fiveDayBtn);
-
-    onViewSwitch.mockClear();
-    fireEvent.keyDown(fiveDayBtn, { key: 'End' });
+    (weekBtn as HTMLButtonElement).focus();
+    await act(async () => {
+      fireEvent.keyDown(weekBtn, { key: 'ArrowRight' });
+      await Promise.resolve();
+    });
     expect(onViewSwitch).toHaveBeenCalledTimes(1);
     expect(onViewSwitch).toHaveBeenCalledWith('month');
     expect(document.activeElement).toBe(monthBtn);
@@ -398,6 +386,7 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       const { container, rerender } = render(<CalendarMonthView {...props} />);
 
       const header = container.querySelector('.cf-month-day-header')!;
+      expect(header.tagName).toBe('BUTTON');
       fireEvent.click(header);
       expect(onSelectDay).toHaveBeenCalledWith('2026-10-27');
 
@@ -405,21 +394,10 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       rerender(<CalendarMonthView {...props} activeView="day" />);
       expect(container.querySelector('.cf-month-day-header')).not.toBeNull();
 
-      fireEvent.keyDown(header, { key: 'Enter' });
-      expect(onSelectDay).toHaveBeenCalledTimes(2);
-
-      fireEvent.keyDown(header, { key: ' ' });
-      expect(onSelectDay).toHaveBeenCalledTimes(3);
-
       const moreBtn = container.querySelector('.cf-month-more')!;
+      expect(moreBtn.tagName).toBe('BUTTON');
       fireEvent.click(moreBtn);
-      expect(onSelectDay).toHaveBeenCalledTimes(4);
-
-      fireEvent.keyDown(moreBtn, { key: 'Enter' });
-      expect(onSelectDay).toHaveBeenCalledTimes(5);
-
-      fireEvent.keyDown(moreBtn, { key: ' ' });
-      expect(onSelectDay).toHaveBeenCalledTimes(6);
+      expect(onSelectDay).toHaveBeenCalledTimes(2);
     });
 
     it('triggers onOpenModal on event title click and day card click', () => {
@@ -447,8 +425,8 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       fireEvent.click(eventTitle);
       expect(onOpenModal).toHaveBeenCalledWith(ev, '2026-10-27');
 
-      const dayCard = container.querySelector('.cf-month-day')!;
-      fireEvent.click(dayCard);
+      const dayTrigger = container.querySelector('.cf-month-day-trigger')!;
+      fireEvent.click(dayTrigger);
       expect(onOpenModal).toHaveBeenCalledTimes(2);
     });
 
@@ -479,8 +457,8 @@ describe('CalendarMonthView & CalendarWeekView', () => {
         '2026-10-27'
       );
 
-      const dayCard = container.querySelector('.cf-month-day')!;
-      fireEvent.click(dayCard);
+      const dayTrigger = container.querySelector('.cf-month-day-trigger')!;
+      fireEvent.click(dayTrigger);
       expect(onOpenModal).toHaveBeenCalledTimes(2);
     });
 
@@ -550,13 +528,9 @@ describe('CalendarMonthView & CalendarWeekView', () => {
 
       const spanEvents = container.querySelectorAll('.cf-event.cf-allday');
       expect(spanEvents.length).toBe(2);
+      expect(itemAt(spanEvents, 0).tagName).toBe('BUTTON');
       fireEvent.click(itemAt(spanEvents, 0));
-      expect(onOpenModal).toHaveBeenCalled();
-      fireEvent.keyDown(itemAt(spanEvents, 0), { key: 'Enter' });
-      expect(onOpenModal).toHaveBeenCalledTimes(2);
-      fireEvent.keyDown(itemAt(spanEvents, 0), { key: ' ' });
-      expect(onOpenModal).toHaveBeenCalledTimes(3);
-      fireEvent.keyDown(itemAt(spanEvents, 0), { key: 'Tab' });
+      expect(onOpenModal).toHaveBeenCalledTimes(1);
     });
 
     it('renders early and late edge events and handles onOpenModal', () => {
@@ -595,8 +569,6 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(earlyEv.textContent).toContain('06:00 Morning Yoga');
       fireEvent.click(earlyEv);
       expect(onOpenModal).toHaveBeenCalledWith(expect.objectContaining({ id: 'early-1' }), '2026-10-27');
-      fireEvent.keyDown(earlyEv, { key: 'Enter' });
-      fireEvent.keyDown(earlyEv, { key: ' ' });
 
       // Exercise compiler memo hit by changing currentDateISO while keeping daysToRender identical
       rerender(<CalendarWeekView {...weekProps} currentDateISO="2026-10-28" />);
@@ -605,21 +577,14 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       const lateEv = container.querySelector('.cf-late-band .cf-edge-event')!;
       expect(lateEv.textContent).toContain('22:30 Night Run');
 
-      // Test day header Enter and click in week view
+      // Test day header click in week view
       const dayHeader = container.querySelector('.cf-day-header') as HTMLElement;
       expect(dayHeader).not.toBeNull();
+      expect(dayHeader.tagName).toBe('BUTTON');
       fireEvent.click(dayHeader);
       expect(onSelectDay).toHaveBeenCalledWith('2026-10-27');
-
-      fireEvent.keyDown(dayHeader, { key: 'Enter' });
-      expect(onSelectDay).toHaveBeenCalledTimes(2);
-
-      fireEvent.keyDown(dayHeader, { key: ' ' });
-      expect(onSelectDay).toHaveBeenCalledTimes(3);
       fireEvent.click(lateEv);
       expect(onOpenModal).toHaveBeenCalledWith(expect.objectContaining({ id: 'late-1' }), '2026-10-27');
-      fireEvent.keyDown(lateEv, { key: 'Enter' });
-      fireEvent.keyDown(lateEv, { key: ' ' });
     });
 
     it('renders timeline_markers when present and falls back to hour_markers', () => {
@@ -851,12 +816,9 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect((mealPills[1] as HTMLElement).querySelector('img')).toBeNull();
       expect(itemAt(mealPills, 1).querySelector('.cf-mealie-title')?.textContent).toBe('Tacos Night');
 
+      expect(firstPill.tagName).toBe('BUTTON');
       fireEvent.click(firstPill);
       expect(onOpenModal).toHaveBeenCalledWith(expect.objectContaining({ id: 'meal-1' }), '2026-10-27');
-      fireEvent.keyDown(firstPill, { key: 'Enter' });
-      expect(onOpenModal).toHaveBeenCalledTimes(2);
-      fireEvent.keyDown(firstPill, { key: ' ' });
-      expect(onOpenModal).toHaveBeenCalledTimes(3);
     });
 
     it('does not attach a ResizeObserver or trigger layout reads on cold mount', () => {

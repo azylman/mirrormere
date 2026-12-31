@@ -1,5 +1,10 @@
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Badge } from '@azylman/aerial-ui/badge';
+import { Button } from '@azylman/aerial-ui/button';
+import { Card } from '@azylman/aerial-ui/card';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
+import { Tabs } from '@azylman/aerial-ui/tabs';
+import { Toggle } from '@azylman/aerial-ui/toggle';
 import type { FamilyMember, ViewMode } from './types';
 
 export interface CalendarHeaderProps {
@@ -20,23 +25,14 @@ export interface CalendarHeaderProps {
   onViewSwitch: (view: ViewMode) => void;
 }
 
-const NAV_BTN_CLASS =
-  'cf-nav-btn bg-transparent border-0 text-ink-muted cursor-pointer min-w-0 min-h-0 w-[22px] h-[22px] p-0 leading-none rounded-full inline-flex items-center justify-center touch-manipulation select-none transition-[color,background-color,transform] duration-150 ease-out hover:bg-surface-muted hover:text-ink active:bg-surface-muted active:text-ink active:scale-[0.92] [&_svg]:block';
-
-const VIEW_BTN_BASE =
-  'cf-view-btn border-0 text-xs min-w-0 min-h-8 px-2 py-1 rounded-full cursor-pointer touch-manipulation select-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-out hover:text-ink';
-
-const VIEW_BTN_IDLE =
-  'cf-view-btn-idle bg-transparent font-medium text-ink-muted';
-
-const VIEW_BTN_ACTIVE =
-  'active bg-surface text-ink font-semibold shadow-sm';
-
 const VIEW_TABS: readonly { view: ViewMode; label: string }[] = [
   { view: '5day', label: '5-Day' },
   { view: 'week', label: 'Week' },
   { view: 'month', label: 'Month' },
 ];
+
+// @azylman/aerial-ui Button does not expose a touchTarget prop in 0.1.47.
+const BUTTON_TOUCH_TARGET_CLS = 'mm-touch-target-hit';
 
 export function CalendarHeader({
   customTitle,
@@ -55,29 +51,6 @@ export function CalendarHeader({
   onResetDate,
   onViewSwitch,
 }: CalendarHeaderProps) {
-  const activeTabIndex = VIEW_TABS.findIndex((tab) => tab.view === activeView);
-  const rovingIndex = activeTabIndex >= 0 ? activeTabIndex : 0;
-
-  const handleTabKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-    const currentIndex = tabs.indexOf(e.target as HTMLButtonElement);
-    if (currentIndex === -1 || tabs.length === 0) return;
-
-    let nextIndex = -1;
-    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
-    else if (e.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-    else if (e.key === 'Home') nextIndex = 0;
-    else if (e.key === 'End') nextIndex = tabs.length - 1;
-    if (nextIndex === -1) return;
-
-    e.preventDefault();
-    const nextTab = VIEW_TABS[nextIndex];
-    if (nextTab) {
-      onViewSwitch(nextTab.view);
-      tabs[nextIndex]?.focus();
-    }
-  };
-
   return (
     <div className="cf-header flex flex-wrap items-center justify-between gap-x-2 gap-y-2 w-full pb-2 mb-2 border-b border-border">
       <div className="cf-header-left flex flex-wrap items-center gap-1.5 min-w-0">
@@ -103,10 +76,17 @@ export function CalendarHeader({
           {customTitle}
         </h2>
 
-        <div className="cf-date-row cf-date-pill inline-flex items-center gap-0.5 bg-surface-muted border border-border rounded-full px-1 py-0.5 shrink-0">
-          <button
+        <Card
+          variant="inset"
+          padding="none"
+          className="cf-date-row cf-date-pill inline-flex flex-row items-center gap-0.5 shrink-0 overflow-visible"
+        >
+          <IconButton
             type="button"
-            className={`${NAV_BTN_CLASS} cf-prev-btn`}
+            variant="ghost"
+            size="xs"
+            touchTarget
+            className="cf-nav-btn cf-prev-btn"
             aria-label="Previous date range"
             title="Previous"
             onClick={onPrev}
@@ -123,7 +103,7 @@ export function CalendarHeader({
             >
               <polyline points="15 18 9 12 15 6" />
             </svg>
-          </button>
+          </IconButton>
           <div className="cf-subtitle flex items-center px-1 text-sm font-bold text-ink whitespace-nowrap">
             <span
               className={`cf-range-label cf-label-5day font-bold${
@@ -154,9 +134,12 @@ export function CalendarHeader({
               {rangeLabelDay}
             </span>
           </div>
-          <button
+          <IconButton
             type="button"
-            className={`${NAV_BTN_CLASS} cf-next-btn`}
+            variant="ghost"
+            size="xs"
+            touchTarget
+            className="cf-nav-btn cf-next-btn"
             aria-label="Next date range"
             title="Next"
             onClick={onNext}
@@ -173,27 +156,29 @@ export function CalendarHeader({
             >
               <polyline points="9 18 15 12 9 6" />
             </svg>
-          </button>
-          <button
+          </IconButton>
+          <Button
             type="button"
-            className={`cf-today-badge relative ml-1 min-w-0 min-h-0 text-xs font-extrabold px-[7px] py-0.5 rounded-full bg-accent-solid text-accent-fg cursor-pointer border-0 touch-manipulation select-none tracking-wide transition-[transform,filter] duration-150 ease-out active:scale-95 active:brightness-110 before:content-[''] before:absolute before:top-1/2 before:left-1/2 before:w-full before:h-full before:min-w-12 before:min-h-12 before:-translate-x-1/2 before:-translate-y-1/2${
-              pageOffset !== 0 ? '' : ' hidden'
-            }`}
+            variant="primary"
+            size="xs"
+            className={`cf-today-badge ml-1 ${BUTTON_TOUCH_TARGET_CLS}${pageOffset !== 0 ? '' : ' hidden'}`}
             title="Return to today"
             onClick={onResetDate}
           >
             TODAY
-          </button>
-        </div>
+          </Button>
+        </Card>
 
         {syncMessage && (
-          <span
-            className="cf-sync-indicator inline-flex items-center text-xs font-bold px-1.5 py-px rounded-full bg-accent-soft border border-accent text-accent tracking-wide"
+          <Badge
+            tone="accent"
+            size="xs"
+            className="cf-sync-indicator"
             role="status"
             aria-live="polite"
           >
             {syncMessage}
-          </span>
+          </Badge>
         )}
       </div>
 
@@ -204,54 +189,63 @@ export function CalendarHeader({
               const isSelected = selectedMember === m.name;
               const isDimmed = Boolean(selectedMember && selectedMember !== m.name);
               return (
-                <button
+                <Toggle
                   type="button"
                   key={m.name || i}
+                  variant="ghost"
+                  size="xs"
+                  touchTarget
                   data-member={m.name}
-                  aria-pressed={isSelected}
+                  pressed={isSelected}
                   onClick={() => onSelectMember?.(m.name)}
-                  className={`cf-member-chip cf-pattern-${m.pattern || 'solid'} relative min-w-0 min-h-0 inline-flex items-center justify-center gap-[5px] bg-transparent border-0 shadow-none px-1.5 py-0.5 rounded-full cursor-pointer touch-manipulation before:content-[''] before:absolute before:top-1/2 before:-inset-x-0.5 before:h-full before:min-h-12 before:-translate-y-1/2${
+                  className={`cf-member-chip cf-pattern-${m.pattern || 'solid'}${
                     isSelected ? ' active' : ''
-                  }${isDimmed ? ' dimmed opacity-45' : ' opacity-100'}`}
+                  }${isDimmed ? ' dimmed' : ''}`}
                   title={m.name}
                 >
-                  <StatusDot
-                    className="cf-member-dot"
-                    size="xs"
-                    color={m.color}
-                  />
-                  <span className="cf-member-name text-xs font-bold text-ink leading-none">
-                    {m.name}
+                  <span className={`inline-flex items-center gap-[5px]${isDimmed ? ' opacity-45' : ' opacity-100'}`}>
+                    <StatusDot
+                      className="cf-member-dot"
+                      size="xs"
+                      color={m.color}
+                    />
+                    <span className="cf-member-name text-xs font-bold text-ink leading-none">
+                      {m.name}
+                    </span>
                   </span>
-                </button>
+                </Toggle>
               );
             })}
           </div>
         )}
 
-        <div
-          className="cf-view-switcher inline-flex items-center rounded-full bg-surface-muted p-[3px] gap-0.5 border-0 shadow-none"
-          role="tablist"
-          aria-label="Calendar view"
-          onKeyDown={handleTabKeyDown}
+        <Tabs.Root
+          value={activeView}
+          size="sm"
+          onValueChange={(value: unknown) => {
+            if (value === '5day' || value === 'week' || value === 'month' || value === 'day') {
+              onViewSwitch(value);
+            }
+          }}
         >
-          {VIEW_TABS.map(({ view, label }, idx) => (
-            <button
-              key={view}
-              type="button"
-              role="tab"
-              aria-selected={activeView === view}
-              tabIndex={rovingIndex === idx ? 0 : -1}
-              className={`${VIEW_BTN_BASE} ${activeView === view ? VIEW_BTN_ACTIVE : VIEW_BTN_IDLE}`}
-              data-view={view}
-              onClick={() => {
-                onViewSwitch(view);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+          <Tabs.List
+            className="cf-view-switcher"
+            aria-label="Calendar view"
+            activateOnFocus
+          >
+            <Tabs.Indicator />
+            {VIEW_TABS.map(({ view, label }) => (
+              <Tabs.Tab
+                key={view}
+                value={view}
+                className={`cf-view-btn${activeView === view ? ' active' : ' cf-view-btn-idle'}`}
+                data-view={view}
+              >
+                {label}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+        </Tabs.Root>
       </div>
     </div>
   );

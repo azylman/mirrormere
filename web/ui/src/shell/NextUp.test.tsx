@@ -592,20 +592,19 @@ describe('NextUp component', () => {
 
   const pillNavigationTests = [
     {
-      name: 'custom onPillClick handles click, Enter and Space',
-      target: null, onPillClick: true, keys: ['click', 'Enter', ' '], wantCallbacks: 3, wantScrolls: 0,
+      name: 'custom onPillClick handles click',
+      target: null, onPillClick: true, wantCallbacks: 1, wantScrolls: 0,
     },
     {
       name: 'custom onPillClick wins over a calendar target',
-      target: 'widget-calendar-grid', onPillClick: true, keys: ['click'], wantCallbacks: 1, wantScrolls: 0,
+      target: 'widget-calendar-grid', onPillClick: true, wantCallbacks: 1, wantScrolls: 0,
     },
     {
-      name: 'grid target scrolls on click, Enter and Space',
-      target: 'widget-calendar-grid', onPillClick: false, keys: ['click', 'Enter', ' '], wantCallbacks: 0, wantScrolls: 3,
+      name: 'grid target scrolls on click',
+      target: 'widget-calendar-grid', onPillClick: false, wantCallbacks: 0, wantScrolls: 1,
     },
-    { name: 'feed target scrolls on click', target: 'widget-calendar-feed', onPillClick: false, keys: ['click'], wantCallbacks: 0, wantScrolls: 1 },
-    { name: 'other keys are ignored', target: 'widget-calendar-grid', onPillClick: false, keys: ['a', 'Escape'], wantCallbacks: 0, wantScrolls: 0 },
-    { name: 'missing calendar element is a no-op', target: null, onPillClick: false, keys: ['click', 'Enter'], wantCallbacks: 0, wantScrolls: 0 },
+    { name: 'feed target scrolls on click', target: 'widget-calendar-feed', onPillClick: false, wantCallbacks: 0, wantScrolls: 1 },
+    { name: 'missing calendar element is a no-op', target: null, onPillClick: false, wantCallbacks: 0, wantScrolls: 0 },
   ];
 
   for (const tc of pillNavigationTests) {
@@ -626,11 +625,9 @@ describe('NextUp component', () => {
           {...(tc.onPillClick ? { onPillClick } : {})}
         />,
       );
-      const pill = container.querySelector('#next-event-pill') as HTMLDivElement;
-      for (const key of tc.keys) {
-        if (key === 'click') fireEvent.click(pill);
-        else fireEvent.keyDown(pill, { key });
-      }
+      const pill = container.querySelector('#next-event-pill') as HTMLButtonElement;
+      expect(pill.tagName).toBe('BUTTON');
+      fireEvent.click(pill);
       targetEl.remove();
       expect(onPillClick).toHaveBeenCalledTimes(tc.wantCallbacks);
       expect(scrollSpy.mock.calls).toEqual(Array.from({ length: tc.wantScrolls }, () => [{ behavior: 'smooth', block: 'nearest' }]));

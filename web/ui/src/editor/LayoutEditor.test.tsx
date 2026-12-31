@@ -348,7 +348,7 @@ describe('LayoutEditor component', () => {
     const clockCard = container.querySelector('[data-widget-id="clock-1"]') as HTMLElement;
     expect(clockCard.querySelector('.layout-editor-card-dim')?.textContent).toBe('2×1');
 
-    const clockChips = clockCard.querySelectorAll('.size-chip');
+    const clockChips = clockCard.querySelectorAll('.layout-editor-size-chip');
     expect(clockChips).toHaveLength(2);
 
     // Click 2×2 chip on clock-1 (expands to 2x2 on row 0 and 1)
@@ -359,7 +359,7 @@ describe('LayoutEditor component', () => {
 
     // Click 4×2 chip on weather-1 (blocked due to collision with pinned-1)
     const weatherCard = container.querySelector('[data-widget-id="weather-1"]') as HTMLElement;
-    const weatherChips = weatherCard.querySelectorAll('.size-chip');
+    const weatherChips = weatherCard.querySelectorAll('.layout-editor-size-chip');
     act(() => {
       fireEvent.click(itemAt(weatherChips, 1));
     });

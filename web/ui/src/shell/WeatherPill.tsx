@@ -1,3 +1,4 @@
+import { Card } from '@azylman/aerial-ui/card';
 import { useHeader } from '../store/hooks';
 import { WeatherIcon } from '../widgets/weather-forecast/WeatherIcon';
 
@@ -72,7 +73,12 @@ export function WeatherPill() {
 
   return (
     <div className="header-weather flex items-center" id="header-weather">
-      <div className="pill-badge weather-pill shadow-sm box-border inline-flex min-h-[52px] items-center gap-3.5 rounded-full border border-border bg-surface py-2 pr-5 pl-4 text-ink" id="weather-pill">
+      <Card
+        className="pill-badge weather-pill flex-row items-center gap-3.5"
+        id="weather-pill"
+        padding="xs"
+        elevation="sm"
+      >
         <span className="weather-condition inline-flex shrink-0 items-center justify-center leading-none" id="weather-condition" title={conditionToken || undefined}>
           <WeatherIcon name={iconKey} size={26} />
         </span>
@@ -86,7 +92,7 @@ export function WeatherPill() {
             {descText}
           </span>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

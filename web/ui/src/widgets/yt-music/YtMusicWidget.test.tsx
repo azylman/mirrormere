@@ -1371,13 +1371,11 @@ describe('YtMusicWidget', () => {
       expect(container.querySelector('#live-island-title')?.textContent).toBe('YouTube Music');
       expect(container.querySelector('#live-island-artist')?.textContent).toBe('Ready');
       expect((container.querySelector('#live-island-art') as HTMLImageElement).src).toContain(DEFAULT_ART);
-      const pill = container.querySelector('#next-event-pill') as HTMLElement;
-      fireEvent.keyDown(pill, { key: 'Enter' });
+      const pillTrigger = container.querySelector('#next-event-pill button') as HTMLButtonElement;
+      expect(pillTrigger).not.toBeNull();
+      fireEvent.click(pillTrigger);
       expect(onPillClick).toHaveBeenCalledTimes(1);
       const playPauseBtn = container.querySelector('#live-island-play-pause') as HTMLButtonElement;
-      fireEvent.keyDown(playPauseBtn, { key: 'Enter' });
-      // KeyDown on child button does not trigger pill's handleKeyDown
-      expect(onPillClick).toHaveBeenCalledTimes(1);
       fireEvent.click(playPauseBtn);
       await waitFor(() => {
         expect(fetchMock).toHaveBeenCalledWith(
@@ -1385,6 +1383,8 @@ describe('YtMusicWidget', () => {
           expect.objectContaining({ method: 'POST' }),
         );
       });
+      // Clicking a child control button must not bubble to the pill's click handler
+      expect(onPillClick).toHaveBeenCalledTimes(1);
     });
 
     it('prevents off-pane YtMusicWidget instances from clobbering sharedYtMusicState, uses single-leader polling off-screen, and dispatches hearth-screen-select without scrolling off-pane widgets', async () => {

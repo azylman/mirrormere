@@ -1,3 +1,5 @@
+import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Toggle } from '@azylman/aerial-ui/toggle';
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 
 /** Horizontal movement that counts as a pill swipe: at least 40 px, with a 1.2:1 horizontal-to-vertical ratio. */
@@ -67,10 +69,13 @@ export function ScreenIndicator({
       onPointerCancel={onPointerCancel}
     >
       {dots.map((i) => (
-        <button
+        <IconButton
           key={i}
           type="button"
-          className={i === active ? 'screen-indicator-dot screen-dot active group relative m-0 inline-flex h-full min-h-0 min-w-9 cursor-pointer items-center justify-center border-none bg-transparent p-0 touch-manipulation before:absolute before:-top-2 before:right-0 before:-bottom-2 before:left-0 before:content-[\'\']' : 'screen-indicator-dot screen-dot group relative m-0 inline-flex h-full min-h-0 min-w-9 cursor-pointer items-center justify-center border-none bg-transparent p-0 touch-manipulation before:absolute before:-top-2 before:right-0 before:-bottom-2 before:left-0 before:content-[\'\']'}
+          variant="ghost"
+          size="xs"
+          touchTarget
+          className={i === active ? 'screen-indicator-dot screen-dot active group h-full min-w-9' : 'screen-indicator-dot screen-dot group h-full min-w-9'}
           aria-label={`Screen ${i + 1} of ${total}`}
           aria-current={i === active ? 'step' : 'false'}
           data-screen-index={i}
@@ -82,21 +87,24 @@ export function ScreenIndicator({
           >
             <span className={`screen-indicator-pill-body absolute top-0 left-1 h-2 w-[18px] will-change-transform transition-transform duration-[250ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none${i === active ? ' scale-x-100 bg-accent' : ' scale-x-0 bg-ink-muted'}`} />
           </span>
-        </button>
+        </IconButton>
       ))}
       {visible && onTogglePin ? (
-        <button
+        <Toggle
           type="button"
-          className={pinned ? 'screen-indicator-pin active relative m-0 inline-flex h-full min-h-0 min-w-9 cursor-pointer items-center justify-center border-none bg-transparent p-0 text-accent opacity-100 touch-manipulation before:absolute before:-top-2 before:right-0 before:-bottom-2 before:left-0 before:content-[\'\'] transition-[opacity,color,filter] duration-[250ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none' : 'screen-indicator-pin relative m-0 inline-flex h-full min-h-0 min-w-9 cursor-pointer items-center justify-center border-none bg-transparent p-0 text-ink-muted opacity-60 touch-manipulation before:absolute before:-top-2 before:right-0 before:-bottom-2 before:left-0 before:content-[\'\'] transition-[opacity,color,filter] duration-[250ms] ease-[cubic-bezier(0.25,1,0.5,1)] hover:opacity-85 motion-reduce:transition-none'}
+          variant="ghost"
+          size="xs"
+          touchTarget
+          pressed={pinned}
+          className={pinned ? 'screen-indicator-pin active h-full min-w-9' : 'screen-indicator-pin h-full min-w-9'}
           aria-label={pinned ? 'Unpin screen rotation' : 'Pin current screen'}
-          aria-pressed={pinned}
           data-pinned={pinned ? 'true' : 'false'}
           onClick={onTogglePin}
         >
           <PinLockIcon
             shackle={pinned ? 'M7 11V7a5 5 0 0 1 10 0v4' : 'M7 11V7a5 5 0 0 1 9.9-1'}
           />
-        </button>
+        </Toggle>
       ) : null}
     </div>
   );

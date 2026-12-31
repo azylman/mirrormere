@@ -1,5 +1,9 @@
+import { Badge } from '@azylman/aerial-ui/badge';
+import { Button } from '@azylman/aerial-ui/button';
+import { Card } from '@azylman/aerial-ui/card';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { useEffect, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
+import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { useDocumentVisible } from '../lifecycle/visibility';
 import { withNodeParam } from '../node';
 import { useDisplayStore } from '../store';
@@ -156,22 +160,20 @@ async function executeHaQuickAction(ha: HaLiveIslandActivity): Promise<void> {
   }
 }
 
-const ISLAND_PILL_CLS = 'pill-badge next-event-pill live-island-pill gap-2.5 py-1.5 pr-2.5 pl-2';
+const ISLAND_PILL_CLS = 'pill-badge next-event-pill live-island-pill flex-row items-center gap-2.5';
+const ISLAND_TRIGGER_CLS = 'flex min-w-0 max-w-[220px] flex-1 flex-row items-center gap-2.5 cursor-pointer text-left';
 const ISLAND_ART_CLS = 'live-island-art h-9 w-9 shrink-0 rounded-full bg-surface-elevated object-cover';
-const ISLAND_META_CLS = 'live-island-meta flex min-w-0 max-w-[220px] flex-1 flex-col justify-center leading-tight';
+const ISLAND_META_CLS = 'live-island-meta flex min-w-0 flex-1 flex-col justify-center leading-tight';
 const ISLAND_TITLE_CLS = 'live-island-title overflow-hidden text-ellipsis whitespace-nowrap text-sm font-extrabold text-ink';
 const ISLAND_SUB_CLS = 'live-island-artist overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted';
 const ISLAND_CTRLS_CLS = 'live-island-controls inline-flex shrink-0 items-center gap-1.5';
-const ISLAND_BTN_CLS = "live-island-btn relative inline-flex h-[34px] min-h-0 w-[34px] min-w-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-accent-soft p-0 text-ink transition-[transform,background-color] duration-120 before:absolute before:-inset-x-[3px] before:-inset-y-[7px] before:content-[''] active:scale-92 motion-reduce:transition-none";
-const ISLAND_PLAY_CLS = "live-island-btn play-pause relative inline-flex h-[34px] min-h-0 w-[34px] min-w-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-danger p-0 text-accent-fg transition-[transform,background-color] duration-120 before:absolute before:-inset-x-[3px] before:-inset-y-[7px] before:content-[''] active:scale-92 motion-reduce:transition-none";
-const ISLAND_ACTION_CLS = "live-island-action-pill relative h-[30px] min-h-0 min-w-0 cursor-pointer touch-manipulation whitespace-nowrap rounded-full border-0 bg-danger px-[11px] py-0 font-sans text-xs font-extrabold text-accent-fg transition-[transform,opacity] duration-120 before:absolute before:inset-x-0 before:-inset-y-[9px] before:content-[''] active:scale-94 motion-reduce:transition-none";
-const ISLAND_CYCLE_CLS = "live-island-btn cycle relative inline-flex h-7 min-h-0 w-auto min-w-8 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-accent-soft px-2 py-0 font-sans text-xs font-extrabold text-ink transition-[transform,background-color] duration-120 before:absolute before:inset-x-0 before:-inset-y-[10px] before:content-[''] active:scale-92 motion-reduce:transition-none";
+// @azylman/aerial-ui Button does not expose a touchTarget prop in 0.1.47.
+const BUTTON_TOUCH_TARGET_CLS = 'mm-touch-target-hit';
 
 function renderYtMusicIsland(
   np: NowPlaying,
   ytmState: SharedYtMusicState,
   onClick: () => void,
-  onKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void,
   cycleButton: ReactNode,
 ) {
   const isPlaying = np.state === 'playing';
@@ -181,22 +183,38 @@ function renderYtMusicIsland(
 
   return (
     <div className="header-next-event" id="header-next-event">
-      <div className={`${ISLAND_PILL_CLS}${isPlaying ? ' is-playing' : ' is-paused'}`} id="next-event-pill" data-live-island="yt-music" role="button" tabIndex={0} title={mediaTitle} onClick={onClick} onKeyDown={onKeyDown}>
-        <img className={ISLAND_ART_CLS} id="live-island-art" src={np.thumb || DEFAULT_ART} alt="" />
-        <div className={ISLAND_META_CLS} id="live-island-meta">
-          <span className={ISLAND_TITLE_CLS} id="live-island-title">{trackTitle}</span>
-          <span className={ISLAND_SUB_CLS} id="live-island-artist">{trackArtist}</span>
-        </div>
+      <Card
+        className={`${ISLAND_PILL_CLS}${isPlaying ? ' is-playing' : ' is-paused'}`}
+        id="next-event-pill"
+        padding="xs"
+        elevation="sm"
+        data-live-island="yt-music"
+        title={mediaTitle}
+        onClick={onClick}
+      >
+        <Card
+          variant="inset"
+          padding="none"
+          interactive
+          className={ISLAND_TRIGGER_CLS}
+          render={<button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} />}
+        >
+          <img className={ISLAND_ART_CLS} id="live-island-art" src={np.thumb || DEFAULT_ART} alt="" />
+          <div className={ISLAND_META_CLS} id="live-island-meta">
+            <span className={ISLAND_TITLE_CLS} id="live-island-title">{trackTitle}</span>
+            <span className={ISLAND_SUB_CLS} id="live-island-artist">{trackArtist}</span>
+          </div>
+        </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
-          <button type="button" className={ISLAND_PLAY_CLS} id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('play_pause', ytmState); }}>
+          <IconButton type="button" variant="danger" size="sm" touchTarget className="live-island-btn play-pause" id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('play_pause', ytmState); }}>
             {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
-          </button>
-          <button type="button" className={`${ISLAND_BTN_CLS} next`} id="live-island-next" aria-label="Next" title="Next" onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('next', ytmState); }}>
+          </IconButton>
+          <IconButton type="button" variant="secondary" size="sm" touchTarget className="live-island-btn next" id="live-island-next" aria-label="Next" title="Next" onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('next', ytmState); }}>
             <YtMusicNextIcon />
-          </button>
+          </IconButton>
           {cycleButton}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
@@ -204,25 +222,40 @@ function renderYtMusicIsland(
 function renderHaIsland(
   ha: HaLiveIslandActivity,
   onClick: () => void,
-  onKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void,
   cycleButton: ReactNode,
 ) {
   const badgeBg = ha.kind === 'ha-timer' ? 'bg-warn-soft' : 'bg-danger-soft';
   return (
     <div className="header-next-event" id="header-next-event">
-      <div className={`${ISLAND_PILL_CLS} is-playing`} id="next-event-pill" data-live-island={ha.kind} role="button" tabIndex={0} title={`${ha.title} — ${ha.subtitle}`} onClick={onClick} onKeyDown={onKeyDown}>
-        <span className={`live-island-icon-badge inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-base text-ink ${badgeBg}`} id="live-island-icon" aria-hidden="true">{ha.icon}</span>
-        <div className={ISLAND_META_CLS} id="live-island-meta">
-          <span className={ISLAND_TITLE_CLS} id="live-island-title">{ha.title}</span>
-          <span className={ISLAND_SUB_CLS} id="live-island-artist">{ha.subtitle}</span>
-        </div>
+      <Card
+        className={`${ISLAND_PILL_CLS} is-playing`}
+        id="next-event-pill"
+        padding="xs"
+        elevation="sm"
+        data-live-island={ha.kind}
+        title={`${ha.title} — ${ha.subtitle}`}
+        onClick={onClick}
+      >
+        <Card
+          variant="inset"
+          padding="none"
+          interactive
+          className={ISLAND_TRIGGER_CLS}
+          render={<button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} />}
+        >
+          <span className={`live-island-icon-badge inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-base text-ink ${badgeBg}`} id="live-island-icon" aria-hidden="true">{ha.icon}</span>
+          <div className={ISLAND_META_CLS} id="live-island-meta">
+            <span className={ISLAND_TITLE_CLS} id="live-island-title">{ha.title}</span>
+            <span className={ISLAND_SUB_CLS} id="live-island-artist">{ha.subtitle}</span>
+          </div>
+        </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
-          <button type="button" className={ISLAND_ACTION_CLS} id="live-island-action" aria-label={`${ha.actionLabel} ${ha.title}`} title={`${ha.actionLabel} ${ha.title}`} onClick={(e) => { e.stopPropagation(); void executeHaQuickAction(ha); }}>
+          <Button type="button" variant="danger" size="xs" className={`live-island-action-pill ${BUTTON_TOUCH_TARGET_CLS}`} id="live-island-action" aria-label={`${ha.actionLabel} ${ha.title}`} title={`${ha.actionLabel} ${ha.title}`} onClick={(e) => { e.stopPropagation(); void executeHaQuickAction(ha); }}>
             {ha.actionLabel}
-          </button>
+          </Button>
           {cycleButton}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
@@ -250,29 +283,44 @@ async function dispatchPlexControl(action: 'play_pause' | 'stop', plex: PlexNowP
 function renderPlexIsland(
   plex: PlexNowPlayingSession,
   onClick: () => void,
-  onKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void,
   cycleButton: ReactNode,
 ) {
   const isPlaying = plex.state !== 'paused';
   const subtitle = plex.subtitle || (isPlaying ? 'Now Playing on TV' : 'Paused on TV');
   return (
     <div className="header-next-event" id="header-next-event">
-      <div className={`${ISLAND_PILL_CLS}${isPlaying ? ' is-playing' : ' is-paused'}`} id="next-event-pill" data-live-island="plex" role="button" tabIndex={0} title={`${plex.title} — ${subtitle}`} onClick={onClick} onKeyDown={onKeyDown}>
-        <img className={ISLAND_ART_CLS} id="live-island-art" src={plex.thumb || DEFAULT_ART} alt="" />
-        <div className={ISLAND_META_CLS} id="live-island-meta">
-          <span className={ISLAND_TITLE_CLS} id="live-island-title">{plex.title}</span>
-          <span className={ISLAND_SUB_CLS} id="live-island-artist">{subtitle}</span>
-        </div>
+      <Card
+        className={`${ISLAND_PILL_CLS}${isPlaying ? ' is-playing' : ' is-paused'}`}
+        id="next-event-pill"
+        padding="xs"
+        elevation="sm"
+        data-live-island="plex"
+        title={`${plex.title} — ${subtitle}`}
+        onClick={onClick}
+      >
+        <Card
+          variant="inset"
+          padding="none"
+          interactive
+          className={ISLAND_TRIGGER_CLS}
+          render={<button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} />}
+        >
+          <img className={ISLAND_ART_CLS} id="live-island-art" src={plex.thumb || DEFAULT_ART} alt="" />
+          <div className={ISLAND_META_CLS} id="live-island-meta">
+            <span className={ISLAND_TITLE_CLS} id="live-island-title">{plex.title}</span>
+            <span className={ISLAND_SUB_CLS} id="live-island-artist">{subtitle}</span>
+          </div>
+        </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
-          <button type="button" className={ISLAND_PLAY_CLS} id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('play_pause', plex); }}>
+          <IconButton type="button" variant="danger" size="sm" touchTarget className="live-island-btn play-pause" id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('play_pause', plex); }}>
             {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
-          </button>
-          <button type="button" className={`${ISLAND_BTN_CLS} stop`} id="live-island-stop" aria-label="Stop" title="Stop" onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('stop', plex); }}>
+          </IconButton>
+          <IconButton type="button" variant="secondary" size="sm" touchTarget className="live-island-btn stop" id="live-island-stop" aria-label="Stop" title="Stop" onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('stop', plex); }}>
             ✕
-          </button>
+          </IconButton>
           {cycleButton}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
@@ -280,31 +328,28 @@ function renderPlexIsland(
 function renderUpcomingPill(
   resolved: ReturnType<typeof resolveNextUpEvent>,
   onClick: () => void,
-  onKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void,
 ) {
   const pillClass = resolved?.isNow ? 'pill-badge next-event-pill status-now' : 'pill-badge next-event-pill';
   const pillTitle = resolved ? `${resolved.label}: ${resolved.title} (${resolved.timeStr})` : 'Next upcoming event';
   const labelTone = resolved?.isNow ? ' text-danger' : ' text-accent';
-  const countdownTone = resolved?.isNow ? ' bg-danger text-canvas' : ' bg-danger-soft text-danger';
 
   return (
     <div className="header-next-event flex min-w-0 flex-1 items-center justify-center overflow-hidden px-4" id="header-next-event" style={{ display: resolved ? '' : 'none' }}>
-      <div
-        className={`${pillClass} shadow-sm box-border inline-flex h-[52px] min-h-[52px] max-w-[min(480px,42vw)] min-w-0 cursor-pointer items-center gap-3 overflow-hidden rounded-full border border-border bg-surface py-2 pr-5 pl-[18px] text-ink touch-manipulation select-none transition-[transform,border-color,box-shadow] duration-150 ease-out hover:border-accent-border active:scale-[0.97] motion-reduce:transition-none`}
+      <Card
+        className={`${pillClass} box-border inline-flex max-w-[min(480px,42vw)] min-w-0 flex-row items-center gap-3 overflow-hidden`}
         id="next-event-pill"
-        role="button"
-        tabIndex={0}
-        title={pillTitle}
-        onClick={onClick}
-        onKeyDown={onKeyDown}
+        padding="xs"
+        elevation="sm"
+        interactive
+        render={<button type="button" title={pillTitle} onClick={onClick} />}
       >
         <span className={`next-event-label shrink-0 text-xs font-extrabold tracking-wider uppercase${labelTone}`} id="next-event-label">{resolved?.label ?? 'NEXT'}</span>
         <span className="next-event-time shrink-0 font-mono text-sm font-bold whitespace-nowrap text-ink-muted tabular-nums" id="next-event-time">{resolved?.timeStr ?? '--:--'}</span>
         <span className="next-event-title min-w-0 max-w-[220px] flex-1 overflow-hidden text-sm font-bold text-ellipsis whitespace-nowrap text-ink" id="next-event-title" title={resolved?.title ?? undefined}>
           {resolved?.title ?? '--'}
         </span>
-        <span className={`next-event-countdown shrink-0 rounded-full px-[7px] py-0.5 text-xs font-extrabold whitespace-nowrap tabular-nums${countdownTone}`} id="next-event-countdown">{resolved?.countdown ?? ''}</span>
-      </div>
+        <Badge tone="danger" size="xs" className="next-event-countdown shrink-0" id="next-event-countdown">{resolved?.countdown ?? ''}</Badge>
+      </Card>
     </div>
   );
 }
@@ -384,18 +429,13 @@ export function NextUp(props: NextUpProps = {}) {
     }
   };
 
-  const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-      e.preventDefault();
-      handlePillClick();
-    }
-  };
-
   const cycleButton =
     activities.length > 1 ? (
-      <button
+      <Button
         type="button"
-        className={ISLAND_CYCLE_CLS}
+        variant="secondary"
+        size="xs"
+        className={`live-island-btn cycle ${BUTTON_TOUCH_TARGET_CLS}`}
         id="live-island-cycle"
         aria-label={`Switch live activity (${effectiveIdx + 1} of ${activities.length})`}
         title={`Switch live activity (${effectiveIdx + 1}/${activities.length})`}
@@ -405,18 +445,18 @@ export function NextUp(props: NextUpProps = {}) {
         }}
       >
         {effectiveIdx + 1}/{activities.length}
-      </button>
+      </Button>
     ) : null;
 
   if (activeItem?.kind === 'yt-music') {
-    return renderYtMusicIsland(activeItem.nowPlaying, ytmState, handlePillClick, handleKeyDown, cycleButton);
+    return renderYtMusicIsland(activeItem.nowPlaying, ytmState, handlePillClick, cycleButton);
   }
   if (activeItem?.kind === 'ha-alert' || activeItem?.kind === 'ha-timer' || activeItem?.kind === 'ha-sports') {
-    return renderHaIsland(activeItem.ha, handlePillClick, handleKeyDown, cycleButton);
+    return renderHaIsland(activeItem.ha, handlePillClick, cycleButton);
   }
   if (activeItem?.kind === 'plex') {
-    return renderPlexIsland(activeItem.plex, handlePillClick, handleKeyDown, cycleButton);
+    return renderPlexIsland(activeItem.plex, handlePillClick, cycleButton);
   }
 
-  return renderUpcomingPill(resolved, handlePillClick, handleKeyDown);
+  return renderUpcomingPill(resolved, handlePillClick);
 }

@@ -1,3 +1,7 @@
+import { Badge } from '@azylman/aerial-ui/badge';
+import { Button } from '@azylman/aerial-ui/button';
+import { Card } from '@azylman/aerial-ui/card';
+import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import type { CSSProperties } from 'react';
 import { detectDaySpecialStatus } from './CalendarWeekBands';
 import { resolveConfiguredSpecialDayLabel, stripMealiePrefix } from './dateUtils';
@@ -15,8 +19,8 @@ export interface CalendarMonthViewProps {
 }
 
 const SPECIAL_MONTH_CLASS = {
-  birthday: ' cf-special-birthday cf-special-wash-birthday border-t-0 shadow-none',
-  holiday: ' cf-special-holiday cf-special-wash-holiday border-t-0 shadow-none',
+  birthday: ' cf-special-birthday cf-special-wash-birthday',
+  holiday: ' cf-special-holiday cf-special-wash-holiday',
 } as const;
 
 function resolveMonthDaySpecial(
@@ -90,121 +94,168 @@ export function CalendarMonthView({
                 birthdays,
                 specialDays,
               );
-              const isClickable = Boolean((day.events && day.events.length > 0) || day.event_title);
+              const firstEvent = day.events?.[0];
+              const isClickable = Boolean(firstEvent || day.event_title);
+              const openDayEvent = () => {
+                if (firstEvent) {
+                  onOpenModal(firstEvent, day.date);
+                } else if (day.event_title) {
+                  onOpenModal({ id: day.date, title: day.event_title }, day.date);
+                }
+              };
               return (
-              <div
-                key={day.date}
-                className={`cf-month-day cf-month-day-surface flex flex-col min-w-0 min-h-0 px-1 py-[3px] rounded-md border overflow-hidden relative${
-                  !day.is_current_month ? ' cf-other-month opacity-40' : ''
-                }${day.is_today ? ' cf-today outline outline-1 outline-accent z-[2]' : ''}${
-                  day.is_weekend ? ' cf-weekend cf-month-day-weekend' : ''
-                }${day.events_count && day.events_count > 0 ? ' cf-has-events' : ''}${
-                  isClickable ? ' cursor-pointer' : ''
-                }${specialClass}`}
-                data-date={day.date}
-                data-special-day={specialStatus || undefined}
-                data-event-id={day.events?.[0]?.id}
-                data-clickable={isClickable ? 'true' : undefined}
-                onClick={() => {
-                  const firstEvent = day.events?.[0];
-                  if (firstEvent) {
-                    onOpenModal(firstEvent, day.date);
-                  } else if (day.event_title) {
-                    onOpenModal({ id: day.date, title: day.event_title }, day.date);
-                  }
-                }}
-              >
-                <div
-                  className="cf-month-day-header flex items-center justify-between text-xs font-bold leading-tight cursor-pointer"
-                  role="button"
-                  tabIndex={0}
-                  {...daySelectHandlers(day.date, onSelectDay)}
+                <Card
+                  key={day.date}
+                  variant="inset"
+                  padding="none"
+                  tone={day.is_today ? 'accent' : 'default'}
+                  className={`cf-month-day cf-month-day-surface flex flex-col min-w-0 min-h-0 overflow-hidden relative${
+                    !day.is_current_month ? ' cf-other-month' : ''
+                  }${day.is_today ? ' cf-today z-[2]' : ''}${
+                    day.is_weekend ? ' cf-weekend cf-month-day-weekend' : ''
+                  }${day.events_count && day.events_count > 0 ? ' cf-has-events' : ''}${specialClass}`}
+                  data-date={day.date}
+                  data-special-day={specialStatus || undefined}
+                  data-event-id={firstEvent?.id}
+                  data-clickable={isClickable ? 'true' : undefined}
                 >
-                  <span
-                    className={`cf-day-num${
-                      day.is_today
-                        ? ' cf-today-num bg-accent-solid text-accent-fg rounded-full w-4 h-4 inline-flex items-center justify-center text-xs font-extrabold'
-                        : ' text-ink'
-                    }`}
-                  >
-                    {day.day_of_month}
-                  </span>
-                  {specialStatus === 'birthday' && (
-                    <span className="cf-special-pill cf-pill-birthday inline-flex items-center justify-center gap-[3px] text-xs font-semibold px-1.5 py-px rounded-full leading-tight whitespace-nowrap tracking-normal mt-0.5 pointer-events-none box-border bg-accent-soft text-accent border-0">
-                      {bdayPillText}
-                    </span>
-                  )}
-                  {specialStatus === 'holiday' && (
-                    <span className="cf-special-pill cf-pill-holiday inline-flex items-center justify-center gap-[3px] text-xs font-semibold px-1.5 py-px rounded-full leading-tight whitespace-nowrap tracking-normal mt-0.5 pointer-events-none box-border bg-warn-soft text-warn border-0">
-                      ✨ Holiday
-                    </span>
-                  )}
-                </div>
-
-                {day.dots && day.dots.length > 0 && (
-                  <div className="cf-month-dots flex flex-wrap gap-[3px] items-center mt-0.5">
-                    {day.dots.map((dot, dIdx) => {
-                      const dotColor = dot.is_shared
-                        ? monthVM.shared_color
-                        : (dot.color || members[dot.member_index]?.color);
-                      return (
-                        <span
-                          key={dIdx}
-                          className={`cf-month-dot cf-pattern-${dot.pattern || 'solid'} ${dotPatternClass(dot.pattern)} inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
-                            dot.is_shared ? 'cf-dot-shared-fill cf-dot-shared' : `cf-dot-fill cf-member-${dot.member_index}`
-                          }`}
-                          title={dot.name}
-                          style={dotColor ? ({ '--cf-dot-color': dotColor } as CSSProperties) : undefined}
+                  {isClickable && (
+                    <Card
+                      padding="none"
+                      interactive
+                      className="cf-month-day-trigger absolute inset-0"
+                      render={
+                        <button
+                          type="button"
+                          aria-label={firstEvent?.title || day.event_title || day.date}
+                          onClick={openDayEvent}
                         />
-                      );
-                    })}
-                  </div>
-                )}
-
-                {day.event_title ? (
-                  day.events && day.events.length > 0 ? (
-                    <>
-                      {day.events.slice(0, 2).map((ev) => (
-                        <div
-                          key={ev.id}
-                          className="cf-month-event-title cf-event-clickable text-xs text-ink-muted overflow-hidden text-ellipsis whitespace-nowrap mt-0.5 leading-tight cursor-pointer touch-manipulation active:brightness-125"
-                          data-event-id={ev.id}
-                          title={ev.title}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenModal(ev, day.date);
-                          }}
-                        >
-                          {stripMealiePrefix(ev.title)}
-                        </div>
-                      ))}
-                      {day.events.length > 2 && (
-                        <div
-                          className="cf-month-more text-xs text-ink-muted leading-none mt-px cursor-pointer"
-                          role="button"
-                          tabIndex={0}
-                          {...daySelectHandlers(day.date, onSelectDay)}
-                        >
-                          +{day.events.length - 2} more
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div
-                      className="cf-month-event-title cf-event-clickable text-xs text-ink-muted overflow-hidden text-ellipsis whitespace-nowrap mt-0.5 leading-tight cursor-pointer touch-manipulation active:brightness-125"
-                      title={day.event_title}
+                      }
+                    />
+                  )}
+                  <div className={`relative z-[1] flex flex-col min-w-0 min-h-0 px-1 py-[3px] pointer-events-none${!day.is_current_month ? ' opacity-40' : ''}`}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      className="cf-month-day-header pointer-events-auto w-full justify-between"
                       onClick={(e) => {
                         e.stopPropagation();
-                        onOpenModal({ id: day.date, title: day.event_title ?? '' }, day.date);
+                        if (day.date) onSelectDay?.(day.date);
                       }}
                     >
-                      {stripMealiePrefix(day.event_title)}
-                    </div>
-                  )
-                ) : null}
-              </div>
-            );
-          })}
+                      {day.is_today ? (
+                        <Badge tone="accent" size="xs" className="cf-day-num cf-today-num">
+                          {day.day_of_month}
+                        </Badge>
+                      ) : (
+                        <span className="cf-day-num text-ink text-xs font-bold leading-tight">
+                          {day.day_of_month}
+                        </span>
+                      )}
+                      {specialStatus === 'birthday' && (
+                        <Badge
+                          tone="accent"
+                          size="xs"
+                          className="cf-special-pill cf-pill-birthday pointer-events-none"
+                        >
+                          {bdayPillText}
+                        </Badge>
+                      )}
+                      {specialStatus === 'holiday' && (
+                        <Badge
+                          tone="warn"
+                          size="xs"
+                          className="cf-special-pill cf-pill-holiday pointer-events-none"
+                        >
+                          ✨ Holiday
+                        </Badge>
+                      )}
+                    </Button>
+
+                    {day.dots && day.dots.length > 0 && (
+                      <div className="cf-month-dots flex flex-wrap gap-[3px] items-center mt-0.5">
+                        {day.dots.map((dot, dIdx) => {
+                          const dotColor = dot.is_shared
+                            ? monthVM.shared_color
+                            : (dot.color || members[dot.member_index]?.color);
+                          return (
+                            <StatusDot
+                              key={dIdx}
+                              size="xs"
+                              {...(dotColor ? { color: dotColor } : {})}
+                              className={`cf-month-dot cf-pattern-${dot.pattern || 'solid'} ${dotPatternClass(dot.pattern)} ${
+                                dot.is_shared ? 'cf-dot-shared-fill cf-dot-shared' : `cf-dot-fill cf-member-${dot.member_index}`
+                              }`}
+                              title={dot.name}
+                              style={dotColor ? ({ '--cf-dot-color': dotColor } as CSSProperties) : undefined}
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {day.event_title ? (
+                      day.events && day.events.length > 0 ? (
+                        <>
+                          {day.events.slice(0, 2).map((ev) => (
+                            <Button
+                              key={ev.id}
+                              type="button"
+                              variant="ghost"
+                              size="xs"
+                              className="cf-month-event-title cf-event-clickable pointer-events-auto w-full justify-start overflow-hidden"
+                              data-event-id={ev.id}
+                              title={ev.title}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenModal(ev, day.date);
+                              }}
+                            >
+                              <span className="min-w-0 truncate text-xs text-ink-muted leading-tight">
+                                {stripMealiePrefix(ev.title)}
+                              </span>
+                            </Button>
+                          ))}
+                          {day.events.length > 2 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="xs"
+                              className="cf-month-more pointer-events-auto w-full justify-start"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (day.date) onSelectDay?.(day.date);
+                              }}
+                            >
+                              <span className="text-xs text-ink-muted leading-none">
+                                +{day.events.length - 2} more
+                              </span>
+                            </Button>
+                          )}
+                        </>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          className="cf-month-event-title cf-event-clickable pointer-events-auto w-full justify-start overflow-hidden"
+                          title={day.event_title}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenModal({ id: day.date, title: day.event_title ?? '' }, day.date);
+                          }}
+                        >
+                          <span className="min-w-0 truncate text-xs text-ink-muted leading-tight">
+                            {stripMealiePrefix(day.event_title)}
+                          </span>
+                        </Button>
+                      )
+                    ) : null}
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         </>
       ) : (
@@ -214,23 +265,4 @@ export function CalendarMonthView({
       )}
     </div>
   );
-}
-
-function daySelectHandlers(date: string | undefined, onSelectDay?: (date: string) => void) {
-  const select = () => {
-    if (date) onSelectDay?.(date);
-  };
-  return {
-    onClick: (e: React.MouseEvent) => {
-      e.stopPropagation();
-      select();
-    },
-    onKeyDown: (e: React.KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        e.stopPropagation();
-        select();
-      }
-    },
-  };
 }
