@@ -79,7 +79,7 @@ describe('Header component', () => {
   it('reflects status dot transitions from system store', () => {
     const { container } = render(<Header />);
     const statusContainer = container.querySelector('#header-status') as HTMLDivElement;
-    expect(statusContainer.style.display).toBe('none');
+    expect(statusContainer.classList.contains('hidden')).toBe(true);
 
     // Transition to offline
     act(() => {
@@ -87,7 +87,7 @@ describe('Header component', () => {
         system: { ...s.system, online: false },
       }));
     });
-    expect(statusContainer.style.display).toBe('');
+    expect(statusContainer.classList.contains('hidden')).toBe(false);
     expect(container.querySelector('#system-status-dot')?.classList.contains('status-error')).toBe(
       true
     );
@@ -98,7 +98,7 @@ describe('Header component', () => {
         system: { ...s.system, online: true, configStatus: 'error', configError: 'Invalid YAML' },
       }));
     });
-    expect(statusContainer.style.display).toBe('');
+    expect(statusContainer.classList.contains('hidden')).toBe(false);
     expect(
       container.querySelector('#system-status-dot')?.classList.contains('status-degraded')
     ).toBe(true);

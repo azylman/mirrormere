@@ -318,7 +318,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
               <div className="layout-editor-status flex items-center gap-2 font-sans text-base font-extrabold tracking-wide text-ink" data-testid="layout-editor-status">
                 {occupied}/{totalCells} cells • Auto-spacer padded
               </div>
-              {error && <div className="layout-editor-error rounded-full border border-danger bg-danger-soft px-3 py-1 text-sm font-bold text-danger">{error}</div>}
+              {error && <Badge tone="danger" size="sm" className="layout-editor-error">{error}</Badge>}
               <div className="layout-editor-actions flex gap-2.5">
                 <Button
                   variant="danger"
@@ -383,7 +383,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
             {dragGhost && draggingId && (
               <div
-                className="layout-editor-ghost pointer-events-none z-[5] rounded-xl border-2 border-dashed border-accent bg-accent-soft opacity-75 transition-[top,left,width,height] duration-[80ms] ease-out motion-reduce:transition-none"
+                className="layout-editor-ghost pointer-events-none z-5 rounded-xl border-2 border-dashed border-accent bg-accent-soft opacity-75 transition-[top,left,width,height] duration-75 ease-out motion-reduce:transition-none"
                 data-testid="layout-editor-ghost"
                 style={{
                   gridColumn: `${dragGhost.origin[0] + 1} / span ${dragGhost.dimensions[0]}`,
@@ -399,7 +399,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                   key={w.widget_id}
                   padding="none"
                   tone={w.pinned ? 'warn' : 'default'}
-                  className={`widget-card layout-editor-card relative z-10 flex cursor-grab flex-col overflow-hidden touch-none transition-[box-shadow,border-color,transform] duration-150 ease-out motion-reduce:transition-none ${w.pinned ? 'pinned' : ''} ${isDragging ? 'dragging cursor-grabbing' : ''}`}
+                  className={`widget-card layout-editor-card relative z-10 flex cursor-grab flex-col overflow-hidden touch-none ${w.pinned ? 'pinned' : ''} ${isDragging ? 'dragging cursor-grabbing' : ''}`}
                   data-widget-id={w.widget_id}
                   data-widget-type={w.type}
                   style={{
@@ -429,7 +429,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                       {w.dimensions[0]}×{w.dimensions[1]}
                     </span>
                   </div>
-                  <div className="layout-editor-card-footer flex flex-wrap gap-1.5 gap-y-[22px] border-t border-border bg-surface-elevated px-3.5 py-3">
+                  <div className="layout-editor-card-footer flex flex-wrap gap-1.5 gap-y-6 border-t border-border bg-surface-elevated px-3.5 py-3">
                     {w.supported_dimensions.map(([cols, rows]) => {
                       const isActive = w.dimensions[0] === cols && w.dimensions[1] === rows;
                       return (
@@ -454,11 +454,11 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
       <footer className="layout-editor-dock flex shrink-0 items-center justify-center gap-2.5 border-t border-border bg-surface px-6 py-3 shadow-sm">
         {Array.from({ length: totalScreens }, (_, s) => (
-          <span key={`dock-screen-${s}`} className={dragHoverScreen === s ? 'rounded-full ring-2 ring-ok ring-offset-2 ring-offset-surface' : undefined}>
+          <span key={`dock-screen-${s}`} className={dragHoverScreen === s ? 'inline-flex scale-105 rounded-full ring-2 ring-ok ring-offset-2 ring-offset-surface' : undefined}>
             <Button
               variant={activeScreen === s ? 'primary' : 'secondary'}
               size="sm"
-              className={`layout-editor-screen-pill${activeScreen === s ? ' active' : ''}${dragHoverScreen === s ? ' dock-drop-hover scale-105' : ''}`}
+              className={`layout-editor-screen-pill${activeScreen === s ? ' active' : ''}${dragHoverScreen === s ? ' dock-drop-hover' : ''}`}
               type="button"
               data-screen-index={s}
               aria-label={`Screen ${s + 1}`}
@@ -468,11 +468,11 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
             </Button>
           </span>
         ))}
-        <span key="dock-screen-new" className={dragHoverScreen === totalScreens ? 'rounded-full ring-2 ring-ok ring-offset-2 ring-offset-surface' : undefined}>
+        <span key="dock-screen-new" className={dragHoverScreen === totalScreens ? 'inline-flex scale-105 rounded-full ring-2 ring-ok ring-offset-2 ring-offset-surface' : undefined}>
           <Button
             variant="ghost"
             size="sm"
-            className={`layout-editor-screen-pill new-screen-pill${dragHoverScreen === totalScreens ? ' dock-drop-hover scale-105' : ''}`}
+            className={`layout-editor-screen-pill new-screen-pill${dragHoverScreen === totalScreens ? ' dock-drop-hover' : ''}`}
             type="button"
             data-screen-index={totalScreens}
             aria-label="Add New Screen"

@@ -1,5 +1,7 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
+import { Icon } from '@azylman/aerial-ui/icon';
+import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { detectDaySpecialStatus } from './CalendarWeekBands';
 import { resolveConfiguredSpecialDayLabel, stripMealiePrefix } from './dateUtils';
@@ -103,7 +105,7 @@ export function CalendarMonthView({
                   key={day.date}
                   className={`cf-month-day cf-month-day-surface flex flex-col min-w-0 min-h-0 overflow-hidden relative rounded-lg border${
                     !day.is_current_month ? ' cf-other-month' : ''
-                  }${day.is_today ? ' cf-today z-[2] border-accent-border' : ''}${
+                  }${day.is_today ? ' cf-today z-2 border-accent-border' : ''}${
                     day.is_weekend ? ' cf-weekend cf-month-day-weekend' : ''
                   }${day.events_count && day.events_count > 0 ? ' cf-has-events' : ''}${specialClass}`}
                   data-date={day.date}
@@ -120,7 +122,7 @@ export function CalendarMonthView({
                       onClick={openDayEvent}
                     />
                   )}
-                  <div className={`relative z-[1] flex flex-col min-w-0 min-h-0 px-1 py-[3px] pointer-events-none${!day.is_current_month ? ' opacity-40' : ''}`}>
+                  <div className={`relative z-1 flex flex-col min-w-0 min-h-0 px-1 py-1 pointer-events-none${!day.is_current_month ? ' opacity-40' : ''}`}>
                     <Button
                       type="button"
                       variant="ghost"
@@ -161,7 +163,7 @@ export function CalendarMonthView({
                     </Button>
 
                     {day.dots && day.dots.length > 0 && (
-                      <div className="cf-month-dots flex flex-wrap gap-[3px] items-center mt-0.5">
+                      <div className="cf-month-dots flex flex-wrap gap-1 items-center mt-0.5">
                         {day.dots.map((dot, dIdx) => {
                           const dotColor = dot.is_shared
                             ? monthVM.shared_color
@@ -245,7 +247,10 @@ export function CalendarMonthView({
           </div>
         </>
       ) : (
-        <div className="cf-empty cf-month-empty flex items-center justify-center flex-1 text-ink-muted text-sm">
+        <div className="cf-empty cf-month-empty flex flex-col items-center justify-center flex-1 gap-2 text-ink-muted text-sm">
+          <IconBadge tone="neutral" size="sm">
+            <Icon name="calendar" size={16} />
+          </IconBadge>
           <span>No calendar data yet</span>
         </div>
       )}

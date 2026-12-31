@@ -90,8 +90,8 @@ function buildEffectiveItems(
 
 function renderTasksHeader(title: string, stats?: { remaining: number; total: number }) {
   return (
-    <div className="tasks-header flex items-center justify-between pb-3 border-b border-border mb-[14px]">
-      <div className="tasks-header-left flex items-center gap-[10px] min-w-0">
+    <div className="tasks-header flex items-center justify-between pb-3 border-b border-border mb-3.5">
+      <div className="tasks-header-left flex items-center gap-2.5 min-w-0">
         <div className="tasks-icon-box flex items-center justify-center shrink-0 bg-transparent text-ok" aria-hidden="true">
           <Icon name="check" size={15} strokeWidth={3} />
         </div>
@@ -151,7 +151,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
         : '';
   const stateClass = isDone
     ? 'task-item-done'
-    : 'task-item-active cursor-pointer active:scale-[0.98]';
+    : 'task-item-active cursor-pointer';
   const completingClass = isPendingUndo
     ? ' completing pending-undo pointer-events-auto cursor-pointer'
     : isCompleting
@@ -170,7 +170,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
           onClick={() => { onItemClick(itemId, listId, isDone); }}
         />
       }
-      className={`task-item flex-row items-center gap-[10px] w-full transition-[transform,opacity] duration-150 ease-out select-none ${stateClass}${completingClass}`}
+      className={`task-item flex-row items-center gap-2.5 w-full select-none ${stateClass}${completingClass}`}
       aria-label={`${title}${isPendingUndo ? ', Tap to undo' : isDone ? ', Completed' : ''}`}
       data-item-id={itemId}
       data-task-id={itemId}
@@ -178,7 +178,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
       data-completing={isCompleting ? 'true' : undefined}
       data-pending-undo={isPendingUndo ? 'true' : undefined}
     >
-      <div className={`flex flex-1 min-w-0 items-center gap-[10px] px-2.5 py-2${opacityClass}`}>
+      <div className={`flex flex-1 min-w-0 items-center gap-2.5 px-2.5 py-2${opacityClass}`}>
         <div className="task-check-glyph flex items-center justify-center shrink-0">
           {isDone ? (
             <IconBadge tone="ok" size="sm" className="task-checkbox-done" aria-hidden="true">
@@ -188,10 +188,10 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
             <IconBadge tone="accent" size="sm" className="task-checkbox-ring" aria-hidden="true" />
           )}
         </div>
-        <div className="task-body flex flex-col overflow-hidden flex-1 min-w-0 gap-[2px]">
+        <div className="task-body flex flex-col overflow-hidden flex-1 min-w-0 gap-0.5">
           <span className={`task-title text-sm font-bold leading-tight whitespace-nowrap overflow-hidden text-ellipsis ${isDone ? 'line-through text-ink-muted' : 'text-ink'}`}>{title}</span>
           {hasTags && (
-            <div className="task-tags flex flex-wrap gap-[6px] text-xs font-bold items-center mt-[1px]">
+            <div className="task-tags flex flex-wrap gap-1.5 text-xs font-bold items-center mt-0.5">
               {section ? (
                 <span className="task-tag-section text-accent">#{section}</span>
               ) : null}
@@ -224,8 +224,8 @@ interface TaskGroupSectionProps {
 
 function TaskGroupSection({ items, defaultListId, onItemClick }: TaskGroupSectionProps) {
   return (
-    <div className="tasks-items-container flex flex-col flex-1 min-h-0 h-[calc(100%-58px)] overflow-y-auto gap-[6px] touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <div className="tasks-list flex flex-col gap-[6px] overscroll-contain">
+    <div className="tasks-items-container flex flex-col flex-1 min-h-0 h-[calc(100%-58px)] overflow-y-auto gap-1.5 touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="tasks-list flex flex-col gap-1.5 overscroll-contain">
         {items.map((item) => (
           <TaskRow
             key={item.itemId}
@@ -368,7 +368,7 @@ export function TasksWidget({ id }: WidgetComponentProps) {
   return (
     <div className="widget-tasks flex flex-col flex-1 min-h-0 w-full h-full">
       {isError && (
-        <Banner tone="danger" icon={<span className="error-icon">⚠</span>} className="widget-error-banner mb-[6px] shrink-0">
+        <Banner tone="danger" icon={<Icon name="warning" size={16} className="error-icon" />} className="widget-error-banner mb-1.5 shrink-0">
           Widget Error
         </Banner>
       )}

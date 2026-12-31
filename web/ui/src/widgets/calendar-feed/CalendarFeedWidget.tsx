@@ -2,6 +2,8 @@ import { Badge } from '@azylman/aerial-ui/badge';
 import { Banner } from '@azylman/aerial-ui/banner';
 import { Card } from '@azylman/aerial-ui/card';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
+import { IconBadge } from '@azylman/aerial-ui/icon-badge';
+import { Separator } from '@azylman/aerial-ui/separator';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import mapPinUrl from '../../assets/icons/map-pin.svg';
 import {
@@ -127,7 +129,7 @@ export function CalendarFeedWidget({
   return (
     <div className="widget-calendar widget-calendar-feed flex flex-col flex-1 min-h-0 w-full h-full relative overflow-hidden p-0 bg-transparent border-0 shadow-none box-border">
       {isError && (
-        <Banner tone="danger" icon={<span className="error-icon">⚠</span>} className="widget-error-banner mb-[6px] shrink-0">
+        <Banner tone="danger" icon={<Icon name="warning" size={16} className="error-icon" />} className="widget-error-banner mb-1.5 shrink-0">
           Widget Error
         </Banner>
       )}
@@ -170,7 +172,7 @@ export function CalendarFeedWidget({
           <span>Loading calendar feed...</span>
         </div>
       ) : groups.length > 0 ? (
-        <div className="calendar-feed-container calendar-agenda-container cf-scroll-mask flex flex-col flex-1 min-h-0 overflow-y-auto gap-2 pr-0 pb-[18px] touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="calendar-feed-container calendar-agenda-container cf-scroll-mask flex flex-col flex-1 min-h-0 overflow-y-auto gap-2 pr-0 pb-5 touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {groups.map((group) => (
             <div className="calendar-day-group flex flex-col gap-1.5" key={group.date}>
               <div className="calendar-day-divider flex items-center gap-2.5 pt-1.5 pb-0.5 mt-1 first:mt-0 first:pt-0">
@@ -199,7 +201,7 @@ export function CalendarFeedWidget({
                         : formatDate('Monday • Jan 2', group.start, tz)}
                   </span>
                 </Badge>
-                <div className="day-divider-line flex-1 h-px bg-border" />
+                <Separator className="day-divider-line flex-1" />
               </div>
               <Card variant="recessed" padding="none" className="calendar-day-card">
                 {group.events.map((ev, evIdx) => {
@@ -218,15 +220,16 @@ export function CalendarFeedWidget({
                           onClick={() => { handleActivateEvent(ev, evId, isAllDay, group.date); }}
                         />
                       }
-                      className="calendar-event-item cf-event-clickable w-full touch-manipulation transition-[background-color] duration-150 ease-out active:brightness-125"
+                      className="calendar-event-item cf-event-clickable w-full touch-manipulation"
                       data-event-id={ev.id ?? ''}
                       data-event-start={ev.start}
                       data-event-end={ev.end ?? ''}
                       data-event-allday={isAllDay ? 'true' : 'false'}
                     >
                       <span className="flex w-full flex-row items-center gap-3 px-2.5 py-2">
-                      <Card variant="recessed" padding="none" className="event-time-col w-[52px] min-w-[52px] items-center justify-center shrink-0">
-                        <div className="flex flex-col items-center justify-center py-[3px]">
+                      <div className="w-13 shrink-0">
+                      <Card variant="recessed" padding="none" className="event-time-col w-full items-center justify-center">
+                        <div className="flex flex-col items-center justify-center py-1">
                           {isAllDay ? (
                             <span className="event-time-chip event-time-allday text-xs font-extrabold text-danger leading-tight text-center px-1 py-0.5 tabular-nums">
                               All Day
@@ -243,6 +246,7 @@ export function CalendarFeedWidget({
                           )}
                         </div>
                       </Card>
+                      </div>
                       <div className="event-details-col flex flex-col overflow-hidden flex-1 min-w-0">
                         <div className="event-title-row flex items-center gap-2 overflow-hidden">
                           <span
@@ -269,7 +273,7 @@ export function CalendarFeedWidget({
                       {calName && (
                         ev.color ? (
                           <span
-                            className="event-calendar-pill cf-event-pill-colored inline-flex items-center rounded-full px-1.5 py-0 font-mono text-xs leading-4 font-medium whitespace-nowrap shrink-0 tabular-nums"
+                            className="event-calendar-pill cf-event-pill-colored inline-flex shrink-0 items-center rounded-full px-2 py-0.5 font-mono text-xs leading-4 font-medium whitespace-nowrap tabular-nums"
                             style={{ '--pill-color': ev.color } as CSSProperties}
                           >
                             <span className="font-bold tracking-normal">{calName}</span>
@@ -299,11 +303,11 @@ export function CalendarFeedWidget({
         </div>
       ) : (
         <div className="calendar-empty flex flex-col items-center justify-center h-full text-center text-ink-muted p-6">
-          <span className="empty-icon text-4xl mb-2">
-            <Icon name="calendar" size={24} />
-          </span>
+          <IconBadge tone="neutral" size="sm" className="empty-icon mb-2">
+            <Icon name="calendar" size={16} />
+          </IconBadge>
           <span className="empty-title text-base font-extrabold text-ink">
-            All clear! Enjoy your day ✨
+            All clear! Enjoy your day
           </span>
           <span className="empty-subtitle text-sm font-semibold text-ink-muted mt-1">
             No upcoming events on your agenda

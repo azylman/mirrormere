@@ -121,8 +121,7 @@ export function VoiceHud() {
           variant="default"
           padding="none"
           interactive
-          className={`voice-toast hidden flex-row${visible ? ' visible' : ''}`}
-          style={{ display: visible ? 'flex' : 'none' }}
+          className={`voice-toast flex-row${visible ? ' visible flex' : ' hidden'}`}
           render={
             <button
               type="button"
@@ -134,9 +133,8 @@ export function VoiceHud() {
           <span className="flex flex-row items-center gap-2 px-3 py-2">
             <span
               id="voice-toast-badge"
-              className="voice-toast-badge"
+              className={badgeText ? 'voice-toast-badge' : 'voice-toast-badge hidden'}
               data-engine={badgeText ?? undefined}
-              style={{ display: badgeText ? undefined : 'none' }}
             >
               {badgeText || null}
             </span>

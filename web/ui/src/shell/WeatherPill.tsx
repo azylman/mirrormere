@@ -83,7 +83,7 @@ export function WeatherPill() {
             <WeatherIcon name={iconKey} size={26} />
           </span>
           <div className="weather-details flex flex-col justify-center leading-tight" id="weather-details">
-            <div className="weather-primary-row flex items-baseline gap-[7px]">
+            <div className="weather-primary-row flex items-baseline gap-2">
               <span className="weather-temp font-sans text-lg leading-none font-semibold tracking-tight text-ink tabular-nums" id="weather-temp">
                 {tempText}
               </span>

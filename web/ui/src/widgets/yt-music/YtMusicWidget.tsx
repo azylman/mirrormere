@@ -22,7 +22,7 @@ import {
 export type { MusicState };
 
 const SCROLLBAR_CLS = 'overscroll-contain pr-1 [scrollbar-width:thin]';
-const GRID_CLS = 'grid content-start gap-[clamp(8px,1.6cqmin,14px)] grid-cols-[repeat(auto-fill,minmax(clamp(165px,28cqw,250px),1fr))]';
+const GRID_CLS = 'grid content-start gap-3 grid-cols-[repeat(auto-fill,minmax(clamp(165px,28cqw,250px),1fr))]';
 const FALLBACK_FILTERS = [
   '[filter:hue-rotate(258deg)_saturate(0.75)_brightness(1.06)]',
   '[filter:hue-rotate(162deg)_saturate(0.75)_brightness(1.06)]',
@@ -47,7 +47,7 @@ function MediaTile({
       variant="recessed"
       padding="none"
       interactive
-      className={`media-tile w-full touch-manipulation active:scale-97${isArtist ? ' kind-artist' : ''}`}
+      className={`media-tile w-full touch-manipulation${isArtist ? ' kind-artist' : ''}`}
       render={
         <button
           type="button"
@@ -57,7 +57,7 @@ function MediaTile({
         />
       }
     >
-      <span className="flex w-full flex-row items-center gap-[clamp(8px,1.6cqmin,14px)] px-2.5 py-2">
+      <span className="flex w-full flex-row items-center gap-3 px-2.5 py-2">
         <img className={`tile-img h-[clamp(46px,8.8cqmin,72px)] w-[clamp(46px,8.8cqmin,72px)] shrink-0 bg-surface-muted object-cover ${isArtist ? 'rounded-full' : 'rounded-xl'} ${tileImgFilter(imgSrc, tileIndex)}`} src={imgSrc} loading="lazy" alt="" />
         <div className="tile-meta min-w-0 flex-1">
           <div className="tile-title overflow-hidden text-ellipsis whitespace-nowrap text-base font-extrabold text-ink">
@@ -65,7 +65,7 @@ function MediaTile({
             {title}
           </div>
           {sub && <div className="tile-sub overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{sub}</div>}
-          {badge && <span className="tile-badge mt-[3px] inline-block rounded bg-surface-muted px-1.5 py-0.5 text-xs font-bold uppercase text-ink-muted">{badge}</span>}
+          {badge && <span className="tile-badge mt-1 inline-block rounded bg-surface-muted px-1.5 py-0.5 text-xs font-bold uppercase text-ink-muted">{badge}</span>}
         </div>
       </span>
     </Card>
@@ -82,7 +82,7 @@ function YtMusicHeader({ accounts, activeAccountId, isLocalSpeaker, onSelectAcco
     label: `${acc.name}${acc.handle ? ` (${acc.handle})` : ''}`,
   }));
   return (
-    <div className="ytm-header flex shrink-0 items-center justify-between gap-[clamp(8px,1.5cqmin,14px)]">
+    <div className="ytm-header flex shrink-0 items-center justify-between gap-3">
       <div className="ytm-account-wrap flex min-w-0 items-center gap-2">
         <Select.Root size="sm" items={accountItems} value={activeAccountId ?? accounts[0]?.id ?? ''} onValueChange={(v) => { if (v) onSelectAccount(v); }}>
           <Select.Trigger id="account-picker" className="ytm-account-select account-pill w-auto max-w-[240px]" aria-label="Select Account"><Select.Value /></Select.Trigger>
@@ -104,7 +104,7 @@ function YtMusicSpeakerBar({ speakers, activeSpeaker, onSelectSpeaker }: {
 }) {
   'use no memo';
   return (
-    <div className="speaker-bar flex shrink-0 touch-pan-x items-center gap-[clamp(6px,1.2cqmin,10px)] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-prevent-screen-swipe="" id="speaker-bar">
+    <div className="speaker-bar flex shrink-0 touch-pan-x items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-prevent-screen-swipe="" id="speaker-bar">
       {speakers.map((s) => {
         const isLocal = s.entity_id === 'this_device' || s.entity_id === 'local';
         const isActive = s.entity_id === activeSpeaker;
@@ -138,7 +138,7 @@ function YtMusicMiniPlayer({
   'use no memo';
   const artSrc = np.thumb || DEFAULT_ART;
   return (
-    <Card variant="recessed" padding="default" className="player-deck shrink-0 flex-row items-center gap-[clamp(12px,2.2cqmin,20px)]">
+    <Card variant="recessed" padding="default" className="player-deck shrink-0 flex-row items-center gap-4">
       <img className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover ${artSrc.includes('ytube_music_player') ? '[filter:hue-rotate(12deg)_saturate(0.75)_brightness(1.06)]' : ''}`} id="np-art" src={artSrc} alt={np.title || 'Now Playing'} />
       <Button
         type="button"
@@ -164,18 +164,18 @@ function YtMusicDiscovery({
 }) {
   'use no memo';
   return (
-    <div className={`ytm-discovery flex min-h-0 flex-1 flex-col gap-[clamp(12px,2.2cqmin,20px)] overflow-y-auto ${SCROLLBAR_CLS}`} id="ytm-discovery">
-      <div className="discovery-section flex shrink-0 flex-col gap-[clamp(6px,1.4cqmin,12px)]" data-section="playlists">
+    <div className={`ytm-discovery flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto ${SCROLLBAR_CLS}`} id="ytm-discovery">
+      <div className="discovery-section flex shrink-0 flex-col gap-2.5" data-section="playlists">
         <div className="discovery-section-header flex items-center justify-between px-0.5"><span className="discovery-section-title text-sm font-extrabold uppercase tracking-wider text-ink-muted">Playlists</span></div>
-        <div className="discovery-grid grid grid-cols-[repeat(auto-fill,minmax(clamp(160px,27cqw,240px),1fr))] gap-[clamp(8px,1.6cqmin,14px)]">
+        <div className="discovery-grid grid grid-cols-[repeat(auto-fill,minmax(clamp(160px,27cqw,240px),1fr))] gap-3">
           {playlists.map((p, idx) => (
             <MediaTile key={p.playlist_id} title={p.title} sub={`${(p.count || 0)} tracks · Shuffle`} thumb={p.thumb} tileIndex={idx} dataAttrs={{ 'data-pl': p.playlist_id, 'data-title': p.title }} onClick={() => { onPlayPlaylist(p); }} />
           ))}
         </div>
       </div>
-      <div className="discovery-section flex shrink-0 flex-col gap-[clamp(6px,1.4cqmin,12px)]" data-section="suggestions">
+      <div className="discovery-section flex shrink-0 flex-col gap-2.5" data-section="suggestions">
         <div className="discovery-section-header flex items-center justify-between px-0.5"><span className="discovery-section-title text-sm font-extrabold uppercase tracking-wider text-ink-muted">Suggested Artists &amp; Albums</span></div>
-        <div className="discovery-grid grid grid-cols-[repeat(auto-fill,minmax(clamp(160px,27cqw,240px),1fr))] gap-[clamp(8px,1.6cqmin,14px)]">
+        <div className="discovery-grid grid grid-cols-[repeat(auto-fill,minmax(clamp(160px,27cqw,240px),1fr))] gap-3">
           {suggestions.map((sug, idx) => (
             <MediaTile key={sug.id} title={sug.title} sub={sug.subtitle || (sug.kind === 'artist' ? 'Artist' : 'Album')} badge={sug.kind} thumb={sug.thumb} tileIndex={idx} isArtist={sug.kind === 'artist'} dataAttrs={{ 'data-sug': sug.id }} onClick={() => { onPlaySuggestion(sug); }} />
           ))}
@@ -450,7 +450,7 @@ export const YtMusicWidget = memo(function YtMusicWidget({ id }: WidgetComponent
 
   return (
     <div className="widget-yt-music box-border h-full min-h-0 w-full flex-1 overflow-hidden [container-type:size]">
-      <div className="flex h-full min-h-0 w-full flex-1 select-none flex-col gap-[clamp(8px,1.8cqmin,16px)] px-[clamp(12px,2.5cqmin,24px)] py-[clamp(10px,2.2cqmin,20px)] font-sans text-ink">
+      <div className="flex h-full min-h-0 w-full flex-1 select-none flex-col gap-3 px-4 py-3 font-sans text-ink">
       <audio ref={audioRef} id="ytm-local-audio" preload="none" className="hidden" onEnded={(e) => { handleLocalAudioEnded(e.currentTarget, prematureEndRetryRef, playbackSessionRef, shouldPlayLocal, activeVideoId, apiBase, stateData.queue?.length ?? 0, postControl); }} />
       {showNowPlaying ? (
         <YtMusicNowPlaying nowPlaying={stateData.now_playing} queue={stateData.queue} activeSpeaker={currentActiveSpeaker} speakers={speakers} startingPlayback={startingPlayback} onShuffle={handleShuffle} onPrev={() => void postControl('prev')} onPlayPause={() => void handlePlayPause()} onNext={() => void postControl('next')} onStop={() => void handleStop()} onVolumeChange={handleVolumeChange} onPlayQueueIndex={(idx) => { setUserBrowsing(false); void postControl('play_index', { index: idx }); }} onBrowseLibrary={() => { setUserBrowsing(true); }} />
@@ -459,7 +459,7 @@ export const YtMusicWidget = memo(function YtMusicWidget({ id }: WidgetComponent
           <YtMusicHeader accounts={accounts} activeAccountId={activeAccountId} isLocalSpeaker={isLocalSpeaker} onSelectAccount={(accId) => void handleSelectAccount(accId)} onToggleSpeaker={handleToggleSpeaker} />
           <YtMusicSpeakerBar speakers={speakers} activeSpeaker={currentActiveSpeaker} onSelectSpeaker={(spkId) => void handleSelectSpeaker(spkId)} />
           <YtMusicMiniPlayer np={np} startingPlayback={startingPlayback} onShuffle={handleShuffle} onPrev={() => void postControl('prev')} onPlayPause={() => void handlePlayPause()} onNext={() => void postControl('next')} onStop={() => void handleStop()} onVolumeChange={handleVolumeChange} onOpenNowPlaying={() => { if (np.title) setUserBrowsing(false); }} />
-          <div className="sub-toolbar flex shrink-0 items-center gap-[clamp(8px,1.5cqmin,14px)]">
+          <div className="sub-toolbar flex shrink-0 items-center gap-3">
             <Toggle type="button" variant="segmented" size="sm" pressed={activeTab === 'playlists' || activeTab === 'discovery'} className={`mode-btn shrink-0${activeTab === 'playlists' || activeTab === 'discovery' ? ' active' : ''}`} data-tab="playlists" aria-label="Playlists" onClick={() => { setActiveTab('playlists'); }}>Playlists</Toggle>
             <Toggle type="button" variant="segmented" size="sm" pressed={activeTab === 'queue'} className={`mode-btn shrink-0${activeTab === 'queue' ? ' active' : ''}`} data-tab="queue" aria-label="Queue" onClick={() => { setActiveTab('queue'); }}>Queue</Toggle>
             <form className="search-form flex flex-1 gap-2" id="search-form" onSubmit={(e) => void handleSearchSubmit(e)}>

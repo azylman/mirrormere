@@ -1,4 +1,6 @@
 import { Button } from '@azylman/aerial-ui/button';
+import { Card } from '@azylman/aerial-ui/card';
+import { Progress } from '@azylman/aerial-ui/progress';
 import { HudFastForwardIcon, HudNextIcon, HudPrevIcon, HudRewindIcon } from './HudIcons';
 
 export interface HudTransportBarProps {
@@ -45,12 +47,13 @@ export function HudTransportBar({
 
   return (
     <div
-      className={`video-hud-controls video-hud-bottom-bar absolute bottom-8 left-1/2 z-[85] box-border flex w-[calc(100%-64px)] max-w-[960px] [transform:translateX(-50%)] flex-row items-center justify-center gap-3 rounded-full border border-border bg-scrim px-5 py-2.5 shadow-md${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
+      className={`video-hud-controls video-hud-bottom-bar absolute bottom-8 left-1/2 z-50 w-[calc(100%-64px)] max-w-[960px] -translate-x-1/2${isPlaybackActive ? ' block pointer-events-auto' : ' hidden pointer-events-none'}`}
       id="video-hud-bottom-bar"
-      style={{ display: isPlaybackActive ? '' : 'none' }}
       onPointerDown={stopProp}
       onTouchStart={stopProp}
     >
+      <Card padding="none">
+      <div className="box-border flex w-full flex-row items-center justify-center gap-3 px-5 py-2.5">
       <Button
         type="button"
         variant="secondary"
@@ -95,28 +98,32 @@ export function HudTransportBar({
       </Button>
 
       <div
-        className="video-hud-progress-container box-border flex min-w-[220px] flex-1 items-center justify-between gap-3.5 px-1.5"
+        className={`video-hud-progress-container box-border min-w-[220px] flex-1 items-center justify-between gap-3.5 px-1.5${hasProgress ? ' flex' : ' hidden'}`}
         id="video-hud-progress-container"
-        style={{ display: hasProgress ? '' : 'none' }}
       >
         <span className="video-hud-time video-hud-time-current min-w-11 text-center font-mono text-base font-bold text-ink-muted tabular-nums select-none" id="video-hud-time-current">
           {currentTimeStr}
         </span>
         <div
-          className={`video-hud-progress-track group relative -my-[18px] h-2.5 flex-1 cursor-pointer rounded-sm bg-surface-muted bg-clip-content py-[18px] touch-none before:absolute before:-inset-y-[18px] before:inset-x-0 before:cursor-pointer before:content-[''] hover:bg-surface-elevated${isScrubbing ? ' is-scrubbing bg-surface-elevated' : ''}`}
+          className={`video-hud-progress-track group relative flex h-10 flex-1 cursor-pointer items-center touch-none${isScrubbing ? ' is-scrubbing' : ''}`}
           id="video-hud-progress-track"
           onPointerDown={onTrackPointerDown}
           onPointerMove={onTrackPointerMove}
           onPointerUp={onTrackPointerUp}
           onPointerCancel={onTrackPointerCancel}
         >
-          <div
-            className={`video-hud-progress-fill relative h-full w-0 rounded-sm bg-accent ${isScrubbing ? 'transition-none' : 'transition-[width] duration-[250ms] ease-linear motion-reduce:transition-none'}`}
-            id="video-hud-progress-fill"
-            style={{ width: `${progressPercent.toFixed(1)}%` }}
+          <Progress.Root
+            value={progressPercent}
+            min={0}
+            max={100}
+            size="md"
+            active={!isScrubbing && isPlaybackActive}
+            className="w-full"
           >
-            <div className={`video-hud-progress-thumb pointer-events-none absolute top-1/2 -right-2.5 size-5 [transform:translateY(-50%)] rounded-full bg-surface shadow-sm transition-transform duration-150 ease-out group-hover:scale-100 motion-reduce:transition-none${isScrubbing ? ' scale-100' : ' scale-0'}`} id="video-hud-progress-thumb" />
-          </div>
+            <Progress.Track className="w-full">
+              <Progress.Indicator id="video-hud-progress-fill" className="video-hud-progress-fill" />
+            </Progress.Track>
+          </Progress.Root>
         </div>
         <span className="video-hud-time video-hud-time-total min-w-11 text-center font-mono text-base font-bold text-ink-muted tabular-nums select-none" id="video-hud-time-total">
           {totalTimeStr}
@@ -151,6 +158,8 @@ export function HudTransportBar({
       >
         <HudNextIcon />
       </Button>
+      </div>
+      </Card>
     </div>
   );
 }

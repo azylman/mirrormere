@@ -1,5 +1,6 @@
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { Button } from '@azylman/aerial-ui/button';
+import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import unlockUrl from '../assets/icons/unlock.svg';
@@ -64,8 +65,7 @@ export function ScreenIndicator({
   return (
     <div
       id="screen-indicator"
-      className={hidden ? 'screen-indicator paused z-20 mt-2 mb-0 hidden h-4 items-center justify-center gap-1.5 self-center border-none bg-transparent p-0 shadow-none touch-none select-none [contain:layout] transition-opacity duration-[250ms] ease-out motion-reduce:transition-none' : 'screen-indicator z-20 mt-2 mb-0 inline-flex h-4 items-center justify-center gap-1.5 self-center border-none bg-transparent p-0 shadow-none touch-none select-none [contain:layout] transition-opacity duration-[250ms] ease-out motion-reduce:transition-none'}
-      style={{ display: visible ? 'inline-flex' : 'none' }}
+      className={visible ? 'screen-indicator z-20 mt-2 mb-0 inline-flex h-4 items-center justify-center gap-1.5 self-center border-none bg-transparent p-0 shadow-none touch-none select-none [contain:layout] transition-opacity duration-200 ease-out motion-reduce:transition-none' : `screen-indicator${hidden ? ' paused' : ''} z-20 mt-2 mb-0 hidden h-4 items-center justify-center gap-1.5 self-center border-none bg-transparent p-0 shadow-none touch-none select-none [contain:layout] transition-opacity duration-200 ease-out motion-reduce:transition-none`}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
@@ -85,10 +85,14 @@ export function ScreenIndicator({
           onClick={() => { onSelect(i); }}
         >
           <span
-            className={`screen-indicator-pill pointer-events-none relative block h-2 w-[26px] shrink-0 will-change-[transform,opacity] transition-[transform,opacity] duration-[250ms] ease-[cubic-bezier(0.25,1,0.5,1)] before:absolute before:top-0 before:left-[9px] before:size-2 before:rounded-full before:content-[''] before:transition-transform before:duration-[250ms] before:ease-[cubic-bezier(0.25,1,0.5,1)] after:absolute after:top-0 after:left-[9px] after:size-2 after:rounded-full after:content-[''] after:transition-transform after:duration-[250ms] after:ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none motion-reduce:before:transition-none motion-reduce:after:transition-none${i === active ? ' opacity-100 before:[transform:translateX(-9px)] before:bg-accent after:[transform:translateX(9px)] after:bg-accent group-hover:scale-105' : ' opacity-40 before:bg-ink-muted after:bg-ink-muted group-hover:scale-[1.15] group-hover:opacity-75'}`}
+            className={`screen-indicator-pill pointer-events-none relative flex h-2 w-6.5 shrink-0 items-center justify-center will-change-[transform,opacity] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none${i === active ? ' opacity-100 group-hover:scale-105' : ' opacity-40 group-hover:scale-110 group-hover:opacity-75'}`}
             aria-hidden="true"
           >
-            <span className={`screen-indicator-pill-body absolute top-0 left-1 h-2 w-[18px] will-change-transform transition-transform duration-[250ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none${i === active ? ' scale-x-100 bg-accent' : ' scale-x-0 bg-ink-muted'}`} />
+            {i === active ? (
+              <span className="screen-indicator-pill-body h-2 w-6.5 rounded-full bg-accent will-change-[transform,width] transition-[transform,width,background-color] duration-200 ease-out motion-reduce:transition-none" />
+            ) : (
+              <StatusDot tone="neutral" className="screen-indicator-pill-body" />
+            )}
           </span>
         </Button>
       ))}

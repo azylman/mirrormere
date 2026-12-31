@@ -166,10 +166,10 @@ export function Clock({ timezone: propTimezone, locale: propLocale }: ClockProps
   }, [visible, activeTz, propLocale]);
 
   return (
-    <div className="header-time-block flex shrink-0 flex-col items-start justify-center gap-[3px]">
+    <div className="header-time-block flex shrink-0 flex-col items-start justify-center gap-1">
       <div className="header-clock inline-flex items-baseline gap-0.5 font-sans text-4xl leading-none font-semibold tracking-tighter text-ink tabular-nums" id="header-clock" data-timezone={activeTz}>
         {parts.time}
-        <span className="header-clock-ampm ml-0.5 text-base font-medium tracking-normal text-danger uppercase opacity-80" style={{ display: parts.ampm ? '' : 'none' }}>
+        <span className={`header-clock-ampm ml-0.5 text-base font-medium tracking-normal text-danger uppercase opacity-80${parts.ampm ? '' : ' hidden'}`}>
           {parts.ampm}
         </span>
       </div>

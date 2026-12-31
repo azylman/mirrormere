@@ -166,7 +166,7 @@ describe('VideoStage Declarative Suite', () => {
       render(<VideoStage />);
       const stageEl = document.getElementById('video-stage');
 
-      expect(stageEl?.style.display).toBe('none');
+      expect(stageEl?.classList.contains('hidden')).toBe(true);
 
       // Trigger video mode via store
       act(() => {
@@ -179,7 +179,7 @@ describe('VideoStage Declarative Suite', () => {
         });
       });
 
-      expect(stageEl?.style.display).toBe('flex');
+      expect(stageEl?.classList.contains('flex')).toBe(true);
       expect(stageEl?.classList.contains('active')).toBe(true);
       expect(mockCarousel.pause).toHaveBeenCalledTimes(1);
 
@@ -194,7 +194,7 @@ describe('VideoStage Declarative Suite', () => {
         });
       });
 
-      expect(stageEl?.style.display).toBe('none');
+      expect(stageEl?.classList.contains('hidden')).toBe(true);
       expect(stageEl?.classList.contains('active')).toBe(false);
       expect(mockCarousel.resume).toHaveBeenCalledTimes(1);
     });
@@ -879,7 +879,7 @@ describe('VideoStage Declarative Suite', () => {
 
       expect(useDisplayStore.getState().video.primary).toBeNull();
       expect(useDisplayStore.getState().video.pip).not.toBeNull();
-      expect(stage?.style.display).toBe('flex');
+      expect(stage?.classList.contains('flex')).toBe(true);
 
       // 3. Subsequent failure of remaining pip stream exits video mode
       const pipImg = pipSlot?.querySelector('img');
@@ -889,7 +889,7 @@ describe('VideoStage Declarative Suite', () => {
       });
 
       expect(useDisplayStore.getState().video.mode).toBe('widgets');
-      expect(stage?.style.display).toBe('none');
+      expect(stage?.classList.contains('hidden')).toBe(true);
     });
 
     it('preserves loaded state and protocol across swap and unswap without stuck spinner', () => {

@@ -68,7 +68,7 @@ describe('CalendarFeedWidget', () => {
       name: 'renders empty state when data has no upcoming events',
       data: { events: [] },
       wantText: [
-        ['.calendar-empty .empty-title', 'All clear! Enjoy your day ✨'],
+        ['.calendar-empty .empty-title', 'All clear! Enjoy your day'],
         ['.calendar-empty .empty-subtitle', 'No upcoming events on your agenda'],
       ],
       wantCount: [['.calendar-empty .empty-icon svg', 1]],
@@ -78,7 +78,7 @@ describe('CalendarFeedWidget', () => {
       name: 'renders error banner when entry state is error',
       data: null,
       seed: { state: 'error', timestamp: '' },
-      wantText: [['.widget-error-banner', '⚠Widget Error']],
+      wantText: [['.widget-error-banner', 'Widget Error']],
       wantCount: [],
       wantAbsent: [],
     },
@@ -189,7 +189,11 @@ describe('CalendarFeedWidget', () => {
     expect(itemAt(todayEvents, 0).getAttribute('data-event-allday')).toBe('true');
     expect(itemAt(todayEvents, 0).querySelector('.event-time-allday')?.textContent).toBe('All Day');
     expect(itemAt(todayEvents, 0).querySelector('.event-title')?.textContent).toBe('All Day Hackathon');
-    expect(itemAt(todayEvents, 0).querySelector('.event-calendar-pill')?.textContent).toBe('Events');
+    const evPill = itemAt(todayEvents, 0).querySelector<HTMLElement>('.event-calendar-pill');
+    expect(evPill?.textContent).toBe('Events');
+    expect(evPill?.classList.contains('cf-event-pill-colored')).toBe(true);
+    expect(evPill?.getAttribute('data-tone')).toBeNull();
+    expect(evPill?.style.getPropertyValue('--pill-color')).toBe('#ff4365');
 
     // Timed item with location and color
     expect(itemAt(todayEvents, 1).getAttribute('data-event-id')).toBe('ev-timed');
@@ -197,7 +201,10 @@ describe('CalendarFeedWidget', () => {
     expect(itemAt(todayEvents, 1).querySelector('.event-time-val')).not.toBeNull();
     expect(itemAt(todayEvents, 1).querySelector('.event-time-ampm')).not.toBeNull();
     expect(itemAt(todayEvents, 1).querySelector('.event-location-text')?.textContent).toBe('Room A');
-    expect(itemAt(todayEvents, 1).querySelector('.event-calendar-pill')?.textContent).toBe('Work');
+    const workPill = itemAt(todayEvents, 1).querySelector<HTMLElement>('.event-calendar-pill');
+    expect(workPill?.textContent).toBe('Work');
+    expect(workPill?.classList.contains('cf-event-pill-colored')).toBe(true);
+    expect(workPill?.style.getPropertyValue('--pill-color')).toBe('#3a86ff');
 
     // Group 1: Tomorrow
     const tomorrowPill = itemAt(groups, 1).querySelector('.day-pill-badge');
@@ -207,6 +214,9 @@ describe('CalendarFeedWidget', () => {
     const tomorrowEvents = itemAt(groups, 1).querySelectorAll('.calendar-event-item');
     expect(tomorrowEvents.length).toBe(1);
     expect(itemAt(tomorrowEvents, 0).querySelector('.event-title')?.textContent).toBe('Morning Flight');
+    const travelPill = itemAt(tomorrowEvents, 0).querySelector<HTMLElement>('.event-calendar-pill');
+    expect(travelPill?.textContent).toBe('Travel');
+    expect(travelPill?.getAttribute('data-tone')).toBe('accent');
   });
 
   it('handles PascalCase Events payload and invalid timestamp without crashing', () => {

@@ -69,7 +69,7 @@ export function Hud(props: HudProps = {}) {
   return (
     <div
       id="video-hud-overlay"
-      className={`video-hud-overlay pointer-events-none absolute inset-0 z-[80] box-border flex flex-col justify-between bg-transparent p-6 transition-[opacity,visibility] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none${isVisible ? ' visible opacity-100' : ' invisible opacity-0'}`}
+      className={`video-hud-overlay pointer-events-none absolute inset-0 z-50 box-border flex flex-col justify-between bg-transparent p-6 transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none${isVisible ? ' visible opacity-100' : ' invisible opacity-0'}`}
       ref={overlayRef}
       data-player-state={playerState}
     >
@@ -86,10 +86,8 @@ export function Hud(props: HudProps = {}) {
         onMuteToggle={handleMuteToggle}
       />
 
-      {/* Scale Button iconOnly touchTarget (48px) to the 104px kiosk target without violating tsx-ui-component-override. */}
       <div
-        className="pointer-events-none absolute top-1/2 left-1/2 z-[85] -translate-x-1/2 -translate-y-1/2 scale-[2.1667]"
-        style={{ display: isPlaybackActive ? '' : 'none' }}
+        className={`pointer-events-none absolute top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2${isPlaybackActive ? ' block' : ' hidden'}`}
       >
         <Button
           type="button"

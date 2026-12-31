@@ -26,6 +26,16 @@ function resolveRemoteUrl(propsRemoteUrl?: string, datasetRemoteUrl?: string): s
   return (propsRemoteUrl ?? datasetRemoteUrl ?? winRemoteUrl ?? '').trim().replace(/\/+$/, '');
 }
 
+function buildVideoIconWrapClass(isLoading: boolean, hasError: boolean): string {
+  return [
+    'inline-flex transition-opacity duration-200 ease-out motion-reduce:transition-none',
+    isLoading ? 'opacity-15' : '',
+    hasError ? 'animate-pulse motion-reduce:animate-none' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
   const video = useVideo();
   const [isLoading, setIsLoading] = useState(false);
@@ -186,10 +196,11 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
   const btnClass = [
     'header-video-btn relative',
     isLoading ? 'loading pointer-events-none' : '',
-    hasError ? 'error animate-pulse motion-reduce:animate-none' : '',
+    hasError ? 'error' : '',
   ]
     .filter(Boolean)
     .join(' ');
+  const iconWrapClass = buildVideoIconWrapClass(isLoading, hasError);
 
   return (
     <div className="header-video flex items-center" id="header-video">
@@ -212,7 +223,7 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
         onPointerUp={handlePointerUp}
         onClick={handleClick}
       >
-        <span className={`inline-flex transition-opacity duration-200 ease-out motion-reduce:transition-none${isLoading ? ' opacity-15' : ''}`}>
+        <span className={iconWrapClass}>
           <MaskIcon src={tvIconUrl} size={24} className="header-video-icon block" />
         </span>
         <span className={`absolute [html[data-visible="false"]_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused]${isLoading ? ' block' : ' hidden'}`}>

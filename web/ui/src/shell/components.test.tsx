@@ -143,7 +143,7 @@ describe('StatusDot component', () => {
   it('hides jewel when system is healthy', () => {
     const { container } = render(<StatusDot />);
     const headerStatus = container.querySelector('#header-status') as HTMLDivElement;
-    expect(headerStatus.style.display).toBe('none');
+    expect(headerStatus.classList.contains('hidden')).toBe(true);
 
     const dot = container.querySelector('#system-status-dot');
     expect(dot?.classList.contains('status-ok')).toBe(true);
@@ -165,7 +165,7 @@ describe('StatusDot component', () => {
 
     const { container } = render(<StatusDot />);
     const headerStatus = container.querySelector('#header-status') as HTMLDivElement;
-    expect(headerStatus.style.display).toBe('');
+    expect(headerStatus.classList.contains('hidden')).toBe(false);
 
     const dot = container.querySelector('#system-status-dot');
     expect(dot?.classList.contains('status-degraded')).toBe(true);
@@ -187,7 +187,7 @@ describe('StatusDot component', () => {
 
     const { container } = render(<StatusDot />);
     const headerStatus = container.querySelector('#header-status') as HTMLDivElement;
-    expect(headerStatus.style.display).toBe('');
+    expect(headerStatus.classList.contains('hidden')).toBe(false);
 
     const dot = container.querySelector('#system-status-dot');
     expect(dot?.classList.contains('status-error')).toBe(true);

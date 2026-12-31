@@ -1,5 +1,7 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Card } from '@azylman/aerial-ui/card';
+import { Icon } from '@azylman/aerial-ui/icon';
+import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { useEffect, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
@@ -89,12 +91,12 @@ function CalendarNowIndicator({
 
   return (
     <div
-      className="cf-now-indicator absolute left-0 right-0 h-0.5 bg-danger z-[15] pointer-events-none"
+      className="cf-now-indicator absolute left-0 right-0 h-0.5 bg-danger z-15 pointer-events-none"
       aria-hidden="true"
       data-now-pct={nowPct.toFixed(1)}
       style={{ top: `${nowPct.toFixed(2)}%` }}
     >
-      <StatusDot tone="danger" className="cf-now-dot absolute -left-[3px] -top-[3px]" />
+      <StatusDot tone="danger" className="cf-now-dot absolute -left-1 -top-1" />
     </div>
   );
 }
@@ -153,7 +155,7 @@ export function CalendarWeekView({
           >
             {hasTimelineMarkers ? <CalendarTimelineAxis weekVM={weekVM} timeFormat={inferredTimeFormat} /> : null}
             <div
-              className={`cf-week-grid row-start-1 row-span-2 ${weekGridColClass} grid grid-rows-subgrid gap-x-[3px] min-h-0`}
+              className={`cf-week-grid row-start-1 row-span-2 ${weekGridColClass} grid grid-rows-subgrid gap-x-1 min-h-0`}
               style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
             >
               {daysToRender.map((day) => {
@@ -203,7 +205,7 @@ export function CalendarWeekView({
                         padding="none"
                         interactive
                         variant="recessed"
-                        className={`cf-day-header relative z-[2] box-border w-full text-center shrink-0${
+                        className={`cf-day-header relative z-2 box-border w-full text-center shrink-0${
                           day.is_today ? ' cf-day-header-today' : ''
                         }`}
                         render={
@@ -242,7 +244,7 @@ export function CalendarWeekView({
                       </Card>
                     ) : (
                       <div
-                        className={`cf-day-header min-h-[44px] h-auto relative z-[2] box-border text-center pb-1.5 shrink-0 bg-transparent border-b${
+                        className={`cf-day-header min-h-[44px] h-auto relative z-2 box-border text-center pb-1.5 shrink-0 bg-transparent border-b${
                           day.is_today
                             ? ' border-accent-border rounded-none'
                             : ' border-border'
@@ -279,7 +281,7 @@ export function CalendarWeekView({
                       {collapsedGaps.map((gap, gapIdx) => (
                         <div
                           key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}
-                          className="cf-collapsed-gap cf-collapsed-gap-hatch absolute left-0 right-0 border-y border-dashed pointer-events-none select-none box-border overflow-hidden z-[1] before:content-[''] before:absolute before:left-0 before:right-0 before:top-1/2 before:border-t before:border-dashed before:pointer-events-none"
+                          className="cf-collapsed-gap cf-collapsed-gap-hatch absolute left-0 right-0 border-y border-dashed pointer-events-none select-none box-border overflow-hidden z-1 before:content-[''] before:absolute before:left-0 before:right-0 before:top-1/2 before:border-t before:border-dashed before:pointer-events-none"
                           aria-hidden="true"
                           data-gap-start={gap.start_str || `${String(gap.start_hour).padStart(2, '0')}:00`}
                           data-gap-end={gap.end_str || `${String(gap.end_hour).padStart(2, '0')}:00`}
@@ -303,19 +305,23 @@ export function CalendarWeekView({
             </div>
             {collapsedGaps.length > 0 ? (
               <div
-                className={`cf-collapsed-gap-overlay row-start-2 ${weekGridColClass} relative mt-1.5 mb-1 pointer-events-none select-none z-[4]`}
+                className={`cf-collapsed-gap-overlay row-start-2 ${weekGridColClass} relative mt-1.5 mb-1 pointer-events-none select-none z-4`}
                 aria-hidden="true"
               >
                 {collapsedGaps.map((gap, gapIdx) => (
-                  <Badge
+                  <div
                     key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}
-                    tone="neutral"
-                    size="sm"
-                    className="cf-collapsed-gap-label absolute left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                    className="pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-1/2"
                     style={{ top: `${gap.top_pct + gap.height_pct / 2}%` }}
                   >
-                    {gap.label}
-                  </Badge>
+                    <Badge
+                      tone="neutral"
+                      size="sm"
+                      className="cf-collapsed-gap-label pointer-events-none"
+                    >
+                      {gap.label}
+                    </Badge>
+                  </div>
                 ))}
               </div>
             ) : null}
@@ -332,7 +338,10 @@ export function CalendarWeekView({
           />
         </>
       ) : (
-        <div className="cf-empty flex items-center justify-center flex-1 text-ink-muted text-sm">
+        <div className="cf-empty flex flex-col items-center justify-center flex-1 gap-2 text-ink-muted text-sm">
+          <IconBadge tone="neutral" size="sm">
+            <Icon name="calendar" size={16} />
+          </IconBadge>
           <span>No calendar data yet</span>
         </div>
       )}

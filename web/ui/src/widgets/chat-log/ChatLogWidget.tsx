@@ -1,3 +1,6 @@
+import { Banner } from '@azylman/aerial-ui/banner';
+import { Icon } from '@azylman/aerial-ui/icon';
+import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
 import { formatTime } from '../format';
@@ -46,15 +49,14 @@ export function ChatLogWidget({ id }: WidgetComponentProps) {
   return (
     <div className="widget-chat-log flex flex-col flex-1 min-h-0 w-full h-full overflow-hidden text-ink">
       {isError && (
-        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-sm font-semibold mb-[6px] shrink-0">
-          <span className="error-icon">⚠</span>
-          <span>Widget Error</span>
-        </div>
+        <Banner tone="danger" icon={<Icon name="warning" size={16} className="error-icon" />} className="widget-error-banner mb-1.5 shrink-0">
+          Widget Error
+        </Banner>
       )}
 
       {rawMessages.length > 0 ? (
         <>
-          <div className="chat-log-header flex items-baseline justify-between pb-1 border-b-2 border-ink mb-[6px] shrink-0">
+          <div className="chat-log-header flex items-baseline justify-between pb-1 border-b-2 border-ink mb-1.5 shrink-0">
             <span className="chat-log-session text-lg font-bold tracking-wide">{sessionDisplay}</span>
             {formattedUpdated ? (
               <span className="chat-log-updated text-base font-mono tabular-nums">{formattedUpdated}</span>
@@ -103,7 +105,10 @@ export function ChatLogWidget({ id }: WidgetComponentProps) {
           </div>
         </>
       ) : (
-        <div className="chat-log-empty flex items-center justify-center h-full text-lg text-ink-muted">
+        <div className="chat-log-empty flex flex-col items-center justify-center h-full gap-2 text-lg text-ink-muted">
+          <IconBadge tone="neutral" size="sm">
+            <Icon name="chat" size={16} />
+          </IconBadge>
           <span>No messages yet</span>
         </div>
       )}

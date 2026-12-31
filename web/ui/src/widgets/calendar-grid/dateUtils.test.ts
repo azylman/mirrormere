@@ -478,7 +478,7 @@ describe('dateUtils', () => {
       const overlayLabels = container.querySelectorAll('.cf-collapsed-gap-overlay .cf-collapsed-gap-label');
       expect(overlayLabels.length).toBe(1);
       expect(itemAt(overlayLabels, 0).textContent).toBe('10a – 1p');
-      expect((itemAt(overlayLabels, 0) as HTMLElement).style.top).toBe('31%');
+      expect((itemAt(overlayLabels, 0).parentElement as HTMLElement).style.top).toBe('31%');
     });
   });
 });

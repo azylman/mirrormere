@@ -21,12 +21,14 @@ export interface HeaderSettingsMenuProps {
 }
 
 const GEAR_ICON = (
-  <Icon
-    name="settings"
-    size={22}
-    strokeWidth={1.9}
-    className="header-settings-icon transition-transform duration-[220ms] ease-[cubic-bezier(0.4,0,0.2,1)] group-data-[open=true]:rotate-[30deg] motion-reduce:transition-none"
-  />
+  <span className="inline-flex transition-transform duration-200 ease-in-out group-data-[open=true]:rotate-30 motion-reduce:transition-none">
+    <Icon
+      name="settings"
+      size={22}
+      strokeWidth={1.9}
+      className="header-settings-icon"
+    />
+  </span>
 );
 
 export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) {
@@ -146,7 +148,7 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
       {themeMode === 'manual' ? (
         <StatusDot
           tone="accent"
-          className="pointer-events-none absolute right-[5px] bottom-[5px]"
+          className="pointer-events-none absolute right-1 bottom-1"
         />
       ) : null}
       {popoverLoaded && !isLayoutEditorOpen ? (

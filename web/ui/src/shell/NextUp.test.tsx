@@ -541,7 +541,7 @@ describe('NextUp component', () => {
     const { container } = render(<NextUp />);
     const wrapper = container.querySelector('#header-next-event') as HTMLDivElement;
     expect(wrapper).not.toBeNull();
-    expect(wrapper.style.display).toBe('none');
+    expect(wrapper.classList.contains('hidden')).toBe(true);
   });
 
   it('renders ongoing event pill with status-now and formatted countdown', () => {
@@ -557,7 +557,7 @@ describe('NextUp component', () => {
 
     const { container } = render(<NextUp now={now} timezone="UTC" events={events} />);
     const wrapper = container.querySelector('#header-next-event') as HTMLDivElement;
-    expect(wrapper.style.display).toBe('');
+    expect(wrapper.classList.contains('hidden')).toBe(false);
 
     const pill = container.querySelector('#next-event-pill');
     expect(pill?.classList.contains('status-now')).toBe(true);
