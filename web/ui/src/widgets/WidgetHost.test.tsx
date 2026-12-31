@@ -337,3 +337,50 @@ describe('WidgetHost lazy Suspense fallback', () => {
   });
 });
 
+describe('WidgetHost Card padding and clipping', () => {
+  beforeEach(() => {
+    useDisplayStore.setState(initial, true);
+  });
+
+  it('keeps md padding for school-day weather without current conditions and drops padding once current conditions arrive', () => {
+    seedWidget('wx-empty', widgetMeta('weather-forecast', { mode: 'school-day' }, [2, 1]), undefined, 'loading');
+    const empty = render(<WidgetHost id="wx-empty" origin={[0, 0]} dimensions={[2, 1]} />);
+    const emptyCard = empty.container.querySelector('.widget-card');
+    expect(emptyCard?.getAttribute('data-padding')).toBe('md');
+    expect(emptyCard?.classList.contains('flex')).toBe(true);
+    expect(emptyCard?.classList.contains('flex-col')).toBe(true);
+    expect(emptyCard?.classList.contains('overflow-hidden')).toBe(true);
+    empty.unmount();
+
+    seedWidget('wx-error', widgetMeta('weather-forecast', { mode: 'school-day' }, [2, 1]), {}, 'error');
+    const errored = render(<WidgetHost id="wx-error" origin={[0, 0]} dimensions={[2, 1]} />);
+    expect(errored.container.querySelector('.widget-card')?.getAttribute('data-padding')).toBe('md');
+    errored.unmount();
+
+    seedWidget('wx-array', widgetMeta('weather-forecast', { mode: 'school-day' }, [2, 1]), [], 'error');
+    const arrData = render(<WidgetHost id="wx-array" origin={[0, 0]} dimensions={[2, 1]} />);
+    expect(arrData.container.querySelector('.widget-card')?.getAttribute('data-padding')).toBe('md');
+    arrData.unmount();
+
+    seedWidget('wx-ready', widgetMeta('weather-forecast', { mode: 'school-day' }, [2, 1]), { current: { temperature: 64 } }, 'healthy');
+    const ready = render(<WidgetHost id="wx-ready" origin={[0, 0]} dimensions={[2, 1]} />);
+    expect(ready.container.querySelector('.widget-card')?.getAttribute('data-padding')).toBe('none');
+    ready.unmount();
+
+    seedWidget('wx-pascal', widgetMeta('weather-forecast', { mode: 'school-day' }, [2, 1]), { Current: { temperature: 64 } }, 'healthy');
+    const pascal = render(<WidgetHost id="wx-pascal" origin={[0, 0]} dimensions={[2, 1]} />);
+    expect(pascal.container.querySelector('.widget-card')?.getAttribute('data-padding')).toBe('none');
+    pascal.unmount();
+
+    seedWidget('wx-flat', widgetMeta('weather-forecast', { mode: 'school-day' }, [2, 1]), { temperature: 64 }, 'healthy');
+    const flat = render(<WidgetHost id="wx-flat" origin={[0, 0]} dimensions={[2, 1]} />);
+    expect(flat.container.querySelector('.widget-card')?.getAttribute('data-padding')).toBe('none');
+    flat.unmount();
+
+    seedWidget('wx-normal', widgetMeta('weather-forecast', {}, [2, 1]), { current: { temperature: 64 } }, 'healthy');
+    const normal = render(<WidgetHost id="wx-normal" origin={[0, 0]} dimensions={[2, 1]} />);
+    expect(normal.container.querySelector('.widget-card')?.getAttribute('data-padding')).toBe('md');
+    normal.unmount();
+  });
+});
+

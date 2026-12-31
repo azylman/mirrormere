@@ -20,6 +20,14 @@ export interface WidgetHostProps {
   dimensions: [number, number];
 }
 
+/** Matches WeatherForecastWidget's extractCurrentCandidate so Card keeps standard padding while loading/errored. */
+function hasWeatherCurrentConditions(data: unknown): boolean {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  const record = data as Record<string, unknown>;
+  const candidate = record.current ?? record.Current ?? (record.temperature !== undefined ? record : undefined);
+  return Boolean(candidate && typeof candidate === 'object' && !Array.isArray(candidate));
+}
+
 /** Grid cell style from a placement, as the legacy carousel sets it (1-indexed grid lines). */
 function cellStyle(origin: [number, number], dimensions: [number, number]): CSSProperties {
   const colSpan = dimensions[0] || 1;
@@ -105,9 +113,13 @@ export function WidgetHost({ id, origin, dimensions }: WidgetHostProps) {
       </div>
     );
   }
-  const isSchoolDayWeather = type === 'weather-forecast' && entry.meta?.config.mode === 'school-day';
+  const isSchoolDayWeather =
+    type === 'weather-forecast' &&
+    entry.meta?.config.mode === 'school-day' &&
+    hasWeatherCurrentConditions(entry.data);
   const padding = (type !== undefined && FLUSH_WIDGET_TYPES.has(type)) || isSchoolDayWeather ? 'none' : 'md';
   return (
+    // @azylman/aerial-ui Card base classes already apply flex, flex-col, and overflow-hidden.
     <Card
       padding={padding}
       elevation="sm"
