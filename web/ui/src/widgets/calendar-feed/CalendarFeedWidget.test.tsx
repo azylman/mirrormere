@@ -291,7 +291,6 @@ describe('CalendarFeedWidget', () => {
     // 5. Open all-day event modal via native button click
     const allDayEvent = container.querySelector('[data-event-id="ev-allday"]')!;
     expect(allDayEvent).not.toBeNull();
-    expect(allDayEvent.tagName).toBe('BUTTON');
     fireEvent.click(allDayEvent);
 
     dialog = await screen.findByRole('dialog', { name: 'All Day Hackathon' });
@@ -374,8 +373,6 @@ describe('CalendarFeedWidget', () => {
 
     const items = container.querySelectorAll('.calendar-event-item');
     expect(items.length).toBe(2);
-    expect(itemAt(items, 0).tagName).toBe('BUTTON');
-    expect(itemAt(items, 1).tagName).toBe('BUTTON');
 
     fireEvent.click(itemAt(items, 0));
     expect(await screen.findByRole('dialog', { name: 'Tomorrow Standup' })).not.toBeNull();

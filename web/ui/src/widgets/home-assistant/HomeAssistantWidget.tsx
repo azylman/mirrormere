@@ -233,7 +233,7 @@ function renderEntityControlRow(entityId: string, ctx: Ctx, customName?: string,
   return (
     <div key={key} className={`ha-entity-row ha-domain-${domain} flex items-center justify-between px-[0.6rem] py-[0.4rem] rounded-lg ${state === 'on' ? 'is-active bg-accent-soft' : 'bg-surface-muted'}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
       <div className="ha-row-left flex items-center gap-[0.6rem] min-w-0 flex-1"><span className="ha-row-icon text-lg shrink-0">{getDomainIcon(domain, state)}</span><div className="ha-row-meta flex flex-col min-w-0"><div className="ha-row-name text-sm font-medium truncate">{name}</div><div className="ha-row-state-label text-xs text-ink-muted">{formatStateLabel(domain, state, entity?.attributes)}</div></div></div>
-      <div className="ha-row-actions flex items-center shrink-0" data-prevent-screen-swipe="">{renderDomainTouchControls(domain, entityId, ctx, entity)}</div>
+      <div className="ha-row-actions flex items-center shrink-0" data-prevent-screen-swipe="">{renderDomainTouchControls(domain, entityId, name, ctx, entity)}</div>
     </div>
   );
 }
@@ -246,7 +246,7 @@ function renderTileCard(entityId: string, ctx: Ctx, card: LovelaceCard, key?: st
   return (
     <Card key={key} padding="sm" elevation="sm" className={`ha-card ha-card-tile ha-domain-${domain} gap-[0.6rem] ${state === 'on' ? 'is-active' : ''}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
       <div className="ha-tile-header flex items-center gap-[0.6rem]"><span className="ha-tile-icon text-xl">{card.icon || getDomainIcon(domain, state)}</span><div className="ha-tile-meta flex flex-col min-w-0"><div className="ha-tile-name text-sm font-medium truncate">{name}</div><div className="ha-tile-state text-xs text-ink-muted">{formatStateLabel(domain, state, entity?.attributes)}</div></div></div>
-      <div className="ha-tile-controls flex items-center" data-prevent-screen-swipe="">{renderDomainTouchControls(domain, entityId, ctx, entity)}</div>
+      <div className="ha-tile-controls flex items-center" data-prevent-screen-swipe="">{renderDomainTouchControls(domain, entityId, name, ctx, entity)}</div>
     </Card>
   );
 }
@@ -437,7 +437,7 @@ function renderMedia(entityId: string, isPlaying: boolean, inFlight: boolean, se
   );
 }
 
-function renderDomainTouchControls(domain: string, entityId: string, ctx: Ctx, entity?: EntityState) {
+function renderDomainTouchControls(domain: string, entityId: string, name: string, ctx: Ctx, entity?: EntityState) {
   const inFlight = Boolean(ctx.inFlight[entityId]);
   const state = entity?.state ?? 'off';
   const attrs = entity?.attributes || {};
@@ -445,7 +445,7 @@ function renderDomainTouchControls(domain: string, entityId: string, ctx: Ctx, e
 
   switch (domain) {
     case 'light': return renderLight(entityId, isOn, attrs, inFlight, ctx.sendAction);
-    case 'switch': return <Switch size="touch" checked={isOn} disabled={inFlight} onCheckedChange={() => { void ctx.sendAction({ domain: 'switch', service: 'toggle', entity_id: entityId }); }} data-action="toggle" aria-label={isOn ? 'Turn Off' : 'Turn On'} className={`ha-btn ha-btn-toggle${isOn ? ' is-on' : ''}`} />;
+    case 'switch': return <Switch size="touch" checked={isOn} disabled={inFlight} onCheckedChange={() => { void ctx.sendAction({ domain: 'switch', service: 'toggle', entity_id: entityId }); }} data-action="toggle" aria-label={name} className={`ha-btn ha-btn-toggle${isOn ? ' is-on' : ''}`} />;
     case 'fan': return renderFan(entityId, isOn, attrs, inFlight, ctx.sendAction);
     case 'cover': return renderCover(entityId, inFlight, ctx.sendAction);
     case 'lock': {

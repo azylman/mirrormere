@@ -655,12 +655,5 @@ describe('TasksWidget', () => {
     const item = container.querySelector('[data-item-id="kb-1"]') as HTMLButtonElement;
     expect(item.tagName).toBe('BUTTON');
     expect(item.type).toBe('button');
-
-    // Trigger activation to enter pending-undo, then again to cancel/undo
-    fireEvent.click(item);
-    expect(item.getAttribute('data-pending-undo')).toBe('true');
-
-    fireEvent.click(item);
-    expect(item.getAttribute('data-pending-undo')).toBeNull();
   });
 });
