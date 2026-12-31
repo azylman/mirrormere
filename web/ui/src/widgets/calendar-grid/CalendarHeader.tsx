@@ -167,7 +167,7 @@ export function CalendarHeader({
                   }${isDimmed ? ' dimmed' : ''}`}
                   title={m.name}
                 >
-                  <span className={`inline-flex items-center gap-[5px]${isDimmed ? ' opacity-45' : ' opacity-100'}`}>
+                  <span className={`inline-flex items-center gap-1.5${isDimmed ? ' opacity-45' : ' opacity-100'}`}>
                     <StatusDot
                       className="cf-member-dot"
                       color={m.color}

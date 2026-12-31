@@ -251,7 +251,7 @@ describe('PlexRecentWidget', () => {
     fireEvent.click(playBtn);
 
     await waitFor(() => {
-      expect(playBtn.textContent).toBe('✓ Launching on Living Room TV');
+      expect(playBtn.textContent).toBe('Launching on Living Room TV');
     });
 
     // Verify POST payload to /hearth-api/plex/play
@@ -342,12 +342,12 @@ describe('PlexRecentWidget', () => {
     const resultButtons = document.querySelectorAll<HTMLButtonElement>('#seerr-results .req-action-btn');
     expect(resultButtons.length).toBe(3);
 
-    // Item 101: available -> "✓ In Plex", disabled
-    expect(itemAt(resultButtons, 0).textContent).toBe('✓ In Plex');
+    // Item 101: available -> "In Plex" with check icon, disabled
+    expect(itemAt(resultButtons, 0).textContent).toBe('In Plex');
     expect(itemAt(resultButtons, 0).disabled).toBe(true);
 
-    // Item 102: requested -> "✓ Requested", disabled
-    expect(itemAt(resultButtons, 1).textContent).toBe('✓ Requested');
+    // Item 102: requested -> "Requested" with check icon, disabled
+    expect(itemAt(resultButtons, 1).textContent).toBe('Requested');
     expect(itemAt(resultButtons, 1).disabled).toBe(true);
 
     // Item 103: pending -> "+ Request", enabled
@@ -358,7 +358,7 @@ describe('PlexRecentWidget', () => {
     fireEvent.click(itemAt(resultButtons, 2));
 
     await waitFor(() => {
-      expect(itemAt(resultButtons, 2).textContent).toBe('✓ Requested');
+      expect(itemAt(resultButtons, 2).textContent).toBe('Requested');
       expect(itemAt(resultButtons, 2).disabled).toBe(true);
     });
 

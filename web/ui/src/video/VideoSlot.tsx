@@ -120,7 +120,7 @@ function TileOverlay({
         <Button
           type="button"
           variant="ghost"
-          className="video-pip-hit-target absolute inset-0 z-[25] m-0 size-full touch-manipulation"
+          className="video-pip-hit-target absolute inset-0 z-20 m-0 size-full touch-manipulation"
           aria-label={`Switch to ${accessibleTileName}`}
           onClick={(e) => {
             e.stopPropagation();
@@ -132,7 +132,7 @@ function TileOverlay({
         <Button
           type="button"
           variant="ghost"
-          className="video-multicam-hit-target absolute inset-0 z-[25] m-0 size-full touch-manipulation"
+          className="video-multicam-hit-target absolute inset-0 z-20 m-0 size-full touch-manipulation"
           aria-label={focusLabel}
           aria-pressed={pressed}
           onClick={(e) => {
@@ -145,7 +145,7 @@ function TileOverlay({
         <Badge
           tone="neutral"
           size="sm"
-          className="video-tile-badge pointer-events-none absolute bottom-3 left-3 z-[35] max-w-[calc(100%-24px)] overflow-hidden"
+          className="video-tile-badge pointer-events-none absolute bottom-3 left-3 z-30 max-w-[calc(100%-24px)] overflow-hidden"
           aria-hidden="true"
         >
           <span className="overflow-hidden text-ellipsis whitespace-nowrap">{tileLabel}</span>
@@ -356,7 +356,7 @@ export function VideoSlot({
     >
       {showSpinner && isPresentationPrimary && (
         <div
-          className={`video-stream-spinner mm-video-spinner-backdrop pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 transition-[opacity,visibility] duration-[400ms] ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
+          className={`video-stream-spinner mm-video-spinner-backdrop pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
           aria-label="Waking Stream"
         >
           <span className="text-accent [html[data-visible='false']_&_svg]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&_svg]:[animation-play-state:paused]">

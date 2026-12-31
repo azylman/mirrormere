@@ -1,3 +1,5 @@
+import { Banner } from '@azylman/aerial-ui/banner';
+import { Icon } from '@azylman/aerial-ui/icon';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useDocumentVisible } from '../../lifecycle/visibility';
 import { useDisplayStore } from '../../store';
@@ -436,10 +438,9 @@ export function CalendarGridWidget({
       onPointerDown={handleUserActivity}
     >
       {isError && (
-        <div className="widget-error-banner flex items-center gap-[6px] rounded bg-danger-soft text-danger px-2 py-1 text-sm font-semibold mb-[6px] shrink-0">
-          <span className="error-icon">⚠</span>
-          <span>Widget Error</span>
-        </div>
+        <Banner tone="danger" icon={<Icon name="warning" size={16} className="error-icon" />} className="widget-error-banner mb-1.5 shrink-0">
+          Widget Error
+        </Banner>
       )}
 
       <CalendarHeader

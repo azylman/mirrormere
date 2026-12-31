@@ -808,7 +808,7 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(firstPill.getAttribute('data-event-location')).toBe('Kitchen');
       expect(firstPill.getAttribute('data-event-image-url')).toBe('/hearth-api/mealie/image/tuscan.jpg');
       expect(firstPill.getAttribute('data-event-description')).toBe('Recipe notes');
-      expect(firstPill.querySelector('.cf-mealie-pill')?.textContent).toBe('🍽️ Dinner');
+      expect(firstPill.querySelector('.cf-mealie-pill')?.textContent).toBe('Dinner');
       expect(firstPill.querySelector('.cf-mealie-title')?.textContent).toBe('Creamy Tuscan Chicken');
 
       const thumb = firstPill.querySelector('img.cf-mealie-photo') as HTMLImageElement;

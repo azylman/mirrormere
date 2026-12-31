@@ -40,7 +40,7 @@ export function YtMusicTransport({
   const isPlaying = np.state === 'playing';
   return (
     <>
-      <div className="transport flex shrink-0 items-center gap-[clamp(6px,1.3cqmin,12px)]">
+      <div className="transport flex shrink-0 items-center gap-2">
         <Toggle
           type="button"
           variant="segmented"

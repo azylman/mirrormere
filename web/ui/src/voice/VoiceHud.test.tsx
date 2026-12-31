@@ -64,7 +64,7 @@ describe('VoiceHud and declarative voice system', () => {
       const toast = document.getElementById('voice-toast');
       expect(headerVoice?.classList.contains('visible')).toBe(false);
       expect(toast?.classList.contains('visible')).toBe(false);
-      expect(toast?.style.display).toBe('none');
+      expect(toast?.classList.contains('hidden')).toBe(true);
 
       unmount();
       expect(window.voiceHUD).toBeUndefined();
@@ -117,8 +117,8 @@ describe('VoiceHud and declarative voice system', () => {
       expect(headerVoice.classList.contains('visible')).toBe(true);
       expect(indicator.classList.contains('listening')).toBe(true);
       expect(label.textContent).toBe('Listening...');
-      expect(transcript.style.display).toBe('none');
-      expect(toast.style.display).toBe('none');
+      expect(transcript.classList.contains('hidden')).toBe(true);
+      expect(toast.classList.contains('hidden')).toBe(true);
       expect(window.audioManager?.isDucked).toBe(true);
     });
 
@@ -144,7 +144,7 @@ describe('VoiceHud and declarative voice system', () => {
       expect(indicator.classList.contains('transcribing')).toBe(true);
       expect(label.textContent).toBe('Transcribing...');
       expect(transcript.textContent).toBe('"Turn on the patio heater"');
-      expect(transcript.style.display).toBe('');
+      expect(transcript.classList.contains('hidden')).toBe(false);
       expect(window.audioManager?.isDucked).toBe(true);
     });
 
@@ -216,14 +216,14 @@ describe('VoiceHud and declarative voice system', () => {
 
       expect(indicator.classList.contains('speaking')).toBe(true);
       expect(label.textContent).toBe('Speaking...');
-      expect(audioProgress.style.display).toBe('block');
+      expect(audioProgress.classList.contains('block')).toBe(true);
       expect(transcript.textContent).toBe('"The temperature is 68 degrees."');
-      expect(toast.style.display).toBe('flex');
+      expect(toast.classList.contains('flex')).toBe(true);
       expect(toast.classList.contains('visible')).toBe(true);
       expect(toastBody.textContent).toBe('The temperature is 68 degrees.');
       expect(toastBadge.textContent).toBe('kokoro');
       expect(toastBadge.dataset.engine).toBe('kokoro');
-      expect(toastBadge.style.display).toBe('');
+      expect(toastBadge.classList.contains('hidden')).toBe(false);
       expect(window.audioManager?.isDucked).toBe(true);
 
       // 2. ElevenLabs engine (case-insensitive conversion)
@@ -268,7 +268,7 @@ describe('VoiceHud and declarative voice system', () => {
           },
         });
       });
-      expect(toastBadge.style.display).toBe('none');
+      expect(toastBadge.classList.contains('hidden')).toBe(true);
 
       // 5. Speaking without reply hides toast
       act(() => {
@@ -283,7 +283,7 @@ describe('VoiceHud and declarative voice system', () => {
           },
         });
       });
-      expect(toast.style.display).toBe('none');
+      expect(toast.classList.contains('hidden')).toBe(true);
     });
 
     it('handles idle and error transitions by resetting HUD and restoring volume', () => {
@@ -321,7 +321,7 @@ describe('VoiceHud and declarative voice system', () => {
       });
       expect(headerVoice.classList.contains('visible')).toBe(false);
       expect(toast.classList.contains('visible')).toBe(false);
-      expect(toast.style.display).toBe('none');
+      expect(toast.classList.contains('hidden')).toBe(true);
       expect(window.audioManager?.isDucked).toBe(false);
 
       // Active listening -> error transition
@@ -356,7 +356,7 @@ describe('VoiceHud and declarative voice system', () => {
     it('renders live tool status badge during thinking and clears on speaking/idle', () => {
       renderVoiceSystem();
       const statusEl = document.getElementById('voice-status')!;
-      expect(statusEl.style.display).toBe('none');
+      expect(statusEl.classList.contains('hidden')).toBe(true);
 
       // Thinking with tool status
       act(() => {
@@ -371,7 +371,7 @@ describe('VoiceHud and declarative voice system', () => {
         });
       });
 
-      expect(statusEl.style.display).toBe('');
+      expect(statusEl.classList.contains('hidden')).toBe(false);
       expect(statusEl.textContent).toBe('⚡ Checking lock state...');
       expect(window.voiceHUD?.currentStatus).toBe('⚡ Checking lock state...');
 
@@ -401,7 +401,7 @@ describe('VoiceHud and declarative voice system', () => {
           },
         });
       });
-      expect(statusEl.style.display).toBe('none');
+      expect(statusEl.classList.contains('hidden')).toBe(true);
       expect(statusEl.textContent).toBe('');
     });
 
@@ -427,7 +427,7 @@ describe('VoiceHud and declarative voice system', () => {
       fireEvent.click(toast);
       expect(window.voiceHUD?.turnDismissed).toBe(true);
       expect(toast.classList.contains('visible')).toBe(false);
-      expect(toast.style.display).toBe('none');
+      expect(toast.classList.contains('hidden')).toBe(true);
 
       // Same turn speaking update does NOT reopen toast
       act(() => {

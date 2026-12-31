@@ -1,6 +1,7 @@
 import { AppHeader } from '@azylman/aerial-ui/app-header';
 import { Card } from '@azylman/aerial-ui/card';
 import { Button } from '@azylman/aerial-ui/button';
+import { Icon } from '@azylman/aerial-ui/icon';
 import { useEffect } from 'react';
 import { useHeader } from '../store/hooks';
 import { VoiceIcon } from '../voice/VoiceIcon';
@@ -32,7 +33,7 @@ export function HeaderVoice() {
 
   return (
     <div
-      className={`header-voice absolute inset-0 z-10 transition-[opacity,visibility] duration-[250ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none${isActive ? ' visible pointer-events-auto opacity-100' : ' pointer-events-none invisible opacity-0'}`}
+      className={`header-voice absolute inset-0 z-10 transition-[opacity,visibility] duration-200 ease-out motion-reduce:transition-none${isActive ? ' visible pointer-events-auto opacity-100' : ' pointer-events-none invisible opacity-0'}`}
       id="header-voice"
     >
       <Card
@@ -41,16 +42,16 @@ export function HeaderVoice() {
         className="h-full w-full flex-row items-center justify-between"
       >
       <div
-        className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-xl shadow-sm transition-[background-color] duration-[250ms] ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
+        className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-xl shadow-sm transition-[background-color] duration-200 ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
         id="voice-indicator"
       >
         <span
-          className={`voice-pulse-ring pointer-events-none absolute top-1/2 left-1/2 z-[1] -mt-[18px] -ml-[18px] size-9 rounded-full opacity-0 [html[data-visible="false"]_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none${stateClass === 'listening' ? ' animate-ping bg-danger-soft' : stateClass === 'thinking' || stateClass === 'transcribing' ? ' animate-ping bg-warn-soft' : stateClass === 'speaking' ? ' animate-ping bg-ok-soft' : ''}`}
+          className={`voice-pulse-ring pointer-events-none absolute top-1/2 left-1/2 z-1 -mt-4.5 -ml-4.5 size-9 rounded-full opacity-0 [html[data-visible="false"]_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused] motion-reduce:animate-none${stateClass === 'listening' ? ' animate-ping bg-danger-soft' : stateClass === 'thinking' || stateClass === 'transcribing' ? ' animate-ping bg-warn-soft' : stateClass === 'speaking' ? ' animate-ping bg-ok-soft' : ''}`}
           id="voice-pulse-ring"
         />
-        <span className="voice-dot hidden" id="voice-dot" style={{ display: showDot ? undefined : 'none' }} />
+        <span className={showDot ? 'voice-dot' : 'voice-dot hidden'} id="voice-dot" />
         <span
-          className={`voice-icon relative z-[2] inline-flex items-center justify-center${stateClass === 'speaking' ? ' text-ok' : stateClass === 'thinking' || stateClass === 'transcribing' ? ' text-warn' : ' text-danger'}`}
+          className={`voice-icon relative z-2 inline-flex items-center justify-center${stateClass === 'speaking' ? ' text-ok' : stateClass === 'thinking' || stateClass === 'transcribing' ? ' text-warn' : ' text-danger'}`}
           id="voice-icon"
         >
           <VoiceIcon kind={iconKind} />
@@ -59,13 +60,12 @@ export function HeaderVoice() {
           {label || null}
         </span>
       </div>
-      <span className="voice-status hidden" id="voice-status" style={{ display: statusText ? undefined : 'none' }}>
+      <span className={statusText ? 'voice-status' : 'voice-status hidden'} id="voice-status">
         {statusText || null}
       </span>
       <div
-        className="voice-transcript mx-6 min-w-0 flex-1 overflow-hidden text-left text-xl font-extrabold text-ellipsis whitespace-nowrap text-ink italic"
+        className={`voice-transcript mx-6 min-w-0 flex-1 overflow-hidden text-left text-xl font-extrabold text-ellipsis whitespace-nowrap text-ink italic${transcriptText ? '' : ' hidden'}`}
         id="voice-transcript"
-        style={{ display: transcriptText ? undefined : 'none' }}
       >
         {transcriptText || null}
       </div>
@@ -86,12 +86,11 @@ export function HeaderVoice() {
           }
         }}
       >
-        ✕
+        <Icon name="x" size={16} />
       </Button>
       <div
-        className="voice-audio-progress absolute right-0 bottom-0 left-0 h-[3px] bg-gradient-to-r from-danger via-warn to-ok"
+        className={`voice-audio-progress absolute right-0 bottom-0 left-0 h-0.5 bg-gradient-to-r from-danger via-warn to-ok${showProgress ? ' block' : ' hidden'}`}
         id="voice-audio-progress"
-        style={{ display: showProgress ? 'block' : 'none' }}
       />
       </Card>
     </div>
@@ -117,7 +116,7 @@ export function Header({ timezone: propTimezone }: HeaderProps = {}) {
   }, [timezone]);
 
   return (
-    <div className="mb-4 h-[88px] shrink-0">
+    <div className="mb-4 h-22 shrink-0">
       <AppHeader sticky={false} className="header-zone relative box-border h-full overflow-visible">
         <div className="flex h-full w-full items-center justify-between gap-3">
           <Clock timezone={propTimezone} />

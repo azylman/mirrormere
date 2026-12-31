@@ -1,6 +1,7 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
+import { Icon } from '@azylman/aerial-ui/icon';
 import { useEffect, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { useDocumentVisible } from '../lifecycle/visibility';
@@ -315,7 +316,7 @@ function renderPlexIsland(
             {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
           </Button>
           <Button type="button" variant="secondary" size="sm" iconOnly touchTarget className="live-island-btn stop" id="live-island-stop" aria-label="Stop" title="Stop" onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('stop', plex); }}>
-            ✕
+            <Icon name="x" size={14} />
           </Button>
           {cycleButton}
         </div>
@@ -334,7 +335,7 @@ function renderUpcomingPill(
   const labelTone = resolved?.isNow ? ' text-danger' : ' text-accent';
 
   return (
-    <div className="header-next-event flex min-w-0 flex-1 items-center justify-center overflow-hidden px-4" id="header-next-event" style={{ display: resolved ? '' : 'none' }}>
+    <div className={`header-next-event min-w-0 flex-1 items-center justify-center overflow-hidden px-4${resolved ? ' flex' : ' hidden'}`} id="header-next-event">
       <Card
         className={`${pillClass} box-border inline-flex max-w-[min(480px,42vw)] min-w-0 overflow-hidden`}
         id="next-event-pill"

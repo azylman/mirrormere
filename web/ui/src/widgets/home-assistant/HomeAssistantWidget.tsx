@@ -3,6 +3,8 @@ import { Badge } from '@azylman/aerial-ui/badge';
 import { Banner } from '@azylman/aerial-ui/banner';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
+import { Icon } from '@azylman/aerial-ui/icon';
+import { Separator } from '@azylman/aerial-ui/separator';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { Switch } from '@azylman/aerial-ui/switch';
 import { Toggle } from '@azylman/aerial-ui/toggle';
@@ -127,7 +129,7 @@ export const HomeAssistantWidget = memo(function HomeAssistantWidget({ id }: Wid
       <div className="mb-3 border-b border-border pb-2">
         <AppHeader sticky={false} className="ha-header min-h-0">
           <div className="flex w-full items-center justify-between">
-            <div className="ha-title-wrap flex items-center gap-2"><span className="ha-icon text-xl leading-none">🏠</span><h2 className="ha-title m-0 text-lg font-semibold text-ink">{title}</h2></div>
+            <div className="ha-title-wrap flex items-center gap-2"><span className="inline-flex text-accent"><Icon name="home" size={20} className="ha-icon" /></span><h2 className="ha-title m-0 text-lg font-semibold text-ink">{title}</h2></div>
             {data.last_updated && (
               <span className="ha-last-updated text-xs text-ink-muted" title={data.last_updated}>
                 {new Date(data.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -174,7 +176,7 @@ export const HomeAssistantWidget = memo(function HomeAssistantWidget({ id }: Wid
 function renderCard(card: LovelaceCard, ctx: Ctx, key?: string) {
   const cardType = (card.type || '').toLowerCase();
   if (cardType === 'divider') {
-    return <div key={key} className="ha-card ha-card-divider ha-divider h-px bg-border my-1 border-0 p-0" />;
+    return <Separator key={key} className="ha-card ha-card-divider ha-divider my-1" />;
   }
 
   if (cardType === 'grid' && card.cards) {
@@ -194,7 +196,7 @@ function renderCard(card: LovelaceCard, ctx: Ctx, key?: string) {
             const isObj = typeof item === 'object';
             const entId = typeof item === 'string' ? item : (item.entity ?? '');
             if (!entId || (isObj && item.type === 'divider')) {
-              return <div key={`div-${idx}`} className="ha-divider h-px bg-border my-1" />;
+              return <Separator key={`div-${idx}`} className="ha-divider my-1" />;
             }
             return renderEntityControlRow(entId, ctx, isObj ? item.name : undefined, `ent-${idx}-${entId}`);
           })}
@@ -234,10 +236,12 @@ function renderEntityControlRow(entityId: string, ctx: Ctx, customName?: string,
   const name = getEntityName(entity, entityId, customName);
   const state = entity?.state ?? 'unavailable';
   return (
-    <div key={key} className={`ha-entity-row ha-domain-${domain} flex items-center justify-between px-[0.6rem] py-[0.4rem] rounded-lg ${state === 'on' ? 'is-active bg-accent-soft' : 'bg-surface-muted'}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
-      <div className="ha-row-left flex items-center gap-[0.6rem] min-w-0 flex-1"><span className="ha-row-icon text-lg shrink-0">{getDomainIcon(domain, state)}</span><div className="ha-row-meta flex flex-col min-w-0"><div className="ha-row-name text-sm font-medium truncate">{name}</div><div className="ha-row-state-label text-xs text-ink-muted">{formatStateLabel(domain, state, entity?.attributes)}</div></div></div>
-      <div className="ha-row-actions flex items-center shrink-0" data-prevent-screen-swipe="">{renderDomainTouchControls(domain, entityId, name, ctx, entity)}</div>
-    </div>
+    <Card key={key} variant="recessed" padding="none" className={`ha-entity-row ha-domain-${domain}${state === 'on' ? ' is-active' : ''}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
+      <div className="flex w-full items-center justify-between px-2.5 py-1.5">
+        <div className="ha-row-left flex items-center gap-2.5 min-w-0 flex-1"><span className="ha-row-icon text-lg shrink-0">{getDomainIcon(domain, state)}</span><div className="ha-row-meta flex flex-col min-w-0"><div className="ha-row-name text-sm font-medium truncate">{name}</div><div className="ha-row-state-label text-xs text-ink-muted">{formatStateLabel(domain, state, entity?.attributes)}</div></div></div>
+        <div className="ha-row-actions flex items-center shrink-0" data-prevent-screen-swipe="">{renderDomainTouchControls(domain, entityId, name, ctx, entity)}</div>
+      </div>
+    </Card>
   );
 }
 
@@ -247,8 +251,8 @@ function renderTileCard(entityId: string, ctx: Ctx, card: LovelaceCard, key?: st
   const name = getEntityName(entity, entityId, card.name || card.title);
   const state = entity?.state ?? 'unavailable';
   return (
-    <Card key={key} padding="default" className={`ha-card ha-card-tile ha-domain-${domain} gap-[0.6rem] ${state === 'on' ? 'is-active' : ''}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
-      <div className="ha-tile-header flex items-center gap-[0.6rem]"><span className="ha-tile-icon text-xl">{card.icon || getDomainIcon(domain, state)}</span><div className="ha-tile-meta flex flex-col min-w-0"><div className="ha-tile-name text-sm font-medium truncate">{name}</div><div className="ha-tile-state text-xs text-ink-muted">{formatStateLabel(domain, state, entity?.attributes)}</div></div></div>
+    <Card key={key} padding="default" className={`ha-card ha-card-tile ha-domain-${domain} gap-2.5 ${state === 'on' ? 'is-active' : ''}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
+      <div className="ha-tile-header flex items-center gap-2.5"><span className="ha-tile-icon text-xl">{card.icon || getDomainIcon(domain, state)}</span><div className="ha-tile-meta flex flex-col min-w-0"><div className="ha-tile-name text-sm font-medium truncate">{name}</div><div className="ha-tile-state text-xs text-ink-muted">{formatStateLabel(domain, state, entity?.attributes)}</div></div></div>
       <div className="ha-tile-controls flex items-center" data-prevent-screen-swipe="">{renderDomainTouchControls(domain, entityId, name, ctx, entity)}</div>
     </Card>
   );
@@ -300,10 +304,10 @@ function renderButtonCard(card: LovelaceCard, entityId: string, ctx: Ctx, key?: 
       tone={state === 'on' ? 'accent' : 'default'}
       selected={state === 'on'}
       interactive render={<button type="button" disabled={inFlight} onClick={handleTap} />}
-      className={`ha-card ha-card-button ha-btn-touch ha-domain-${domain} items-center justify-center touch-manipulation whitespace-normal box-border active:scale-[0.97] disabled:cursor-default disabled:active:scale-100${state === 'on' ? ' is-active' : ''}`}
+      className={`ha-card ha-card-button ha-btn-touch ha-domain-${domain} items-center justify-center touch-manipulation whitespace-normal box-border disabled:cursor-default${state === 'on' ? ' is-active' : ''}`}
       data-entity-id={resolvedEntityId} data-domain={domain} data-state={state} data-prevent-screen-swipe=""
     >
-      <span className={`flex flex-col items-center justify-center gap-[0.35rem] p-3${inFlight ? ' opacity-50' : ''}`}>
+      <span className={`flex flex-col items-center justify-center gap-1.5 p-3${inFlight ? ' opacity-50' : ''}`}>
         <span className="ha-btn-card-icon text-2xl">{icon}</span>
         <span className="ha-btn-card-name text-sm font-medium">{name}</span>
         <span className="ha-btn-card-state text-xs text-ink-muted">{state}</span>
@@ -325,11 +329,11 @@ function renderThermostatCard(entityId: string, ctx: Ctx, title?: string, key?: 
   return (
     <Card key={key} padding="default" className={`ha-card ha-card-thermostat gap-4 is-${state}`} data-entity-id={entityId} data-domain="climate" data-state={state}>
       <div className="ha-thermostat-header flex items-center justify-between">
-        <span className="ha-thermostat-icon text-lg">🌡️</span>
+        <span className="inline-flex text-accent"><Icon name="gauge" size={18} className="ha-thermostat-icon" /></span>
         <div className="ha-thermostat-title flex-1 ml-2 text-sm font-medium">{name}</div>
         <Badge tone={state === 'off' ? 'neutral' : 'accent'} size="sm" className="ha-thermostat-state-badge"><span className="font-semibold">{state.toUpperCase()}</span></Badge>
       </div>
-      <div className="ha-thermostat-body flex flex-col items-center gap-[0.4rem]">
+      <div className="ha-thermostat-body flex flex-col items-center gap-1.5">
         {cur !== undefined && <div className="ha-current-temp text-sm text-ink-muted" title="Current Temperature">Current: <span className="ha-temp-val font-semibold text-ink">{cur}°</span></div>}
         <div className="ha-target-temp-dial flex items-center gap-4" data-prevent-screen-swipe="">
           <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn-circle" disabled={inFlight} onClick={() => void act('set_temperature', { temperature: target - 1 })} aria-label="Decrease Temperature">-</Button>
@@ -337,7 +341,7 @@ function renderThermostatCard(entityId: string, ctx: Ctx, title?: string, key?: 
           <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn-circle" disabled={inFlight} onClick={() => void act('set_temperature', { temperature: target + 1 })} aria-label="Increase Temperature">+</Button>
         </div>
       </div>
-      <div className="ha-thermostat-modes flex flex-wrap gap-1 gap-y-[18px] justify-center" data-prevent-screen-swipe="">
+      <div className="ha-thermostat-modes flex flex-wrap gap-1 gap-y-5 justify-center" data-prevent-screen-swipe="">
         {modes.map((m) => (
           <Toggle key={m} variant="segmented" size="sm" touchTarget pressed={state === m} className={`ha-btn-mode${state === m ? ' active' : ''}`} disabled={inFlight} onPressedChange={() => void act('set_hvac_mode', { hvac_mode: m })}>
             <span className="capitalize">{m}</span>
@@ -370,8 +374,8 @@ function renderPictureEntityCard(card: LovelaceCard, entityId: string, ctx: Ctx,
   return (
     <Card key={key} padding="none" interactive className="ha-card ha-card-picture cursor-pointer box-border" data-entity-id={entityId} data-domain={getDomain(entityId)} data-state={state} onClick={handleTap}>
       <div className="ha-picture-container relative w-full aspect-video bg-scrim">
-        {imageSrc ? <img src={imageSrc} alt={name} className="ha-picture-img w-full h-full object-cover block" loading="lazy" /> : <div className="ha-picture-fallback w-full h-full flex items-center justify-center text-ink-muted text-sm"><span>📹 {name}</span></div>}
-        <div className="ha-picture-footer mm-dark-scrim-t absolute bottom-0 left-0 right-0 px-[0.6rem] py-[0.4rem] flex justify-between items-center text-sm text-media-ink"><span className="ha-picture-name font-medium">{name}</span><span className="ha-picture-state mm-picture-state-ink text-xs">{state}</span></div>
+        {imageSrc ? <img src={imageSrc} alt={name} className="ha-picture-img w-full h-full object-cover block" loading="lazy" /> : <div className="ha-picture-fallback w-full h-full flex items-center justify-center gap-1.5 text-ink-muted text-sm"><Icon name="camera" size={16} /><span>{name}</span></div>}
+        <div className="ha-picture-footer mm-dark-scrim-t absolute bottom-0 left-0 right-0 px-2.5 py-1.5 flex justify-between items-center text-sm text-media-ink"><span className="ha-picture-name font-medium">{name}</span><span className="ha-picture-state text-media-ink opacity-80 text-xs">{state}</span></div>
       </div>
     </Card>
   );
@@ -381,10 +385,10 @@ function renderPictureEntityCard(card: LovelaceCard, entityId: string, ctx: Ctx,
 function renderLight(entityId: string, isOn: boolean, attrs: Record<string, unknown>, inFlight: boolean, sendAction: (p: ActionPayload) => Promise<void>) {
   const b = typeof attrs.brightness === 'number' ? Math.round((attrs.brightness / 255) * 100) : 0;
   return (
-    <div className="ha-controls-light flex flex-wrap items-center gap-[0.4rem] gap-y-[18px]">
+    <div className="ha-controls-light flex flex-wrap items-center gap-1.5 gap-y-5">
       <Toggle variant="segmented" size="sm" touchTarget pressed={isOn} className={`ha-btn ha-btn-toggle${isOn ? ' is-on' : ''}`} disabled={inFlight} onPressedChange={() => { void sendAction({ domain: 'light', service: 'toggle', entity_id: entityId }); }} data-action="toggle">{isOn ? 'Turn Off' : 'Turn On'}</Toggle>
       {isOn && (
-        <div className="ha-quick-brightness flex flex-wrap gap-[0.2rem] gap-y-[18px]">
+        <div className="ha-quick-brightness flex flex-wrap gap-1 gap-y-5">
           {[25, 50, 100].map((pct) => {
             const isActive = b >= pct - 10 && b <= pct + 10;
             return (
@@ -400,10 +404,10 @@ function renderLight(entityId: string, isOn: boolean, attrs: Record<string, unkn
 function renderFan(entityId: string, isOn: boolean, attrs: Record<string, unknown>, inFlight: boolean, sendAction: (p: ActionPayload) => Promise<void>) {
   const pct = typeof attrs.percentage === 'number' ? attrs.percentage : 0;
   return (
-    <div className="ha-controls-fan flex flex-wrap items-center gap-[0.4rem] gap-y-[18px]">
+    <div className="ha-controls-fan flex flex-wrap items-center gap-1.5 gap-y-5">
       <Toggle variant="segmented" size="sm" touchTarget pressed={isOn} className={`ha-btn ha-btn-toggle${isOn ? ' is-on' : ''}`} disabled={inFlight} onPressedChange={() => { void sendAction({ domain: 'fan', service: 'toggle', entity_id: entityId }); }} data-action="toggle">{isOn ? 'Turn Off' : 'Turn On'}</Toggle>
       {isOn && (
-        <div className="ha-quick-speeds flex flex-wrap gap-[0.2rem] gap-y-[18px]">
+        <div className="ha-quick-speeds flex flex-wrap gap-1 gap-y-5">
           {[33, 66, 100].map((spd) => {
             const isActive = pct >= spd - 15 && pct <= spd + 15;
             return (
@@ -418,7 +422,7 @@ function renderFan(entityId: string, isOn: boolean, attrs: Record<string, unknow
 
 function renderCover(entityId: string, inFlight: boolean, sendAction: (p: ActionPayload) => Promise<void>) {
   return (
-    <div className="ha-btn-group flex flex-wrap gap-1 gap-y-[18px] items-center">
+    <div className="ha-btn-group flex flex-wrap gap-1 gap-y-5 items-center">
       {(['open_cover', 'stop_cover', 'close_cover'] as const).map((s) => (
         <Button key={s} variant="secondary" size="sm" touchTarget className="ha-btn ha-btn-cover" disabled={inFlight} onClick={() => { void sendAction({ domain: 'cover', service: s, entity_id: entityId }); }} data-action={s.split('_')[0]}>
           {s === 'open_cover' ? 'Open' : s === 'stop_cover' ? 'Stop' : 'Close'}
@@ -430,12 +434,12 @@ function renderCover(entityId: string, inFlight: boolean, sendAction: (p: Action
 
 function renderMedia(entityId: string, isPlaying: boolean, inFlight: boolean, sendAction: (p: ActionPayload) => Promise<void>) {
   return (
-    <div className="ha-btn-group ha-media-btn-group flex flex-wrap gap-1 gap-y-[18px] items-center">
-      <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'media_previous_track', entity_id: entityId }); }} data-action="prev" title="Previous Track" aria-label="Previous Track">⏮</Button>
-      <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn ha-btn-icon ha-btn-play" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'media_play_pause', entity_id: entityId }); }} data-action="play-pause" title={isPlaying ? 'Pause' : 'Play'} aria-label={isPlaying ? 'Pause' : 'Play'}>{isPlaying ? '⏸' : '▶'}</Button>
-      <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'media_next_track', entity_id: entityId }); }} data-action="next" title="Next Track" aria-label="Next Track">⏭</Button>
-      <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'volume_down', entity_id: entityId }); }} data-action="vol-down" title="Volume Down" aria-label="Volume Down">🔉</Button>
-      <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'volume_up', entity_id: entityId }); }} data-action="vol-up" title="Volume Up" aria-label="Volume Up">🔊</Button>
+    <div className="ha-btn-group ha-media-btn-group flex flex-wrap gap-1 gap-y-5 items-center">
+      <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'media_previous_track', entity_id: entityId }); }} data-action="prev" title="Previous Track" aria-label="Previous Track"><Icon name="skip-back" size={16} /></Button>
+      <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn ha-btn-icon ha-btn-play" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'media_play_pause', entity_id: entityId }); }} data-action="play-pause" title={isPlaying ? 'Pause' : 'Play'} aria-label={isPlaying ? 'Pause' : 'Play'}><Icon name={isPlaying ? 'pause' : 'play'} size={16} /></Button>
+      <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'media_next_track', entity_id: entityId }); }} data-action="next" title="Next Track" aria-label="Next Track"><Icon name="skip-forward" size={16} /></Button>
+      <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'volume_down', entity_id: entityId }); }} data-action="vol-down" title="Volume Down" aria-label="Volume Down"><Icon name="volume-1" size={16} /></Button>
+      <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn ha-btn-icon" disabled={inFlight} onClick={() => { void sendAction({ domain: 'media_player', service: 'volume_up', entity_id: entityId }); }} data-action="vol-up" title="Volume Up" aria-label="Volume Up"><Icon name="volume-2" size={16} /></Button>
     </div>
   );
 }
@@ -458,7 +462,7 @@ function renderDomainTouchControls(domain: string, entityId: string, name: strin
     case 'climate': {
       const targetTemp = (attrs.temperature as number | undefined) ?? 70;
       return (
-        <div className="ha-btn-group flex flex-wrap gap-1 gap-y-[18px] items-center">
+        <div className="ha-btn-group flex flex-wrap gap-1 gap-y-5 items-center">
           <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn ha-btn-temp" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'climate', service: 'set_temperature', entity_id: entityId, service_data: { temperature: targetTemp - 1 } }); }} data-action="temp-down" aria-label="Decrease Temperature">-</Button>
           <span className="ha-temp-inline text-sm font-semibold min-w-8 text-center tabular-nums">{targetTemp}°</span>
           <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn ha-btn-temp" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'climate', service: 'set_temperature', entity_id: entityId, service_data: { temperature: targetTemp + 1 } }); }} data-action="temp-up" aria-label="Increase Temperature">+</Button>
@@ -470,7 +474,7 @@ function renderDomainTouchControls(domain: string, entityId: string, name: strin
     case 'scene': return <Button variant="primary" size="sm" touchTarget className="ha-btn ha-btn-primary" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'scene', service: 'turn_on', entity_id: entityId }); }} data-action="activate">Activate</Button>;
     case 'script': return <Button variant="primary" size="sm" touchTarget className="ha-btn ha-btn-primary" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'script', service: 'turn_on', entity_id: entityId }); }} data-action="run">Run</Button>;
     case 'sensor': return <Badge tone="neutral" size="sm" className="ha-sensor-pill gap-1" data-state={state}><span className="ha-sensor-val font-semibold">{state}</span>{Boolean(attrs.unit_of_measurement) && <span className="ha-sensor-unit text-xs text-ink-muted">{String(attrs.unit_of_measurement)}</span>}</Badge>;
-    case 'binary_sensor': return <Badge tone={isOn ? 'ok' : 'neutral'} size="sm" className={`ha-binary-pill gap-[0.35rem] ${isOn ? 'is-active' : 'is-clear'}`} data-state={state}><StatusDot tone={isOn ? 'ok' : 'neutral'} className="ha-pill-dot" /><span className="ha-pill-text">{getBinaryLabel(isOn, attrs.device_class as string | undefined)}</span></Badge>;
+    case 'binary_sensor': return <Badge tone={isOn ? 'ok' : 'neutral'} size="sm" className={`ha-binary-pill gap-1.5 ${isOn ? 'is-active' : 'is-clear'}`} data-state={state}><StatusDot tone={isOn ? 'ok' : 'neutral'} className="ha-pill-dot" /><span className="ha-pill-text">{getBinaryLabel(isOn, attrs.device_class as string | undefined)}</span></Badge>;
     default: return <div className="ha-generic-state text-sm text-ink-muted">{state}</div>;
   }
 }

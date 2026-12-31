@@ -1,5 +1,6 @@
+import { Badge } from '@azylman/aerial-ui/badge';
 import { Card } from '@azylman/aerial-ui/card';
-import { MaskIcon } from '@azylman/aerial-ui/icon';
+import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import flairBirthdayUrl from '../../assets/icons/flair-birthday.svg';
 import flairDentistUrl from '../../assets/icons/flair-dentist.svg';
@@ -173,7 +174,7 @@ export function CalendarAllDayBand({
   if (visibleAllDayEvents.length > 0) {
     return (
       <div
-        className={`cf-allday-band cf-week-allday-grid${ml} grid grid-flow-dense gap-[3px] pb-1.5 mb-1.5 border-b border-dashed border-border`}
+        className={`cf-allday-band cf-week-allday-grid${ml} grid grid-flow-dense gap-1 pb-1.5 mb-1.5 border-b border-dashed border-border`}
         style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
       >
         {visibleAllDayEvents.map((ev) => {
@@ -201,7 +202,7 @@ export function CalendarAllDayBand({
               style={style}
               render={<button type="button" aria-label={`${ev.title} (All Day)`} onClick={() => { onOpenModal(ev, spanStartDay, spanEndDay); }} />}
             >
-              <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap px-1.5 py-[3px] text-xs font-bold">
+              <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap px-1.5 py-1 text-xs font-bold">
                 {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : stripMealiePrefix(ev.title)}
               </span>
               {flair && renderEventFlairWatermark(flair, true)}
@@ -215,7 +216,7 @@ export function CalendarAllDayBand({
   if (daysToRender.some((d) => d.all_day && d.all_day.length > 0)) {
     return (
       <div
-        className={`cf-allday-band cf-week-allday-grid${ml} grid gap-[3px] pb-1.5 mb-1.5 border-b border-dashed border-border`}
+        className={`cf-allday-band cf-week-allday-grid${ml} grid gap-1 pb-1.5 mb-1.5 border-b border-dashed border-border`}
         style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
       >
         {daysToRender.map((day) => (
@@ -269,7 +270,7 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
     : 'pt-1 mt-1 border-t border-dashed border-border';
   return (
     <div
-      className={`cf-edge-band ${isEarly ? 'cf-week-early-grid' : 'cf-week-late-grid'}${ml} grid gap-[3px] ${edgeBorderClass}`}
+      className={`cf-edge-band ${isEarly ? 'cf-week-early-grid' : 'cf-week-late-grid'}${ml} grid gap-1 ${edgeBorderClass}`}
       style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
     >
       {daysToRender.map((day) => (
@@ -290,7 +291,7 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
                   render={<button type="button" title={`${isEarly ? 'Early event' : 'Late event'}: ${startDisplay} ${ev.title}${ev.location ? ` (${ev.location})` : ''}`} aria-label={`${isEarly ? 'Early event' : 'Late event'}: ${ev.title} at ${startDisplay}`} onClick={() => { onOpenModal(ev, day.date); }} />}
                 >
                   <span className="block overflow-hidden text-ellipsis whitespace-nowrap px-1 py-0.5 text-xs font-bold">
-                    {isEarly ? '▲' : '▼'} {startDisplay} {ev.title}
+                    <Icon name={isEarly ? 'chevron-up' : 'chevron-down'} size={12} className="mr-0.5 inline-block align-middle" /> {startDisplay} {ev.title}
                   </span>
                 </Card>
               </Card>
@@ -334,11 +335,11 @@ export function CalendarTimelineAxis({ weekVM, timeFormat }: { weekVM?: FamilyVi
           weekVM.timeline_markers.map((marker: TimelineMarker, idx: number) => {
             const alignClass = marker.is_start ? 'translate-y-0' : marker.is_end ? '-translate-y-full' : '-translate-y-1/2';
             return (
-              <span key={idx} className={`cf-hour-marker absolute right-[3px] ${alignClass} leading-none whitespace-nowrap pointer-events-none text-ink-muted`} style={{ top: `${marker.top_pct}%` }}>{fmt(marker.label)}</span>
+              <span key={idx} className={`cf-hour-marker absolute right-1 ${alignClass} leading-none whitespace-nowrap pointer-events-none text-ink-muted`} style={{ top: `${marker.top_pct}%` }}>{fmt(marker.label)}</span>
             );
           })
         ) : (
-          <div className="h-full flex flex-col justify-between text-right pr-[3px]">
+          <div className="h-full flex flex-col justify-between text-right pr-1">
             {weekVM?.hour_markers?.map((marker, idx) => <span key={idx} className="cf-hour-marker leading-none text-ink-muted">{fmt(marker)}</span>)}
           </div>
         )}
@@ -384,17 +385,17 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
       render={<button type="button" title={`${startDisplay}–${endDisplay}: ${ev.title}${ev.location ? ` (${ev.location})` : ''}`} aria-label={`${ev.title}, ${startDisplay} to ${endDisplay}${ev.location ? `, ${ev.location}` : ''}`} onClick={() => { onOpenModal(ev, dayDate); }} />}
     >
       {hasOwnerDots ? (
-        <span className="cf-event-owner-dots absolute top-[3px] right-[3px] inline-flex items-center gap-0.5 pointer-events-none z-[2]" aria-hidden="true">
+        <span className="cf-event-owner-dots absolute top-1 right-1 inline-flex items-center gap-0.5 pointer-events-none z-2" aria-hidden="true">
           {ownerDotColors.map((color, idx) => (
             <StatusDot key={idx} {...(color ? { color } : { tone: 'accent' })} className="cf-event-owner-dot cf-event-owner-dot-ring" />
           ))}
         </span>
       ) : null}
-      <div className="cf-event-title overflow-hidden whitespace-normal [overflow-wrap:break-word] break-words leading-tight flex-none w-full box-border min-w-0 py-0.5 pl-[5px] pr-[3px] text-xs font-bold" style={titleStyle}>
+      <div className="cf-event-title overflow-hidden whitespace-normal [overflow-wrap:break-word] break-words leading-tight flex-none w-full box-border min-w-0 py-0.5 pl-1.5 pr-1 text-xs font-bold" style={titleStyle}>
         {minuteBadge ? <span className="cf-event-min-badge font-mono tabular-nums text-xs font-bold opacity-80 mr-0.5">{minuteBadge}</span> : null}
         {ev.title}
       </div>
-      {ev.location ? <div className="cf-event-location flex-none w-full box-border pl-[5px] pr-[3px] text-xs opacity-90 overflow-hidden text-ellipsis whitespace-nowrap">{ev.location}</div> : null}
+      {ev.location ? <div className="cf-event-location flex-none w-full box-border pl-1.5 pr-1 text-xs opacity-90 overflow-hidden text-ellipsis whitespace-nowrap">{ev.location}</div> : null}
       {flair && renderEventFlairWatermark(flair)}
     </Card>
   );
@@ -431,8 +432,8 @@ function CalendarDayMealBar({ meals, dayDate, onOpenModal }: { meals?: FamilyEve
               render={<button type="button" title={ev.title} aria-label={ev.title} onClick={() => { onOpenModal(ev, dayDate); }} />}
             >
               {imgSrc && <img src={imgSrc} alt="" className="cf-mealie-photo absolute inset-0 w-full h-full object-cover block z-0" />}
-              <span className="cf-mealie-pill cf-mealie-pill-surface absolute top-1.5 left-1.5 z-[2] px-[7px] py-0.5 rounded-full text-xs font-extrabold tracking-wide text-media-ink backdrop-blur-sm leading-tight pointer-events-none">🍽️ Dinner</span>
-              <div className="cf-mealie-scrim mm-dark-scrim-t-strong absolute inset-x-0 bottom-0 z-[1] px-2 pt-5 pb-[7px] flex items-end pointer-events-none">
+              <Badge surface="media" size="sm" className="cf-mealie-pill absolute top-1.5 left-1.5 z-2 pointer-events-none">Dinner</Badge>
+              <div className="cf-mealie-scrim mm-dark-scrim-t-strong absolute inset-x-0 bottom-0 z-1 px-2 pt-5 pb-2 flex items-end pointer-events-none">
                 <span className="cf-mealie-title line-clamp-3 text-xs font-extrabold leading-tight text-media-ink break-words drop-shadow-sm">{cleanTitle}</span>
               </div>
             </Card>
@@ -447,7 +448,7 @@ export function CalendarWeekMealRow({ daysToRender, marginLeftClass, onOpenModal
   if (!daysToRender.some((d) => d.meals && d.meals.length > 0)) return null;
   return (
     <div
-      className={`cf-week-meal-row${marginLeftClass ? ` ${marginLeftClass}` : ''} grid gap-[3px] pt-1.5 mt-1.5 border-t border-dashed border-border shrink-0`}
+      className={`cf-week-meal-row${marginLeftClass ? ` ${marginLeftClass}` : ''} grid gap-1 pt-1.5 mt-1.5 border-t border-dashed border-border shrink-0`}
       style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
     >
       {daysToRender.map((day) => (

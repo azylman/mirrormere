@@ -82,7 +82,6 @@ describe('Hud component and declarative decomposition', () => {
       expect(container.querySelector('#video-hud-time-current')).not.toBeNull();
       expect(container.querySelector('#video-hud-progress-track')).not.toBeNull();
       expect(container.querySelector('#video-hud-progress-fill')).not.toBeNull();
-      expect(container.querySelector('#video-hud-progress-thumb')).not.toBeNull();
       expect(container.querySelector('#video-hud-time-total')).not.toBeNull();
       expect(container.querySelector('#video-hud-forward-btn')).not.toBeNull();
       expect(container.querySelector('#video-hud-next-btn')).not.toBeNull();
@@ -1197,7 +1196,7 @@ describe('Hud component and declarative decomposition', () => {
       const { container, rerender } = render(<TopBarWrapper count={1} isMuted={false} isMedia={false} />);
 
       const navBar = container.querySelector('#video-hud-nav-bar') as HTMLElement;
-      expect(navBar.style.display).toBe('none');
+      expect(navBar.classList.contains('hidden')).toBe(true);
 
       const sideRail = container.querySelector('#video-hud-side-rail') as HTMLElement;
       fireEvent.pointerDown(sideRail);
@@ -1210,7 +1209,7 @@ describe('Hud component and declarative decomposition', () => {
 
       // Rerender with isMedia={true}
       rerender(<TopBarWrapper count={3} isMuted={true} isMedia={true} />);
-      expect(navBar.style.display).toBe('');
+      expect(navBar.classList.contains('hidden')).toBe(false);
       fireEvent.pointerDown(navBar);
       fireEvent.touchStart(navBar);
 
@@ -1267,13 +1266,13 @@ describe('Hud component and declarative decomposition', () => {
       );
 
       const bottomBar = container.querySelector('#video-hud-bottom-bar') as HTMLElement;
-      expect(bottomBar.style.display).toBe('none');
+      expect(bottomBar.classList.contains('hidden')).toBe(true);
 
       fireEvent.pointerDown(bottomBar);
       fireEvent.touchStart(bottomBar);
 
       rerender(<TransportWrapper count={2} isPlaybackActive={true} isScrubbing={false} />);
-      expect(bottomBar.style.display).toBe('');
+      expect(bottomBar.classList.contains('hidden')).toBe(false);
 
       const track = container.querySelector('#video-hud-progress-track') as HTMLElement;
       fireEvent.pointerDown(track);

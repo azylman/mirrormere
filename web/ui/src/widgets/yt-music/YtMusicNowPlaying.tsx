@@ -65,7 +65,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
   const artSrc = np.thumb || DEFAULT_ART;
 
   return (
-    <div className="ytm-now-playing-view flex h-full min-h-0 w-full flex-1 flex-col gap-[clamp(10px,2cqmin,18px)] overflow-hidden">
+    <div className="ytm-now-playing-view flex h-full min-h-0 w-full flex-1 flex-col gap-3.5 overflow-hidden">
       {/* 1. Header Toolbar with Browse Library button and Speaker Output Badge */}
       <div className="np-top-bar flex shrink-0 items-center justify-between gap-2">
         <Button
@@ -90,7 +90,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       </div>
 
       {/* 2. Hero Player Deck */}
-      <Card variant="recessed" padding="default" className="player-deck shrink-0 flex-row items-center gap-[clamp(12px,2.2cqmin,20px)]">
+      <Card variant="recessed" padding="default" className="player-deck shrink-0 flex-row items-center gap-4">
         <img
           className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover${fallbackArtFilter(artSrc)}`}
           id="np-art"
@@ -124,7 +124,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
             {queue.length} {queue.length === 1 ? 'track' : 'tracks'}
           </span>
         </div>
-        <div className="np-queue-list flex min-h-0 flex-1 touch-pan-y flex-col gap-[clamp(5px,1.2cqmin,10px)] overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]" id="np-queue-list">
+        <div className="np-queue-list flex min-h-0 flex-1 touch-pan-y flex-col gap-2 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]" id="np-queue-list">
           {queue.length === 0 ? (
             <div className="np-queue-empty py-5 text-center text-sm text-ink-muted opacity-70">Queue is empty</div>
           ) : (
@@ -140,7 +140,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                   padding="none"
                   interactive
                   selected={isCurrent}
-                  className={`np-queue-row w-full touch-manipulation transition-[transform] duration-150 active:scale-98 motion-reduce:transition-none${isCurrent ? ' active' : ''}`}
+                  className={`np-queue-row w-full touch-manipulation${isCurrent ? ' active' : ''}`}
                   render={
                     <button
                       type="button"
@@ -150,7 +150,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                     />
                   }
                 >
-                  <span className="flex w-full flex-row items-center gap-[clamp(8px,1.6cqmin,14px)] px-2.5 py-2">
+                  <span className="flex w-full flex-row items-center gap-3 px-2.5 py-2">
                   <img
                     className={`np-queue-thumb h-[clamp(42px,8cqmin,60px)] w-[clamp(42px,8cqmin,60px)] shrink-0 rounded-lg bg-surface-elevated object-cover${fallbackArtFilter(queueThumb)}`}
                     src={queueThumb}

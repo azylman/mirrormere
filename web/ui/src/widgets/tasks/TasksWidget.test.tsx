@@ -82,7 +82,7 @@ describe('TasksWidget', () => {
       name: 'renders error banner when widget state is error',
       data: {},
       state: 'error',
-      wantText: [['.widget-error-banner', '⚠Widget Error']],
+      wantText: [['.widget-error-banner', 'Widget Error']],
       wantCount: [],
       wantAbsent: [],
     },

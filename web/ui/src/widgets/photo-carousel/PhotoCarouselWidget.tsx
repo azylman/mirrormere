@@ -1,5 +1,7 @@
 import { Button } from '@azylman/aerial-ui/button';
+import { Card } from '@azylman/aerial-ui/card';
 import { Icon } from '@azylman/aerial-ui/icon';
+import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import { useEffect, useRef, useState } from 'react';
 import { useWidget } from '../../store/hooks';
@@ -44,8 +46,8 @@ declare global {
 const LAYER_BASE = 'absolute inset-0 m-auto backface-hidden will-change-[opacity]';
 const LAYER_CONTAIN = `${LAYER_BASE} max-w-[calc(100%-28px)] max-h-[calc(100%-28px)] w-auto h-auto object-contain object-center rounded-xl shadow-xl`;
 const LAYER_COVER = `${LAYER_BASE} max-w-full max-h-full w-full h-full object-cover object-[50%_25%] rounded-none shadow-none`;
-const BACKDROP_LAYER = 'absolute -inset-[30px] w-[calc(100%+60px)] h-[calc(100%+60px)] object-cover blur-2xl saturate-125 brightness-75 scale-[1.08] backface-hidden will-change-[opacity]';
-const FADE_CLS = (active: boolean) => (active ? 'transition-opacity duration-[850ms] ease-in-out' : 'transition-none');
+const BACKDROP_LAYER = 'absolute -inset-8 w-[calc(100%+60px)] h-[calc(100%+60px)] object-cover blur-2xl saturate-125 brightness-75 scale-[1.08] backface-hidden will-change-[opacity]';
+const FADE_CLS = (active: boolean) => (active ? 'transition-opacity duration-700 ease-in-out motion-reduce:transition-none' : 'transition-none');
 const DIPTYCH_MEDIA = 'w-full h-full max-w-full max-h-full min-w-0 min-h-0 object-cover';
 
 function PhotoCarouselLoading() {
@@ -65,9 +67,9 @@ function PhotoCarouselEmpty({ source, needsAuth, syncError, albumUrl }: PhotoCar
   const canConnect = source === 'ember_bridge' && albumUrl.trim() !== '' && typeof window !== 'undefined' && typeof window.EmberBridge?.connectGooglePhotos === 'function';
   return (
     <div className="photo-empty flex flex-col items-center justify-center h-full text-center gap-2 p-6 text-ink-muted">
-      <span className="empty-icon text-3xl mb-2">
-        <Icon name="photos" size={24} />
-      </span>
+      <IconBadge tone="neutral" size="sm" className="empty-icon mb-1">
+        <Icon name="photos" size={16} />
+      </IconBadge>
       <span className="empty-title text-sm font-bold text-ink-muted">{emptyTitle}</span>
       {canConnect && (
         <Button type="button" variant="primary" size="sm" className="photo-connect-btn mt-2" onClick={(e) => { e.stopPropagation(); window.EmberBridge?.connectGooglePhotos?.(albumUrl); }}>Connect Google Photos</Button>
@@ -84,7 +86,7 @@ function PhotoBackdrop({ currentUrl, nextUrl, isTransitioning, hasBackdrop, isCu
   const priority = imgPriorityProps(isCurrentPane);
   const fade = FADE_CLS(isTransitioning);
   return (
-    <div className={`photo-backdrop-container absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-[1] ${hasBackdrop ? 'block' : 'hidden'}`} aria-hidden="true">
+    <div className={`photo-backdrop-container absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-1 ${hasBackdrop ? 'block' : 'hidden'}`} aria-hidden="true">
       <img className={`photo-backdrop-layer photo-backdrop-current ${BACKDROP_LAYER} ${fade}`} src={currentUrl} alt="" decoding="async" {...priority} style={{ opacity: isTransitioning ? 0 : 1 }} />
       <img className={`photo-backdrop-layer photo-backdrop-next ${BACKDROP_LAYER} ${fade}`} src={isTransitioning ? nextUrl : undefined} alt="" decoding="async" {...priority} style={{ opacity: isTransitioning ? 1 : 0 }} />
     </div>
@@ -118,7 +120,7 @@ function PhotoMediaSlot({
           onClick={isPlaying && isGif ? (e) => { e.stopPropagation(); onStopVideo(); } : undefined}
         />
       )}
-      {canPlay && isPlayable && Boolean(rawUrl) && !isPlaying && <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="photo-video-play-btn pointer-events-auto absolute top-[14px] right-[14px] z-[4]" aria-label="Play video" onClick={(e) => { e.stopPropagation(); onPlayVideo(rawUrl); }}><span className="inline-flex [&_svg]:size-[22px]"><HudPlayIcon /></span></Button>}
+      {canPlay && isPlayable && Boolean(rawUrl) && !isPlaying && <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="photo-video-play-btn pointer-events-auto absolute top-3.5 right-3.5 z-4" aria-label="Play video" onClick={(e) => { e.stopPropagation(); onPlayVideo(rawUrl); }}><span className="inline-flex [&_svg]:size-[22px]"><HudPlayIcon /></span></Button>}
     </>
   );
 }
@@ -145,10 +147,10 @@ function PhotoForeground({
   const priority = imgPriorityProps(isCurrentPane);
   const curFitCls = currentFit === 'contain' ? LAYER_CONTAIN : LAYER_COVER;
   const nextFitCls = nextFit === 'contain' ? LAYER_CONTAIN : LAYER_COVER;
-  const vidCls = 'photo-video-player absolute top-0 left-0 w-full h-full object-cover object-center z-[2] cursor-pointer';
-  const singleVidCls = currentFit === 'contain' ? `photo-layer photo-current photo-video-player ${LAYER_CONTAIN} z-[2] cursor-pointer dither` : `photo-layer photo-current ${vidCls} dither`;
+  const vidCls = 'photo-video-player absolute top-0 left-0 w-full h-full object-cover object-center z-2 cursor-pointer';
+  const singleVidCls = currentFit === 'contain' ? `photo-layer photo-current photo-video-player ${LAYER_CONTAIN} z-2 cursor-pointer dither` : `photo-layer photo-current ${vidCls} dither`;
   return (
-    <div className="photo-foreground-container pointer-events-none absolute inset-0 z-[3] flex h-full w-full items-center justify-center p-0 box-border">
+    <div className="photo-foreground-container pointer-events-none absolute inset-0 z-3 flex h-full w-full items-center justify-center p-0 box-border">
       {currentSecondaryUrl ? (
         <div className={`photo-layer photo-current photo-foreground-diptych absolute inset-0 grid gap-0 w-full h-full items-center justify-items-center box-border${curVert} dither ${fade}`} data-slide-fit="cover" style={fadeOutStyle}>
           <div className="photo-diptych-slot relative w-full h-full overflow-hidden"><PhotoMediaSlot {...shared} url={currentUrl} rawUrl={currentRawUrl} isVideo={currentIsVideo} isGif={currentIsGif} videoClass={`photo-diptych-item ${vidCls} ${DIPTYCH_MEDIA} dither`} imgClass={`photo-diptych-item photo-current ${DIPTYCH_MEDIA} object-[50%_25%] dither`} /></div>
@@ -171,7 +173,7 @@ function PhotoForeground({
 
 function PhotoMetadataOverlay({ photo, secondaryPhoto, showAlbumName }: { photo?: PhotoItem | undefined; secondaryPhoto?: PhotoItem | undefined; showAlbumName: boolean }) {
   const meta = formatPhotoMetadataLabel(photo, showAlbumName, secondaryPhoto);
-  return meta ? <div className="photo-metadata-overlay mm-dark-scrim-t-soft mm-photo-meta-overlay absolute bottom-0 left-0 right-0 z-[3] pt-5 px-4 pb-3 text-xs font-medium tracking-normal leading-tight text-right whitespace-pre overflow-hidden text-ellipsis pointer-events-none select-none" aria-label={meta.text}>{meta.text}</div> : null;
+  return meta ? <div className="photo-metadata-overlay mm-dark-scrim-t-soft mm-photo-meta-overlay absolute bottom-0 left-0 right-0 z-3 pt-5 px-4 pb-3 text-xs font-medium tracking-normal leading-tight text-right whitespace-pre overflow-hidden text-ellipsis pointer-events-none select-none" aria-label={meta.text}>{meta.text}</div> : null;
 }
 
 function isAwaitingContainerMeasure(containerSize: ContainerSize): boolean {
@@ -188,7 +190,7 @@ function PhotoPreloadPool({ photos, baseIndex, widgetId, containerSize, fitMode 
   const indices = selectPreloadPhotoIndices(photos, baseIndex, photoDeckStateById.get(widgetId)?.seenKeys, 1).slice(0, 1);
   if (indices.length === 0) return null;
   return (
-    <div className="photo-preload-pool absolute w-px h-px opacity-0 pointer-events-none overflow-hidden -z-[1]" aria-hidden="true">
+    <div className="photo-preload-pool absolute w-px h-px opacity-0 pointer-events-none overflow-hidden -z-1" aria-hidden="true">
       {indices.map((idx) => {
         const p = photos[idx];
         const rawUrl = p?.url ?? p?.URL;
@@ -213,10 +215,14 @@ interface PhotoTransportControlsProps {
 }
 function PhotoTransportControls({ visible, isPaused, onPrev, onNext, onTogglePause }: PhotoTransportControlsProps) {
   return (
-    <div role="toolbar" aria-label="Photo controls" className={`photo-transport-controls absolute bottom-[14px] left-1/2 -translate-x-1/2 z-[5] inline-flex flex-row items-center justify-center gap-2 p-1.5 rounded-full bg-scrim border border-border shadow-md box-border transition-[opacity,background-color,border-color,box-shadow] duration-200 ease-in-out${visible ? ' visible opacity-100 pointer-events-auto' : ' opacity-0 pointer-events-none'}`}>
-      <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="photo-nav-btn photo-nav-prev" aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); onPrev(); }}><HudPrevIcon /></Button>
-      <Toggle type="button" variant="media" size="md" touchTarget pressed={isPaused} className="photo-nav-btn photo-pause-pill" aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'} data-paused={isPaused ? 'true' : 'false'} onClick={(e) => { e.stopPropagation(); onTogglePause(); }}>{isPaused ? <HudPlayIcon /> : <HudPauseIcon />}</Toggle>
-      <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="photo-nav-btn photo-nav-next" aria-label="Next photo" onClick={(e) => { e.stopPropagation(); onNext(); }}><HudNextIcon /></Button>
+    <div role="toolbar" aria-label="Photo controls" className={`photo-transport-controls absolute bottom-3.5 left-1/2 -translate-x-1/2 z-5 inline-flex transition-opacity duration-200 ease-in-out motion-reduce:transition-none${visible ? ' visible opacity-100 pointer-events-auto' : ' opacity-0 pointer-events-none'}`}>
+      <Card padding="none">
+        <div className="flex flex-row items-center justify-center gap-2 p-1.5">
+          <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="photo-nav-btn photo-nav-prev" aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); onPrev(); }}><HudPrevIcon /></Button>
+          <Toggle type="button" variant="media" size="md" touchTarget pressed={isPaused} className="photo-nav-btn photo-pause-pill" aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'} data-paused={isPaused ? 'true' : 'false'} onClick={(e) => { e.stopPropagation(); onTogglePause(); }}>{isPaused ? <HudPlayIcon /> : <HudPauseIcon />}</Toggle>
+          <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="photo-nav-btn photo-nav-next" aria-label="Next photo" onClick={(e) => { e.stopPropagation(); onNext(); }}><HudNextIcon /></Button>
+        </div>
+      </Card>
     </div>
   );
 }
@@ -462,7 +468,7 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
       ) : (
         <div className="photo-viewport dither absolute inset-0 w-full h-full overflow-hidden rounded-xl flex items-center justify-center bg-surface">
           <PhotoBackdrop currentUrl={current.backdropUrl} nextUrl={next.backdropUrl} isTransitioning={isTransitioning} hasBackdrop={hasBackdrop} isCurrentPane={isCurrentPane} />
-          {photos.length > 1 && <Button type="button" variant="ghost" size="md" touchTarget className="photo-stage-hit-target absolute inset-0 z-[2] size-full touch-manipulation" aria-label="Previous or next photo" onClick={handleStageClick} />}
+          {photos.length > 1 && <Button type="button" variant="ghost" size="md" touchTarget className="photo-stage-hit-target absolute inset-0 z-2 size-full touch-manipulation" aria-label="Previous or next photo" onClick={handleStageClick} />}
           <PhotoForeground
             currentUrl={current.fgUrl} currentSecondaryUrl={current.companionFgUrl || undefined}
             currentRawUrl={current.rawUrl} currentSecondaryRawUrl={current.companionRawUrl}

@@ -63,7 +63,7 @@ function formatBadge(item: PlexItem): string {
   return 'MOVIE';
 }
 
-const POSTER_GRID_CLS = 'plex-poster-grid poster-grid grid flex-1 touch-pan-y grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-[9px] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]';
+const POSTER_GRID_CLS = 'plex-poster-grid poster-grid grid flex-1 touch-pan-y grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-2 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]';
 const MODAL_CLS = 'overlay-modal flex flex-col';
 
 function TvIcon() {
@@ -257,7 +257,12 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
     );
     playBtnAriaLabel = 'Waking Living Room TV';
   } else if (tvPlayState === 'success') {
-    playBtnContent = '✓ Launching on Living Room TV';
+    playBtnContent = (
+      <>
+        <Icon name="check" size={14} className="mr-1 align-middle" />
+        Launching on Living Room TV
+      </>
+    );
     playBtnAriaLabel = 'Launching on Living Room TV';
   } else if (tvPlayState === 'error') {
     playBtnContent = (
@@ -325,7 +330,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
               interactive
               padding="none"
               variant="recessed"
-              className="item-card touch-manipulation transition-[transform] duration-120 ease-out active:scale-96 motion-reduce:transition-none"
+              className="item-card touch-manipulation"
               render={
                 <button
                   type="button"
@@ -377,7 +382,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                       aria-label="Close details"
                       onClick={() => { setSelectedItem(null); }}
                     >
-                      ✕
+                      <Icon name="x" size={16} />
                     </Button>
                   </div>
                   <div className="detail-summary flex-1 touch-pan-y overflow-y-auto overscroll-contain pr-1 text-xs leading-snug text-ink-muted [scrollbar-width:thin]" id="detail-summary">{selectedItem.summary || 'No summary available.'}</div>
@@ -437,8 +442,9 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                 const isDone = item.status === 'available' || item.status === 'requested' || reqStatus === 'requested';
                 const isDisabled = isDone || reqStatus === 'requesting';
                 let btnLabel = '+ Request';
-                if (item.status === 'available') btnLabel = '✓ In Plex';
-                else if (item.status === 'requested' || reqStatus === 'requested') btnLabel = '✓ Requested';
+                let showCheck = false;
+                if (item.status === 'available') { btnLabel = 'In Plex'; showCheck = true; }
+                else if (item.status === 'requested' || reqStatus === 'requested') { btnLabel = 'Requested'; showCheck = true; }
                 else if (reqStatus === 'requesting') btnLabel = 'Requesting...';
                 else if (reqStatus === 'error') btnLabel = 'Error';
                 return (
@@ -461,6 +467,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                         disabled={isDisabled}
                         onClick={() => { void handleSeerrRequest(item); /* handles its own errors */ }}
                       >
+                        {showCheck ? <Icon name="check" size={14} className="mr-1 align-middle" /> : null}
                         {btnLabel}
                       </Button>
                     </div>

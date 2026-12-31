@@ -68,7 +68,7 @@ describe('CalendarFeedWidget', () => {
       name: 'renders empty state when data has no upcoming events',
       data: { events: [] },
       wantText: [
-        ['.calendar-empty .empty-title', 'All clear! Enjoy your day ✨'],
+        ['.calendar-empty .empty-title', 'All clear! Enjoy your day'],
         ['.calendar-empty .empty-subtitle', 'No upcoming events on your agenda'],
       ],
       wantCount: [['.calendar-empty .empty-icon svg', 1]],
@@ -78,7 +78,7 @@ describe('CalendarFeedWidget', () => {
       name: 'renders error banner when entry state is error',
       data: null,
       seed: { state: 'error', timestamp: '' },
-      wantText: [['.widget-error-banner', '⚠Widget Error']],
+      wantText: [['.widget-error-banner', 'Widget Error']],
       wantCount: [],
       wantAbsent: [],
     },

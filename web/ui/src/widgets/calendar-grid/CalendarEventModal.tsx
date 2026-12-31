@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactElement } from 'react';
+import { Badge } from '@azylman/aerial-ui/badge';
 import { Card } from '@azylman/aerial-ui/card';
 import { Dialog } from '@azylman/aerial-ui/dialog';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
@@ -108,7 +109,7 @@ export function CalendarEventModal({
             size="sm"
             flush
             data-motion="reduced"
-            className="cf-modal-popup w-[min(440px,calc(100vw-32px))]"
+            className="cf-modal-popup"
             aria-label={modalTitle}
           >
             <div className="flex flex-col gap-2.5 p-4">
@@ -160,20 +161,21 @@ export function CalendarEventModal({
                   const color = event.colors?.[i] || event.color;
                   const pattern = event.patterns?.[i] || event.pattern || 'solid';
                   const patternExtra = pattern === 'outline' ? ' cf-pattern-outline-surface' : '';
-                  const chipBorderClass = pattern === 'outline' ? '' : ' border border-border';
                   return (
-                    <span
+                    <Badge
                       key={i}
-                      className={`cf-modal-owner-chip cf-pattern-${pattern}${patternExtra} inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-lg text-xs font-semibold bg-surface-elevated${chipBorderClass} text-ink`}
+                      tone="neutral"
+                      size="sm"
+                      className={`cf-modal-owner-chip cf-pattern-${pattern}${patternExtra}`}
                     >
                       <span
-                        className="cf-modal-owner-badge cf-owner-dot-fill inline-flex items-center justify-center w-[18px] h-[18px] rounded-full text-xs font-extrabold"
+                        className="cf-modal-owner-badge cf-owner-dot-fill inline-flex items-center justify-center w-4.5 h-4.5 rounded-full text-xs font-extrabold"
                         style={color ? ({ '--cf-owner-color': color } as CSSProperties) : undefined}
                       >
                         {initial}
                       </span>
                       {ownerName && <span className="cf-modal-owner-name">{ownerName}</span>}
-                    </span>
+                    </Badge>
                   );
                 })}
               </div>
@@ -203,11 +205,9 @@ export function CalendarEventModal({
                 <Card
                   variant="recessed"
                   padding="none"
-                  className={`cf-modal-description overflow-y-auto break-words whitespace-pre-wrap overscroll-contain ${
-                    isMealie ? 'max-h-[320px]' : 'max-h-[120px]'
-                  }`}
+                  className="cf-modal-description break-words whitespace-pre-wrap"
                 >
-                  <div className="px-3 py-2">
+                  <div className={`overflow-y-auto overscroll-contain px-3 py-2 ${isMealie ? 'max-h-80' : 'max-h-30'}`}>
                     <span className={isMealie ? 'text-sm leading-normal text-ink-muted' : 'text-xs leading-snug text-ink-muted'}>
                       {desc}
                     </span>

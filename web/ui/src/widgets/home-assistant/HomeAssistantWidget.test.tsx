@@ -526,9 +526,7 @@ describe('HomeAssistantWidget', () => {
     const { container } = render(<HomeAssistantWidget id="ha-multi" type="home-assistant" />);
     expect(container.querySelectorAll('.ha-entity-row')).toHaveLength(12);
     expect(container.querySelector('[data-entity-id="binary_sensor.front_motion"]')?.classList.contains('is-active')).toBe(true);
-    expect(container.querySelector('[data-entity-id="binary_sensor.front_motion"]')?.classList.contains('bg-accent-soft')).toBe(true);
-    expect(container.querySelector('[data-entity-id="light.living_room"]')?.classList.contains('bg-surface-muted')).toBe(true);
-    expect(container.querySelector('[data-entity-id="light.living_room"]')?.classList.contains('bg-accent-soft')).toBe(false);
+    expect(container.querySelector('[data-entity-id="light.living_room"]')?.classList.contains('is-active')).toBe(false);
     expect(container.querySelector('[data-entity-id="sensor.kitchen_temperature"] .ha-sensor-val')?.textContent).toBe('72.4');
     expect(container.querySelector('[data-entity-id="sensor.kitchen_temperature"] .ha-sensor-unit')?.textContent).toBe('°F');
     expect(container.querySelector('[data-entity-id="binary_sensor.front_motion"] .ha-binary-pill')?.textContent).toContain('Motion');

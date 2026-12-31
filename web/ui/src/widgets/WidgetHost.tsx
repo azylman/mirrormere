@@ -122,7 +122,7 @@ export function WidgetHost({ id, origin, dimensions }: WidgetHostProps) {
     // @azylman/aerial-ui Card base classes already apply flex, flex-col, and overflow-hidden.
     <Card
       padding={padding}
-      className="widget-card box-border transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      className="widget-card box-border"
       data-widget-id={id}
       data-widget-type={type}
       style={cellStyle(origin, dimensions)}

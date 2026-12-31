@@ -13,7 +13,8 @@ describe('ScreenIndicator', () => {
 
     const indicator = container.querySelector('#screen-indicator');
     expect(indicator).not.toBeNull();
-    expect(indicator?.getAttribute('style')).toContain('display: inline-flex');
+    expect(indicator?.classList.contains('inline-flex')).toBe(true);
+    expect(indicator?.classList.contains('hidden')).toBe(false);
 
     const dots = container.querySelectorAll('.screen-indicator-dot');
     expect(dots).toHaveLength(3);
@@ -42,10 +43,10 @@ describe('ScreenIndicator', () => {
 
     const indicator = container.querySelector('#screen-indicator');
     expect(indicator?.classList.contains('paused')).toBe(true);
-    expect(indicator?.getAttribute('style')).toContain('display: none');
+    expect(indicator?.classList.contains('hidden')).toBe(true);
 
     rerender(<ScreenIndicator total={1} active={0} hidden={false} onSelect={onSelect} onSwipe={onSwipe} />);
-    expect(indicator?.getAttribute('style')).toContain('display: none');
+    expect(indicator?.classList.contains('hidden')).toBe(true);
   });
 
   it('dispatches onSwipe on swipe gesture across pill', () => {

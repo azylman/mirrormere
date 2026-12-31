@@ -23,7 +23,7 @@ export function StatusDot() {
   }
 
   return (
-    <div className="header-status flex items-center" id="header-status" style={{ display: visible ? '' : 'none' }}>
+    <div className={`header-status items-center${visible ? ' flex' : ' hidden'}`} id="header-status">
       <Badge
         tone={tone}
         size="md"

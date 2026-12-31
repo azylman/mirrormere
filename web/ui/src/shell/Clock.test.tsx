@@ -172,7 +172,7 @@ describe('Clock component', () => {
     const ampmEl = clockEl.querySelector('.header-clock-ampm') as HTMLSpanElement;
     expect(ampmEl).not.toBeNull();
     expect(ampmEl.textContent).toBe('PM');
-    expect(ampmEl.style.display).toBe('');
+    expect(ampmEl.classList.contains('hidden')).toBe(false);
 
     const weekdayEl = container.querySelector('.header-date-weekday') as HTMLSpanElement;
     expect(weekdayEl.textContent).toBe('Saturday');
@@ -189,7 +189,7 @@ describe('Clock component', () => {
     const ampmEl = clockEl.querySelector('.header-clock-ampm') as HTMLSpanElement;
     expect(ampmEl).not.toBeNull();
     expect(ampmEl.textContent).toBe('');
-    expect(ampmEl.style.display).toBe('none');
+    expect(ampmEl.classList.contains('hidden')).toBe(true);
 
     const weekdayEl = container.querySelector('.header-date-weekday') as HTMLSpanElement;
     expect(weekdayEl.textContent).toBe('Saturday');
@@ -205,7 +205,7 @@ describe('Clock component', () => {
 
     const ampmEl = clockEl.querySelector('.header-clock-ampm') as HTMLSpanElement;
     expect(ampmEl.textContent).toBe('PM');
-    expect(ampmEl.style.display).toBe('');
+    expect(ampmEl.classList.contains('hidden')).toBe(false);
 
     const weekdayEl = container.querySelector('.header-date-weekday') as HTMLSpanElement;
     expect(weekdayEl.textContent).toBe('Saturday');

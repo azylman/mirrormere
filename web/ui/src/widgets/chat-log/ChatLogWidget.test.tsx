@@ -58,7 +58,7 @@ describe('ChatLogWidget', () => {
       name: 'renders widget-error-banner when state is error',
       data: {},
       state: 'error',
-      wantText: [['.widget-error-banner', '⚠Widget Error']],
+      wantText: [['.widget-error-banner', 'Widget Error']],
       wantAbsent: [],
     },
     {
