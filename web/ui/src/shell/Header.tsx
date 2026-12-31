@@ -1,3 +1,5 @@
+import { Card } from '@azylman/aerial-ui/card';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { useEffect } from 'react';
 import { useHeader } from '../store/hooks';
 import { VoiceIcon } from '../voice/VoiceIcon';
@@ -29,9 +31,14 @@ export function HeaderVoice() {
 
   return (
     <div
-      className={`header-voice absolute inset-0 z-10 flex items-center justify-between rounded-3xl border-2 border-danger bg-surface px-6 shadow-inner transition-[opacity,visibility] duration-[250ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none${isActive ? ' visible pointer-events-auto opacity-100' : ' pointer-events-none invisible opacity-0'}`}
+      className={`header-voice absolute inset-0 z-10 transition-[opacity,visibility] duration-[250ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none${isActive ? ' visible pointer-events-auto opacity-100' : ' pointer-events-none invisible opacity-0'}`}
       id="header-voice"
     >
+      <Card
+        tone="danger"
+        padding="sm"
+        className="h-full w-full flex-row items-center justify-between"
+      >
       <div
         className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-2xl shadow-sm transition-[background-color] duration-[250ms] ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
         id="voice-indicator"
@@ -61,9 +68,11 @@ export function HeaderVoice() {
       >
         {transcriptText || null}
       </div>
-      <button
+      <IconButton
         id="header-voice-dismiss-btn"
-        className="header-voice-dismiss flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-base font-extrabold text-ink shadow-sm transition-[background-color,transform] duration-150 ease-out hover:bg-surface-elevated active:scale-95 motion-reduce:transition-none"
+        className="header-voice-dismiss"
+        variant="secondary"
+        size="md"
         type="button"
         aria-label="Dismiss Voice"
         title="Dismiss Voice"
@@ -76,12 +85,13 @@ export function HeaderVoice() {
         }}
       >
         ✕
-      </button>
+      </IconButton>
       <div
         className="voice-audio-progress absolute right-0 bottom-0 left-0 h-[3px] bg-gradient-to-r from-danger via-warn to-ok"
         id="voice-audio-progress"
         style={{ display: showProgress ? 'block' : 'none' }}
       />
+      </Card>
     </div>
   );
 }

@@ -138,14 +138,10 @@ describe('CalendarGridWidget', () => {
     expect(container.querySelector('.widget-calendar-grid')?.classList.contains('cf-view-week')).toBe(true);
     const weekBtn = container.querySelector('.cf-view-btn[data-view="week"]');
     expect(weekBtn?.classList.contains('active')).toBe(true);
-    expect(weekBtn?.classList.contains('bg-surface')).toBe(true);
-    expect(weekBtn?.classList.contains('bg-transparent')).toBe(false);
+    expect(weekBtn?.getAttribute('aria-selected')).toBe('true');
     expect(weekBtn?.classList.contains('cf-view-btn-idle')).toBe(false);
-    expect(weekBtn?.classList.contains('font-semibold')).toBe(true);
-    expect(weekBtn?.classList.contains('font-medium')).toBe(false);
     const idleMonthBtn = container.querySelector('.cf-view-btn[data-view="month"]');
-    expect(idleMonthBtn?.classList.contains('bg-transparent')).toBe(true);
-    expect(idleMonthBtn?.classList.contains('bg-surface')).toBe(false);
+    expect(idleMonthBtn?.getAttribute('aria-selected')).toBe('false');
     expect(idleMonthBtn?.classList.contains('cf-view-btn-idle')).toBe(true);
     expect(container.querySelectorAll('.cf-hour-marker').length).toBeGreaterThan(0);
 
@@ -871,7 +867,7 @@ describe('CalendarGridWidget', () => {
       expect(alexChip.classList.contains('active')).toBe(true);
       expect(alexChip.getAttribute('aria-pressed')).toBe('true');
       expect(samChip.classList.contains('dimmed')).toBe(true);
-      expect(samChip.classList.contains('opacity-45')).toBe(true);
+      expect(samChip.querySelector('.opacity-45')).not.toBeNull();
 
       // Alex event is visible; Sam event is filtered out
       expect(container.querySelector('[data-event-id="ev-timed-1"]')).toBeTruthy();
@@ -891,7 +887,7 @@ describe('CalendarGridWidget', () => {
       expect(samChip.classList.contains('active')).toBe(true);
       expect(samChip.getAttribute('aria-pressed')).toBe('true');
       expect(alexChip.classList.contains('dimmed')).toBe(true);
-      expect(alexChip.classList.contains('opacity-45')).toBe(true);
+      expect(alexChip.querySelector('.opacity-45')).not.toBeNull();
 
       expect(container.querySelector('[data-event-id="ev-timed-1"]')).toBeNull();
       expect(container.querySelector('[data-event-id="ev-timed-2"]')).toBeTruthy();
@@ -995,12 +991,11 @@ describe('CalendarGridWidget', () => {
     });
 
     it.each([
-      { initialView: 'week' as const, selector: '.cf-day[data-date="2026-10-26"] .cf-day-header', event: 'click' as const, key: '', expectedDate: '2026-10-26' },
-      { initialView: 'week' as const, selector: '.cf-day[data-date="2026-10-27"] .cf-day-header', event: 'keydown' as const, key: 'Enter', expectedDate: '2026-10-27' },
-      { initialView: 'month' as const, selector: '.cf-month-day-header', event: 'click' as const, key: '', expectedDate: '2026-10-27' },
-      { initialView: 'month' as const, selector: '.cf-month-more', event: 'click' as const, key: '', expectedDate: '2026-10-27' },
-      { initialView: 'month' as const, selector: '.cf-month-more', event: 'keydown' as const, key: ' ', expectedDate: '2026-10-27' },
-    ])('drills down into day view from $initialView via $selector ($event $key)', ({ initialView, selector, event, key, expectedDate }) => {
+      { initialView: 'week' as const, selector: '.cf-day[data-date="2026-10-26"] .cf-day-header', expectedDate: '2026-10-26' },
+      { initialView: 'week' as const, selector: '.cf-day[data-date="2026-10-27"] .cf-day-header', expectedDate: '2026-10-27' },
+      { initialView: 'month' as const, selector: '.cf-month-day-header', expectedDate: '2026-10-27' },
+      { initialView: 'month' as const, selector: '.cf-month-more', expectedDate: '2026-10-27' },
+    ])('drills down into day view from $initialView via $selector', ({ initialView, selector, expectedDate }) => {
       const monthWithMultipleEvents: CalendarGridViewModel = {
         ...mockViewModel,
         month: {
@@ -1034,20 +1029,16 @@ describe('CalendarGridWidget', () => {
 
       const target = container.querySelector(selector) as HTMLElement;
       expect(target).toBeTruthy();
-      expect(target.getAttribute('role')).toBe('button');
-      expect(target.getAttribute('tabindex')).toBe('0');
+      expect(target.tagName).toBe('BUTTON');
 
-      if (event === 'click') {
-        fireEvent.click(target);
-      } else {
-        fireEvent.keyDown(target, { key });
-      }
+      fireEvent.click(target);
 
       const widget = container.querySelector('.widget-calendar-grid');
       expect(widget?.getAttribute('data-active-view')).toBe('day');
       expect(widget?.getAttribute('data-current-date')).toBe(expectedDate);
 
       const dayViewHeader = container.querySelector('.cf-day-header') as HTMLElement;
+      expect(dayViewHeader.tagName).toBe('DIV');
       expect(dayViewHeader.getAttribute('role')).toBeNull();
       expect(dayViewHeader.getAttribute('tabindex')).toBeNull();
     });
@@ -1158,10 +1149,10 @@ describe('CalendarGridWidget', () => {
       const monthBtn = container.querySelector('.cf-view-btn[data-view="month"]')!;
       fireEvent.click(monthBtn);
 
-      // Click month day in month view to open modal (exercises line 304)
-      const dayCell = container.querySelector('.cf-month-day[data-date="2026-10-27"]') as HTMLElement;
-      expect(dayCell).not.toBeNull();
-      fireEvent.click(dayCell);
+      // Click month day trigger in month view to open modal
+      const dayTrigger = container.querySelector('.cf-month-day[data-date="2026-10-27"] .cf-month-day-trigger') as HTMLElement;
+      expect(dayTrigger).not.toBeNull();
+      fireEvent.click(dayTrigger);
 
       expect(await screen.findByRole('dialog')).not.toBeNull();
       expect(document.body.querySelector('.cf-modal-backdrop')).not.toBeNull();

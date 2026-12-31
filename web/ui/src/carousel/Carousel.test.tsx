@@ -1334,18 +1334,16 @@ describe('Carousel', () => {
       const pinBtn = document.querySelector<HTMLButtonElement>('.screen-indicator-pin');
       expect(pinBtn).not.toBeNull();
       expect(pinBtn?.className).toContain('min-w-9');
-      expect(pinBtn?.className).toContain('min-h-0');
       expect(pinBtn?.className).toContain('h-full');
-      expect(pinBtn?.className).toContain('p-0');
-      expect(pinBtn?.className).toContain('m-0');
-      expect(pinBtn?.className).toContain('before:-top-2');
-      expect(pinBtn?.className).toContain('before:-bottom-2');
-      expect(pinBtn?.className).toContain('text-ink-muted');
+      expect(pinBtn?.getAttribute('data-touch-target')).toBe('true');
+      expect(pinBtn?.className).toContain('after:min-h-12');
+      expect(pinBtn?.className).toContain('after:min-w-12');
+      expect(pinBtn?.getAttribute('aria-pressed')).toBe('false');
 
       act(() => {
         pinBtn?.click();
       });
-      expect(pinBtn?.className).toContain('text-accent');
+      expect(pinBtn?.getAttribute('aria-pressed')).toBe('true');
     });
 
     it('settles two-screen ScreenIndicator prev pill swipe with translate3d(1000px,0,0)', async () => {

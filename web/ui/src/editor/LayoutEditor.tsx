@@ -1,4 +1,7 @@
+import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
+import { Card } from '@azylman/aerial-ui/card';
+import { Toggle } from '@azylman/aerial-ui/toggle';
 import {
   useEffect,
   useRef,
@@ -28,14 +31,7 @@ export interface LayoutEditorProps {
 
 function PinFilledIcon() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      width="12"
-      height="12"
-      fill="currentColor"
-      aria-hidden="true"
-      className="ml-1 inline-block align-middle"
-    >
+    <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" className="ml-1 inline-block align-middle">
       <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
     </svg>
   );
@@ -43,18 +39,7 @@ function PinFilledIcon() {
 
 function PinOutlineIcon() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      width="12"
-      height="12"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="ml-1 inline-block align-middle"
-    >
+    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="ml-1 inline-block align-middle">
       <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
     </svg>
   );
@@ -359,9 +344,11 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
         {loading ? (
           <div className="layout-editor-loading m-auto font-sans text-lg font-extrabold text-ink">Loading layout...</div>
         ) : (
-          <div
+          <Card
             ref={gridRef}
-            className="layout-editor-grid relative grid h-full w-full gap-3.5 rounded-3xl border border-border bg-surface p-3.5 shadow-sm"
+            padding="sm"
+            elevation="sm"
+            className="layout-editor-grid relative grid h-full w-full gap-3.5"
             data-testid="layout-editor-grid"
             style={gridStyle}
           >
@@ -392,9 +379,12 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
             {visibleWidgets.map((w) => {
               const isDragging = draggingId === w.widget_id;
               return (
-                <div
+                <Card
                   key={w.widget_id}
-                  className={`widget-card layout-editor-card relative z-10 flex cursor-grab flex-col overflow-hidden rounded-xl border bg-surface p-0 shadow-sm touch-none transition-[box-shadow,border-color,transform] duration-150 ease-out hover:border-accent motion-reduce:transition-none ${w.pinned ? 'pinned border-warn' : 'border-border'} ${isDragging ? 'dragging cursor-grabbing opacity-55' : ''}`}
+                  padding="none"
+                  elevation="sm"
+                  tone={w.pinned ? 'warn' : 'default'}
+                  className={`widget-card layout-editor-card relative z-10 flex cursor-grab flex-col overflow-hidden touch-none transition-[box-shadow,border-color,transform] duration-150 ease-out motion-reduce:transition-none ${w.pinned ? 'pinned' : ''} ${isDragging ? 'dragging cursor-grabbing' : ''}`}
                   data-widget-id={w.widget_id}
                   data-widget-type={w.type}
                   style={{
@@ -406,29 +396,18 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                   onPointerUp={handlePointerEnd}
                   onPointerCancel={handlePointerEnd}
                 >
+                  <div className={isDragging ? 'flex min-h-0 flex-1 flex-col opacity-55' : 'flex min-h-0 flex-1 flex-col'}>
                   <div className="layout-editor-card-header flex items-center gap-2 border-b border-border bg-surface-elevated px-4 py-3">
                     <span className="layout-editor-card-title min-w-0 flex-1 overflow-hidden font-sans text-sm font-extrabold text-ellipsis whitespace-nowrap text-ink">{w.widget_id}</span>
-                    <span className="layout-editor-card-type rounded-full bg-accent-soft px-2 py-0.5 text-xs font-extrabold tracking-wider text-ink-muted uppercase">{w.type}</span>
-                    <button
-                      className={`layout-editor-pin-btn relative inline-flex h-auto min-h-0 min-w-12 cursor-pointer items-center justify-center rounded-full border px-2.5 py-1 font-sans text-xs font-extrabold whitespace-nowrap touch-manipulation transition-[background-color,border-color,color] duration-150 ease-out before:absolute before:top-1/2 before:left-1/2 before:h-full before:min-h-12 before:w-full before:min-w-12 before:[transform:translate(-50%,-50%)] before:content-[''] hover:border-accent hover:text-ink motion-reduce:transition-none ${w.pinned ? 'active border-warn bg-warn-soft text-ink' : 'border-border bg-surface text-ink'}`}
-                      type="button"
-                      aria-label={w.pinned ? 'Unpin Widget' : 'Pin Widget'}
-                      title={w.pinned ? 'Unpin Widget' : 'Pin Widget'}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleTogglePin(w.widget_id);
-                      }}
+                    <Badge tone="accent" size="xs" className="layout-editor-card-type">{w.type}</Badge>
+                    <Toggle
+                      variant="pill" size="xs" touchTarget pressed={w.pinned}
+                      className={`layout-editor-pin-btn${w.pinned ? ' active' : ''}`}
+                      type="button" aria-label={w.pinned ? 'Unpin Widget' : 'Pin Widget'} title={w.pinned ? 'Unpin Widget' : 'Pin Widget'}
+                      onClick={(e) => { e.stopPropagation(); handleTogglePin(w.widget_id); }}
                     >
-                      {w.pinned ? (
-                        <>
-                          Pinned <PinFilledIcon />
-                        </>
-                      ) : (
-                        <>
-                          Pin <PinOutlineIcon />
-                        </>
-                      )}
-                    </button>
+                      {w.pinned ? (<>Pinned <PinFilledIcon /></>) : (<>Pin <PinOutlineIcon /></>)}
+                    </Toggle>
                   </div>
                   <div className="layout-editor-card-body flex flex-1 items-center justify-center p-3">
                     <span className="layout-editor-card-dim font-sans text-xl font-extrabold tracking-wide text-ink">
@@ -439,51 +418,52 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                     {w.supported_dimensions.map(([cols, rows]) => {
                       const isActive = w.dimensions[0] === cols && w.dimensions[1] === rows;
                       return (
-                        <button
-                          key={`${cols}x${rows}`}
-                          className={`size-chip relative h-auto min-h-0 min-w-12 cursor-pointer rounded-full border px-2.5 py-1 font-sans text-xs font-extrabold touch-manipulation transition-[background-color,border-color,color,box-shadow] duration-150 ease-out before:absolute before:top-1/2 before:left-1/2 before:h-full before:min-h-12 before:w-full before:min-w-12 before:[transform:translate(-50%,-50%)] before:content-[''] motion-reduce:transition-none ${isActive ? 'active border-accent-solid bg-accent-solid text-accent-fg hover:bg-accent-solid hover:text-accent-fg' : 'border-border bg-surface text-ink hover:border-accent hover:bg-accent-soft hover:text-ink'}`}
-                          type="button"
-                          aria-label={`Resize to ${cols} by ${rows}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleResize(w.widget_id, [cols, rows]);
-                          }}
+                        <Toggle
+                          key={`${cols}x${rows}`} variant="pill" size="xs" touchTarget pressed={isActive}
+                          className={`layout-editor-size-chip${isActive ? ' active' : ''}`}
+                          type="button" aria-label={`Resize to ${cols} by ${rows}`}
+                          onClick={(e) => { e.stopPropagation(); handleResize(w.widget_id, [cols, rows]); }}
                         >
                           {cols}×{rows}
-                        </button>
+                        </Toggle>
                       );
                     })}
                   </div>
-                </div>
+                  </div>
+                </Card>
               );
             })}
-          </div>
+          </Card>
         )}
       </main>
 
       <footer className="layout-editor-dock flex shrink-0 items-center justify-center gap-2.5 border-t border-border bg-surface px-6 py-3 shadow-sm">
         {Array.from({ length: totalScreens }, (_, s) => (
-          <button
+          <Button
             key={`dock-screen-${s}`}
-            className={`layout-editor-screen-pill h-auto cursor-pointer rounded-full border px-5 py-2 font-sans text-sm font-extrabold shadow-sm touch-manipulation transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${activeScreen === s ? 'active border-accent-solid bg-accent-solid text-accent-fg hover:bg-accent-solid hover:text-accent-fg' : 'border-border bg-surface text-ink hover:border-accent hover:bg-accent-soft hover:text-ink'} ${dragHoverScreen === s ? 'dock-drop-hover scale-105 border-ok bg-ok-soft text-ink' : ''}`}
+            variant={activeScreen === s ? 'primary' : 'secondary'}
+            size="sm"
+            className={`layout-editor-screen-pill${activeScreen === s ? ' active' : ''}${dragHoverScreen === s ? ' dock-drop-hover scale-105' : ''}`}
             type="button"
             data-screen-index={s}
             aria-label={`Screen ${s + 1}`}
             onClick={() => { setActiveScreen(s); }}
           >
             Screen {s + 1}
-          </button>
+          </Button>
         ))}
-        <button
+        <Button
           key="dock-screen-new"
-          className={`layout-editor-screen-pill new-screen-pill h-auto cursor-pointer rounded-full border border-dashed px-5 py-2 font-sans text-sm font-extrabold shadow-sm touch-manipulation transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:border-accent hover:text-ink motion-reduce:transition-none ${dragHoverScreen === totalScreens ? 'dock-drop-hover scale-105 border-ok bg-ok-soft text-ink' : 'border-border bg-canvas text-ink-muted'}`}
+          variant="ghost"
+          size="sm"
+          className={`layout-editor-screen-pill new-screen-pill${dragHoverScreen === totalScreens ? ' dock-drop-hover scale-105' : ''}`}
           type="button"
           data-screen-index={totalScreens}
           aria-label="Add New Screen"
           onClick={() => { setActiveScreen(totalScreens); }}
         >
           + New Screen
-        </button>
+        </Button>
       </footer>
     </div>
   );

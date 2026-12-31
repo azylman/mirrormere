@@ -1,3 +1,5 @@
+import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { fetchLayoutEditor } from '../editor/api';
 import { useDisplayStore } from '../store';
@@ -109,11 +111,13 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
 
   return (
     <div className="header-settings relative inline-flex items-center" id="header-settings">
-      <button
+      <IconButton
         ref={triggerRef}
         id="header-settings-btn"
         type="button"
-        className="header-settings-btn shadow-sm group relative inline-flex h-[52px] w-[52px] min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center rounded-full border border-border bg-surface p-0 text-ink touch-manipulation select-none transition-[transform,background-color,border-color,color,box-shadow] duration-[180ms] ease-[cubic-bezier(0.4,0,0.2,1)] hover:-translate-y-px hover:border-accent hover:text-ink hover:shadow-sm active:scale-[0.92] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-[open=true]:-translate-y-px data-[open=true]:border-accent data-[open=true]:bg-accent-soft data-[open=true]:text-ink data-[open=true]:shadow-sm data-[theme-mode=manual]:after:absolute data-[theme-mode=manual]:after:right-[5px] data-[theme-mode=manual]:after:bottom-[5px] data-[theme-mode=manual]:after:size-[7px] data-[theme-mode=manual]:after:rounded-full data-[theme-mode=manual]:after:bg-accent data-[theme-mode=manual]:after:content-[''] motion-reduce:transition-none motion-reduce:animate-none"
+        variant="secondary"
+        size="touch"
+        className="header-settings-btn group relative"
         aria-label="Display Settings"
         aria-haspopup="dialog"
         aria-expanded={menuOpen}
@@ -144,7 +148,14 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
         }}
       >
         {GEAR_ICON}
-      </button>
+      </IconButton>
+      {themeMode === 'manual' ? (
+        <StatusDot
+          tone="accent"
+          size="xs"
+          className="pointer-events-none absolute right-[5px] bottom-[5px]"
+        />
+      ) : null}
       {popoverLoaded && !isLayoutEditorOpen ? (
         <ChunkErrorBoundary
           label="header-settings-popover"

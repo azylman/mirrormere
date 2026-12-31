@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactElement } from 'react';
+import { Card } from '@azylman/aerial-ui/card';
 import { Dialog } from '@azylman/aerial-ui/dialog';
 import {
   detectEventFlair,
@@ -229,15 +230,17 @@ export function CalendarEventModal({
                 desc = desc.slice(0, 277) + '...';
               }
               return (
-                <div
-                  className={`cf-modal-description text-ink-muted bg-surface-elevated rounded-md px-2.5 py-2 border border-border overflow-y-auto break-words whitespace-pre-wrap overscroll-contain ${
-                    isMealie
-                      ? 'max-h-[320px] text-sm leading-normal pr-1.5'
-                      : 'max-h-[120px] text-xs leading-snug'
+                <Card
+                  variant="recessed"
+                  padding="xs"
+                  className={`cf-modal-description overflow-y-auto break-words whitespace-pre-wrap overscroll-contain ${
+                    isMealie ? 'max-h-[320px]' : 'max-h-[120px]'
                   }`}
                 >
-                  {desc}
-                </div>
+                  <span className={isMealie ? 'text-sm leading-normal text-ink-muted' : 'text-xs leading-snug text-ink-muted'}>
+                    {desc}
+                  </span>
+                </Card>
               );
             })() : null}
             </div>
