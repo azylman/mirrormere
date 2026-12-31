@@ -153,7 +153,7 @@ export function CalendarFeedWidget({
         </div>
 
         {activeCalendars.length > 0 && (
-          <div className="calendar-header-chips cf-subtle-chip-bg flex items-center gap-1.5 bg-surface-elevated pl-1.5 pr-2.5 py-1 rounded-full border border-border">
+          <div className="calendar-header-chips cf-header-chips-surface flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full border">
             <div className="calendar-avatar-stack flex items-center mr-0.5">
               {activeCalendars.map((cal, idx) => (
                 <span
@@ -206,7 +206,7 @@ export function CalendarFeedWidget({
                   return (
                     <div
                       key={evId}
-                      className="calendar-event-item cf-event-clickable cf-subtle-hover flex items-center gap-3 px-3 py-2 bg-transparent border-0 rounded-none shadow-none cursor-pointer touch-manipulation transition-[background-color] duration-150 ease-out [&+&]:border-t [&+&]:border-border active:brightness-125"
+                      className="calendar-event-item cf-event-clickable cf-subtle-hover flex items-center gap-3 px-3 py-2 border-0 rounded-none shadow-none cursor-pointer touch-manipulation transition-[background-color] duration-150 ease-out [&+&]:border-t [&+&]:border-border active:brightness-125"
                       role="button"
                       tabIndex={0}
                       data-event-id={ev.id ?? ''}

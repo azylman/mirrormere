@@ -219,6 +219,10 @@
     box-shadow: inset 0 0 0 1px rgb(var(--ae-dark-canvas-rgb) / 0.4);
   }
 
+  .cf-event-tinted.cf-pattern-outline-surface {
+    border-left: 3.5px solid var(--cf-event-color);
+  }
+
   .cf-month-day-surface {
     background-color: rgb(var(--ae-dark-ink-rgb) / 0.04);
     border-color: rgb(var(--ae-dark-ink-rgb) / 0.05);
@@ -290,6 +294,16 @@
     border-color: rgb(var(--ae-ink-rgb) / 0.08);
   }
 
+  .cf-header-chips-surface {
+    background-color: var(--ae-surface-elevated);
+    border-color: var(--ae-border);
+  }
+
+  :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-header-chips-surface {
+    background-color: rgb(var(--ae-dark-ink-rgb) / 0.08);
+    border-color: rgb(var(--ae-dark-ink-rgb) / 0.1);
+  }
+
   .cf-subtle-chip-bg {
     background-color: rgb(var(--ae-ink-rgb) / 0.06);
   }
@@ -303,12 +317,20 @@
     border-color: rgb(var(--ae-ink-rgb) / 0.12);
   }
 
+  .cf-subtle-hover {
+    background-color: transparent;
+  }
+
   .cf-subtle-hover:hover {
     background-color: rgb(var(--ae-ink-rgb) / 0.02);
   }
 
   :where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *) .cf-subtle-hover:hover {
     background-color: rgb(var(--ae-dark-ink-rgb) / 0.04);
+  }
+
+  .cf-nav-hover {
+    background-color: transparent;
   }
 
   .cf-nav-hover:hover,
@@ -338,6 +360,7 @@
   .weather-school-day-slot {
     background-color: var(--ae-dark-canvas);
     border: 2px solid rgb(var(--ae-dark-ink-rgb) / 0.32);
+    box-shadow: none;
   }
 
   .weather-school-day-slot[data-birthday="true"] {

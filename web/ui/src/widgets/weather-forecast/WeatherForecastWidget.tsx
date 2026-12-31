@@ -302,7 +302,7 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
       {slots.map((item) => (
         <div
           key={item.slot}
-          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-[14px] rounded-2xl overflow-hidden shadow-none [contain:layout_paint]`}
+          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-[14px] rounded-2xl overflow-hidden [contain:layout_paint]`}
           data-slot={item.slot}
           data-day={item.isTomorrow ? 'tomorrow' : 'today'}
           data-birthday={item.birthdayBanner ? 'true' : undefined}
