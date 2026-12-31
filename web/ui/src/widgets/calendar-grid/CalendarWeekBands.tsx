@@ -437,15 +437,14 @@ function CalendarDayMealBar({ meals, dayDate, onOpenModal }: { meals?: FamilyEve
         return (
           <div key={ev.id} className="min-h-[128px] h-[128px] flex flex-col">
             <Card
-              interactive padding="none" tone="warn"
-              className={`cf-event cf-mealie-bar cf-mealie-card cf-event-clickable${eventPatternClass(ev.pattern)} relative h-full overflow-hidden flex flex-col justify-between touch-manipulation`}
+              interactive padding="none"              className={`cf-event cf-mealie-bar cf-mealie-card cf-event-clickable${eventPatternClass(ev.pattern)} relative h-full overflow-hidden flex flex-col justify-between touch-manipulation`}
               data-event-id={ev.id} data-event-title={ev.title} data-event-allday="true"
               data-event-location={ev.location} data-event-image-url={imgSrc}
               data-event-description={ev.description} data-mealie-decorated="true"
               render={<button type="button" title={ev.title} aria-label={ev.title} onClick={() => { onOpenModal(ev, dayDate); }} />}
             >
               {imgSrc && <img src={imgSrc} alt="" className="cf-mealie-photo absolute inset-0 w-full h-full object-cover block z-0" />}
-              <Badge surface="media" size="sm" className="cf-mealie-pill absolute top-1.5 left-1.5 z-2 pointer-events-none">Dinner</Badge>
+              <Badge tone="media" className="cf-mealie-pill absolute top-1.5 left-1.5 z-2 pointer-events-none">Dinner</Badge>
               <div className="cf-mealie-scrim bg-linear-to-t from-media-scrim to-transparent absolute inset-x-0 bottom-0 z-1 px-2 pt-5 pb-2 flex items-end pointer-events-none">
                 <span className="cf-mealie-title line-clamp-3 text-xs font-extrabold leading-tight text-media-ink break-words drop-shadow-sm">{cleanTitle}</span>
               </div>

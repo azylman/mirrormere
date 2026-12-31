@@ -336,7 +336,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
           onSelect={handleSelectDevice}
         />
         {!snapshot.ws_connected ? (
-          <Badge tone="warn" size="sm" role="status" className="cast-offline-badge shrink-0">Reconnecting</Badge>
+          <Badge tone="warn" role="status" className="cast-offline-badge shrink-0">Reconnecting</Badge>
         ) : null}
       </div>
 
@@ -369,11 +369,11 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
             ) : null}
             <div className="cast-badges mt-0.5 flex min-w-0 items-center justify-center gap-1.5 cast-wide:justify-start cast-short-narrow:hidden cast-short-wide:hidden">
               {activeDevice.app_name !== undefined ? (
-                <Badge tone="neutral" size="sm" className="cast-app-badge max-w-[160px] overflow-hidden">
+                <Badge tone="neutral" className="cast-app-badge max-w-[160px] overflow-hidden">
                   <span className="overflow-hidden text-ellipsis whitespace-nowrap">{activeDevice.app_name}</span>
                 </Badge>
               ) : null}
-              <Badge tone={BADGE_TONE[dotState] ?? 'neutral'} size="sm" className={`cast-state-badge is-${dotState} max-w-[160px] overflow-hidden`}>
+              <Badge tone={BADGE_TONE[dotState] ?? 'neutral'} className={`cast-state-badge is-${dotState} max-w-[160px] overflow-hidden`}>
                 <span className="overflow-hidden text-ellipsis whitespace-nowrap">{stateDisplayLabel(activeDevice.state)}</span>
               </Badge>
             </div>

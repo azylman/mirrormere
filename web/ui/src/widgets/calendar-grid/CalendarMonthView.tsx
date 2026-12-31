@@ -130,7 +130,7 @@ export function CalendarMonthView({
                       }}
                     >
                       {day.is_today ? (
-                        <Badge tone="accent" size="sm" className="cf-day-num cf-today-num">
+                        <Badge tone="accent" className="cf-day-num cf-today-num">
                           {day.day_of_month}
                         </Badge>
                       ) : (
@@ -141,7 +141,6 @@ export function CalendarMonthView({
                       {specialStatus === 'birthday' && (
                         <Badge
                           tone="accent"
-                          size="sm"
                           className="cf-special-pill cf-pill-birthday pointer-events-none"
                         >
                           {bdayPillText}
@@ -150,7 +149,6 @@ export function CalendarMonthView({
                       {specialStatus === 'holiday' && (
                         <Badge
                           tone="warn"
-                          size="sm"
                           className="cf-special-pill cf-pill-holiday pointer-events-none"
                         >
                           ✨ Holiday

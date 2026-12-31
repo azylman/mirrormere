@@ -347,7 +347,7 @@ function renderUpcomingPill(
           <Text as="span" size="sm" weight="bold" truncate className="next-event-title min-w-0 max-w-[220px] flex-1" id="next-event-title" title={resolved?.title ?? undefined}>
             {resolved?.title ?? '--'}
           </Text>
-          <Badge tone="danger" size="sm" className="next-event-countdown shrink-0" id="next-event-countdown">{resolved?.countdown ?? ''}</Badge>
+          <Badge tone="danger" className="next-event-countdown shrink-0" id="next-event-countdown">{resolved?.countdown ?? ''}</Badge>
         </span>
       </Card>
     </div>

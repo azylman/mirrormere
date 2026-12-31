@@ -320,7 +320,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
               <Text as="div" size="base" weight="bold" className="layout-editor-status flex items-center gap-2" data-testid="layout-editor-status">
                 {occupied}/{totalCells} cells • Auto-spacer padded
               </Text>
-              {error && <Badge tone="danger" size="sm" className="layout-editor-error">{error}</Badge>}
+              {error && <Badge tone="danger" className="layout-editor-error">{error}</Badge>}
               <div className="layout-editor-actions flex gap-2.5">
                 <Button
                   variant="danger"
@@ -400,7 +400,6 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                 <Card
                   key={w.widget_id}
                   padding="none"
-                  tone={w.pinned ? 'warn' : 'default'}
                   className={`widget-card layout-editor-card relative z-10 flex cursor-grab flex-col overflow-hidden touch-none ${w.pinned ? 'pinned' : ''} ${isDragging ? 'dragging cursor-grabbing' : ''}`}
                   data-widget-id={w.widget_id}
                   data-widget-type={w.type}
@@ -416,7 +415,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                   <div className={isDragging ? 'flex min-h-0 flex-1 flex-col opacity-55' : 'flex min-h-0 flex-1 flex-col'}>
                   <div className="layout-editor-card-header flex items-center gap-2 border-b border-border bg-surface-elevated px-4 py-3">
                     <Text as="span" size="sm" weight="bold" truncate className="layout-editor-card-title min-w-0 flex-1">{w.widget_id}</Text>
-                    <Badge tone="accent" size="sm" className="layout-editor-card-type">{w.type}</Badge>
+                    <Badge tone="accent" className="layout-editor-card-type">{w.type}</Badge>
                     <Toggle
                       variant="segmented" size="sm" touchTarget pressed={w.pinned}
                       className={`layout-editor-pin-btn${w.pinned ? ' active' : ''}`}

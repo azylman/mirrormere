@@ -82,7 +82,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
           Browse Library
         </Button>
 
-        <Badge tone="ok" size="sm" dot className="np-device-badge max-w-[240px] overflow-hidden" id="np-device-badge" title={`Output: ${activeSpeakerName}`}>
+        <Badge tone="ok" dot className="np-device-badge max-w-[240px] overflow-hidden" id="np-device-badge" title={`Output: ${activeSpeakerName}`}>
           <span className="np-device-name inline-flex items-center overflow-hidden text-ellipsis whitespace-nowrap">
             <YtMusicSpeakerIcon />
             {activeSpeakerName}
@@ -137,7 +137,6 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                 <Card
                   key={queueKey}
                   variant={isCurrent ? 'default' : 'recessed'}
-                  tone={isCurrent ? 'danger' : 'default'}
                   padding="none"
                   interactive
                   selected={isCurrent}

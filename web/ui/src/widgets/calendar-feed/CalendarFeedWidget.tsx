@@ -147,7 +147,7 @@ export function CalendarFeedWidget({
         </div>
 
         {activeCalendars.length > 0 && (
-          <Badge tone="neutral" size="md" className="calendar-header-chips gap-1.5">
+          <Badge tone="neutral" className="calendar-header-chips gap-1.5">
             <div className="calendar-avatar-stack flex items-center mr-0.5">
               {activeCalendars.map((cal, idx) => (
                 <StatusDot
@@ -186,7 +186,6 @@ export function CalendarFeedWidget({
                         ? 'accent'
                         : 'neutral'
                   }
-                  size="sm"
                   className={`day-pill-badge whitespace-nowrap shrink-0 ${
                     group.rel === 'Today'
                       ? 'day-pill-today'
@@ -286,7 +285,6 @@ export function CalendarFeedWidget({
                           </span>
                         ) : (
                           <Badge
-                            size="sm"
                             tone="accent"
                             className="event-calendar-pill whitespace-nowrap shrink-0"
                           >

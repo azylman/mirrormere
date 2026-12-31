@@ -343,8 +343,8 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
             >
               <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-scrim">
                 {item.thumb ? <img src={item.thumb} loading="lazy" alt="" className="block h-full w-full object-cover" /> : null}
-                <Badge tone="neutral" size="sm" className="type-pill absolute left-1.5 top-1.5">{badge}</Badge>
-                {ratingStr ? <Badge tone="warn" size="sm" className="rating-pill absolute right-1.5 top-1.5">★ {ratingStr}</Badge> : null}
+                <Badge tone="neutral" className="type-pill absolute left-1.5 top-1.5">{badge}</Badge>
+                {ratingStr ? <Badge tone="warn" className="rating-pill absolute right-1.5 top-1.5">★ {ratingStr}</Badge> : null}
               </div>
               <div className="meta flex w-full flex-col gap-0.5 px-2 pb-2 pt-1.5">
                 <Text as="div" size="xs" weight="bold" truncate className="title">{item.title}</Text>
@@ -454,7 +454,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                   <Card key={`${item.tmdb_id}-${idx}`} padding="none" variant="recessed" className="item-card">
                     <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-scrim">
                       {item.thumb ? <img src={item.thumb} loading="lazy" alt="" className="block h-full w-full object-cover" /> : null}
-                      <Badge tone="neutral" size="sm" className="type-pill absolute left-1.5 top-1.5">{(item.media_type || '').toUpperCase()}</Badge>
+                      <Badge tone="neutral" className="type-pill absolute left-1.5 top-1.5">{(item.media_type || '').toUpperCase()}</Badge>
                     </div>
                     <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
                       <Text as="div" size="xs" weight="bold" truncate className="title">{item.title}</Text>

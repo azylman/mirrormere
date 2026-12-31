@@ -176,7 +176,6 @@ export function CalendarEventModal({
                     <Badge
                       key={pattern === 'outline' ? undefined : i}
                       tone="neutral"
-                      size="sm"
                       className={`cf-modal-owner-chip cf-pattern-${pattern}`}
                     >
                       {chipContent}

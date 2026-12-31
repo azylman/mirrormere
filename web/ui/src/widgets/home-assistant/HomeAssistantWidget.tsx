@@ -243,7 +243,6 @@ function renderEntityControlRow(entityId: string, ctx: Ctx, customName?: string,
       key={key}
       variant="recessed"
       padding="none"
-      tone={isOn ? 'accent' : 'default'}
       selected={isOn}
       className={`ha-entity-row ha-domain-${domain}${isOn ? ' is-active' : ''}`}
       data-entity-id={entityId}
@@ -314,7 +313,6 @@ function renderButtonCard(card: LovelaceCard, entityId: string, ctx: Ctx, key?: 
   return (
     <Card
       key={key} padding="none"
-      tone={state === 'on' ? 'accent' : 'default'}
       selected={state === 'on'}
       interactive render={<button type="button" disabled={inFlight} onClick={handleTap} />}
       className={`ha-card ha-card-button ha-btn-touch ha-domain-${domain} items-center justify-center touch-manipulation whitespace-normal box-border disabled:cursor-default${state === 'on' ? ' is-active' : ''}`}
@@ -344,7 +342,7 @@ function renderThermostatCard(entityId: string, ctx: Ctx, title?: string, key?: 
       <div className="ha-thermostat-header flex items-center justify-between">
         <span className="inline-flex text-accent"><Icon name="gauge" size={18} className="ha-thermostat-icon" /></span>
         <Text as="div" size="sm" weight="medium" className="ha-thermostat-title flex-1 ml-2">{name}</Text>
-        <Badge tone={state === 'off' ? 'neutral' : 'accent'} size="sm" className="ha-thermostat-state-badge"><span className="font-semibold">{state.toUpperCase()}</span></Badge>
+        <Badge tone={state === 'off' ? 'neutral' : 'accent'} className="ha-thermostat-state-badge"><span className="font-semibold">{state.toUpperCase()}</span></Badge>
       </div>
       <div className="ha-thermostat-body flex flex-col items-center gap-1.5">
         {cur !== undefined && <Text as="div" size="sm" tone="muted" className="ha-current-temp" title="Current Temperature">Current: <Text as="span" size="sm" weight="semibold" className="ha-temp-val">{cur}°</Text></Text>}
@@ -486,8 +484,8 @@ function renderDomainTouchControls(domain: string, entityId: string, name: strin
     case 'camera': return <Button variant="secondary" size="sm" touchTarget className="ha-btn ha-btn-camera" disabled={inFlight} onClick={() => { ctx.refreshCamera(entityId); }} data-action="refresh">Refresh</Button>;
     case 'scene': return <Button variant="primary" size="sm" touchTarget className="ha-btn ha-btn-primary" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'scene', service: 'turn_on', entity_id: entityId }); }} data-action="activate">Activate</Button>;
     case 'script': return <Button variant="primary" size="sm" touchTarget className="ha-btn ha-btn-primary" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'script', service: 'turn_on', entity_id: entityId }); }} data-action="run">Run</Button>;
-    case 'sensor': return <Badge tone="neutral" size="sm" className="ha-sensor-pill gap-1" data-state={state}><span className="ha-sensor-val font-semibold">{state}</span>{Boolean(attrs.unit_of_measurement) && <span className="ha-sensor-unit text-xs text-ink-muted">{String(attrs.unit_of_measurement)}</span>}</Badge>;
-    case 'binary_sensor': return <Badge tone={isOn ? 'ok' : 'neutral'} size="sm" className={`ha-binary-pill gap-1.5 ${isOn ? 'is-active' : 'is-clear'}`} data-state={state}><StatusDot tone={isOn ? 'ok' : 'neutral'} className="ha-pill-dot" /><span className="ha-pill-text">{getBinaryLabel(isOn, attrs.device_class as string | undefined)}</span></Badge>;
+    case 'sensor': return <Badge tone="neutral" className="ha-sensor-pill gap-1" data-state={state}><span className="ha-sensor-val font-semibold">{state}</span>{Boolean(attrs.unit_of_measurement) && <span className="ha-sensor-unit text-xs text-ink-muted">{String(attrs.unit_of_measurement)}</span>}</Badge>;
+    case 'binary_sensor': return <Badge tone={isOn ? 'ok' : 'neutral'} className={`ha-binary-pill gap-1.5 ${isOn ? 'is-active' : 'is-clear'}`} data-state={state}><StatusDot tone={isOn ? 'ok' : 'neutral'} className="ha-pill-dot" /><span className="ha-pill-text">{getBinaryLabel(isOn, attrs.device_class as string | undefined)}</span></Badge>;
     default: return <Text as="div" size="sm" tone="muted" className="ha-generic-state">{state}</Text>;
   }
 }
