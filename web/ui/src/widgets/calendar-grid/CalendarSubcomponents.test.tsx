@@ -133,8 +133,9 @@ describe('CalendarEventModal', () => {
     expect(itemAt(chips, 1).classList.contains('cf-pattern-striped')).toBe(true);
     expect(itemAt(chips, 2).classList.contains('cf-pattern-outline')).toBe(true);
     expect(itemAt(chips, 2).classList.contains('cf-pattern-outline-surface')).toBe(false);
-    expect(itemAt(chips, 2).parentElement?.classList.contains('cf-pattern-outline-surface')).toBe(true);
-    expect(itemAt(chips, 2).parentElement?.classList.contains('border')).toBe(false);
+    expect(itemAt(chips, 2).parentElement?.classList.contains('outline-2')).toBe(true);
+    expect(itemAt(chips, 2).parentElement?.classList.contains('outline-dashed')).toBe(true);
+    expect(itemAt(chips, 2).parentElement?.classList.contains('outline-ink')).toBe(true);
 
     const badges = document.body.querySelectorAll('.cf-modal-owner-badge');
     expect(itemAt(badges, 0).textContent).toBe('A');

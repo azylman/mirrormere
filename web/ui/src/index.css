@@ -57,75 +57,12 @@
   }
 }
 
-/* Unlayered so touch kiosks override utility cursor classes cleanly. */
-.mm-touch-display,
-.mm-touch-display *,
-.mm-touch-display *::before,
-.mm-touch-display *::after,
-.mm-touch-kiosk,
-.mm-touch-kiosk *,
-.mm-touch-kiosk *::before,
-.mm-touch-kiosk *::after {
-  cursor: none;
-}
-
 @layer components {
-  /* Video / live-view overlay surface helpers using canonical Aerial tokens */
-  .mm-video-spinner-backdrop {
-    background-color: rgb(var(--ae-media-scrim-rgb) / 0.9);
-  }
-
-  .mm-video-text-shadow {
-    text-shadow: 0 1px 2px rgb(var(--ae-media-scrim-rgb) / 0.8);
-  }
-
-  .mm-photo-meta-overlay {
-    color: rgb(var(--ae-media-ink-rgb) / 0.92);
-    text-shadow: 0 1px 2px rgb(var(--ae-media-scrim-rgb) / 0.7);
-  }
-
-  .mm-dark-scrim-t {
-    background-image: linear-gradient(to top, rgb(var(--ae-media-scrim-rgb) / 0.85), transparent);
-  }
-
-  .mm-dark-scrim-t-soft {
-    background-image: linear-gradient(to top, rgb(var(--ae-media-scrim-rgb) / 0.6), transparent);
-  }
-
-  .mm-dark-scrim-t-strong {
-    background-image: linear-gradient(
-      to top,
-      rgb(var(--ae-media-scrim-rgb) / 0.9) 0%,
-      rgb(var(--ae-media-scrim-rgb) / 0.6) 55%,
-      transparent 100%
-    );
-  }
-
-  /* Calendar feed & grid dynamic CSS variable consumers */
-  .cf-scroll-mask {
-    mask-image: linear-gradient(
-      to bottom,
-      var(--ae-ink) 0%,
-      var(--ae-ink) 91%,
-      rgb(var(--ae-ink-rgb) / 0) 100%
-    );
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      var(--ae-ink) 0%,
-      var(--ae-ink) 91%,
-      rgb(var(--ae-ink-rgb) / 0) 100%
-    );
-  }
-
+  /* Calendar dynamic CSS variable surfaces (rendered inside semantic containers, never overriding @azylman/aerial-ui utility classes). */
   .cf-owner-dot-fill {
     background-color: var(--cf-owner-color, var(--ae-accent));
   }
 
-  .cf-event-owner-dot-ring {
-    box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--ae-ink) 75%, transparent);
-  }
-
-  /* Calendar dynamic CSS variable surfaces (rendered inside semantic containers, never overriding @azylman/aerial-ui utility classes). */
   .cf-event-solid-bg {
     background-color: var(--cf-event-color);
   }
@@ -146,124 +83,8 @@
     color: color-mix(in srgb, var(--cf-event-color) 44%, var(--ae-ink));
   }
 
-  .cf-event-untinted-border {
-    border: 1px solid rgb(var(--ae-ink-rgb) / 0.12);
-  }
-
-  .cf-pattern-outline-surface {
-    border: 2px dashed rgb(var(--ae-ink-rgb) / 0.7);
-    box-shadow: inset 0 0 0 1px rgb(var(--ae-canvas-rgb) / 0.4);
-  }
-
-  .cf-event-tinted.cf-pattern-outline-surface {
-    border-left: 3.5px solid var(--cf-event-color);
-  }
-
-  .cf-month-day-surface {
-    background-color: rgb(var(--ae-ink-rgb) / 0.04);
-  }
-
-  .cf-month-day-surface:not(.cf-today) {
-    border-color: rgb(var(--ae-ink-rgb) / 0.05);
-  }
-
-  .cf-month-day-weekend {
-    background-color: rgb(var(--ae-ink-rgb) / 0.02);
-  }
-
   .cf-event-pill-colored {
     background-color: color-mix(in srgb, var(--pill-color) 14%, var(--ae-surface));
     color: color-mix(in srgb, var(--pill-color) 72%, var(--ae-ink));
-  }
-
-  .cf-special-wash-birthday {
-    background-image: linear-gradient(
-      to bottom,
-      rgb(var(--ae-accent-rgb) / 0.1),
-      rgb(var(--ae-accent-rgb) / 0.015) 45%,
-      transparent
-    );
-  }
-
-  .cf-special-wash-holiday {
-    background-image: linear-gradient(
-      to bottom,
-      rgb(var(--ae-warn-rgb) / 0.1),
-      rgb(var(--ae-warn-rgb) / 0.015) 45%,
-      transparent
-    );
-  }
-
-  .cf-collapsed-gap-hatch {
-    border-color: rgb(var(--ae-ink-rgb) / 0.14);
-    background-image: repeating-linear-gradient(
-      -45deg,
-      color-mix(in srgb, var(--ae-ink) 4%, transparent),
-      color-mix(in srgb, var(--ae-ink) 4%, transparent) 3px,
-      transparent 3px,
-      transparent 6px
-    );
-  }
-
-  .cf-collapsed-gap-hatch::before {
-    border-top-color: rgb(var(--ae-ink-rgb) / 0.35);
-  }
-
-  /* Weather hourly gradient stops & school-day character cards */
-  .weather-grad-stop-start {
-    stop-color: var(--ae-accent);
-    stop-opacity: 0.25;
-  }
-
-  .weather-grad-stop-end {
-    stop-color: var(--ae-accent);
-    stop-opacity: 0;
-  }
-
-  .weather-school-day-slot {
-    background-color: var(--ae-media-scrim);
-    border: 2px solid rgb(var(--ae-media-ink-rgb) / 0.32);
-    box-shadow: none;
-  }
-
-  .weather-school-day-slot[data-birthday="true"] {
-    box-shadow: inset 0 0 0 2px rgb(var(--ae-warn-rgb) / 0.72);
-  }
-
-  .weather-school-day-slot::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    opacity: var(--weather-scrim-opacity, 1);
-    background-image: linear-gradient(
-      90deg,
-      rgb(var(--ae-media-scrim-rgb) / 0.92) 0%,
-      rgb(var(--ae-media-scrim-rgb) / 0.82) 28%,
-      rgb(var(--ae-media-scrim-rgb) / 0.58) 44%,
-      rgb(var(--ae-media-scrim-rgb) / 0.22) 56%,
-      transparent 66%
-    );
-  }
-
-  .weather-school-day-name {
-    color: rgb(var(--ae-media-ink-rgb) / 0.94);
-    text-shadow: 0 2px 6px rgb(var(--ae-media-scrim-rgb) / 0.85);
-  }
-
-  .weather-school-day-temp {
-    color: var(--ae-media-ink);
-    text-shadow: 0 3px 10px rgb(var(--ae-media-scrim-rgb) / 0.9);
-  }
-
-  .weather-school-day-outfit {
-    color: var(--ae-media-ink);
-    text-shadow: 0 2px 8px rgb(var(--ae-media-scrim-rgb) / 0.95);
-  }
-
-  .weather-school-day-forecast {
-    color: rgb(var(--ae-media-ink-rgb) / 0.92);
-    text-shadow: 0 2px 6px rgb(var(--ae-media-scrim-rgb) / 0.9);
   }
 }

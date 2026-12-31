@@ -31,13 +31,21 @@ const FLAIR_RULES: readonly [RegExp, EventFlair][] = [
   [HOLIDAY_RE, 'holiday'],
 ];
 
-const PATTERN_OUTLINE_CLASS = 'cf-pattern-outline-surface';
 const TINTED_EVENT_CLASS = 'cf-event-tinted';
 
 function eventPatternClass(pattern?: string): string {
   if (!pattern) return '';
-  const extra = pattern === 'outline' ? ` ${PATTERN_OUTLINE_CLASS}` : '';
-  return ` cf-pattern-${pattern}${extra}`;
+  return ` cf-pattern-${pattern}`;
+}
+
+function PatternOutlineOverlay({ pattern }: { pattern?: string | undefined }) {
+  if (pattern !== 'outline') return null;
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 rounded-md outline-2 -outline-offset-2 outline-dashed outline-ink"
+    />
+  );
 }
 
 export function detectEventFlair(title?: string): EventFlair | null {
@@ -205,6 +213,7 @@ export function CalendarAllDayBand({
               <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap px-1.5 py-1 text-xs font-bold">
                 {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : stripMealiePrefix(ev.title)}
               </span>
+              <PatternOutlineOverlay pattern={ev.pattern} />
               {flair && renderEventFlairWatermark(flair, true)}
             </Card>
           );
@@ -240,6 +249,7 @@ export function CalendarAllDayBand({
                     <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap px-1 py-0.5 text-xs font-bold">
                       {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : stripMealiePrefix(ev.title)}
                     </span>
+                    <PatternOutlineOverlay pattern={ev.pattern} />
                     {flair && renderEventFlairWatermark(flair, true)}
                   </Card>
                 </Card>
@@ -284,7 +294,7 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
               <Card key={ev.id} variant="recessed" padding="none" className={`cf-edge-band ${isEarly ? 'cf-early-band' : 'cf-late-band'} flex flex-col gap-0.5 shrink-0`}>
                 <Card
                   interactive padding="none"
-                  className={`cf-edge-event cf-event-clickable${eventPatternClass(ev.pattern)} overflow-hidden text-left touch-manipulation${ev.color ? ' cf-event-edge-bg' : ''}${ev.text_color ? ' cf-event-fg' : ''}`}
+                  className={`cf-edge-event cf-event-clickable${eventPatternClass(ev.pattern)} relative overflow-hidden text-left touch-manipulation${ev.color ? ' cf-event-edge-bg' : ''}${ev.text_color ? ' cf-event-fg' : ''}`}
                   data-event-id={ev.id} data-event-title={ev.title} data-event-start={ev.start}
                   data-event-end={ev.end} data-event-location={ev.location} data-event-description={ev.description}
                   style={Object.keys(colorVars).length > 0 ? colorVars : undefined}
@@ -293,6 +303,7 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
                   <span className="block overflow-hidden text-ellipsis whitespace-nowrap px-1 py-0.5 text-xs font-bold">
                     <Icon name={isEarly ? 'chevron-up' : 'chevron-down'} size={12} className="mr-0.5 inline-block align-middle" /> {startDisplay} {ev.title}
                   </span>
+                  <PatternOutlineOverlay pattern={ev.pattern} />
                 </Card>
               </Card>
             );
@@ -374,7 +385,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
   if (ev.color) cardStyle['--cf-event-color'] = ev.color;
   if (ev.text_color) cardStyle['--cf-event-fg'] = ev.text_color;
   const titleStyle = hasOwnerDots ? ({ paddingRight: `${ownerDotColors.length * 8 + 2}px` } as CSSProperties) : undefined;
-  const toneClass = ev.color ? TINTED_EVENT_CLASS : `cf-event-untinted-border${ev.text_color ? ' cf-event-fg' : ''}`;
+  const toneClass = ev.color ? TINTED_EVENT_CLASS : (ev.text_color ? 'cf-event-fg' : '');
   return (
     <Card
       interactive padding="none"
@@ -387,7 +398,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
       {hasOwnerDots ? (
         <span className="cf-event-owner-dots absolute top-1 right-1 inline-flex items-center gap-0.5 pointer-events-none z-2" aria-hidden="true">
           {ownerDotColors.map((color, idx) => (
-            <StatusDot key={idx} {...(color ? { color } : { tone: 'accent' })} className="cf-event-owner-dot cf-event-owner-dot-ring" />
+            <StatusDot key={idx} ring {...(color ? { color } : { tone: 'accent' })} className="cf-event-owner-dot" />
           ))}
         </span>
       ) : null}
@@ -396,6 +407,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
         {ev.title}
       </div>
       {ev.location ? <div className="cf-event-location flex-none w-full box-border pl-1.5 pr-1 text-xs opacity-90 overflow-hidden text-ellipsis whitespace-nowrap">{ev.location}</div> : null}
+      <PatternOutlineOverlay pattern={ev.pattern} />
       {flair && renderEventFlairWatermark(flair)}
     </Card>
   );
@@ -433,9 +445,10 @@ function CalendarDayMealBar({ meals, dayDate, onOpenModal }: { meals?: FamilyEve
             >
               {imgSrc && <img src={imgSrc} alt="" className="cf-mealie-photo absolute inset-0 w-full h-full object-cover block z-0" />}
               <Badge surface="media" size="sm" className="cf-mealie-pill absolute top-1.5 left-1.5 z-2 pointer-events-none">Dinner</Badge>
-              <div className="cf-mealie-scrim mm-dark-scrim-t-strong absolute inset-x-0 bottom-0 z-1 px-2 pt-5 pb-2 flex items-end pointer-events-none">
+              <div className="cf-mealie-scrim bg-linear-to-t from-media-scrim to-transparent absolute inset-x-0 bottom-0 z-1 px-2 pt-5 pb-2 flex items-end pointer-events-none">
                 <span className="cf-mealie-title line-clamp-3 text-xs font-extrabold leading-tight text-media-ink break-words drop-shadow-sm">{cleanTitle}</span>
               </div>
+              <PatternOutlineOverlay pattern={ev.pattern} />
             </Card>
           </div>
         );

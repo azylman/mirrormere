@@ -19,8 +19,8 @@ export interface CalendarMonthViewProps {
 }
 
 const SPECIAL_MONTH_CLASS = {
-  birthday: ' cf-special-birthday cf-special-wash-birthday',
-  holiday: ' cf-special-holiday cf-special-wash-holiday',
+  birthday: ' cf-special-birthday bg-accent-soft',
+  holiday: ' cf-special-holiday bg-warn-soft',
 } as const;
 
 function resolveMonthDaySpecial(
@@ -47,13 +47,6 @@ function resolveMonthDaySpecial(
     : configuredBdayLabel || '🎂 Family Bday';
   const specialClass = specialStatus ? SPECIAL_MONTH_CLASS[specialStatus] : '';
   return { specialStatus, specialClass, bdayPillText };
-}
-
-function dotPatternClass(pattern?: string): string {
-  if (pattern === 'outline') {
-    return 'cf-pattern-outline-surface';
-  }
-  return '';
 }
 
 export function CalendarMonthView({
@@ -103,11 +96,13 @@ export function CalendarMonthView({
               return (
                 <div
                   key={day.date}
-                  className={`cf-month-day cf-month-day-surface flex flex-col min-w-0 min-h-0 overflow-hidden relative rounded-lg border${
+                  className={`cf-month-day flex flex-col min-w-0 min-h-0 overflow-hidden relative rounded-lg border${
                     !day.is_current_month ? ' cf-other-month' : ''
-                  }${day.is_today ? ' cf-today z-2 border-accent-border' : ''}${
-                    day.is_weekend ? ' cf-weekend cf-month-day-weekend' : ''
-                  }${day.events_count && day.events_count > 0 ? ' cf-has-events' : ''}${specialClass}`}
+                  }${day.is_today ? ' cf-today z-2 border-accent-border' : ' border-border'}${
+                    day.is_weekend ? ' cf-weekend' : ''
+                  }${!specialStatus ? (day.is_weekend ? ' bg-surface-muted' : ' bg-surface') : ''}${
+                    day.events_count && day.events_count > 0 ? ' cf-has-events' : ''
+                  }${specialClass}`}
                   data-date={day.date}
                   data-special-day={specialStatus || undefined}
                   data-event-id={firstEvent?.id}
@@ -168,17 +163,28 @@ export function CalendarMonthView({
                           const dotColor = dot.is_shared
                             ? monthVM.shared_color
                             : (dot.color || members[dot.member_index]?.color);
-                          return (
+                          const statusDot = (
                             <StatusDot
-                              key={dIdx}
+                              key={dot.pattern === 'outline' ? undefined : dIdx}
                               tone={dot.is_shared ? 'accent' : 'danger'}
                               {...(dotColor ? { color: dotColor } : {})}
-                              className={`cf-month-dot cf-pattern-${dot.pattern || 'solid'} ${dotPatternClass(dot.pattern)} ${
+                              className={`cf-month-dot cf-pattern-${dot.pattern || 'solid'} ${
                                 dot.is_shared ? 'cf-dot-shared' : `cf-member-${dot.member_index}`
                               }`}
                               title={dot.name}
                             />
                           );
+                          if (dot.pattern === 'outline') {
+                            return (
+                              <span
+                                key={dIdx}
+                                className="inline-flex rounded-full outline-2 outline-dashed outline-ink outline-offset-1"
+                              >
+                                {statusDot}
+                              </span>
+                            );
+                          }
+                          return statusDot;
                         })}
                       </div>
                     )}

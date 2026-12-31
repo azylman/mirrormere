@@ -309,12 +309,17 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
       {slots.map((item) => (
         <div
           key={item.slot}
-          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-3.5 rounded-xl overflow-hidden [contain:layout_paint]`}
+          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-3.5 rounded-xl border-2 border-border bg-media-scrim overflow-hidden [contain:layout_paint]${item.birthdayBanner ? ' ring-2 ring-inset ring-warn' : ''}`}
           data-slot={item.slot}
           data-day={item.isTomorrow ? 'tomorrow' : 'today'}
           data-birthday={item.birthdayBanner ? 'true' : undefined}
         >
-          <span className={`weather-school-day-name weather-school-day-slot-name relative z-2 text-sm font-extrabold uppercase tracking-wide ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</span>
+          <div
+            className="pointer-events-none absolute inset-0 z-1 bg-linear-to-r from-media-scrim to-transparent"
+            style={shadowOpacity !== undefined ? { opacity: shadowOpacity } : undefined}
+            aria-hidden="true"
+          />
+          <span className={`weather-school-day-name weather-school-day-slot-name relative z-2 text-sm font-extrabold uppercase tracking-wide text-media-ink drop-shadow-sm ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</span>
           {item.birthdayBanner && (
             <Badge tone="warn" size="sm" className="weather-school-day-birthday-badge relative z-2 mt-0.5">
               <span className="font-extrabold tracking-wide">{item.birthdayBanner}</span>
@@ -325,11 +330,11 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
               <span className="font-bold tracking-wide">{activeStyleLabel}</span>
             </Badge>
           )}
-          <span className="weather-school-day-temp relative z-2 text-5xl font-black leading-none tracking-tight mb-auto tabular-nums">{item.temp}°</span>
+          <span className="weather-school-day-temp relative z-2 text-5xl font-black leading-none tracking-tight mb-auto tabular-nums text-media-ink drop-shadow-sm">{item.temp}°</span>
           <span className="weather-school-day-state weather-school-day-condition hidden">{item.state}</span>
           <div className="weather-school-day-copy relative z-2 flex flex-col justify-end self-start max-w-[58%] gap-0.5 mt-auto">
-            <span className="weather-school-day-outfit text-base font-extrabold leading-tight">{item.outfitLabel}</span>
-            <span className="weather-school-day-forecast text-sm font-bold leading-tight">{item.forecastSummary}</span>
+            <span className="weather-school-day-outfit text-base font-extrabold leading-tight text-media-ink drop-shadow-sm">{item.outfitLabel}</span>
+            <span className="weather-school-day-forecast text-sm font-bold leading-tight text-media-ink drop-shadow-sm">{item.forecastSummary}</span>
           </div>
           <img className="weather-school-day-sprite absolute inset-0 w-full h-full object-cover object-right rounded-none z-0" src={item.spriteUrl} alt={item.state} />
         </div>

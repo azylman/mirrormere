@@ -29,8 +29,8 @@ export function WeatherHourlyGraph({
     >
       <defs>
         <linearGradient id={layout.gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" className="weather-grad-stop-start" />
-          <stop offset="100%" className="weather-grad-stop-end" />
+          <stop offset="0%" className="text-accent" stopColor="currentColor" stopOpacity={0.25} />
+          <stop offset="100%" className="text-accent" stopColor="currentColor" stopOpacity={0} />
         </linearGradient>
       </defs>
       <line

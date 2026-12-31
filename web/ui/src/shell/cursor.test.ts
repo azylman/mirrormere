@@ -2,35 +2,33 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { applyCursorSuppression } from './cursor';
 
 describe('applyCursorSuppression', () => {
-  let body: HTMLBodyElement;
+  let root: HTMLHtmlElement;
 
   beforeEach(() => {
-    body = document.createElement('body');
+    root = document.createElement('html');
   });
 
   afterEach(() => {
-    body.className = '';
+    root.removeAttribute('data-cursor');
   });
 
-  it('adds touch display and kiosk classes when hide_cursor=true', () => {
-    applyCursorSuppression('?hide_cursor=true', body);
-    expect(body.classList.contains('mm-touch-display')).toBe(true);
-    expect(body.classList.contains('mm-touch-kiosk')).toBe(true);
+  it('sets data-cursor="none" when hide_cursor=true', () => {
+    applyCursorSuppression('?hide_cursor=true', root);
+    expect(root.getAttribute('data-cursor')).toBe('none');
   });
 
-  it('removes touch classes when hide_cursor=false', () => {
-    body.classList.add('mm-touch-display', 'mm-touch-kiosk');
-    applyCursorSuppression('?hide_cursor=false', body);
-    expect(body.classList.contains('mm-touch-display')).toBe(false);
-    expect(body.classList.contains('mm-touch-kiosk')).toBe(false);
+  it('removes data-cursor when hide_cursor=false', () => {
+    root.setAttribute('data-cursor', 'none');
+    applyCursorSuppression('?hide_cursor=false', root);
+    expect(root.getAttribute('data-cursor')).toBeNull();
   });
 
-  it('leaves body unchanged on unrelated query parameters', () => {
-    applyCursorSuppression('?foo=bar', body);
-    expect(body.className).toBe('');
-    applyCursorSuppression('?cursor=none', body);
-    expect(body.className).toBe('');
-    applyCursorSuppression('?cursor=visible', body);
-    expect(body.className).toBe('');
+  it('leaves root unchanged on unrelated query parameters', () => {
+    applyCursorSuppression('?foo=bar', root);
+    expect(root.getAttribute('data-cursor')).toBeNull();
+    applyCursorSuppression('?cursor=none', root);
+    expect(root.getAttribute('data-cursor')).toBeNull();
+    applyCursorSuppression('?cursor=visible', root);
+    expect(root.getAttribute('data-cursor')).toBeNull();
   });
 });

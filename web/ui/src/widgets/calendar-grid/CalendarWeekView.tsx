@@ -102,8 +102,8 @@ function CalendarNowIndicator({
 }
 
 const SPECIAL_WASH_CLASS = {
-  birthday: ' cf-special-birthday cf-special-wash-birthday border-t-0 shadow-none',
-  holiday: ' cf-special-holiday cf-special-wash-holiday border-t-0 shadow-none',
+  birthday: ' cf-special-birthday border-t-0 shadow-none',
+  holiday: ' cf-special-holiday border-t-0 shadow-none',
 } as const;
 
 export function CalendarWeekView({
@@ -187,9 +187,15 @@ export function CalendarWeekView({
                   ? `🎂 ${day.special_label}`
                   : configuredBdayLabel || '🎂 Family Bday';
                 const specialClass = specialStatus ? SPECIAL_WASH_CLASS[specialStatus] : '';
+                const specialBgClass =
+                  specialStatus === 'birthday'
+                    ? ' bg-accent-soft'
+                    : specialStatus === 'holiday'
+                      ? ' bg-warn-soft'
+                      : '';
                 const daySurfaceClass = day.is_today
                   ? 'cf-today bg-accent-soft rounded-xl border-l-0'
-                  : 'border-border border-l first:border-l-0 bg-transparent rounded-none';
+                  : `border-border border-l first:border-l-0${specialBgClass || ' bg-transparent'} rounded-none`;
 
                 return (
                   <div
@@ -281,7 +287,7 @@ export function CalendarWeekView({
                       {collapsedGaps.map((gap, gapIdx) => (
                         <div
                           key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}
-                          className="cf-collapsed-gap cf-collapsed-gap-hatch absolute left-0 right-0 border-y border-dashed pointer-events-none select-none box-border overflow-hidden z-1 before:content-[''] before:absolute before:left-0 before:right-0 before:top-1/2 before:border-t before:border-dashed before:pointer-events-none"
+                          className="cf-collapsed-gap absolute left-0 right-0 bg-surface-muted border-y border-dashed border-border pointer-events-none select-none box-border overflow-hidden z-1 before:content-[''] before:absolute before:left-0 before:right-0 before:top-1/2 before:border-t before:border-dashed before:border-border before:pointer-events-none"
                           aria-hidden="true"
                           data-gap-start={gap.start_str || `${String(gap.start_hour).padStart(2, '0')}:00`}
                           data-gap-end={gap.end_str || `${String(gap.end_hour).padStart(2, '0')}:00`}
