@@ -90,15 +90,15 @@ describe('App', () => {
       )
     );
 
-    const { container } = render(<App />);
-    expect(container.querySelector('#layout-editor-overlay')).toBeNull();
+    render(<App />);
+    expect(document.querySelector('#layout-editor-overlay')).toBeNull();
 
     act(() => {
       useDisplayStore.getState().setLayoutEditorOpen(true);
     });
 
     await waitFor(() => {
-      expect(container.querySelector('#layout-editor-overlay')).not.toBeNull();
+      expect(document.querySelector('#layout-editor-overlay')).not.toBeNull();
     });
   });
 });

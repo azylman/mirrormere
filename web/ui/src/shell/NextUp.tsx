@@ -167,8 +167,6 @@ const ISLAND_META_CLS = 'live-island-meta flex min-w-0 flex-1 flex-col justify-c
 const ISLAND_TITLE_CLS = 'live-island-title overflow-hidden text-ellipsis whitespace-nowrap text-sm font-extrabold text-ink';
 const ISLAND_SUB_CLS = 'live-island-artist overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted';
 const ISLAND_CTRLS_CLS = 'live-island-controls inline-flex shrink-0 items-center gap-1.5';
-// @azylman/aerial-ui Button does not expose a touchTarget prop in 0.1.47.
-const BUTTON_TOUCH_TARGET_CLS = 'mm-touch-target-hit';
 
 function renderYtMusicIsland(
   np: NowPlaying,
@@ -250,7 +248,7 @@ function renderHaIsland(
           </div>
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
-          <Button type="button" variant="danger" size="xs" className={`live-island-action-pill ${BUTTON_TOUCH_TARGET_CLS}`} id="live-island-action" aria-label={`${ha.actionLabel} ${ha.title}`} title={`${ha.actionLabel} ${ha.title}`} onClick={(e) => { e.stopPropagation(); void executeHaQuickAction(ha); }}>
+          <Button type="button" variant="danger" size="xs" touchTarget className="live-island-action-pill" id="live-island-action" aria-label={`${ha.actionLabel} ${ha.title}`} title={`${ha.actionLabel} ${ha.title}`} onClick={(e) => { e.stopPropagation(); void executeHaQuickAction(ha); }}>
             {ha.actionLabel}
           </Button>
           {cycleButton}
@@ -435,7 +433,8 @@ export function NextUp(props: NextUpProps = {}) {
         type="button"
         variant="secondary"
         size="xs"
-        className={`live-island-btn cycle ${BUTTON_TOUCH_TARGET_CLS}`}
+        touchTarget
+        className="live-island-btn cycle"
         id="live-island-cycle"
         aria-label={`Switch live activity (${effectiveIdx + 1} of ${activities.length})`}
         title={`Switch live activity (${effectiveIdx + 1}/${activities.length})`}

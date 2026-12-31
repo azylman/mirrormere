@@ -70,29 +70,7 @@
 }
 
 @layer components {
-  /* Expanded 48px hit area for @azylman/aerial-ui Button size="xs" (no touchTarget prop in 0.1.47). */
-  .mm-touch-target-hit {
-    position: relative;
-    overflow: visible;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .mm-touch-target-hit::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    min-width: 3rem;
-    min-height: 3rem;
-    transform: translate(-50%, -50%);
-  }
-
   /* Video / live-view overlay surface helpers using canonical Aerial tokens */
-  .mm-video-badge {
-    background-color: rgb(var(--ae-media-scrim-rgb) / 0.8);
-  }
-
   .mm-video-spinner-backdrop {
     background-color: rgb(var(--ae-media-scrim-rgb) / 0.9);
   }
@@ -159,39 +137,13 @@
     box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--ae-ink) 75%, transparent);
   }
 
-  /* Moved to @layer utilities below so dynamic calendar event/day colors, pill colors, school-day badges, and drop-hover state override Card/Button/Badge utilities. */
-
-  .cf-special-wash-birthday {
-    background-image: linear-gradient(
-      to bottom,
-      rgb(var(--ae-accent-rgb) / 0.1),
-      rgb(var(--ae-accent-rgb) / 0.015) 45%,
-      transparent
-    );
-  }
-
-  .cf-special-wash-holiday {
-    background-image: linear-gradient(
-      to bottom,
-      rgb(var(--ae-warn-rgb) / 0.1),
-      rgb(var(--ae-warn-rgb) / 0.015) 45%,
-      transparent
-    );
-  }
-}
-
-/* Utilities layer overrides @azylman/aerial-ui Card/Button surface classes on dynamic calendar elements and dock drop targets. */
-@layer utilities {
+  /* Calendar dynamic CSS variable surfaces (rendered inside semantic containers, never overriding @azylman/aerial-ui utility classes). */
   .cf-event-solid-bg {
     background-color: var(--cf-event-color);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   .cf-event-edge-bg {
     background-color: var(--cf-event-bg);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   .cf-event-fg {
@@ -203,16 +155,11 @@
     border: 0;
     border-left: 3.5px solid var(--cf-event-color);
     border-radius: var(--ae-radius-md);
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
     color: color-mix(in srgb, var(--cf-event-color) 44%, var(--ae-ink));
   }
 
   .cf-event-untinted-border {
     border: 1px solid rgb(var(--ae-ink-rgb) / 0.12);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   .cf-pattern-dots-surface {
@@ -244,39 +191,28 @@
     background-color: rgb(var(--ae-ink-rgb) / 0.02);
   }
 
-  .cf-month-day-trigger {
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
   .cf-event-pill-colored {
     background-color: color-mix(in srgb, var(--pill-color) 14%, var(--ae-surface));
     color: color-mix(in srgb, var(--pill-color) 72%, var(--ae-ink));
   }
 
-  .weather-school-day-birthday-badge {
-    background-color: rgb(var(--ae-warn-rgb) / 0.92);
-    color: var(--ae-media-scrim);
-    box-shadow: 0 2px 6px rgb(var(--ae-media-scrim-rgb) / 0.45);
+  .cf-special-wash-birthday {
+    background-image: linear-gradient(
+      to bottom,
+      rgb(var(--ae-accent-rgb) / 0.1),
+      rgb(var(--ae-accent-rgb) / 0.015) 45%,
+      transparent
+    );
   }
 
-  .weather-school-day-style-badge {
-    background-color: rgb(var(--ae-media-scrim-rgb) / 0.76);
-    color: rgb(var(--ae-media-ink-rgb) / 0.9);
+  .cf-special-wash-holiday {
+    background-image: linear-gradient(
+      to bottom,
+      rgb(var(--ae-warn-rgb) / 0.1),
+      rgb(var(--ae-warn-rgb) / 0.015) 45%,
+      transparent
+    );
   }
-
-  .layout-editor-screen-pill.dock-drop-hover {
-    border-color: var(--ae-ok);
-    background-color: var(--ae-ok-soft);
-    color: var(--ae-ink);
-  }
-}
-
-@layer components {
 
   .cf-collapsed-gap-hatch {
     border-color: rgb(var(--ae-ink-rgb) / 0.14);

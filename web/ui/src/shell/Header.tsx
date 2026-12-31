@@ -1,3 +1,4 @@
+import { AppHeader } from '@azylman/aerial-ui/app-header';
 import { Card } from '@azylman/aerial-ui/card';
 import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { useEffect } from 'react';
@@ -40,7 +41,7 @@ export function HeaderVoice() {
         className="h-full w-full flex-row items-center justify-between"
       >
       <div
-        className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-2xl shadow-sm transition-[background-color] duration-[250ms] ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
+        className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-xl shadow-sm transition-[background-color] duration-[250ms] ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
         id="voice-indicator"
       >
         <span
@@ -115,16 +116,20 @@ export function Header({ timezone: propTimezone }: HeaderProps = {}) {
   }, [timezone]);
 
   return (
-    <header className="header-zone relative mb-4 box-border flex h-[88px] shrink-0 items-center justify-between overflow-visible rounded-3xl border-none bg-transparent px-2.5 pt-1 pb-0.5 shadow-none">
-      <Clock timezone={propTimezone} />
-      <NextUp timezone={propTimezone} />
-      <div className="header-right-cluster flex shrink-0 items-center gap-5">
-        <HeaderVideoButton />
-        <WeatherPill />
-        <HeaderSettingsMenu />
-        <StatusDot />
-      </div>
-      <HeaderVoice />
-    </header>
+    <div className="mb-4 h-[88px] shrink-0">
+      <AppHeader variant="transparent" sticky={false} blur={false} className="header-zone relative box-border h-full overflow-visible">
+        <div className="flex h-full w-full items-center justify-between gap-3">
+          <Clock timezone={propTimezone} />
+          <NextUp timezone={propTimezone} />
+          <div className="header-right-cluster flex shrink-0 items-center gap-5">
+            <HeaderVideoButton />
+            <WeatherPill />
+            <HeaderSettingsMenu />
+            <StatusDot />
+          </div>
+        </div>
+        <HeaderVoice />
+      </AppHeader>
+    </div>
   );
 }

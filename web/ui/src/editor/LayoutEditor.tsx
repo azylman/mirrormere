@@ -1,7 +1,12 @@
+import { AppHeader } from '@azylman/aerial-ui/app-header';
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
+import { Dialog } from '@azylman/aerial-ui/dialog';
+import { MaskIcon } from '@azylman/aerial-ui/icon';
 import { Toggle } from '@azylman/aerial-ui/toggle';
+import pinFilledUrl from '../assets/icons/pin-filled.svg';
+import pinOutlineUrl from '../assets/icons/pin-outline.svg';
 import {
   useEffect,
   useRef,
@@ -30,19 +35,11 @@ export interface LayoutEditorProps {
 }
 
 function PinFilledIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" className="ml-1 inline-block align-middle">
-      <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
-    </svg>
-  );
+  return <MaskIcon src={pinFilledUrl} size={12} className="ml-1 inline-block align-middle" />;
 }
 
 function PinOutlineIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="ml-1 inline-block align-middle">
-      <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
-    </svg>
-  );
+  return <MaskIcon src={pinOutlineUrl} size={12} className="ml-1 inline-block align-middle" />;
 }
 
 export function LayoutEditor({ fetchImpl }: LayoutEditorProps = {}) {
@@ -297,48 +294,68 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
   });
 
   return (
-    <div className="layout-editor-overlay fixed inset-0 z-[1000] flex flex-col bg-canvas font-sans text-ink select-none" id="layout-editor-overlay" data-prevent-screen-swipe="true">
-      <header className="header-zone layout-editor-toolbar flex shrink-0 items-center justify-between border-b border-border bg-surface px-6 py-3 shadow-sm">
-        <div className="layout-editor-status flex items-center gap-2 font-sans text-base font-extrabold tracking-wide text-ink" data-testid="layout-editor-status">
-          {occupied}/{totalCells} cells • Auto-spacer padded
-        </div>
-        {error && <div className="layout-editor-error rounded-full border border-danger bg-danger-soft px-3 py-1 text-sm font-bold text-danger">{error}</div>}
-        <div className="layout-editor-actions flex gap-2.5">
-          <Button
-            variant="danger"
-            size="md"
-            className="layout-editor-btn layout-editor-btn-reset"
-            type="button"
-            aria-label="Reset to Default"
-            onClick={() => void handleReset()}
-            disabled={saving || loading}
-          >
-            Reset to Default
-          </Button>
-          <Button
-            variant="secondary"
-            size="md"
-            className="layout-editor-btn layout-editor-btn-cancel"
-            type="button"
-            aria-label="Cancel"
-            onClick={() => { useDisplayStore.getState().setLayoutEditorOpen(false); }}
-            disabled={saving}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            className="layout-editor-btn layout-editor-btn-save"
-            type="button"
-            aria-label="Save Layout"
-            onClick={() => void handleSave()}
-            disabled={saving || loading}
-          >
-            {saving ? 'Saving...' : 'Save Layout'}
-          </Button>
-        </div>
-      </header>
+    <Dialog.Root
+      animated={false}
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          useDisplayStore.getState().setLayoutEditorOpen(false);
+        }
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Backdrop />
+        <Dialog.Popup
+          size="fullscreen"
+          flush
+          id="layout-editor-overlay"
+          className="layout-editor-overlay flex flex-col select-none"
+          data-prevent-screen-swipe="true"
+          aria-label="Layout Editor"
+        >
+          <AppHeader variant="bar" sticky={false} className="header-zone layout-editor-toolbar">
+            <div className="flex w-full items-center justify-between gap-2">
+              <div className="layout-editor-status flex items-center gap-2 font-sans text-base font-extrabold tracking-wide text-ink" data-testid="layout-editor-status">
+                {occupied}/{totalCells} cells • Auto-spacer padded
+              </div>
+              {error && <div className="layout-editor-error rounded-full border border-danger bg-danger-soft px-3 py-1 text-sm font-bold text-danger">{error}</div>}
+              <div className="layout-editor-actions flex gap-2.5">
+                <Button
+                  variant="danger"
+                  size="md"
+                  className="layout-editor-btn layout-editor-btn-reset"
+                  type="button"
+                  aria-label="Reset to Default"
+                  onClick={() => void handleReset()}
+                  disabled={saving || loading}
+                >
+                  Reset to Default
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  className="layout-editor-btn layout-editor-btn-cancel"
+                  type="button"
+                  aria-label="Cancel"
+                  onClick={() => { useDisplayStore.getState().setLayoutEditorOpen(false); }}
+                  disabled={saving}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  size="md"
+                  className="layout-editor-btn layout-editor-btn-save"
+                  type="button"
+                  aria-label="Save Layout"
+                  onClick={() => void handleSave()}
+                  disabled={saving || loading}
+                >
+                  {saving ? 'Saving...' : 'Save Layout'}
+                </Button>
+              </div>
+            </div>
+          </AppHeader>
 
       <main className="layout-editor-canvas relative flex flex-1 items-stretch justify-center overflow-hidden p-3.5">
         {loading ? (
@@ -355,7 +372,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
             {slotKeys.map(({ col, row }) => (
               <div
                 key={`slot-${col}-${row}`}
-                className="layout-editor-cell pointer-events-none rounded-2xl border border-dashed border-border bg-canvas"
+                className="layout-editor-cell pointer-events-none rounded-xl border border-dashed border-border bg-canvas"
                 data-col={col}
                 data-row={row}
                 style={{
@@ -367,7 +384,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
             {dragGhost && draggingId && (
               <div
-                className="layout-editor-ghost pointer-events-none z-[5] rounded-3xl border-2 border-dashed border-accent bg-accent-soft opacity-75 transition-[top,left,width,height] duration-[80ms] ease-out motion-reduce:transition-none"
+                className="layout-editor-ghost pointer-events-none z-[5] rounded-xl border-2 border-dashed border-accent bg-accent-soft opacity-75 transition-[top,left,width,height] duration-[80ms] ease-out motion-reduce:transition-none"
                 data-testid="layout-editor-ghost"
                 style={{
                   gridColumn: `${dragGhost.origin[0] + 1} / span ${dragGhost.dimensions[0]}`,
@@ -439,32 +456,36 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
       <footer className="layout-editor-dock flex shrink-0 items-center justify-center gap-2.5 border-t border-border bg-surface px-6 py-3 shadow-sm">
         {Array.from({ length: totalScreens }, (_, s) => (
-          <Button
-            key={`dock-screen-${s}`}
-            variant={activeScreen === s ? 'primary' : 'secondary'}
-            size="sm"
-            className={`layout-editor-screen-pill${activeScreen === s ? ' active' : ''}${dragHoverScreen === s ? ' dock-drop-hover scale-105' : ''}`}
-            type="button"
-            data-screen-index={s}
-            aria-label={`Screen ${s + 1}`}
-            onClick={() => { setActiveScreen(s); }}
-          >
-            Screen {s + 1}
-          </Button>
+          <span key={`dock-screen-${s}`} className={dragHoverScreen === s ? 'rounded-full ring-2 ring-ok ring-offset-2 ring-offset-surface' : undefined}>
+            <Button
+              variant={activeScreen === s ? 'primary' : 'secondary'}
+              size="sm"
+              className={`layout-editor-screen-pill${activeScreen === s ? ' active' : ''}${dragHoverScreen === s ? ' dock-drop-hover scale-105' : ''}`}
+              type="button"
+              data-screen-index={s}
+              aria-label={`Screen ${s + 1}`}
+              onClick={() => { setActiveScreen(s); }}
+            >
+              Screen {s + 1}
+            </Button>
+          </span>
         ))}
-        <Button
-          key="dock-screen-new"
-          variant="ghost"
-          size="sm"
-          className={`layout-editor-screen-pill new-screen-pill${dragHoverScreen === totalScreens ? ' dock-drop-hover scale-105' : ''}`}
-          type="button"
-          data-screen-index={totalScreens}
-          aria-label="Add New Screen"
-          onClick={() => { setActiveScreen(totalScreens); }}
-        >
-          + New Screen
-        </Button>
+        <span key="dock-screen-new" className={dragHoverScreen === totalScreens ? 'rounded-full ring-2 ring-ok ring-offset-2 ring-offset-surface' : undefined}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={`layout-editor-screen-pill new-screen-pill${dragHoverScreen === totalScreens ? ' dock-drop-hover scale-105' : ''}`}
+            type="button"
+            data-screen-index={totalScreens}
+            aria-label="Add New Screen"
+            onClick={() => { setActiveScreen(totalScreens); }}
+          >
+            + New Screen
+          </Button>
+        </span>
       </footer>
-    </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

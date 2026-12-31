@@ -1,4 +1,13 @@
 import { Badge, type BadgeTone } from '@azylman/aerial-ui/badge';
+import { MaskIcon } from '@azylman/aerial-ui/icon';
+import castUrl from '../../assets/icons/cast.svg';
+import pauseUrl from '../../assets/icons/pause.svg';
+import playUrl from '../../assets/icons/play.svg';
+import skipNextUrl from '../../assets/icons/skip-next.svg';
+import skipPrevUrl from '../../assets/icons/skip-prev.svg';
+import stopUrl from '../../assets/icons/stop.svg';
+import volumeMuteUrl from '../../assets/icons/volume-mute.svg';
+import volumeUrl from '../../assets/icons/volume.svg';
 import { Banner } from '@azylman/aerial-ui/banner';
 import { Button } from '@azylman/aerial-ui/button';
 import { IconButton } from '@azylman/aerial-ui/icon-button';
@@ -45,77 +54,35 @@ const BADGE_TONE: Readonly<Record<string, BadgeTone>> = {
 };
 
 function CastPrevIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-      <rect x="5" y="5" width="2.2" height="14" rx="0.6" />
-      <polygon points="19 5 8.5 12 19 19" />
-    </svg>
-  );
+  return <MaskIcon src={skipPrevUrl} size={18} />;
 }
 
 function CastPlayIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-      <polygon points="6.5 4 20 12 6.5 20" />
-    </svg>
-  );
+  return <MaskIcon src={playUrl} size={20} />;
 }
 
 function CastPauseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-      <rect x="6" y="4" width="4.2" height="16" rx="1" />
-      <rect x="13.8" y="4" width="4.2" height="16" rx="1" />
-    </svg>
-  );
+  return <MaskIcon src={pauseUrl} size={20} />;
 }
 
 function CastNextIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-      <polygon points="5 5 15.5 12 5 19" />
-      <rect x="16.8" y="5" width="2.2" height="14" rx="0.6" />
-    </svg>
-  );
+  return <MaskIcon src={skipNextUrl} size={18} />;
 }
 
 function CastStopIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-      <rect x="5.5" y="5.5" width="13" height="13" rx="1.8" />
-    </svg>
-  );
+  return <MaskIcon src={stopUrl} size={16} />;
 }
 
 function CastVolumeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
-      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-      <path d="M19 5a10 10 0 0 1 0 14" />
-    </svg>
-  );
+  return <MaskIcon src={volumeUrl} size={18} />;
 }
 
 function CastMutedIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
-      <line x1="22" y1="9" x2="16" y2="15" />
-      <line x1="16" y1="9" x2="22" y2="15" />
-    </svg>
-  );
+  return <MaskIcon src={volumeMuteUrl} size={18} />;
 }
 
 function CastArtworkFallbackIcon() {
-  return (
-    <svg className="h-1/3 w-1/3 max-h-16 max-w-16 min-h-8 min-w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2 16.1A5 5 0 0 1 5.9 20" />
-      <path d="M2 12.05A9 9 0 0 1 9.95 20" />
-      <path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" />
-      <line x1="2" y1="20" x2="2.01" y2="20" strokeWidth="2.5" />
-    </svg>
-  );
+  return <MaskIcon src={castUrl} size={48} className="max-w-16 min-w-8" />;
 }
 
 interface DevicePillStripProps {
@@ -389,7 +356,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
 
       <div className="cast-body cast-hero flex min-h-0 min-w-0 flex-1 flex-col gap-3 cast-wide:flex-row cast-wide:items-stretch cast-wide:gap-5 cast-wide:[container-name:cast-body] cast-wide:[container-type:size] cast-short-narrow:justify-center cast-short-narrow:gap-1.5 cast-short-wide:gap-3">
         <div className="cast-art-stage flex min-h-[72px] min-w-0 flex-1 items-center justify-center overflow-hidden [container-name:cast-art-stage] [container-type:size] cast-wide:min-h-0 cast-wide:flex-none cast-wide:justify-start cast-wide:overflow-visible cast-wide:[container-type:normal] cast-short-narrow:hidden">
-          <div className="cast-art-wrap flex h-[min(100cqw,100cqh)] w-[min(100cqw,100cqh)] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-surface-muted cast-wide:h-[min(100cqh,46cqw)] cast-wide:w-[min(100cqh,46cqw)] cast-wide:self-center">
+          <div className="cast-art-wrap flex h-[min(100cqw,100cqh)] w-[min(100cqw,100cqh)] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted cast-wide:h-[min(100cqh,46cqw)] cast-wide:w-[min(100cqh,46cqw)] cast-wide:self-center">
             <CastArtwork artworkUrl={artUrl} isCurrentPane={isCurrentPane} broken={isArtworkBroken} onError={handleArtworkError} />
           </div>
         </div>

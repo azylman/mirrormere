@@ -1,5 +1,13 @@
 import { Card } from '@azylman/aerial-ui/card';
+import { MaskIcon } from '@azylman/aerial-ui/icon';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
+import flairBirthdayUrl from '../../assets/icons/flair-birthday.svg';
+import flairDentistUrl from '../../assets/icons/flair-dentist.svg';
+import flairFlightUrl from '../../assets/icons/flair-flight.svg';
+import flairHolidayUrl from '../../assets/icons/flair-holiday.svg';
+import flairMovieUrl from '../../assets/icons/flair-movie.svg';
+import flairSportsUrl from '../../assets/icons/flair-sports.svg';
+import utensilsUrl from '../../assets/icons/utensils.svg';
 import type { CSSProperties, ReactElement } from 'react';
 import { formatCompactTimeLabel, formatEventTime, parseTimeMinutes, stripMealiePrefix } from './dateUtils';
 import type { FamilyDay, FamilyDayEvent, FamilyEvent, FamilyMember, FamilySpanEvent, FamilyViewModel, TimelineMarker, ViewMode } from './types';
@@ -107,31 +115,23 @@ export function detectDaySpecialStatus(dayEvents?: FamilyEvent[], members?: Fami
   return null;
 }
 
+const FLAIR_ICON_URLS: Readonly<Record<EventFlair, string>> = {
+  birthday: flairBirthdayUrl,
+  party: flairBirthdayUrl,
+  dentist: flairDentistUrl,
+  movie: flairMovieUrl,
+  flight: flairFlightUrl,
+  sports: flairSportsUrl,
+  holiday: flairHolidayUrl,
+};
+
 export function renderEventFlairWatermark(flair: EventFlair, isAllDay = false): ReactElement | null {
-  const inner = (() => {
-    switch (flair) {
-      case 'birthday':
-      case 'party':
-        return (<><path d="M9 14c-2.76 0-5-2.69-5-6a5 5 0 0 1 10 0c0 3.31-2.24 6-5 6Z" fill="currentColor" fillOpacity="0.25" /><path d="m8 14-1 2h2l-1-2" /><path d="M8 16c-.5 2-2 3-1 5" /><path d="M15 12c2.21 0 4-2.24 4-5a4 4 0 0 0-8 0" strokeDasharray="2 2" /></>);
-      case 'dentist':
-        return <path d="M7 3C4.5 3 3 5 3 7.5c0 3 1.5 6 2 9.5.5 3 2 4.5 3.5 4.5 1 0 1.5-1 2-3 .5-2 1.5-2 2-2s1.5 0 2 2c.5 2 1 3 2 3 1.5 0 3-1.5 3.5-4.5.5-3.5 2-6.5 2-9.5C22 5 20.5 3 18 3c-2 0-3.5 1.5-5.5 1.5S9 3 7 3Z" fill="currentColor" fillOpacity="0.25" />;
-      case 'movie':
-        return (<><path d="M7 10h10l-1.5 11h-7L7 10Z" fill="currentColor" fillOpacity="0.25" /><path d="M10 10v11M14 10v11" /><path d="M6 10c-.8-1.5.5-3.5 2-3.5 1 0 1.5.5 2 1 .5-.5 1-1 2-1s1.5.5 2 1c.5-.5 1-1 2-1 1.5 0 2.8 2 2 3.5" /></>);
-      case 'flight':
-        return <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 20.5 3c-1-1-3-.5-4.5 1L12.5 7.5 4.3 5.7c-.7-.1-1.3.3-1.4 1-.1.5.2 1 .6 1.3l6 4.5-3 3-2.5-.5c-.4-.1-.8.1-1 .4-.3.4-.2.9.2 1.2l2.5 1.8 1.8 2.5c.3.4.8.5 1.2.2.3-.2.5-.6.4-1l-.5-2.5 3-3 4.5 6c.3.4.8.7 1.3.6.7-.1 1.1-.7 1-1.4l-1.7-8.2Z" fill="currentColor" fillOpacity="0.25" />;
-      case 'sports':
-        return (<><circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity="0.25" /><path d="m12 7 3.5 2.5v4L12 16l-3.5-2.5v-4L12 7Z" /><path d="M12 7V3M15.5 9.5l3.5-2M15.5 13.5l3.5 2M12 16v4M8.5 13.5l-3.5 2M8.5 9.5l-3.5-2" /></>);
-      case 'holiday':
-        return <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z" fill="currentColor" fillOpacity="0.25" />;
-      default:
-        return null;
-    }
-  })();
-  if (!inner) return null;
+  const iconUrl = FLAIR_ICON_URLS[flair];
+  if (!iconUrl) return null;
   const posClass = isAllDay ? 'right-1 bottom-1/2 translate-y-1/2 opacity-25' : 'right-0.5 bottom-0.5 opacity-10';
   return (
-    <span className={`cf-event-flair-watermark absolute ${posClass} pointer-events-none flex items-center justify-center z-0 select-none [&_svg]:block`} aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{inner}</svg>
+    <span className={`cf-event-flair-watermark absolute ${posClass} pointer-events-none flex items-center justify-center z-0 select-none`} aria-hidden="true">
+      <MaskIcon src={iconUrl} size={20} />
     </span>
   );
 }
@@ -140,7 +140,7 @@ function MealiePillContent({ location, title }: { location?: string | undefined;
   return (
     <>
       <img src={location} alt="" className="w-[26px] h-[26px] rounded-sm object-cover shrink-0 shadow-sm" />
-      <svg className="cf-mealie-icon shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" /></svg>
+      <MaskIcon src={utensilsUrl} size={12} className="cf-mealie-icon" />
       <span className="overflow-hidden text-ellipsis whitespace-nowrap font-extrabold">{stripMealiePrefix(title)}</span>
     </>
   );

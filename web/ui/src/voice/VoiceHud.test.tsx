@@ -35,15 +35,16 @@ describe('VoiceHud and declarative voice system', () => {
   describe('constants & icons', () => {
     it('VoiceIcon renders correct SVG icons', () => {
       const { container } = render(<VoiceIcon kind="mic" />);
-      expect(container.querySelector('svg.mm-voice-icon-svg')).not.toBeNull();
-      expect(container.innerHTML).toContain('M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z');
+      const micIcon = container.querySelector('svg.mm-voice-icon-svg');
+      expect(micIcon).not.toBeNull();
+      expect(micIcon?.getAttribute('data-name')).toBe('mic');
 
       // Direct renders of think and sparkle
       const thinkRes = render(<VoiceIcon kind="think" />);
-      expect(thinkRes.container.innerHTML).toContain('M7.9 20A9 9 0 1 0 4 16.1L2 22Z');
+      expect(thinkRes.container.querySelector('svg.mm-voice-icon-svg')?.getAttribute('data-name')).toBe('chat');
 
       const sparkleRes = render(<VoiceIcon kind="sparkle" />);
-      expect(sparkleRes.container.innerHTML).toContain('m12 3-1.912 5.813');
+      expect(sparkleRes.container.querySelector('svg.mm-voice-icon-svg')?.getAttribute('data-name')).toBe('sparkle');
     });
   });
 

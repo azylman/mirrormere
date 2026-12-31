@@ -202,14 +202,14 @@ describe('PhotoCarouselWidget transport controls', () => {
     const prevBtn = container.querySelector('.photo-nav-prev') as HTMLButtonElement;
     const nextBtn = container.querySelector('.photo-nav-next') as HTMLButtonElement;
     expect(playPauseBtn.classList.contains('photo-nav-btn')).toBe(true);
-    expect(playPauseBtn.querySelectorAll('svg rect').length).toBe(2);
+    expect(playPauseBtn.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
     expect(playPauseBtn.textContent).toBe('');
-    expect(prevBtn.querySelector('svg polygon')).not.toBeNull();
-    expect(nextBtn.querySelector('svg polygon')).not.toBeNull();
+    expect(prevBtn.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
+    expect(nextBtn.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
 
     act(() => { fireEvent.click(playPauseBtn); });
     expect(playPauseBtn.getAttribute('aria-label')).toBe('Resume slideshow');
-    expect(playPauseBtn.querySelector('svg polygon')).not.toBeNull();
+    expect(playPauseBtn.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
     expect(playPauseBtn.textContent).toBe('');
 
     act(() => { fireEvent.click(nextBtn); });

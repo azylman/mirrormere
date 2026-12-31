@@ -1,6 +1,10 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Banner } from '@azylman/aerial-ui/banner';
+import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
+import dropletUrl from '../../assets/icons/droplet.svg';
+import umbrellaUrl from '../../assets/icons/umbrella.svg';
+import windUrl from '../../assets/icons/wind.svg';
 import { useEffect, useState, type CSSProperties } from 'react';
 import {
   DEFAULT_SCHOOL_DAY_THRESHOLDS, type DailyWeatherManifest, type DaypartSlot, type SchoolDayThresholds,
@@ -305,7 +309,7 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
       {slots.map((item) => (
         <div
           key={item.slot}
-          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-[14px] rounded-2xl overflow-hidden [contain:layout_paint]`}
+          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-[14px] rounded-xl overflow-hidden [contain:layout_paint]`}
           data-slot={item.slot}
           data-day={item.isTomorrow ? 'tomorrow' : 'today'}
           data-birthday={item.birthdayBanner ? 'true' : undefined}
@@ -317,7 +321,7 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
             </Badge>
           )}
           {activeStyleLabel && item.slot === 'evening' && (
-            <Badge tone="neutral" size="xs" className="weather-school-day-style-badge absolute top-[10px] right-3 z-[2] pointer-events-none">
+            <Badge surface="media-strong" size="xs" className="weather-school-day-style-badge absolute top-[10px] right-3 z-[2] pointer-events-none">
               <span className="font-bold tracking-wide">{activeStyleLabel}</span>
             </Badge>
           )}
@@ -347,12 +351,7 @@ function renderHourlySection({ hourly, widgetId }: WeatherHourlySectionProps) {
       ) : (
         <div className="weather-empty flex flex-col items-center justify-center flex-1 text-ink-muted text-sm gap-[6px]">
           <span className="empty-icon text-4xl mb-2">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" />
-              <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
-              <path d="M2 12h2" /><path d="M20 12h2" />
-              <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
-            </svg>
+            <Icon name="sun" size={24} />
           </span>
           <span className="empty-title text-base font-extrabold text-ink">No hourly forecast available</span>
         </div>
@@ -367,21 +366,15 @@ function renderMicroStats({ humidity, windSpeed, windUnit, precipProb }: Weather
   return (
     <div className="weather-micro-stats flex items-center justify-between pt-[10px] border-t border-border mt-auto shrink-0 group-has-[.weather-school-day-strip]/weather:hidden">
       <span className="weather-meta-stat weather-meta-humidity inline-flex items-center gap-[6px] text-sm font-extrabold text-ink-muted" title={`Humidity: ${humidity}`}>
-        <svg className="weather-meta-icon w-4 h-4 shrink-0 opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
-        </svg>
+        <span className="inline-flex shrink-0 opacity-85"><MaskIcon src={dropletUrl} size={16} className="weather-meta-icon" /></span>
         <span>{humidity}</span>
       </span>
       <span className="weather-meta-stat weather-meta-wind inline-flex items-center gap-[6px] text-sm font-extrabold text-ink-muted" title={`Wind: ${windSpeed} ${windUnit}`}>
-        <svg className="weather-meta-icon w-4 h-4 shrink-0 opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" /><path d="M9.6 4.6A2 2 0 1 1 11 8H2" /><path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
-        </svg>
+        <span className="inline-flex shrink-0 opacity-85"><MaskIcon src={windUrl} size={16} className="weather-meta-icon" /></span>
         <span>{windSpeed} {windUnit}</span>
       </span>
       <span className="weather-meta-stat weather-meta-precip inline-flex items-center gap-[6px] text-sm font-extrabold text-info" title={`Precipitation: ${precipProb}%`}>
-        <svg className="weather-meta-icon w-4 h-4 shrink-0 opacity-85 text-info" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M22 12a10.06 10.06 0 0 0-20 0Z" /><path d="M12 12v8a2 2 0 0 0 4 0" /><path d="M12 2v1" />
-        </svg>
+        <span className="inline-flex shrink-0 opacity-85 text-info"><MaskIcon src={umbrellaUrl} size={16} className="weather-meta-icon" /></span>
         <span>{precipProb}%</span>
       </span>
     </div>

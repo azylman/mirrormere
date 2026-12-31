@@ -46,11 +46,11 @@ describe('Hud component and declarative decomposition', () => {
       }
 
       const { container, rerender } = render(<IconWrapper count={1} />);
-      expect(container.querySelectorAll('svg').length).toBe(6);
+      expect(container.querySelectorAll('[data-slot="mask-icon"], [data-slot="icon"]').length).toBe(6);
 
       // Changing count busts React.memo shallow equality, calling the inner functions a second time
       rerender(<IconWrapper count={2} />);
-      expect(container.querySelectorAll('svg').length).toBe(6);
+      expect(container.querySelectorAll('[data-slot="mask-icon"], [data-slot="icon"]').length).toBe(6);
     });
   });
 
@@ -606,7 +606,7 @@ describe('Hud component and declarative decomposition', () => {
       expect(playBtn.getAttribute('title')).toBe('Play');
       const playIcon = container.querySelector('#video-hud-play-icon') as HTMLElement;
       expect(playIcon.getAttribute('data-icon')).toBe('play');
-      expect(playIcon.querySelector('polygon')).not.toBeNull();
+      expect(playIcon.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
 
       // Switch to playing state
       act(() => {
@@ -622,7 +622,7 @@ describe('Hud component and declarative decomposition', () => {
       expect(playBtn.getAttribute('aria-label')).toBe('Pause');
       expect(playBtn.getAttribute('title')).toBe('Pause');
       expect(playIcon.getAttribute('data-icon')).toBe('pause');
-      expect(playIcon.querySelectorAll('rect').length).toBe(2);
+      expect(playIcon.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
     });
   });
 

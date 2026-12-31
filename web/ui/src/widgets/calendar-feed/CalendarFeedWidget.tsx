@@ -1,7 +1,9 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Banner } from '@azylman/aerial-ui/banner';
 import { Card } from '@azylman/aerial-ui/card';
+import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
+import mapPinUrl from '../../assets/icons/map-pin.svg';
 import {
   useState,
   type CSSProperties,
@@ -133,22 +135,7 @@ export function CalendarFeedWidget({
       <div className="calendar-feed-header flex items-center justify-between pb-3 mb-3.5 border-b border-border shrink-0">
         <div className="calendar-header-title-row flex items-center gap-2.5">
           <div className="calendar-header-icon-box w-auto h-auto rounded-none bg-transparent text-danger flex items-center justify-center shrink-0">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="calendar-header-icon w-[19px] h-[19px]"
-            >
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
+            <Icon name="calendar" size={19} className="calendar-header-icon" />
           </div>
           <h2 className="calendar-header-title text-lg font-[650] text-ink m-0 tracking-tight">
             {customTitle || 'Upcoming'}
@@ -270,20 +257,9 @@ export function CalendarFeedWidget({
                             className="event-location-row flex items-center gap-1 text-xs font-semibold text-ink-muted whitespace-nowrap overflow-hidden text-ellipsis mt-0.5"
                             title={ev.location}
                           >
-                            <svg
-                              width="12"
-                              height="12"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              className="event-location-icon shrink-0 text-danger"
-                              aria-hidden="true"
-                            >
-                              <path
-                                d="M12 2C7.8 2 4.5 5.3 4.5 9.5C4.5 14.8 12 22 12 22C12 22 19.5 14.8 19.5 9.5C19.5 5.3 16.2 2 12 2Z"
-                                fill="currentColor"
-                              />
-                              <circle cx="12" cy="9.5" r="3.2" className="fill-surface" />
-                            </svg>
+                            <span className="inline-flex shrink-0 text-danger">
+                              <MaskIcon src={mapPinUrl} size={12} className="event-location-icon" />
+                            </span>
                             <span className="event-location-text whitespace-nowrap overflow-hidden text-ellipsis text-ink-muted">
                               {ev.location}
                             </span>
@@ -291,18 +267,22 @@ export function CalendarFeedWidget({
                         )}
                       </div>
                       {calName && (
-                        <Badge
-                          size="xs"
-                          tone={ev.color ? 'neutral' : 'accent'}
-                          className={`event-calendar-pill whitespace-nowrap shrink-0${ev.color ? ' cf-event-pill-colored' : ''}`}
-                          style={
-                            ev.color
-                              ? ({ '--pill-color': ev.color } as CSSProperties)
-                              : undefined
-                          }
-                        >
-                          <span className="font-bold tracking-normal">{calName}</span>
-                        </Badge>
+                        ev.color ? (
+                          <span
+                            className="event-calendar-pill cf-event-pill-colored inline-flex items-center rounded-full px-1.5 py-0 font-mono text-xs leading-4 font-medium whitespace-nowrap shrink-0 tabular-nums"
+                            style={{ '--pill-color': ev.color } as CSSProperties}
+                          >
+                            <span className="font-bold tracking-normal">{calName}</span>
+                          </span>
+                        ) : (
+                          <Badge
+                            size="xs"
+                            tone="accent"
+                            className="event-calendar-pill whitespace-nowrap shrink-0"
+                          >
+                            <span className="font-bold tracking-normal">{calName}</span>
+                          </Badge>
+                        )
                       )}
                       <StatusDot
                         size="xs"
@@ -320,23 +300,7 @@ export function CalendarFeedWidget({
       ) : (
         <div className="calendar-empty flex flex-col items-center justify-center h-full text-center text-ink-muted p-6">
           <span className="empty-icon text-4xl mb-2">
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-              <path d="m9 16 2 2 4-4" />
-            </svg>
+            <Icon name="calendar" size={24} />
           </span>
           <span className="empty-title text-base font-extrabold text-ink">
             All clear! Enjoy your day ✨

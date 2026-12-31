@@ -17,7 +17,7 @@ describe('WeatherPill component', () => {
     expect(container.querySelector('#weather-temp')?.textContent).toBe('--°');
     expect(container.querySelector('#weather-location')).toBeNull();
     expect(container.querySelector('#weather-desc')?.textContent).toBe('Sunny & Mild');
-    expect(container.querySelector('#weather-condition svg')).not.toBeNull();
+    expect(container.querySelector('#weather-condition [data-slot="mask-icon"]')).not.toBeNull();
   });
 
   it('renders weather details from header store', () => {
@@ -39,11 +39,10 @@ describe('WeatherPill component', () => {
     expect(container.querySelector('#weather-temp')?.textContent).toBe('68°F');
     expect(container.querySelector('#weather-location')).toBeNull();
     expect(container.querySelector('#weather-desc')?.textContent).toBe('Sunny & Mild');
-    const svg = container.querySelector('.mm-icon-weather-sunny');
-    expect(svg).not.toBeNull();
-    expect(svg?.getAttribute('width')).toBe('26');
-    expect(svg?.getAttribute('height')).toBe('26');
-    expect(svg?.querySelector('circle')).not.toBeNull();
+    const icon = container.querySelector<HTMLElement>('.mm-icon-weather-sunny');
+    expect(icon).not.toBeNull();
+    expect(icon?.style.width).toBe('26px');
+    expect(icon?.style.height).toBe('26px');
   });
 
   it('renders night weather condition with declarative SVG icon', () => {
@@ -64,9 +63,9 @@ describe('WeatherPill component', () => {
     const { container } = render(<WeatherPill />);
     expect(container.querySelector('#weather-temp')?.textContent).toBe('55°F');
     expect(container.querySelector('#weather-desc')?.textContent).toBe('Clear');
-    const svg = container.querySelector('.mm-icon-weather-clear-night');
-    expect(svg).not.toBeNull();
-    expect(svg?.querySelector('path')).not.toBeNull();
+    const icon = container.querySelector('.mm-icon-weather-clear-night');
+    expect(icon).not.toBeNull();
+    expect(icon?.getAttribute('data-slot')).toBe('mask-icon');
   });
 
   const weatherDescTests = [

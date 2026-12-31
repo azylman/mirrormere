@@ -269,7 +269,7 @@ describe('CalendarGridWidget', () => {
     expect(mealiePill?.getAttribute('data-mealie-decorated')).toBe('true');
     const pillImg = mealiePill?.querySelector('img');
     expect(pillImg?.getAttribute('src')).toBe('/hearth-api/mealie/image/tacos.jpg');
-    expect(mealiePill?.querySelector('svg.cf-mealie-icon')).not.toBeNull();
+    expect(mealiePill?.querySelector('.cf-mealie-icon')).not.toBeNull();
     expect(mealiePill?.textContent).toBe('Tacos Dinner');
   });
 

@@ -110,26 +110,26 @@ describe('LayoutEditor component', () => {
     const fetchMock = stubEditorFetch();
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
-    expect(container.querySelector('.layout-editor-loading')).not.toBeNull();
+    render(<LayoutEditor fetchImpl={fetchMock} />);
+    expect(document.querySelector('.layout-editor-loading')).not.toBeNull();
 
     await act(async () => {
       await Promise.resolve();
     });
 
-    expect(container.querySelector('.layout-editor-loading')).toBeNull();
-    expect(container.querySelector('#layout-editor-overlay')).not.toBeNull();
-    expect(container.querySelector('.layout-editor-grid')).not.toBeNull();
+    expect(document.querySelector('.layout-editor-loading')).toBeNull();
+    expect(document.querySelector('#layout-editor-overlay')).not.toBeNull();
+    expect(document.querySelector('.layout-editor-grid')).not.toBeNull();
 
     // 12 background drop slots
-    expect(container.querySelectorAll('.layout-editor-cell')).toHaveLength(12);
+    expect(document.querySelectorAll('.layout-editor-cell')).toHaveLength(12);
 
     // Toolbar reuses .header-zone and cards reuse .widget-card
-    expect(container.querySelector('.layout-editor-toolbar.header-zone')).not.toBeNull();
-    expect(container.querySelectorAll('.layout-editor-card.widget-card')).toHaveLength(3);
+    expect(document.querySelector('.layout-editor-toolbar.header-zone')).not.toBeNull();
+    expect(document.querySelectorAll('.layout-editor-card.widget-card')).toHaveLength(3);
 
     // Status shows occupied cell count: clock-1 (2) + weather-1 (2) + pinned-1 (2) = 6/12 cells
-    const status = container.querySelector('.layout-editor-status');
+    const status = document.querySelector('.layout-editor-status');
     expect(status?.textContent).toContain('6/12 cells • Auto-spacer padded');
   });
 
@@ -137,12 +137,12 @@ describe('LayoutEditor component', () => {
     const fetchMock = stubEditorFetch({}, 500, 'Server unavailable');
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await act(async () => {
       await Promise.resolve();
     });
 
-    expect(container.querySelector('.layout-editor-error')?.textContent).toContain(
+    expect(document.querySelector('.layout-editor-error')?.textContent).toContain(
       'fetch layout editor: HTTP 500',
     );
   });
@@ -151,12 +151,12 @@ describe('LayoutEditor component', () => {
     const fetchMock = stubEditorFetch();
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await act(async () => {
       await Promise.resolve();
     });
 
-    const cancelBtn = container.querySelector('.layout-editor-btn-cancel') as HTMLButtonElement;
+    const cancelBtn = document.querySelector('.layout-editor-btn-cancel') as HTMLButtonElement;
     expect(cancelBtn).not.toBeNull();
 
     act(() => {
@@ -172,10 +172,10 @@ describe('LayoutEditor component', () => {
     useDisplayStore.setState({ layoutEditorOpen: true });
     const loadScreensSpy = vi.spyOn(useDisplayStore.getState(), 'loadScreens');
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await settle();
 
-    const saveBtn = container.querySelector('.layout-editor-btn-save') as HTMLButtonElement;
+    const saveBtn = document.querySelector('.layout-editor-btn-save') as HTMLButtonElement;
     act(() => {
       fireEvent.click(saveBtn);
     });
@@ -200,19 +200,19 @@ describe('LayoutEditor component', () => {
     });
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await act(async () => {
       await Promise.resolve();
     });
     expect(callCount).toBe(1);
 
-    const saveBtn = container.querySelector('.layout-editor-btn-save') as HTMLButtonElement;
+    const saveBtn = document.querySelector('.layout-editor-btn-save') as HTMLButtonElement;
     await act(async () => {
       fireEvent.click(saveBtn);
       await Promise.resolve();
     });
 
-    expect(container.querySelector('.layout-editor-error')?.textContent).toContain(
+    expect(document.querySelector('.layout-editor-error')?.textContent).toContain(
       'save layout editor: HTTP 400',
     );
     expect(useDisplayStore.getState().layoutEditorOpen).toBe(true);
@@ -224,10 +224,10 @@ describe('LayoutEditor component', () => {
     useDisplayStore.setState({ layoutEditorOpen: true });
     const loadScreensSpy = vi.spyOn(useDisplayStore.getState(), 'loadScreens');
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await settle();
 
-    const resetBtn = container.querySelector('.layout-editor-btn-reset') as HTMLButtonElement;
+    const resetBtn = document.querySelector('.layout-editor-btn-reset') as HTMLButtonElement;
     act(() => {
       fireEvent.click(resetBtn);
     });
@@ -250,18 +250,18 @@ describe('LayoutEditor component', () => {
     });
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await act(async () => {
       await Promise.resolve();
     });
 
-    const resetBtn = container.querySelector('.layout-editor-btn-reset') as HTMLButtonElement;
+    const resetBtn = document.querySelector('.layout-editor-btn-reset') as HTMLButtonElement;
     await act(async () => {
       fireEvent.click(resetBtn);
       await Promise.resolve();
     });
 
-    expect(container.querySelector('.layout-editor-error')?.textContent).toContain(
+    expect(document.querySelector('.layout-editor-error')?.textContent).toContain(
       'reset layout editor: HTTP 403',
     );
     expect(useDisplayStore.getState().layoutEditorOpen).toBe(true);
@@ -271,12 +271,12 @@ describe('LayoutEditor component', () => {
     const fetchMock = stubEditorFetch();
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await act(async () => {
       await Promise.resolve();
     });
 
-    const pills = container.querySelectorAll('.layout-editor-screen-pill');
+    const pills = document.querySelectorAll('.layout-editor-screen-pill');
     expect(pills.length).toBeGreaterThanOrEqual(3); // Screen 1, Screen 2, + New Screen
 
     // Switch to Screen 2
@@ -285,35 +285,35 @@ describe('LayoutEditor component', () => {
     });
 
     // On Screen 2 (screen 1): tasks-1 (3x2) and pinned-1 (2x1) = 8 cells
-    const status = container.querySelector('.layout-editor-status');
+    const status = document.querySelector('.layout-editor-status');
     expect(status?.textContent).toContain('8/12 cells • Auto-spacer padded');
 
     // Cards visible on Screen 2: tasks-1 and pinned-1
-    expect(container.querySelectorAll('.layout-editor-card')).toHaveLength(2);
+    expect(document.querySelectorAll('.layout-editor-card')).toHaveLength(2);
 
     // Switch to + New Screen (index 2)
-    const newScreenPill = container.querySelector('.new-screen-pill') as HTMLElement;
+    const newScreenPill = document.querySelector('.new-screen-pill') as HTMLElement;
     act(() => {
       fireEvent.click(newScreenPill);
     });
     // On new screen (screen 2), only pinned-1 is visible
-    expect(container.querySelectorAll('.layout-editor-card')).toHaveLength(1);
+    expect(document.querySelectorAll('.layout-editor-card')).toHaveLength(1);
   });
 
   it('toggles pin on widget when pin button is clicked', async () => {
     const fetchMock = stubEditorFetch();
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await act(async () => {
       await Promise.resolve();
     });
 
-    const clockCard = container.querySelector('[data-widget-id="clock-1"]') as HTMLElement;
+    const clockCard = document.querySelector('[data-widget-id="clock-1"]') as HTMLElement;
     const pinBtn = clockCard.querySelector('.layout-editor-pin-btn') as HTMLButtonElement;
     expect(pinBtn.getAttribute('aria-label')).toBe('Pin Widget');
     expect(pinBtn.textContent.trim()).toBe('Pin');
-    expect(pinBtn.querySelector('svg')).not.toBeNull();
+    expect(pinBtn.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
 
     // Unpinned -> Pinned (at [0, 0] it collides with tasks-1 on screen 1, so toggle fails!)
     act(() => {
@@ -321,31 +321,31 @@ describe('LayoutEditor component', () => {
     });
     expect(pinBtn.getAttribute('aria-label')).toBe('Pin Widget');
     expect(pinBtn.textContent.trim()).toBe('Pin'); // Collided, stays unpinned
-    expect(pinBtn.querySelector('svg')).not.toBeNull();
+    expect(pinBtn.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
 
     // Pinned widget: pinned-1
-    const pinnedCard = container.querySelector('[data-widget-id="pinned-1"]') as HTMLElement;
+    const pinnedCard = document.querySelector('[data-widget-id="pinned-1"]') as HTMLElement;
     const unpinBtn = pinnedCard.querySelector('.layout-editor-pin-btn') as HTMLButtonElement;
     expect(unpinBtn.getAttribute('aria-label')).toBe('Unpin Widget');
     expect(unpinBtn.textContent.trim()).toBe('Pinned');
-    expect(unpinBtn.querySelector('svg')).not.toBeNull();
+    expect(unpinBtn.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
 
     act(() => {
       fireEvent.click(unpinBtn);
     });
     expect(unpinBtn.getAttribute('aria-label')).toBe('Pin Widget');
     expect(unpinBtn.textContent.trim()).toBe('Pin');
-    expect(unpinBtn.querySelector('svg')).not.toBeNull();
+    expect(unpinBtn.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
   });
 
   it('resizes widget when size chip is clicked', async () => {
     const fetchMock = stubEditorFetch();
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await settle();
 
-    const clockCard = container.querySelector('[data-widget-id="clock-1"]') as HTMLElement;
+    const clockCard = document.querySelector('[data-widget-id="clock-1"]') as HTMLElement;
     expect(clockCard.querySelector('.layout-editor-card-dim')?.textContent).toBe('2×1');
 
     const clockChips = clockCard.querySelectorAll('.layout-editor-size-chip');
@@ -358,7 +358,7 @@ describe('LayoutEditor component', () => {
     expect(clockCard.querySelector('.layout-editor-card-dim')?.textContent).toBe('2×2');
 
     // Click 4×2 chip on weather-1 (blocked due to collision with pinned-1)
-    const weatherCard = container.querySelector('[data-widget-id="weather-1"]') as HTMLElement;
+    const weatherCard = document.querySelector('[data-widget-id="weather-1"]') as HTMLElement;
     const weatherChips = weatherCard.querySelectorAll('.layout-editor-size-chip');
     act(() => {
       fireEvent.click(itemAt(weatherChips, 1));
@@ -370,10 +370,10 @@ describe('LayoutEditor component', () => {
     const fetchMock = stubEditorFetch();
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await settle();
 
-    const grid = container.querySelector('.layout-editor-grid') as HTMLElement;
+    const grid = document.querySelector('.layout-editor-grid') as HTMLElement;
     vi.spyOn(grid, 'getBoundingClientRect').mockReturnValue({
       left: 0,
       top: 0,
@@ -386,20 +386,20 @@ describe('LayoutEditor component', () => {
       toJSON: () => {},
     });
 
-    const clockCard = container.querySelector('[data-widget-id="clock-1"]') as HTMLElement;
+    const clockCard = document.querySelector('[data-widget-id="clock-1"]') as HTMLElement;
     clockCard.setPointerCapture = vi.fn();
     clockCard.releasePointerCapture = vi.fn();
 
     // PointerDown on clock-1
     fireEvent.pointerDown(clockCard, { pointerId: 1, clientX: 50, clientY: 50, button: 0 });
-    expect(container.querySelector('.layout-editor-ghost')).not.toBeNull();
+    expect(document.querySelector('.layout-editor-ghost')).not.toBeNull();
 
     // PointerMove to col 0, row 1 (x: 50, y: 150)
     fireEvent.pointerMove(clockCard, { pointerId: 1, clientX: 50, clientY: 150 });
 
     // PointerUp to drop
     fireEvent.pointerUp(clockCard, { pointerId: 1, clientX: 50, clientY: 150 });
-    expect(container.querySelector('.layout-editor-ghost')).toBeNull();
+    expect(document.querySelector('.layout-editor-ghost')).toBeNull();
 
     // clock-1 moved to row 1
     expect(clockCard.style.gridRow).toBe('2 / span 1');
@@ -439,10 +439,10 @@ describe('LayoutEditor component', () => {
     });
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await settle();
 
-    const grid = container.querySelector('.layout-editor-grid') as HTMLElement;
+    const grid = document.querySelector('.layout-editor-grid') as HTMLElement;
     vi.spyOn(grid, 'getBoundingClientRect').mockReturnValue({
       left: 0,
       top: 0,
@@ -455,7 +455,7 @@ describe('LayoutEditor component', () => {
       toJSON: () => {},
     });
 
-    const calendarCard = container.querySelector('[data-widget-id="family-calendar"]') as HTMLElement;
+    const calendarCard = document.querySelector('[data-widget-id="family-calendar"]') as HTMLElement;
     calendarCard.setPointerCapture = vi.fn();
     calendarCard.releasePointerCapture = vi.fn();
 
@@ -464,8 +464,8 @@ describe('LayoutEditor component', () => {
     fireEvent.pointerMove(calendarCard, { pointerId: 1, clientX: 450, clientY: 50 });
     fireEvent.pointerUp(calendarCard, { pointerId: 1, clientX: 450, clientY: 50 });
 
-    const weatherCard = container.querySelector('[data-widget-id="home-weather"]') as HTMLElement;
-    const tasksCard = container.querySelector('[data-widget-id="family-tasks"]') as HTMLElement;
+    const weatherCard = document.querySelector('[data-widget-id="home-weather"]') as HTMLElement;
+    const tasksCard = document.querySelector('[data-widget-id="family-tasks"]') as HTMLElement;
 
     expect(calendarCard.style.gridColumn).toBe('3 / span 4');
     expect(weatherCard.style.gridColumn).toBe('1 / span 2');
@@ -478,14 +478,14 @@ describe('LayoutEditor component', () => {
     const fetchMock = stubEditorFetch();
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await settle();
 
-    const clockCard = container.querySelector('[data-widget-id="clock-1"]') as HTMLElement;
+    const clockCard = document.querySelector('[data-widget-id="clock-1"]') as HTMLElement;
     clockCard.setPointerCapture = vi.fn();
     clockCard.releasePointerCapture = vi.fn();
 
-    const pills = container.querySelectorAll('.layout-editor-screen-pill');
+    const pills = document.querySelectorAll('.layout-editor-screen-pill');
     const screen2Pill = pills[1] as HTMLElement;
 
     (document as unknown as { elementFromPoint?: unknown }).elementFromPoint = () => screen2Pill;
@@ -495,7 +495,7 @@ describe('LayoutEditor component', () => {
     fireEvent.pointerUp(clockCard, { pointerId: 1, clientX: 300, clientY: 500 });
 
     // clock-1 moved to Screen 2 and activeScreen switched to Screen 2 (screen 1)
-    const cardsOnScreen2 = container.querySelectorAll('.layout-editor-card');
+    const cardsOnScreen2 = document.querySelectorAll('.layout-editor-card');
     const ids = Array.from(cardsOnScreen2).map((c) => c.getAttribute('data-widget-id'));
     expect(ids).toContain('clock-1');
   });
@@ -525,11 +525,11 @@ describe('LayoutEditor component', () => {
     });
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await settle();
 
-    const soleCard = container.querySelector('[data-widget-id="sole-0"]') as HTMLElement;
-    const newScreenPill = container.querySelector('.new-screen-pill') as HTMLElement;
+    const soleCard = document.querySelector('[data-widget-id="sole-0"]') as HTMLElement;
+    const newScreenPill = document.querySelector('.new-screen-pill') as HTMLElement;
     (document as unknown as { elementFromPoint?: unknown }).elementFromPoint = () => newScreenPill;
 
     fireEvent.pointerDown(soleCard, { pointerId: 1, clientX: 50, clientY: 50, button: 0 });
@@ -537,7 +537,7 @@ describe('LayoutEditor component', () => {
 
     // Screen 0 emptied, so tasks-1 compacted to screen 0 and sole-0 compacted to screen 1.
     // activeScreen must be 1 (where sole-0 lives), not uncompacted 2.
-    const cards = container.querySelectorAll('.layout-editor-card');
+    const cards = document.querySelectorAll('.layout-editor-card');
     const ids = Array.from(cards).map((c) => c.getAttribute('data-widget-id'));
     expect(ids).toContain('sole-0');
   });
@@ -576,23 +576,23 @@ describe('LayoutEditor component', () => {
     });
     useDisplayStore.setState({ layoutEditorOpen: true });
 
-    const { container } = render(<LayoutEditor fetchImpl={fetchMock} />);
+    render(<LayoutEditor fetchImpl={fetchMock} />);
     await settle();
 
     // Switch to Screen 2 (screen index 1)
-    const pills = container.querySelectorAll('.layout-editor-screen-pill');
+    const pills = document.querySelectorAll('.layout-editor-screen-pill');
     act(() => {
       fireEvent.click(itemAt(pills, 1));
     });
 
     // Unpinning pinned-1 while on Screen 2 keeps it on Screen 2
-    const pinnedCard = container.querySelector('[data-widget-id="pinned-1"]') as HTMLElement;
+    const pinnedCard = document.querySelector('[data-widget-id="pinned-1"]') as HTMLElement;
     const unpinBtn = pinnedCard.querySelector('.layout-editor-pin-btn') as HTMLButtonElement;
     act(() => {
       fireEvent.click(unpinBtn);
     });
     expect(
-      Array.from(container.querySelectorAll('.layout-editor-card')).map((c) =>
+      Array.from(document.querySelectorAll('.layout-editor-card')).map((c) =>
         c.getAttribute('data-widget-id'),
       ),
     ).toContain('pinned-1');
@@ -601,13 +601,13 @@ describe('LayoutEditor component', () => {
     act(() => {
       fireEvent.click(unpinBtn);
     });
-    const tasksCard = container.querySelector('[data-widget-id="tasks-1"]') as HTMLElement;
+    const tasksCard = document.querySelector('[data-widget-id="tasks-1"]') as HTMLElement;
     const tasksPinBtn = tasksCard.querySelector('.layout-editor-pin-btn') as HTMLButtonElement;
     act(() => {
       fireEvent.click(tasksPinBtn);
     });
     expect(
-      Array.from(container.querySelectorAll('.layout-editor-card')).map((c) =>
+      Array.from(document.querySelectorAll('.layout-editor-card')).map((c) =>
         c.getAttribute('data-widget-id'),
       ),
     ).toContain('clock-1');

@@ -1,4 +1,5 @@
 import { Button } from '@azylman/aerial-ui/button';
+import { Icon } from '@azylman/aerial-ui/icon';
 import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import { useEffect, useRef, useState } from 'react';
@@ -42,7 +43,7 @@ declare global {
 }
 
 const LAYER_BASE = 'absolute inset-0 m-auto backface-hidden will-change-[opacity]';
-const LAYER_CONTAIN = `${LAYER_BASE} max-w-[calc(100%-28px)] max-h-[calc(100%-28px)] w-auto h-auto object-contain object-center rounded-2xl shadow-xl`;
+const LAYER_CONTAIN = `${LAYER_BASE} max-w-[calc(100%-28px)] max-h-[calc(100%-28px)] w-auto h-auto object-contain object-center rounded-xl shadow-xl`;
 const LAYER_COVER = `${LAYER_BASE} max-w-full max-h-full w-full h-full object-cover object-[50%_25%] rounded-none shadow-none`;
 const BACKDROP_LAYER = 'absolute -inset-[30px] w-[calc(100%+60px)] h-[calc(100%+60px)] object-cover blur-2xl saturate-125 brightness-75 scale-[1.08] backface-hidden will-change-[opacity]';
 const FADE_CLS = (active: boolean) => (active ? 'transition-opacity duration-[850ms] ease-in-out' : 'transition-none');
@@ -66,9 +67,7 @@ function PhotoCarouselEmpty({ source, needsAuth, syncError, albumUrl }: PhotoCar
   return (
     <div className="photo-empty flex flex-col items-center justify-center h-full text-center gap-2 p-6 text-ink-muted">
       <span className="empty-icon text-3xl mb-2">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-        </svg>
+        <Icon name="photos" size={24} />
       </span>
       <span className="empty-title text-sm font-bold text-ink-muted">{emptyTitle}</span>
       {canConnect && (
@@ -456,13 +455,13 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
   const showAlbumName = (Array.isArray(config?.albums) && config.albums.length > 1) || hasMultiplePhotoAlbums(photos);
 
   return (
-    <div ref={rootRef} className="widget-photo-carousel dither relative flex-1 w-full h-full min-h-0 overflow-hidden p-0 bg-surface border-0 rounded-3xl shadow-none box-border select-none" data-fit={active.renderFit} data-has-backdrop={hasBackdrop ? 'true' : 'false'}>
+    <div ref={rootRef} className="widget-photo-carousel dither relative flex-1 w-full h-full min-h-0 overflow-hidden p-0 bg-surface border-0 rounded-xl shadow-none box-border select-none" data-fit={active.renderFit} data-has-backdrop={hasBackdrop ? 'true' : 'false'}>
       {!hasLoaded ? (
         <PhotoCarouselLoading />
       ) : photos.length === 0 ? (
         <PhotoCarouselEmpty source={source} needsAuth={needsAuth} syncError={syncError} albumUrl={albumUrl} />
       ) : (
-        <div className="photo-viewport dither absolute inset-0 w-full h-full overflow-hidden rounded-3xl flex items-center justify-center bg-surface">
+        <div className="photo-viewport dither absolute inset-0 w-full h-full overflow-hidden rounded-xl flex items-center justify-center bg-surface">
           <PhotoBackdrop currentUrl={current.backdropUrl} nextUrl={next.backdropUrl} isTransitioning={isTransitioning} hasBackdrop={hasBackdrop} isCurrentPane={isCurrentPane} />
           {photos.length > 1 && <Button type="button" variant="ghost" size="touch" className="photo-stage-hit-target absolute inset-0 z-[2] size-full touch-manipulation" aria-label="Previous or next photo" onClick={handleStageClick} />}
           <PhotoForeground
