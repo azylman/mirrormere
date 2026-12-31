@@ -227,7 +227,7 @@ export function CalendarAllDayBand({
               const flair = eventFlair && !isMealie ? detectEventFlair(ev.title) : null;
               const { style, toneClass } = buildEventTone(ev, isMealie);
               return (
-                <Card key={ev.id} variant="inset" padding="none" className="cf-edge-band cf-allday-band-local flex flex-col gap-0.5 shrink-0">
+                <Card key={ev.id} variant="recessed" padding="none" className="cf-edge-band cf-allday-band-local flex flex-col gap-0.5 shrink-0">
                   <Card
                     interactive padding="none"
                     className={`cf-event cf-allday cf-event-clickable${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} relative touch-manipulation overflow-hidden ${isMealie ? 'flex-row items-center gap-1.5' : 'text-left'} ${toneClass}`}
@@ -281,7 +281,7 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
             if (ev.color) colorVars['--cf-event-bg'] = ev.color;
             if (ev.text_color) colorVars['--cf-event-fg'] = ev.text_color;
             return (
-              <Card key={ev.id} variant="inset" padding="none" className={`cf-edge-band ${isEarly ? 'cf-early-band' : 'cf-late-band'} flex flex-col gap-0.5 shrink-0`}>
+              <Card key={ev.id} variant="recessed" padding="none" className={`cf-edge-band ${isEarly ? 'cf-early-band' : 'cf-late-band'} flex flex-col gap-0.5 shrink-0`}>
                 <Card
                   interactive padding="none"
                   className={`cf-edge-event cf-event-clickable${eventPatternClass(ev.pattern)} overflow-hidden text-left touch-manipulation${ev.color ? ' cf-event-edge-bg' : ''}${ev.text_color ? ' cf-event-fg' : ''}`}
@@ -387,7 +387,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
       {hasOwnerDots ? (
         <span className="cf-event-owner-dots absolute top-[3px] right-[3px] inline-flex items-center gap-0.5 pointer-events-none z-[2]" aria-hidden="true">
           {ownerDotColors.map((color, idx) => (
-            <StatusDot key={idx} size="xs" {...(color ? { color } : { tone: 'accent' })} className="cf-event-owner-dot cf-event-owner-dot-ring" />
+            <StatusDot key={idx} {...(color ? { color } : { tone: 'accent' })} className="cf-event-owner-dot cf-event-owner-dot-ring" />
           ))}
         </span>
       ) : null}
@@ -424,7 +424,7 @@ function CalendarDayMealBar({ meals, dayDate, onOpenModal }: { meals?: FamilyEve
         return (
           <div key={ev.id} className="min-h-[128px] h-[128px] flex flex-col">
             <Card
-              interactive padding="none" tone="warn" elevation="sm"
+              interactive padding="none" tone="warn"
               className={`cf-event cf-mealie-bar cf-mealie-card cf-event-clickable${eventPatternClass(ev.pattern)} relative h-full overflow-hidden flex flex-col justify-between touch-manipulation`}
               data-event-id={ev.id} data-event-title={ev.title} data-event-allday="true"
               data-event-location={ev.location} data-event-image-url={imgSrc}

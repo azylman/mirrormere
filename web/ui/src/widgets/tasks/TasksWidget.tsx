@@ -110,7 +110,7 @@ function renderTasksHeader(title: string, stats?: { remaining: number; total: nu
 function renderTasksEmptyState() {
   return (
     <div className="tasks-empty flex flex-col items-center justify-center h-full text-center gap-1 p-3">
-      <IconBadge tone="ok" size="lg" shape="circle" className="tasks-empty-icon mb-1" aria-hidden="true">
+      <IconBadge tone="ok" size="md" className="tasks-empty-icon mb-1" aria-hidden="true">
         <Icon name="check-circle" size={26} strokeWidth={2.5} />
       </IconBadge>
       <span className="empty-title text-base font-extrabold text-ink">All tasks completed!</span>
@@ -161,9 +161,8 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
   return (
     <Card
       key={itemId}
-      variant={isDone ? 'inset' : 'default'}
-      padding="xs"
-      elevation="sm"
+      variant={isDone ? 'recessed' : 'default'}
+      padding="none"
       interactive
       render={
         <button
@@ -179,14 +178,14 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
       data-completing={isCompleting ? 'true' : undefined}
       data-pending-undo={isPendingUndo ? 'true' : undefined}
     >
-      <div className={`flex flex-1 min-w-0 items-center gap-[10px]${opacityClass}`}>
+      <div className={`flex flex-1 min-w-0 items-center gap-[10px] px-2.5 py-2${opacityClass}`}>
         <div className="task-check-glyph flex items-center justify-center shrink-0">
           {isDone ? (
-            <IconBadge tone="ok" size="xs" shape="circle" className="task-checkbox-done" aria-hidden="true">
+            <IconBadge tone="ok" size="sm" className="task-checkbox-done" aria-hidden="true">
               <Icon name="check" size={11} strokeWidth={3.5} />
             </IconBadge>
           ) : (
-            <IconBadge tone="accent" size="xs" shape="circle" className="task-checkbox-ring" aria-hidden="true" />
+            <IconBadge tone="accent" size="sm" className="task-checkbox-ring" aria-hidden="true" />
           )}
         </div>
         <div className="task-body flex flex-col overflow-hidden flex-1 min-w-0 gap-[2px]">
@@ -200,7 +199,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
                 <span className="task-tag-assignee text-ink-muted">@{assignee}</span>
               ) : null}
               {dueDate ? (
-                <Badge tone="danger" size="xs" className="task-tag-due">
+                <Badge tone="danger" size="sm" className="task-tag-due">
                   <span className="font-extrabold">{dueDate}</span>
                 </Badge>
               ) : null}
@@ -208,7 +207,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
           )}
         </div>
         {isPendingUndo && (
-          <Badge tone="accent" size="xs" className="task-undo-badge ml-auto shrink-0" aria-label="Tap to undo">
+          <Badge tone="accent" size="sm" className="task-undo-badge ml-auto shrink-0" aria-label="Tap to undo">
             <span className="font-bold">Undo</span>
           </Badge>
         )}
@@ -369,7 +368,7 @@ export function TasksWidget({ id }: WidgetComponentProps) {
   return (
     <div className="widget-tasks flex flex-col flex-1 min-h-0 w-full h-full">
       {isError && (
-        <Banner tone="danger" size="sm" icon={<span className="error-icon">⚠</span>} className="widget-error-banner mb-[6px] shrink-0">
+        <Banner tone="danger" icon={<span className="error-icon">⚠</span>} className="widget-error-banner mb-[6px] shrink-0">
           Widget Error
         </Banner>
       )}

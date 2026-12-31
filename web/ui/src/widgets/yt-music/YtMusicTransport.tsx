@@ -1,6 +1,5 @@
 import { Button } from '@azylman/aerial-ui/button';
 import { MaskIcon } from '@azylman/aerial-ui/icon';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { Slider } from '@azylman/aerial-ui/slider';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import shuffleUrl from '../../assets/icons/shuffle.svg';
@@ -44,8 +43,9 @@ export function YtMusicTransport({
       <div className="transport flex shrink-0 items-center gap-[clamp(6px,1.3cqmin,12px)]">
         <Toggle
           type="button"
-          variant="pill"
-          size="touch"
+          variant="segmented"
+          size="md"
+          touchTarget
           pressed={Boolean(np.shuffle)}
           className={`ctrl-btn${np.shuffle ? ' active' : ''}`}
           id="btn-shuffle"
@@ -55,13 +55,14 @@ export function YtMusicTransport({
         >
           <MaskIcon src={shuffleUrl} size={16} />
         </Toggle>
-        <IconButton type="button" variant="ghost" size="touch" className="ctrl-btn" id="btn-prev" title="Previous" aria-label="Previous" onClick={onPrev}>
+        <Button type="button" variant="ghost" size="md" iconOnly touchTarget className="ctrl-btn" id="btn-prev" title="Previous" aria-label="Previous" onClick={onPrev}>
           <YtMusicPrevIcon />
-        </IconButton>
+        </Button>
         <Button
           type="button"
           variant="primary"
-          size="touch"
+          size="md"
+          touchTarget
           className="ctrl-btn play-main"
           id="btn-play"
           title={isPlaying ? 'Pause' : 'Play'}
@@ -70,12 +71,12 @@ export function YtMusicTransport({
         >
           {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
         </Button>
-        <IconButton type="button" variant="ghost" size="touch" className="ctrl-btn" id="btn-next" title="Next" aria-label="Next" onClick={onNext}>
+        <Button type="button" variant="ghost" size="md" iconOnly touchTarget className="ctrl-btn" id="btn-next" title="Next" aria-label="Next" onClick={onNext}>
           <YtMusicNextIcon />
-        </IconButton>
-        <IconButton type="button" variant="ghost" size="touch" className="ctrl-btn" id="btn-stop" title="Stop" aria-label="Stop" onClick={onStop}>
+        </Button>
+        <Button type="button" variant="ghost" size="md" iconOnly touchTarget className="ctrl-btn" id="btn-stop" title="Stop" aria-label="Stop" onClick={onStop}>
           <YtMusicStopIcon />
-        </IconButton>
+        </Button>
       </div>
       <div className="vol-wrap flex w-[clamp(110px,17cqw,175px)] shrink-0 items-center gap-1.5" data-prevent-screen-swipe="">
         <span className="inline-flex items-center text-xs" aria-hidden="true">
@@ -84,7 +85,8 @@ export function YtMusicTransport({
         <Slider.Root
           id="vol-slider"
           className="vol-slider w-full min-w-0 cursor-pointer touch-none justify-center"
-          size="touch"
+          size="md"
+          touchTarget
           tone="danger"
           min={0}
           max={100}

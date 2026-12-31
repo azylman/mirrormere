@@ -127,7 +127,7 @@ export function CalendarFeedWidget({
   return (
     <div className="widget-calendar widget-calendar-feed flex flex-col flex-1 min-h-0 w-full h-full relative overflow-hidden p-0 bg-transparent border-0 shadow-none box-border">
       {isError && (
-        <Banner tone="danger" size="sm" icon={<span className="error-icon">⚠</span>} className="widget-error-banner mb-[6px] shrink-0">
+        <Banner tone="danger" icon={<span className="error-icon">⚠</span>} className="widget-error-banner mb-[6px] shrink-0">
           Widget Error
         </Banner>
       )}
@@ -148,7 +148,6 @@ export function CalendarFeedWidget({
               {activeCalendars.map((cal, idx) => (
                 <StatusDot
                   key={idx}
-                  size="sm"
                   tone="danger"
                   ring
                   {...(cal.color ? { color: cal.color } : {})}
@@ -202,7 +201,7 @@ export function CalendarFeedWidget({
                 </Badge>
                 <div className="day-divider-line flex-1 h-px bg-border" />
               </div>
-              <Card variant="inset" padding="none" className="calendar-day-card">
+              <Card variant="recessed" padding="none" className="calendar-day-card">
                 {group.events.map((ev, evIdx) => {
                   const evId = ev.id || `${ev.title}-${ev.start}-${evIdx}`;
                   const isAllDay = Boolean(ev.all_day || ev.allDay);
@@ -210,8 +209,8 @@ export function CalendarFeedWidget({
                   return (
                     <Card
                       key={evId}
-                      variant="inset"
-                      padding="xs"
+                      variant="recessed"
+                      padding="none"
                       interactive
                       render={
                         <button
@@ -219,12 +218,13 @@ export function CalendarFeedWidget({
                           onClick={() => { handleActivateEvent(ev, evId, isAllDay, group.date); }}
                         />
                       }
-                      className="calendar-event-item cf-event-clickable flex-row items-center gap-3 w-full touch-manipulation transition-[background-color] duration-150 ease-out active:brightness-125"
+                      className="calendar-event-item cf-event-clickable w-full touch-manipulation transition-[background-color] duration-150 ease-out active:brightness-125"
                       data-event-id={ev.id ?? ''}
                       data-event-start={ev.start}
                       data-event-end={ev.end ?? ''}
                       data-event-allday={isAllDay ? 'true' : 'false'}
                     >
+                      <span className="flex w-full flex-row items-center gap-3 px-2.5 py-2">
                       <Card variant="recessed" padding="none" className="event-time-col w-[52px] min-w-[52px] items-center justify-center shrink-0">
                         <div className="flex flex-col items-center justify-center py-[3px]">
                           {isAllDay ? (
@@ -276,7 +276,7 @@ export function CalendarFeedWidget({
                           </span>
                         ) : (
                           <Badge
-                            size="xs"
+                            size="sm"
                             tone="accent"
                             className="event-calendar-pill whitespace-nowrap shrink-0"
                           >
@@ -285,11 +285,11 @@ export function CalendarFeedWidget({
                         )
                       )}
                       <StatusDot
-                        size="xs"
                         tone="danger"
                         {...(ev.color ? { color: ev.color } : {})}
                         className="event-accent-dot"
                       />
+                      </span>
                     </Card>
                   );
                 })}

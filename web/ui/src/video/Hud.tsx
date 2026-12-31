@@ -1,4 +1,4 @@
-import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Button } from '@azylman/aerial-ui/button';
 import {
   HudPauseIcon,
   HudPlayIcon,
@@ -86,15 +86,17 @@ export function Hud(props: HudProps = {}) {
         onMuteToggle={handleMuteToggle}
       />
 
-      {/* Scale IconButton size="touch" (48px) to the 104px kiosk target without violating tsx-ui-component-override. */}
+      {/* Scale Button iconOnly touchTarget (48px) to the 104px kiosk target without violating tsx-ui-component-override. */}
       <div
         className="pointer-events-none absolute top-1/2 left-1/2 z-[85] -translate-x-1/2 -translate-y-1/2 scale-[2.1667]"
         style={{ display: isPlaybackActive ? '' : 'none' }}
       >
-        <IconButton
+        <Button
           type="button"
           variant="secondary"
-          size="touch"
+          size="md"
+          iconOnly
+          touchTarget
           id="video-hud-play-btn"
           className={`video-hud-btn video-hud-play video-hud-play-center${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
           aria-label={isPaused ? 'Play' : 'Pause'}
@@ -113,7 +115,7 @@ export function Hud(props: HudProps = {}) {
           >
             {isPaused ? <HudPlayIcon /> : <HudPauseIcon />}
           </span>
-        </IconButton>
+        </Button>
       </div>
 
       <HudTransportBar

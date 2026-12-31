@@ -1,7 +1,6 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { useEffect, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { useDocumentVisible } from '../lifecycle/visibility';
@@ -184,14 +183,14 @@ function renderYtMusicIsland(
       <Card
         className={`${ISLAND_PILL_CLS}${isPlaying ? ' is-playing' : ' is-paused'}`}
         id="next-event-pill"
-        padding="xs"
-        elevation="sm"
+        padding="none"
         data-live-island="yt-music"
         title={mediaTitle}
         onClick={onClick}
       >
+        <div className="flex flex-row items-center gap-2.5 px-3 py-1.5">
         <Card
-          variant="inset"
+          variant="recessed"
           padding="none"
           interactive
           className={ISLAND_TRIGGER_CLS}
@@ -204,13 +203,14 @@ function renderYtMusicIsland(
           </div>
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
-          <IconButton type="button" variant="danger" size="sm" touchTarget className="live-island-btn play-pause" id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('play_pause', ytmState); }}>
+          <Button type="button" variant="danger" size="sm" iconOnly touchTarget className="live-island-btn play-pause" id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('play_pause', ytmState); }}>
             {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
-          </IconButton>
-          <IconButton type="button" variant="secondary" size="sm" touchTarget className="live-island-btn next" id="live-island-next" aria-label="Next" title="Next" onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('next', ytmState); }}>
+          </Button>
+          <Button type="button" variant="secondary" size="sm" iconOnly touchTarget className="live-island-btn next" id="live-island-next" aria-label="Next" title="Next" onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('next', ytmState); }}>
             <YtMusicNextIcon />
-          </IconButton>
+          </Button>
           {cycleButton}
+        </div>
         </div>
       </Card>
     </div>
@@ -228,14 +228,14 @@ function renderHaIsland(
       <Card
         className={`${ISLAND_PILL_CLS} is-playing`}
         id="next-event-pill"
-        padding="xs"
-        elevation="sm"
+        padding="none"
         data-live-island={ha.kind}
         title={`${ha.title} — ${ha.subtitle}`}
         onClick={onClick}
       >
+        <div className="flex flex-row items-center gap-2.5 px-3 py-1.5">
         <Card
-          variant="inset"
+          variant="recessed"
           padding="none"
           interactive
           className={ISLAND_TRIGGER_CLS}
@@ -248,10 +248,11 @@ function renderHaIsland(
           </div>
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
-          <Button type="button" variant="danger" size="xs" touchTarget className="live-island-action-pill" id="live-island-action" aria-label={`${ha.actionLabel} ${ha.title}`} title={`${ha.actionLabel} ${ha.title}`} onClick={(e) => { e.stopPropagation(); void executeHaQuickAction(ha); }}>
+          <Button type="button" variant="danger" size="sm" touchTarget className="live-island-action-pill" id="live-island-action" aria-label={`${ha.actionLabel} ${ha.title}`} title={`${ha.actionLabel} ${ha.title}`} onClick={(e) => { e.stopPropagation(); void executeHaQuickAction(ha); }}>
             {ha.actionLabel}
           </Button>
           {cycleButton}
+        </div>
         </div>
       </Card>
     </div>
@@ -290,14 +291,14 @@ function renderPlexIsland(
       <Card
         className={`${ISLAND_PILL_CLS}${isPlaying ? ' is-playing' : ' is-paused'}`}
         id="next-event-pill"
-        padding="xs"
-        elevation="sm"
+        padding="none"
         data-live-island="plex"
         title={`${plex.title} — ${subtitle}`}
         onClick={onClick}
       >
+        <div className="flex flex-row items-center gap-2.5 px-3 py-1.5">
         <Card
-          variant="inset"
+          variant="recessed"
           padding="none"
           interactive
           className={ISLAND_TRIGGER_CLS}
@@ -310,13 +311,14 @@ function renderPlexIsland(
           </div>
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
-          <IconButton type="button" variant="danger" size="sm" touchTarget className="live-island-btn play-pause" id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('play_pause', plex); }}>
+          <Button type="button" variant="danger" size="sm" iconOnly touchTarget className="live-island-btn play-pause" id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('play_pause', plex); }}>
             {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
-          </IconButton>
-          <IconButton type="button" variant="secondary" size="sm" touchTarget className="live-island-btn stop" id="live-island-stop" aria-label="Stop" title="Stop" onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('stop', plex); }}>
+          </Button>
+          <Button type="button" variant="secondary" size="sm" iconOnly touchTarget className="live-island-btn stop" id="live-island-stop" aria-label="Stop" title="Stop" onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('stop', plex); }}>
             ✕
-          </IconButton>
+          </Button>
           {cycleButton}
+        </div>
         </div>
       </Card>
     </div>
@@ -334,19 +336,20 @@ function renderUpcomingPill(
   return (
     <div className="header-next-event flex min-w-0 flex-1 items-center justify-center overflow-hidden px-4" id="header-next-event" style={{ display: resolved ? '' : 'none' }}>
       <Card
-        className={`${pillClass} box-border inline-flex max-w-[min(480px,42vw)] min-w-0 flex-row items-center gap-3 overflow-hidden`}
+        className={`${pillClass} box-border inline-flex max-w-[min(480px,42vw)] min-w-0 overflow-hidden`}
         id="next-event-pill"
-        padding="xs"
-        elevation="sm"
+        padding="none"
         interactive
         render={<button type="button" title={pillTitle} onClick={onClick} />}
       >
-        <span className={`next-event-label shrink-0 text-xs font-extrabold tracking-wider uppercase${labelTone}`} id="next-event-label">{resolved?.label ?? 'NEXT'}</span>
-        <span className="next-event-time shrink-0 font-mono text-sm font-bold whitespace-nowrap text-ink-muted tabular-nums" id="next-event-time">{resolved?.timeStr ?? '--:--'}</span>
-        <span className="next-event-title min-w-0 max-w-[220px] flex-1 overflow-hidden text-sm font-bold text-ellipsis whitespace-nowrap text-ink" id="next-event-title" title={resolved?.title ?? undefined}>
-          {resolved?.title ?? '--'}
+        <span className="flex min-w-0 flex-row items-center gap-3 px-3 py-2">
+          <span className={`next-event-label shrink-0 text-xs font-extrabold tracking-wider uppercase${labelTone}`} id="next-event-label">{resolved?.label ?? 'NEXT'}</span>
+          <span className="next-event-time shrink-0 font-mono text-sm font-bold whitespace-nowrap text-ink-muted tabular-nums" id="next-event-time">{resolved?.timeStr ?? '--:--'}</span>
+          <span className="next-event-title min-w-0 max-w-[220px] flex-1 overflow-hidden text-sm font-bold text-ellipsis whitespace-nowrap text-ink" id="next-event-title" title={resolved?.title ?? undefined}>
+            {resolved?.title ?? '--'}
+          </span>
+          <Badge tone="danger" size="sm" className="next-event-countdown shrink-0" id="next-event-countdown">{resolved?.countdown ?? ''}</Badge>
         </span>
-        <Badge tone="danger" size="xs" className="next-event-countdown shrink-0" id="next-event-countdown">{resolved?.countdown ?? ''}</Badge>
       </Card>
     </div>
   );
@@ -432,7 +435,7 @@ export function NextUp(props: NextUpProps = {}) {
       <Button
         type="button"
         variant="secondary"
-        size="xs"
+        size="sm"
         touchTarget
         className="live-island-btn cycle"
         id="live-island-cycle"

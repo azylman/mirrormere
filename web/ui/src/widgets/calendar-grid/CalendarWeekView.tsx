@@ -94,7 +94,7 @@ function CalendarNowIndicator({
       data-now-pct={nowPct.toFixed(1)}
       style={{ top: `${nowPct.toFixed(2)}%` }}
     >
-      <StatusDot tone="danger" size="sm" className="cf-now-dot absolute -left-[3px] -top-[3px]" />
+      <StatusDot tone="danger" className="cf-now-dot absolute -left-[3px] -top-[3px]" />
     </div>
   );
 }
@@ -196,7 +196,7 @@ export function CalendarWeekView({
                       <Card
                         padding="none"
                         interactive
-                        variant="inset"
+                        variant="recessed"
                         className={`cf-day-header relative z-[2] box-border w-full text-center shrink-0${
                           day.is_today ? ' cf-day-header-today' : ''
                         }`}
@@ -223,12 +223,12 @@ export function CalendarWeekView({
                             {day.day_of_month}
                           </div>
                           {specialStatus === 'birthday' && (
-                            <Badge tone="accent" size="xs" className="cf-special-pill cf-pill-birthday mt-0.5 pointer-events-none">
+                            <Badge tone="accent" size="sm" className="cf-special-pill cf-pill-birthday mt-0.5 pointer-events-none">
                               {bdayPillText}
                             </Badge>
                           )}
                           {specialStatus === 'holiday' && (
-                            <Badge tone="warn" size="xs" className="cf-special-pill cf-pill-holiday mt-0.5 pointer-events-none">
+                            <Badge tone="warn" size="sm" className="cf-special-pill cf-pill-holiday mt-0.5 pointer-events-none">
                               ✨ Holiday
                             </Badge>
                           )}
@@ -257,12 +257,12 @@ export function CalendarWeekView({
                           {day.day_of_month}
                         </div>
                         {specialStatus === 'birthday' && (
-                          <Badge tone="accent" size="xs" className="cf-special-pill cf-pill-birthday mt-0.5 pointer-events-none">
+                          <Badge tone="accent" size="sm" className="cf-special-pill cf-pill-birthday mt-0.5 pointer-events-none">
                             {bdayPillText}
                           </Badge>
                         )}
                         {specialStatus === 'holiday' && (
-                          <Badge tone="warn" size="xs" className="cf-special-pill cf-pill-holiday mt-0.5 pointer-events-none">
+                          <Badge tone="warn" size="sm" className="cf-special-pill cf-pill-holiday mt-0.5 pointer-events-none">
                             ✨ Holiday
                           </Badge>
                         )}
@@ -304,7 +304,7 @@ export function CalendarWeekView({
                   <Badge
                     key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}
                     tone="neutral"
-                    size="xs"
+                    size="sm"
                     className="cf-collapsed-gap-label absolute left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
                     style={{ top: `${gap.top_pct + gap.height_pct / 2}%` }}
                   >

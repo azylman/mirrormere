@@ -34,7 +34,6 @@ export function StatusDot() {
           className={`status-dot ${statusClass}`}
           id="system-status-dot"
           tone={tone}
-          size="md"
           title={title}
         />
       </Badge>

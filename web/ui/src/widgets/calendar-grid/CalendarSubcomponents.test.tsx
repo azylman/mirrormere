@@ -46,7 +46,7 @@ describe('CalendarEventModal', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Planning Meeting' });
     expect(dialog.getAttribute('data-prevent-screen-swipe')).toBe('true');
-    expect(dialog.getAttribute('data-animated')).toBe('false');
+    expect(dialog.getAttribute('data-motion')).toBe('reduced');
 
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);

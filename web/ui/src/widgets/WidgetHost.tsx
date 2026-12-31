@@ -117,12 +117,11 @@ export function WidgetHost({ id, origin, dimensions }: WidgetHostProps) {
     type === 'weather-forecast' &&
     entry.meta?.config.mode === 'school-day' &&
     hasWeatherCurrentConditions(entry.data);
-  const padding = (type !== undefined && FLUSH_WIDGET_TYPES.has(type)) || isSchoolDayWeather ? 'none' : 'md';
+  const padding = (type !== undefined && FLUSH_WIDGET_TYPES.has(type)) || isSchoolDayWeather ? 'none' : 'default';
   return (
     // @azylman/aerial-ui Card base classes already apply flex, flex-col, and overflow-hidden.
     <Card
       padding={padding}
-      elevation="sm"
       className="widget-card box-border transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
       data-widget-id={id}
       data-widget-type={type}

@@ -1,5 +1,5 @@
 import { MaskIcon } from '@azylman/aerial-ui/icon';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Button } from '@azylman/aerial-ui/button';
 import { Spinner } from '@azylman/aerial-ui/spinner';
 import tvIconUrl from '../assets/icons/tv.svg';
 import { useEffect, useRef, useState } from 'react';
@@ -193,10 +193,12 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
 
   return (
     <div className="header-video flex items-center" id="header-video">
-      <IconButton
+      <Button
         id="header-video-btn"
         variant={hasError ? 'danger' : 'secondary'}
-        size="touch"
+        size="md"
+        iconOnly
+        touchTarget
         className={btnClass}
         type="button"
         aria-label="Open Fullscreen Video"
@@ -216,7 +218,7 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
         <span className={`absolute [html[data-visible="false"]_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused]${isLoading ? ' block' : ' hidden'}`}>
           <Spinner id="header-video-spinner" size="md" className="header-video-spinner" />
         </span>
-      </IconButton>
+      </Button>
     </div>
   );
 }

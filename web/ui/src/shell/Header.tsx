@@ -1,6 +1,6 @@
 import { AppHeader } from '@azylman/aerial-ui/app-header';
 import { Card } from '@azylman/aerial-ui/card';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
+import { Button } from '@azylman/aerial-ui/button';
 import { useEffect } from 'react';
 import { useHeader } from '../store/hooks';
 import { VoiceIcon } from '../voice/VoiceIcon';
@@ -37,7 +37,7 @@ export function HeaderVoice() {
     >
       <Card
         tone="danger"
-        padding="sm"
+        padding="default"
         className="h-full w-full flex-row items-center justify-between"
       >
       <div
@@ -69,11 +69,12 @@ export function HeaderVoice() {
       >
         {transcriptText || null}
       </div>
-      <IconButton
+      <Button
         id="header-voice-dismiss-btn"
         className="header-voice-dismiss"
         variant="secondary"
         size="md"
+        iconOnly
         type="button"
         aria-label="Dismiss Voice"
         title="Dismiss Voice"
@@ -86,7 +87,7 @@ export function HeaderVoice() {
         }}
       >
         ✕
-      </IconButton>
+      </Button>
       <div
         className="voice-audio-progress absolute right-0 bottom-0 left-0 h-[3px] bg-gradient-to-r from-danger via-warn to-ok"
         id="voice-audio-progress"
@@ -117,7 +118,7 @@ export function Header({ timezone: propTimezone }: HeaderProps = {}) {
 
   return (
     <div className="mb-4 h-[88px] shrink-0">
-      <AppHeader variant="transparent" sticky={false} blur={false} className="header-zone relative box-border h-full overflow-visible">
+      <AppHeader sticky={false} className="header-zone relative box-border h-full overflow-visible">
         <div className="flex h-full w-full items-center justify-between gap-3">
           <Clock timezone={propTimezone} />
           <NextUp timezone={propTimezone} />

@@ -3,7 +3,6 @@ import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { Dialog } from '@azylman/aerial-ui/dialog';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
-import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { SearchInput } from '@azylman/aerial-ui/search-input';
 import { Tabs } from '@azylman/aerial-ui/tabs';
 import tvIconUrl from '../../assets/icons/tv.svg';
@@ -281,7 +280,6 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
             className="tabs-root min-w-0 gap-0"
           >
             <Tabs.List
-              variant="pill"
               activateOnFocus
               className="tabs"
               data-prevent-screen-swipe=""
@@ -305,7 +303,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
         <Button
           type="button"
           variant="primary"
-          size="xs"
+          size="sm"
           touchTarget
           className="req-open-btn shrink-0"
           id="open-seerr-btn"
@@ -339,8 +337,8 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
             >
               <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-scrim">
                 {item.thumb ? <img src={item.thumb} loading="lazy" alt="" className="block h-full w-full object-cover" /> : null}
-                <Badge tone="neutral" size="xs" shape="square" className="type-pill absolute left-1.5 top-1.5">{badge}</Badge>
-                {ratingStr ? <Badge tone="warn" size="xs" shape="square" className="rating-pill absolute right-1.5 top-1.5">★ {ratingStr}</Badge> : null}
+                <Badge tone="neutral" size="sm" className="type-pill absolute left-1.5 top-1.5">{badge}</Badge>
+                {ratingStr ? <Badge tone="warn" size="sm" className="rating-pill absolute right-1.5 top-1.5">★ {ratingStr}</Badge> : null}
               </div>
               <div className="meta flex w-full flex-col gap-0.5 px-2 pb-2 pt-1.5">
                 <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-xs font-extrabold leading-tight text-ink">{item.title}</div>
@@ -353,13 +351,12 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
 
       {/* Detail Popover + Play on Living Room TV */}
       <Dialog.Root
-        animated={false}
         open={Boolean(selectedItem)}
         onOpenChange={(open) => { if (!open) setSelectedItem(null); }}
       >
         <Dialog.Portal>
-          <Dialog.Backdrop />
-          <Dialog.Popup size="fullscreen" flush className={`${MODAL_CLS} open flex`} id="detail-modal" data-prevent-screen-swipe="" aria-label={selectedItem?.title || 'Media details'}>
+          <Dialog.Backdrop data-motion="reduced" />
+          <Dialog.Popup size="fullscreen" flush data-motion="reduced" className={`${MODAL_CLS} open flex`} id="detail-modal" data-prevent-screen-swipe="" aria-label={selectedItem?.title || 'Media details'}>
             {selectedItem && (
               <div className="detail-content flex flex-1 items-start gap-3.5 overflow-hidden px-3.5 py-3">
                 <img className="detail-poster aspect-[2/3] w-[120px] shrink-0 rounded-lg bg-surface-muted object-cover shadow-sm" id="detail-poster" src={selectedItem.thumb || ''} alt="" />
@@ -369,10 +366,11 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                       <Dialog.Title className="detail-title" id="detail-title">{selectedItem.title || 'Untitled'}</Dialog.Title>
                       <div className="detail-sub text-xs font-bold text-warn" id="detail-sub">{formatDetailSub(selectedItem)}</div>
                     </div>
-                    <IconButton
+                    <Button
                       type="button"
                       variant="secondary"
                       size="sm"
+                      iconOnly
                       touchTarget
                       className="seerr-btn seerr-close"
                       id="close-detail-btn"
@@ -380,7 +378,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                       onClick={() => { setSelectedItem(null); }}
                     >
                       ✕
-                    </IconButton>
+                    </Button>
                   </div>
                   <div className="detail-summary flex-1 touch-pan-y overflow-y-auto overscroll-contain pr-1 text-xs leading-snug text-ink-muted [scrollbar-width:thin]" id="detail-summary">{selectedItem.summary || 'No summary available.'}</div>
                   {selectedItem.category !== 'upcoming' && selectedItem.category !== 'audiobook' && (
@@ -408,18 +406,16 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
 
       {/* Seerr Request Modal */}
       <Dialog.Root
-        animated={false}
         open={isSeerrOpen}
         onOpenChange={(open) => { setIsSeerrOpen(open); }}
       >
         <Dialog.Portal>
-          <Dialog.Backdrop />
-          <Dialog.Popup size="fullscreen" flush className={`${MODAL_CLS} open flex`} id="seerr-modal" data-prevent-screen-swipe="" aria-label="Request media">
+          <Dialog.Backdrop data-motion="reduced" />
+          <Dialog.Popup size="fullscreen" flush data-motion="reduced" className={`${MODAL_CLS} open flex`} id="seerr-modal" data-prevent-screen-swipe="" aria-label="Request media">
             <div className="flex flex-1 flex-col overflow-hidden px-3.5 py-3">
             <form className="seerr-bar mb-2.5 flex shrink-0 gap-2" id="seerr-form" onSubmit={(e) => { void handleSeerrSearch(e); /* handles its own errors */ }}>
               <SearchInput
                 ref={seerrInputRef}
-                shape="pill"
                 size="sm"
                 className="flex-1"
                 inputClassName="seerr-input"
@@ -449,7 +445,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                   <Card key={`${item.tmdb_id}-${idx}`} padding="none" variant="recessed" className="item-card">
                     <div className="poster-wrap relative aspect-[2/3] w-full overflow-hidden bg-scrim">
                       {item.thumb ? <img src={item.thumb} loading="lazy" alt="" className="block h-full w-full object-cover" /> : null}
-                      <Badge tone="neutral" size="xs" shape="square" className="type-pill absolute left-1.5 top-1.5">{(item.media_type || '').toUpperCase()}</Badge>
+                      <Badge tone="neutral" size="sm" className="type-pill absolute left-1.5 top-1.5">{(item.media_type || '').toUpperCase()}</Badge>
                     </div>
                     <div className="meta flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
                       <div className="title overflow-hidden text-ellipsis whitespace-nowrap text-xs font-extrabold leading-tight text-ink">{item.title}</div>
@@ -457,7 +453,7 @@ export const PlexRecentWidget = memo(function PlexRecentWidget({ id }: WidgetCom
                       <Button
                         type="button"
                         variant="primary"
-                        size="xs"
+                        size="sm"
                         className="req-action-btn mt-1 w-full"
                         data-type={item.media_type}
                         data-id={String(item.tmdb_id)}

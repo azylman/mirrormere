@@ -90,7 +90,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       </div>
 
       {/* 2. Hero Player Deck */}
-      <Card variant="recessed" padding="sm" className="player-deck shrink-0 flex-row items-center gap-[clamp(12px,2.2cqmin,20px)]">
+      <Card variant="recessed" padding="default" className="player-deck shrink-0 flex-row items-center gap-[clamp(12px,2.2cqmin,20px)]">
         <img
           className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover${fallbackArtFilter(artSrc)}`}
           id="np-art"
@@ -137,11 +137,10 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                   key={queueKey}
                   variant={isCurrent ? 'default' : 'recessed'}
                   tone={isCurrent ? 'danger' : 'default'}
-                  surface={isCurrent ? 'soft' : 'default'}
-                  padding="xs"
+                  padding="none"
                   interactive
                   selected={isCurrent}
-                  className={`np-queue-row w-full flex-row items-center gap-[clamp(8px,1.6cqmin,14px)] touch-manipulation transition-[transform] duration-150 active:scale-98 motion-reduce:transition-none${isCurrent ? ' active' : ''}`}
+                  className={`np-queue-row w-full touch-manipulation transition-[transform] duration-150 active:scale-98 motion-reduce:transition-none${isCurrent ? ' active' : ''}`}
                   render={
                     <button
                       type="button"
@@ -151,6 +150,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                     />
                   }
                 >
+                  <span className="flex w-full flex-row items-center gap-[clamp(8px,1.6cqmin,14px)] px-2.5 py-2">
                   <img
                     className={`np-queue-thumb h-[clamp(42px,8cqmin,60px)] w-[clamp(42px,8cqmin,60px)] shrink-0 rounded-lg bg-surface-elevated object-cover${fallbackArtFilter(queueThumb)}`}
                     src={queueThumb}
@@ -168,6 +168,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                     </div>
                     <div className="np-queue-artist overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-muted">{t.artist}</div>
                   </div>
+                  </span>
                 </Card>
               );
             })
