@@ -106,6 +106,19 @@ const SPECIAL_WASH_CLASS = {
   holiday: ' cf-special-holiday border-t-0 shadow-none',
 } as const;
 
+function resolveWeekDaySurfaceClass(isToday: boolean, specialStatus: 'birthday' | 'holiday' | null): string {
+  const specialBgClass =
+    specialStatus === 'birthday'
+      ? ' bg-accent-soft'
+      : specialStatus === 'holiday'
+        ? ' bg-warn-soft'
+        : '';
+  if (isToday) {
+    return `cf-today${specialBgClass || ' bg-accent-soft'} rounded-xl border-l-0`;
+  }
+  return `border-border border-l first:border-l-0${specialBgClass || ' bg-transparent'} rounded-none`;
+}
+
 export function CalendarWeekView({
   activeView,
   weekVM,
@@ -187,15 +200,7 @@ export function CalendarWeekView({
                   ? `🎂 ${day.special_label}`
                   : configuredBdayLabel || '🎂 Family Bday';
                 const specialClass = specialStatus ? SPECIAL_WASH_CLASS[specialStatus] : '';
-                const specialBgClass =
-                  specialStatus === 'birthday'
-                    ? ' bg-accent-soft'
-                    : specialStatus === 'holiday'
-                      ? ' bg-warn-soft'
-                      : '';
-                const daySurfaceClass = day.is_today
-                  ? 'cf-today bg-accent-soft rounded-xl border-l-0'
-                  : `border-border border-l first:border-l-0${specialBgClass || ' bg-transparent'} rounded-none`;
+                const daySurfaceClass = resolveWeekDaySurfaceClass(day.is_today, specialStatus);
 
                 return (
                   <div
