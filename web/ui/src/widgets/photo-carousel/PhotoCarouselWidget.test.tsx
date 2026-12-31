@@ -411,7 +411,7 @@ describe('PhotoCarouselWidget component', () => {
 
       const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
-      const root = container.querySelector('.widget-photo-carousel')!;
+      const root = container.querySelector('.photo-stage-hit-target')!;
       act(() => { fireEvent.click(root); });
       expect(resolveDecode).not.toBeNull();
       act(() => { resolveDecode!(); });
@@ -445,7 +445,7 @@ describe('PhotoCarouselWidget component', () => {
 
       const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
-      const root = container.querySelector('.widget-photo-carousel')!;
+      const root = container.querySelector('.photo-stage-hit-target')!;
       act(() => { fireEvent.click(root); });
       expect(decodeResolvers.length).toBe(1);
       act(() => { itemAt(decodeResolvers, 0)(); });
@@ -736,7 +736,7 @@ describe('PhotoCarouselWidget component', () => {
       setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }, { url: 'https://example.com/p3.jpg' }], 15);
       const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
-      const root = container.querySelector('.widget-photo-carousel')!;
+      const root = container.querySelector('.photo-stage-hit-target')!;
       act(() => { fireEvent.click(root); });
       expect(decodeResolvers.length).toBe(1);
       act(() => { itemAt(decodeResolvers, 0)(); });
@@ -1173,7 +1173,7 @@ describe('PhotoCarouselWidget component', () => {
 
       const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
-      const root = container.querySelector('.widget-photo-carousel') as HTMLDivElement;
+      const root = container.querySelector('.photo-stage-hit-target') as HTMLButtonElement;
       vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 300, bottom: 200, width: 300, height: 200, x: 0, y: 0, toJSON: () => {} });
 
       const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
@@ -1245,7 +1245,7 @@ describe('PhotoCarouselWidget component', () => {
 
       const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
-      const root = container.querySelector('.widget-photo-carousel') as HTMLDivElement;
+      const root = container.querySelector('.photo-stage-hit-target') as HTMLButtonElement;
       vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 300, bottom: 200, width: 300, height: 200, x: 0, y: 0, toJSON: () => {} });
 
       const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
@@ -1612,7 +1612,7 @@ describe('PhotoCarouselWidget component', () => {
 
         const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
-        const root = container.querySelector('.widget-photo-carousel') as HTMLDivElement;
+        const root = container.querySelector('.photo-stage-hit-target') as HTMLButtonElement;
 
         // 1. Slide A (videoA) starts paused as an <img> with -no poster; <video> is not mounted
         expect(container.querySelector('video.photo-video-player')).toBeNull();

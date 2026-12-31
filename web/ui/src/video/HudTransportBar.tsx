@@ -1,3 +1,5 @@
+import { Button } from '@azylman/aerial-ui/button';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { HudFastForwardIcon, HudNextIcon, HudPrevIcon, HudRewindIcon } from './HudIcons';
 
 export interface HudTransportBarProps {
@@ -50,38 +52,44 @@ export function HudTransportBar({
       onPointerDown={stopProp}
       onTouchStart={stopProp}
     >
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        size="touch"
         id="video-hud-cc-btn"
-        className="video-hud-btn video-hud-cc video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-elevated px-4 text-base font-extrabold tracking-wide text-ink touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
+        className="video-hud-btn video-hud-cc video-hud-media-btn shrink-0"
         aria-label="Closed Captions"
         title="Closed Captions"
         onClick={onCaptions}
       >
         CC
-      </button>
+      </Button>
 
-      <button
+      <IconButton
         type="button"
+        variant="secondary"
+        size="touch"
         id="video-hud-prev-btn"
-        className="video-hud-btn video-hud-prev video-hud-media-btn inline-flex size-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-elevated p-0 text-lg font-extrabold text-accent touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
+        className="video-hud-btn video-hud-prev video-hud-media-btn shrink-0"
         aria-label="Previous Episode"
         title="Previous Episode"
         onClick={onPrevious}
       >
         <HudPrevIcon />
-      </button>
+      </IconButton>
 
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        size="touch"
         id="video-hud-rewind-btn"
-        className="video-hud-btn video-hud-skip video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-surface-elevated px-4 text-sm font-extrabold text-accent touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
+        className="video-hud-btn video-hud-skip video-hud-media-btn shrink-0"
         aria-label="Rewind 10 Seconds"
         title="Rewind 10 Seconds"
         onClick={onRewind}
       >
         <HudRewindIcon /> 10s
-      </button>
+      </Button>
 
       <div
         className="video-hud-progress-container box-border flex min-w-[220px] flex-1 items-center justify-between gap-3.5 px-1.5"
@@ -112,27 +120,31 @@ export function HudTransportBar({
         </span>
       </div>
 
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        size="touch"
         id="video-hud-forward-btn"
-        className="video-hud-btn video-hud-skip video-hud-media-btn inline-flex h-12 min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-surface-elevated px-4 text-sm font-extrabold text-accent touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
+        className="video-hud-btn video-hud-skip video-hud-media-btn shrink-0"
         aria-label="Fast Forward 10 Seconds"
         title="Fast Forward 10 Seconds"
         onClick={onFastForward}
       >
         <HudFastForwardIcon /> 10s
-      </button>
+      </Button>
 
-      <button
+      <IconButton
         type="button"
+        variant="secondary"
+        size="touch"
         id="video-hud-next-btn"
-        className="video-hud-btn video-hud-next video-hud-media-btn inline-flex size-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-elevated p-0 text-lg font-extrabold text-accent touch-manipulation select-none transition-[transform,background-color,border-color,color] duration-150 ease-out hover:border-accent hover:bg-surface active:scale-[0.94] motion-reduce:transition-none"
+        className="video-hud-btn video-hud-next video-hud-media-btn shrink-0"
         aria-label="Next Episode"
         title="Next Episode"
         onClick={onNext}
       >
         <HudNextIcon />
-      </button>
+      </IconButton>
     </div>
   );
 }

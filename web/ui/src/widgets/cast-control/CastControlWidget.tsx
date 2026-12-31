@@ -1,6 +1,13 @@
+import { Badge, type BadgeTone } from '@azylman/aerial-ui/badge';
+import { Banner } from '@azylman/aerial-ui/banner';
+import { Button } from '@azylman/aerial-ui/button';
+import { IconButton } from '@azylman/aerial-ui/icon-button';
 import { Slider } from '@azylman/aerial-ui/slider';
+import { StatusDot, type StatusDotTone } from '@azylman/aerial-ui/status-dot';
+import { Toggle } from '@azylman/aerial-ui/toggle';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
+import { useDocumentVisible } from '../../lifecycle/visibility';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
 import { CastProgressBar } from './CastProgressBar';
@@ -24,18 +31,17 @@ const ACTION_ERROR_TIMEOUT_MS = 8000;
 const ROOT_CLS = 'widget-cast-control relative h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden bg-transparent font-sans text-ink';
 const INNER_CLS = 'cast-inner box-border flex h-full min-h-0 w-full min-w-0 flex-1 select-none flex-col';
 const STATE_VIEW_CLS = `${ROOT_CLS} cast-state-view flex select-none flex-col items-center justify-center gap-1.5 px-3.5 py-3 text-center`;
-const CTRL_BTN_CLS = "cast-btn relative inline-flex h-11 min-h-0 w-11 min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-surface-muted text-ink transition-[background-color,color,transform,opacity] duration-150 ease-out before:absolute before:-inset-0.5 before:content-[''] hover:not-disabled:bg-surface-elevated active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none";
 
-const DOT_CLS: Readonly<Record<string, string>> = {
-  playing: 'bg-ok animate-pulse in-data-[visible=false]:[animation-play-state:paused] motion-reduce:animate-none',
-  paused: 'bg-warn',
-  off: 'bg-ink-subtle',
-  unavailable: 'bg-danger',
+const DOT_TONE: Readonly<Record<string, StatusDotTone>> = {
+  playing: 'ok',
+  paused: 'warn',
+  off: 'neutral',
+  unavailable: 'danger',
 };
 
-const BADGE_CLS: Readonly<Record<string, string>> = {
-  playing: 'bg-ok-soft text-ok',
-  paused: 'bg-warn-soft text-warn',
+const BADGE_TONE: Readonly<Record<string, BadgeTone>> = {
+  playing: 'ok',
+  paused: 'warn',
 };
 
 function CastPrevIcon() {
@@ -112,15 +118,6 @@ function CastArtworkFallbackIcon() {
   );
 }
 
-function CastCloseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-      <line x1="6" y1="6" x2="18" y2="18" />
-      <line x1="18" y1="6" x2="6" y2="18" />
-    </svg>
-  );
-}
-
 interface DevicePillStripProps {
   devices: readonly CastDevice[];
   activeEntityId: string;
@@ -132,6 +129,7 @@ const DevicePillStrip = memo(function DevicePillStrip({
   activeEntityId,
   onSelect,
 }: DevicePillStripProps) {
+  const isVisible = useDocumentVisible();
   return (
     <div
       className="cast-pill-strip flex min-w-0 flex-1 touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-contain py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -143,19 +141,27 @@ const DevicePillStrip = memo(function DevicePillStrip({
         const isSelected = device.entity_id === activeEntityId;
         const dotState = statusDotClass(device.state);
         return (
-          <button
+          <Toggle
             type="button"
             key={device.entity_id}
-            className={`cast-pill inline-flex h-auto min-h-9 min-w-0 shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 font-sans text-sm font-bold transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-96 motion-reduce:transition-none ${isSelected ? 'is-selected border-danger-border bg-danger-soft text-danger' : 'border-border bg-surface-elevated text-ink'}`}
+            variant="pill"
+            size="sm"
+            touchTarget
+            pressed={isSelected}
+            className={`cast-pill min-w-0 shrink-0${isSelected ? ' is-selected' : ''}`}
             data-entity-id={device.entity_id}
             data-device-state={device.state}
-            aria-pressed={isSelected}
             aria-label={`${device.label} (${stateDisplayLabel(device.state)})`}
             onClick={() => { onSelect(device.entity_id); }}
           >
-            <span className={`cast-status-dot is-${dotState} h-2 w-2 shrink-0 rounded-full ${DOT_CLS[dotState] ?? 'bg-ink-muted'}`} aria-hidden="true" />
+            <StatusDot
+              tone={DOT_TONE[dotState] ?? 'neutral'}
+              size="sm"
+              pulse={dotState === 'playing' && isVisible}
+              className={`cast-status-dot is-${dotState}`}
+            />
             <span className="cast-pill-label max-w-[150px] overflow-hidden text-ellipsis">{device.label}</span>
-          </button>
+          </Toggle>
         );
       })}
     </div>
@@ -309,7 +315,9 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
   if (entry.state === 'error') {
     return (
       <div className={STATE_VIEW_CLS} data-widget-id={id}>
-        <div className="cast-state-title text-base font-bold text-ink" role="alert">Unable to load Cast Control.</div>
+        <Banner tone="danger" size="sm" role="alert" className="cast-state-title w-auto">
+          Unable to load Cast Control.
+        </Banner>
       </div>
     );
   }
@@ -362,22 +370,21 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
           onSelect={handleSelectDevice}
         />
         {!snapshot.ws_connected ? (
-          <span className="cast-offline-badge shrink-0 rounded-full bg-warn-soft px-2 py-1 text-xs font-bold text-warn" role="status">Reconnecting</span>
+          <Badge tone="warn" size="xs" role="status" className="cast-offline-badge shrink-0">Reconnecting</Badge>
         ) : null}
       </div>
 
       {actionError !== null ? (
-        <div className="cast-action-error flex shrink-0 items-center justify-between gap-2 rounded-lg border border-danger-border bg-danger-soft px-2.5 py-1.5 text-xs font-semibold text-danger" role="alert">
-          <span className="cast-action-error-text min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{actionError}</span>
-          <button
-            type="button"
-            className="cast-action-error-dismiss relative inline-flex h-7 min-h-0 w-7 min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-transparent text-danger before:absolute before:-inset-2.5 before:content-['']"
-            aria-label="Dismiss error"
-            onClick={() => { setActionError(null); }}
-          >
-            <CastCloseIcon />
-          </button>
-        </div>
+        <Banner
+          tone="danger"
+          size="sm"
+          role="alert"
+          dismissLabel="Dismiss error"
+          onDismiss={() => { setActionError(null); }}
+          className="cast-action-error shrink-0 items-center"
+        >
+          <span className="cast-action-error-text block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{actionError}</span>
+        </Banner>
       ) : null}
 
       <div className="cast-body cast-hero flex min-h-0 min-w-0 flex-1">
@@ -397,11 +404,13 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
             ) : null}
             <div className="cast-badges min-w-0 items-center gap-1.5">
               {activeDevice.app_name !== undefined ? (
-                <span className="cast-app-badge inline-flex max-w-[160px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-bold text-ink-muted">{activeDevice.app_name}</span>
+                <Badge tone="neutral" size="xs" className="cast-app-badge max-w-[160px] overflow-hidden">
+                  <span className="overflow-hidden text-ellipsis whitespace-nowrap">{activeDevice.app_name}</span>
+                </Badge>
               ) : null}
-              <span className={`cast-state-badge is-${dotState} inline-flex max-w-[160px] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${BADGE_CLS[dotState] ?? 'bg-surface-muted text-ink-muted'}`}>
-                {stateDisplayLabel(activeDevice.state)}
-              </span>
+              <Badge tone={BADGE_TONE[dotState] ?? 'neutral'} size="xs" className={`cast-state-badge is-${dotState} max-w-[160px] overflow-hidden`}>
+                <span className="overflow-hidden text-ellipsis whitespace-nowrap">{stateDisplayLabel(activeDevice.state)}</span>
+              </Badge>
             </div>
           </div>
 
@@ -420,26 +429,26 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
               data-prevent-screen-swipe=""
             >
               <div className="cast-transport flex items-center justify-center gap-3">
-                <button type="button" className={CTRL_BTN_CLS} aria-label="Previous track" disabled={isBusy || !supportsPrev} onClick={() => { void sendAction(activeDevice, 'media_previous_track'); }}>
+                <IconButton type="button" variant="secondary" size="touch" className="cast-btn" aria-label="Previous track" disabled={isBusy || !supportsPrev} onClick={() => { void sendAction(activeDevice, 'media_previous_track'); }}>
                   <CastPrevIcon />
-                </button>
-                <button type="button" className="cast-btn cast-btn-primary relative inline-flex h-[50px] min-h-0 w-[50px] min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 bg-accent-solid text-accent-fg transition-[background-color,color,transform,opacity] duration-150 ease-out hover:not-disabled:bg-accent-solid-hover active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none" aria-label={isPlaying ? 'Pause' : 'Play'} disabled={isBusy || !supportsPlayPause} onClick={() => { void sendAction(activeDevice, 'media_play_pause'); }}>
+                </IconButton>
+                <Button type="button" variant="primary" size="touch" className="cast-btn cast-btn-primary" aria-label={isPlaying ? 'Pause' : 'Play'} disabled={isBusy || !supportsPlayPause} onClick={() => { void sendAction(activeDevice, 'media_play_pause'); }}>
                   {isPlaying ? <CastPauseIcon /> : <CastPlayIcon />}
-                </button>
-                <button type="button" className={CTRL_BTN_CLS} aria-label="Next track" disabled={isBusy || !supportsNext} onClick={() => { void sendAction(activeDevice, 'media_next_track'); }}>
+                </Button>
+                <IconButton type="button" variant="secondary" size="touch" className="cast-btn" aria-label="Next track" disabled={isBusy || !supportsNext} onClick={() => { void sendAction(activeDevice, 'media_next_track'); }}>
                   <CastNextIcon />
-                </button>
-                <button type="button" className={CTRL_BTN_CLS} aria-label="Stop" disabled={isBusy || !supportsStop} onClick={() => { void sendAction(activeDevice, 'media_stop'); }}>
+                </IconButton>
+                <IconButton type="button" variant="secondary" size="touch" className="cast-btn" aria-label="Stop" disabled={isBusy || !supportsStop} onClick={() => { void sendAction(activeDevice, 'media_stop'); }}>
                   <CastStopIcon />
-                </button>
+                </IconButton>
               </div>
 
               {supportsVolumeSet || supportsVolumeMute ? (
                 <div className="cast-volume flex min-w-0 items-center gap-2" data-prevent-screen-swipe="">
                   {supportsVolumeMute ? (
-                    <button type="button" className={`cast-btn cast-btn-mute relative inline-flex h-[38px] min-h-0 w-[38px] min-w-0 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-0 transition-[background-color,color,transform,opacity] duration-150 ease-out before:absolute before:-inset-[5px] before:content-[''] active:not-disabled:scale-93 disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none ${isMuted ? 'is-muted bg-danger-soft text-danger' : 'bg-surface-muted text-ink hover:not-disabled:bg-surface-elevated'}`} aria-label={isMuted ? 'Unmute' : 'Mute'} aria-pressed={isMuted} disabled={isBusy} onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}>
+                    <Toggle type="button" variant="pill" size="touch" pressed={isMuted} className={`cast-btn cast-btn-mute${isMuted ? ' is-muted' : ''}`} aria-label={isMuted ? 'Unmute' : 'Mute'} disabled={isBusy} onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}>
                       {isMuted ? <CastMutedIcon /> : <CastVolumeIcon />}
-                    </button>
+                    </Toggle>
                   ) : null}
                   {supportsVolumeSet ? (
                     hasVolumeLevel ? (

@@ -1,3 +1,5 @@
+import { Badge } from '@azylman/aerial-ui/badge';
+import { Button } from '@azylman/aerial-ui/button';
 import { useEffect, useRef, useState } from 'react';
 import type { VideoSource } from '../sse/types';
 import { useTouchForwarding } from './useTouchForwarding';
@@ -98,6 +100,7 @@ interface TileOverlayProps {
   isFocused: boolean | undefined;
   tileLabel: string | undefined;
   onTileFocusToggle: (() => void) | undefined;
+  onPipClick: (() => void) | undefined;
 }
 
 function TileOverlay({
@@ -105,16 +108,30 @@ function TileOverlay({
   isFocused,
   tileLabel,
   onTileFocusToggle,
+  onPipClick,
 }: TileOverlayProps): React.JSX.Element | null {
-  if (!onTileFocusToggle && !tileLabel) return null;
+  if (!onPipClick && !onTileFocusToggle && !tileLabel) return null;
   const pressed = Boolean(isFocused);
   const focusLabel = pressed ? `Exit focus for ${accessibleTileName}` : `Focus ${accessibleTileName}`;
   return (
     <>
-      {onTileFocusToggle ? (
-        <button
+      {onPipClick ? (
+        <Button
           type="button"
-          className="video-multicam-hit-target absolute inset-0 z-[25] m-0 size-full cursor-pointer border-0 bg-transparent p-0 touch-manipulation focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          variant="ghost"
+          className="video-pip-hit-target absolute inset-0 z-[25] m-0 size-full touch-manipulation"
+          aria-label={`Switch to ${accessibleTileName}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onPipClick();
+          }}
+        />
+      ) : null}
+      {onTileFocusToggle ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className="video-multicam-hit-target absolute inset-0 z-[25] m-0 size-full touch-manipulation"
           aria-label={focusLabel}
           aria-pressed={pressed}
           onClick={(e) => {
@@ -124,9 +141,14 @@ function TileOverlay({
         />
       ) : null}
       {tileLabel ? (
-        <span className="video-tile-badge pointer-events-none absolute bottom-3 left-3 z-[35] inline-flex max-w-[calc(100%-24px)] items-center overflow-hidden rounded-full border border-border bg-scrim px-3 py-[5px] font-sans text-sm leading-tight font-bold tracking-normal text-ellipsis whitespace-nowrap text-ink transition-opacity duration-150 ease-out motion-reduce:transition-none" aria-hidden="true">
-          {tileLabel}
-        </span>
+        <Badge
+          tone="neutral"
+          size="sm"
+          className="video-tile-badge pointer-events-none absolute bottom-3 left-3 z-[35] max-w-[calc(100%-24px)] overflow-hidden"
+          aria-hidden="true"
+        >
+          <span className="overflow-hidden text-ellipsis whitespace-nowrap">{tileLabel}</span>
+        </Badge>
       ) : null}
     </>
   );
@@ -316,13 +338,6 @@ export function VideoSlot({
     };
   }, [protocol, stream?.id]);
 
-  const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isPresentationPrimary && onSlotClick) {
-      e.stopPropagation();
-      onSlotClick();
-    }
-  };
-
   const accessibleTileName = getAccessibleTileName(tileLabel, stream, id);
   const videoStyle: React.CSSProperties | undefined =
     isWebRTCActive && !isWebRTCFrameReady && !isLoaded
@@ -337,7 +352,6 @@ export function VideoSlot({
       style={style}
       data-stream-id={stream?.id}
       data-focused={isFocused ? 'true' : undefined}
-      onClick={handleClick}
     >
       {showSpinner && isPresentationPrimary && (
         <div
@@ -409,6 +423,7 @@ export function VideoSlot({
         isFocused={isFocused}
         tileLabel={tileLabel}
         onTileFocusToggle={onTileFocusToggle}
+        onPipClick={isPresentationPrimary ? undefined : onSlotClick}
       />
     </div>
   );

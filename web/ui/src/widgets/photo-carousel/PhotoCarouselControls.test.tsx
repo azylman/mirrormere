@@ -107,7 +107,7 @@ describe('PhotoCarouselWidget transport controls', () => {
     const controls = container.querySelector('.photo-transport-controls') as HTMLDivElement;
     expect(controls.classList.contains('visible')).toBe(false);
 
-    const root = container.querySelector('.widget-photo-carousel') as HTMLDivElement;
+    const root = container.querySelector('.photo-stage-hit-target') as HTMLButtonElement;
     act(() => { fireEvent.click(root); });
     expect(controls.classList.contains('visible')).toBe(true);
 
@@ -195,7 +195,7 @@ describe('PhotoCarouselWidget transport controls', () => {
 
     const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
 
-    const root = container.querySelector('.widget-photo-carousel') as HTMLDivElement;
+    const root = container.querySelector('.photo-stage-hit-target') as HTMLButtonElement;
     act(() => { fireEvent.click(root); });
 
     const playPauseBtn = container.querySelector('.photo-pause-pill') as HTMLButtonElement;

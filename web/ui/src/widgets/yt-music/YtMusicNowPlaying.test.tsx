@@ -94,21 +94,18 @@ describe('YtMusicNowPlaying', () => {
     expect(baseProps.onVolumeChange).toHaveBeenCalledWith(80);
   });
 
-  it('handles queue item selection via click and keyboard (Enter / Space)', () => {
+  it('renders queue rows as native accessible buttons and handles selection', () => {
     const { container } = render(<YtMusicNowPlaying {...baseProps} />);
 
-    const secondRow = itemAt(container.querySelectorAll('.np-queue-row'), 1);
+    const secondRow = itemAt<HTMLButtonElement>(container.querySelectorAll('.np-queue-row'), 1);
+    expect(secondRow.tagName).toBe('BUTTON');
+    expect(secondRow.type).toBe('button');
     fireEvent.click(secondRow);
     expect(baseProps.onPlayQueueIndex).toHaveBeenCalledWith(1);
-
-    fireEvent.keyDown(secondRow, { key: 'Enter' });
-    expect(baseProps.onPlayQueueIndex).toHaveBeenCalledWith(1);
-
-    fireEvent.keyDown(secondRow, { key: ' ' });
-    expect(baseProps.onPlayQueueIndex).toHaveBeenCalledWith(1);
+    expect(baseProps.onPlayQueueIndex).toHaveBeenCalledTimes(1);
 
     fireEvent.keyDown(secondRow, { key: 'Escape' });
-    expect(baseProps.onPlayQueueIndex).toHaveBeenCalledTimes(3);
+    expect(baseProps.onPlayQueueIndex).toHaveBeenCalledTimes(1);
   });
 
   it('handles starting playback state and paused playback state', () => {
