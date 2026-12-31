@@ -207,7 +207,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
     >
       <div className="task-check-glyph flex items-center justify-center shrink-0">
         {isDone ? (
-          <div className="task-checkbox-done w-[19px] h-[19px] rounded-full bg-ok text-accent-fg flex items-center justify-center" aria-hidden="true">
+          <div className="task-checkbox-done w-[19px] h-[19px] rounded-full bg-ok text-accent-fg shadow-sm flex items-center justify-center" aria-hidden="true">
             <svg
               width="11"
               height="11"
@@ -222,7 +222,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
             </svg>
           </div>
         ) : (
-          <div className="task-checkbox-ring w-[19px] h-[19px] rounded-full border-2 border-accent bg-surface" aria-hidden="true" />
+          <div className="task-checkbox-ring w-[19px] h-[19px] rounded-full border-2 border-accent bg-surface shadow-sm" aria-hidden="true" />
         )}
       </div>
       <div className="task-body flex flex-col overflow-hidden flex-1 min-w-0 gap-[2px]">

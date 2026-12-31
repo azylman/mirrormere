@@ -73,7 +73,7 @@ export function CalendarMonthView({
     >
       {monthVM?.days && members.length > 0 ? (
         <>
-          <div className="cf-month-weekdays cf-subtle-divider grid grid-cols-7 gap-1 pb-1 border-b border-border text-center text-xs font-bold text-ink-muted">
+          <div className="cf-month-weekdays grid grid-cols-7 gap-1 pb-1 border-b border-border text-center text-xs font-bold text-ink-muted">
             {monthVM.weekday_headers?.map((header) => (
               <span key={header} className="cf-weekday-header">
                 {header}

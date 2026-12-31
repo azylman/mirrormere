@@ -72,7 +72,7 @@ export function WeatherPill() {
 
   return (
     <div className="header-weather flex items-center" id="header-weather">
-      <div className="pill-badge weather-pill mm-pill-glass-shadow box-border inline-flex min-h-[52px] items-center gap-3.5 rounded-full border border-border bg-surface py-2 pr-5 pl-4 text-ink" id="weather-pill">
+      <div className="pill-badge weather-pill shadow-sm box-border inline-flex min-h-[52px] items-center gap-3.5 rounded-full border border-border bg-surface py-2 pr-5 pl-4 text-ink" id="weather-pill">
         <span className="weather-condition inline-flex shrink-0 items-center justify-center leading-none" id="weather-condition" title={conditionToken || undefined}>
           <WeatherIcon name={iconKey} size={26} />
         </span>
