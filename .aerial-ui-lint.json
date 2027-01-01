@@ -10,5 +10,11 @@
     ".cf-event-edge-bg",
     ".cf-event-fg",
     ".cf-event-tinted"
+  ],
+  "allowedCssVars": [
+    "--cf-owner-color",
+    "--cf-event-color",
+    "--cf-event-bg",
+    "--cf-event-fg"
   ]
 }

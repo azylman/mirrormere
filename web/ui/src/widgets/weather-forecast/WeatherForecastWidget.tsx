@@ -6,7 +6,6 @@ import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { Text } from '@azylman/aerial-ui/text';
 import dropletUrl from '../../assets/icons/droplet.svg';
-import umbrellaUrl from '../../assets/icons/umbrella.svg';
 import windUrl from '../../assets/icons/wind.svg';
 import { useEffect, useState, type CSSProperties } from 'react';
 import {
@@ -359,7 +358,7 @@ function renderMicroStats({ humidity, windSpeed, windUnit, precipProb }: Weather
         <span>{windSpeed} {windUnit}</span>
       </Text>
       <Text as="span" size="sm" weight="bold" tone="info" className="weather-meta-stat weather-meta-precip inline-flex items-center gap-1.5" title={`Precipitation: ${precipProb}%`}>
-        <span className="inline-flex shrink-0 opacity-85"><MaskIcon src={umbrellaUrl} size={16} className="weather-meta-icon" /></span>
+        <span className="inline-flex shrink-0 opacity-85"><Icon name="umbrella" size={16} className="weather-meta-icon" /></span>
         <span>{precipProb}%</span>
       </Text>
     </div>
