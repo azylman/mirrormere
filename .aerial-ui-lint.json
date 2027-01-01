@@ -5,6 +5,8 @@
   "goExemptions": [],
   "strictPrimitives": true,
   "allowedCssSelectors": [
+    ":root.light",
+    ":root.dark",
     ".cf-owner-dot-fill",
     ".cf-event-solid-bg",
     ".cf-event-edge-bg",

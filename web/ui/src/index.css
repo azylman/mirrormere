@@ -28,11 +28,11 @@
 
 @layer base {
   :root,
-  :root[data-theme="light"] {
+  :root.light {
     color-scheme: light;
   }
 
-  :root[data-theme="dark"] {
+  :root.dark {
     color-scheme: dark;
   }
 
