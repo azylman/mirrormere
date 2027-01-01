@@ -21,11 +21,10 @@ export interface HeaderSettingsMenuProps {
 }
 
 const GEAR_ICON = (
-  <span className="inline-flex transition-transform duration-200 ease-in-out group-data-[open=true]:rotate-30 motion-reduce:transition-none">
+  <span className="inline-flex transition-transform ease-in-out group-data-[open=true]:rotate-30 motion-reduce:transition-none">
     <Icon
       name="settings"
       size={22}
-      strokeWidth={1.9}
       className="header-settings-icon"
     />
   </span>

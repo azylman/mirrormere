@@ -95,7 +95,7 @@ function renderTasksHeader(title: string, stats?: { remaining: number; total: nu
     <div className="tasks-header flex items-center justify-between pb-3 border-b border-border mb-3.5">
       <div className="tasks-header-left flex items-center gap-2.5 min-w-0">
         <div className="tasks-icon-box flex items-center justify-center shrink-0 bg-transparent text-ok" aria-hidden="true">
-          <Icon name="check" size={15} strokeWidth={3} />
+          <Icon name="check" size={15} />
         </div>
         <Heading as="span" size="lg" className="tasks-title">{title}</Heading>
       </div>
@@ -113,7 +113,7 @@ function renderTasksEmptyState() {
   return (
     <div className="tasks-empty flex flex-col items-center justify-center h-full text-center gap-1 p-3">
       <IconBadge tone="ok" size="md" className="tasks-empty-icon mb-1" aria-hidden="true">
-        <Icon name="check-circle" size={26} strokeWidth={2.5} />
+        <Icon name="check-circle" size={26} />
       </IconBadge>
       <Text as="span" size="base" weight="bold" className="empty-title">All tasks completed!</Text>
       <Text as="span" size="sm" weight="semibold" tone="muted" className="empty-subtitle mt-1">Time to put your feet up</Text>
@@ -184,7 +184,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
         <div className="task-check-glyph flex items-center justify-center shrink-0">
           {isDone ? (
             <IconBadge tone="ok" size="sm" className="task-checkbox-done" aria-hidden="true">
-              <Icon name="check" size={11} strokeWidth={3.5} />
+              <Icon name="check" size={11} />
             </IconBadge>
           ) : (
             <IconBadge tone="accent" size="sm" className="task-checkbox-ring" aria-hidden="true" />

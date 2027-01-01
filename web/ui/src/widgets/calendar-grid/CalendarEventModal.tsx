@@ -128,7 +128,7 @@ export function CalendarEventModal({
             {/* Date & Time */}
             {modalDateTimeDisplay ? (
               <div className="cf-modal-time flex items-center gap-1.5">
-                <Icon name="clock" size={14} strokeWidth={2.2} className="cf-modal-icon" />
+                <Icon name="clock" size={14} className="cf-modal-icon" />
                 <Text as="span" size="sm" tone="muted">{modalDateTimeDisplay}</Text>
               </div>
             ) : null}

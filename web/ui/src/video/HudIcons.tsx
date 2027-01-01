@@ -35,7 +35,7 @@ export function HudNextIcon() {
 }
 
 export function HudBackIcon() {
-  return <Icon name="chevron-left" size={20} strokeWidth={2.5} />;
+  return <Icon name="chevron-left" size={20} />;
 }
 
 export function HudHomeIcon() {

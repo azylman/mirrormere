@@ -48,7 +48,7 @@ export function HudTransportBar({
 
   return (
     <div
-      className={`video-hud-controls video-hud-bottom-bar absolute bottom-8 left-1/2 z-50 w-[calc(100%-64px)] max-w-[960px] -translate-x-1/2${isPlaybackActive ? ' block pointer-events-auto' : ' hidden pointer-events-none'}`}
+      className={`video-hud-controls video-hud-bottom-bar absolute bottom-8 left-1/2 z-[var(--ae-z-sticky)] w-[calc(100%-64px)] max-w-[960px] -translate-x-1/2${isPlaybackActive ? ' block pointer-events-auto' : ' hidden pointer-events-none'}`}
       id="video-hud-bottom-bar"
       onPointerDown={stopProp}
       onTouchStart={stopProp}

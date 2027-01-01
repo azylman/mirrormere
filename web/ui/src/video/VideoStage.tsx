@@ -24,7 +24,7 @@ export function flushCompositorPaint(): void {
   if (!hb) {
     hb = document.createElement('div');
     hb.id = 'mm-compositor-heartbeat';
-    hb.className = 'mm-compositor-heartbeat animate-pulse fixed right-0 bottom-0 size-px pointer-events-none z-50 [contain:strict] overflow-hidden select-none [clip-path:inset(50%)] will-change-[transform,opacity] [html[data-visible="false"]_&]:[animation-play-state:paused] motion-reduce:animate-none';
+    hb.className = 'mm-compositor-heartbeat animate-pulse fixed right-0 bottom-0 size-px pointer-events-none z-[var(--ae-z-header)] [contain:strict] overflow-hidden select-none [clip-path:inset(50%)] will-change-[transform,opacity] [html[data-visible="false"]_&]:[animation-play-state:paused] motion-reduce:animate-none';
     hb.style.opacity = '0.999';
     if (typeof hb.setAttribute === 'function') {
       hb.setAttribute('aria-hidden', 'true');
@@ -81,7 +81,7 @@ function buildMultiCamTileStyle(
       height: '100%',
       opacity: 1,
       pointerEvents: 'auto',
-      zIndex: 30,
+      zIndex: 20,
     };
   }
   return {
@@ -361,7 +361,7 @@ export function VideoStage(): React.JSX.Element {
     <div
       id="video-stage"
       ref={setStageNode}
-      className={`video-stage group absolute inset-0 z-50 h-screen w-screen items-center justify-center overflow-hidden bg-media-stage transition-opacity duration-200 ease-out motion-reduce:transition-none${isActive ? ' active flex pointer-events-auto opacity-100' : ' hidden pointer-events-none opacity-0'}`}
+      className={`video-stage group absolute inset-0 z-[var(--ae-z-drawer)] h-screen w-screen items-center justify-center overflow-hidden bg-media-stage transition-opacity ease-out motion-reduce:transition-none${isActive ? ' active flex pointer-events-auto opacity-100' : ' hidden pointer-events-none opacity-0'}`}
       data-swapped={effectiveSwapped ? 'true' : undefined}
       data-multicam={isMultiCam ? 'true' : undefined}
       data-focused-stream={effectiveFocusedStreamId ?? undefined}
@@ -383,7 +383,7 @@ export function VideoStage(): React.JSX.Element {
             <VideoSlot
               key={stream.id}
               id={`video-stream-slot-${stream.id}`}
-              className={`video-multicam-tile absolute box-border flex items-center justify-center overflow-hidden bg-media-stage transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none${isFocused ? ' z-30 border-none' : ' z-10 border border-border'}${isObscured ? ' is-obscured pointer-events-none z-5 opacity-0' : ' opacity-100'}`}
+              className={`video-multicam-tile absolute box-border flex items-center justify-center overflow-hidden bg-media-stage transition-[opacity,transform] ease-out motion-reduce:transition-none${isFocused ? ' z-[var(--ae-z-sticky)] border-none' : ' z-10 border border-border'}${isObscured ? ' is-obscured pointer-events-none z-5 opacity-0' : ' opacity-100'}`}
               stream={stream}
               isPipSlot={false}
               isPresentationPrimary={isPresentationPrimary}
@@ -411,7 +411,7 @@ export function VideoStage(): React.JSX.Element {
         <>
           <VideoSlot
             id="video-primary-slot"
-            className="video-primary-slot absolute inset-0 z-10 flex size-full items-center justify-center overflow-hidden bg-media-stage transition-[transform,opacity,border-color,box-shadow] duration-300 ease-out group-data-[swapped=true]:inset-auto group-data-[swapped=true]:right-7 group-data-[swapped=true]:bottom-7 group-data-[swapped=true]:z-50 group-data-[swapped=true]:aspect-video group-data-[swapped=true]:h-auto group-data-[swapped=true]:w-[360px] group-data-[swapped=true]:max-w-[35vw] group-data-[swapped=true]:rounded-lg group-data-[swapped=true]:border-2 group-data-[swapped=true]:border-accent group-data-[swapped=true]:shadow-md group-data-[swapped=true]:hover:scale-[1.02] group-data-[swapped=true]:active:scale-[0.98] motion-reduce:transition-none"
+            className="video-primary-slot absolute inset-0 z-10 flex size-full items-center justify-center overflow-hidden bg-media-stage transition-[transform,opacity,border-color,box-shadow] ease-out group-data-[swapped=true]:inset-auto group-data-[swapped=true]:right-7 group-data-[swapped=true]:bottom-7 group-data-[swapped=true]:z-[var(--ae-z-header)] group-data-[swapped=true]:aspect-video group-data-[swapped=true]:h-auto group-data-[swapped=true]:w-[360px] group-data-[swapped=true]:max-w-[35vw] group-data-[swapped=true]:rounded-lg group-data-[swapped=true]:border-2 group-data-[swapped=true]:border-accent group-data-[swapped=true]:shadow-md group-data-[swapped=true]:hover:scale-[1.02] group-data-[swapped=true]:active:scale-[0.98] motion-reduce:transition-none"
             stream={primaryStream}
             isPipSlot={false}
             isPresentationPrimary={!effectiveSwapped}
@@ -425,7 +425,7 @@ export function VideoStage(): React.JSX.Element {
           />
           <VideoSlot
             id="video-pip-slot"
-            className="video-pip-slot absolute right-7 bottom-7 z-50 flex aspect-video w-[360px] max-w-[35vw] items-center justify-center overflow-hidden rounded-lg border-2 border-accent bg-media-stage shadow-md touch-manipulation select-none transition-[transform,opacity,border-color,box-shadow] duration-300 ease-out hover:scale-[1.02] active:scale-[0.98] group-data-[swapped=true]:inset-0 group-data-[swapped=true]:z-10 group-data-[swapped=true]:aspect-auto group-data-[swapped=true]:size-full group-data-[swapped=true]:max-w-full group-data-[swapped=true]:rounded-none group-data-[swapped=true]:border-none group-data-[swapped=true]:shadow-none group-data-[swapped=true]:hover:scale-100 motion-reduce:transition-none"
+            className="video-pip-slot absolute right-7 bottom-7 z-[var(--ae-z-header)] flex aspect-video w-[360px] max-w-[35vw] items-center justify-center overflow-hidden rounded-lg border-2 border-accent bg-media-stage shadow-md touch-manipulation select-none transition-[transform,opacity,border-color,box-shadow] ease-out hover:scale-[1.02] active:scale-[0.98] group-data-[swapped=true]:inset-0 group-data-[swapped=true]:z-10 group-data-[swapped=true]:aspect-auto group-data-[swapped=true]:size-full group-data-[swapped=true]:max-w-full group-data-[swapped=true]:rounded-none group-data-[swapped=true]:border-none group-data-[swapped=true]:shadow-none group-data-[swapped=true]:hover:scale-100 motion-reduce:transition-none"
             stream={pipStream}
             isPipSlot={true}
             isPresentationPrimary={effectiveSwapped}
