@@ -150,7 +150,7 @@ function MealiePillContent({ location, title }: { location?: string | undefined;
     <>
       <img src={location} alt="" className="size-6 rounded-md object-cover shrink-0 shadow-sm" />
       <MaskIcon src={utensilsUrl} size={12} className="cf-mealie-icon" />
-      <div className="truncate font-bold">{stripMealiePrefix(title)}</div>
+      <strong className="truncate text-xs font-bold">{stripMealiePrefix(title)}</strong>
     </>
   );
 }
@@ -214,9 +214,9 @@ export function CalendarAllDayBand({
               style={style}
               render={<button type="button" aria-label={`${ev.title} (All Day)`} onClick={() => { onOpenModal(ev, spanStartDay, spanEndDay); }} />}
             >
-              <div className={`flex size-full min-w-0 items-center gap-1.5 truncate px-1.5 py-0.5 text-xs font-bold${toneClass ? ` ${toneClass}` : ''}`}>
-                {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : stripMealiePrefix(ev.title)}
-              </div>
+              <span className={`flex size-full min-w-0 items-center gap-1.5 px-1.5 py-0.5${toneClass ? ` ${toneClass}` : ''}`}>
+                {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : <strong className="truncate text-xs font-bold">{stripMealiePrefix(ev.title)}</strong>}
+              </span>
               <PatternOutlineOverlay pattern={ev.pattern} />
               {flair && renderEventFlairWatermark(flair, true)}
             </Card>
@@ -250,9 +250,9 @@ export function CalendarAllDayBand({
                     style={style}
                     render={<button type="button" title={ev.title} aria-label={`${ev.title} (All Day)`} onClick={() => { onOpenModal(ev, day.date); }} />}
                   >
-                    <div className={`flex size-full min-w-0 items-center gap-1.5 truncate px-1 py-0.5 text-xs font-bold${toneClass ? ` ${toneClass}` : ''}`}>
-                      {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : stripMealiePrefix(ev.title)}
-                    </div>
+                    <span className={`flex size-full min-w-0 items-center gap-1.5 px-1 py-0.5${toneClass ? ` ${toneClass}` : ''}`}>
+                      {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : <strong className="truncate text-xs font-bold">{stripMealiePrefix(ev.title)}</strong>}
+                    </span>
                     <PatternOutlineOverlay pattern={ev.pattern} />
                     {flair && renderEventFlairWatermark(flair, true)}
                   </Card>
@@ -304,9 +304,11 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
                   style={Object.keys(colorVars).length > 0 ? colorVars : undefined}
                   render={<button type="button" title={`${isEarly ? 'Early event' : 'Late event'}: ${startDisplay} ${ev.title}${ev.location ? ` (${ev.location})` : ''}`} aria-label={`${isEarly ? 'Early event' : 'Late event'}: ${ev.title} at ${startDisplay}`} onClick={() => { onOpenModal(ev, day.date); }} />}
                 >
-                  <div className="truncate px-1 py-0.5 text-xs font-bold">
-                    <Icon name={isEarly ? 'chevron-up' : 'chevron-down'} size={12} className="mr-0.5 inline-block align-middle" /> {startDisplay} {ev.title}
-                  </div>
+                  <span className="block px-1 py-0.5">
+                    <strong className="block truncate text-xs font-bold">
+                      <Icon name={isEarly ? 'chevron-up' : 'chevron-down'} size={12} className="mr-0.5 inline-block align-middle" /> {startDisplay} {ev.title}
+                    </strong>
+                  </span>
                   <PatternOutlineOverlay pattern={ev.pattern} />
                 </Card>
               </Card>
@@ -413,8 +415,8 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
         style={Object.keys(cardStyle).length > 0 ? cardStyle : undefined}
         render={<button type="button" title={`${startDisplay}–${endDisplay}: ${ev.title}${ev.location ? ` (${ev.location})` : ''}`} aria-label={`${ev.title}, ${startDisplay} to ${endDisplay}${ev.location ? `, ${ev.location}` : ''}`} onClick={() => { onOpenModal(ev, dayDate); }} />}
       >
-        <div className={`relative flex size-full flex-wrap content-start gap-x-4 box-border${toneClass ? ` ${toneClass}` : ''}`}>
-          <div className="cf-event-title overflow-hidden whitespace-normal [overflow-wrap:break-word] break-words leading-tight flex-none w-full box-border min-w-0 py-0.5 pl-1.5 pr-1 text-xs font-bold">
+        <span className={`relative flex size-full flex-wrap content-start gap-x-4 box-border${toneClass ? ` ${toneClass}` : ''}`}>
+          <strong className="cf-event-title block overflow-hidden whitespace-normal [overflow-wrap:break-word] break-words leading-tight flex-none w-full box-border min-w-0 py-0.5 pl-1.5 pr-1 text-xs font-bold">
             {hasOwnerDots ? (
               <span className="cf-event-owner-dots float-right ml-1 mt-0.5 inline-flex items-center gap-0.5 pointer-events-none" aria-hidden="true">
                 {ownerDotColors.map((color, idx) => (
@@ -422,13 +424,13 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
                 ))}
               </span>
             ) : null}
-            {minuteBadge ? <strong className="cf-event-min-badge font-mono tabular-nums mr-0.5">{minuteBadge}</strong> : null}
+            {minuteBadge ? <span className="cf-event-min-badge font-mono tabular-nums mr-0.5">{minuteBadge}</span> : null}
             {ev.title}
-          </div>
-          {ev.location ? <div className="cf-event-location flex-none w-full box-border pl-1.5 pr-1 text-xs opacity-90 truncate">{ev.location}</div> : null}
+          </strong>
+          {ev.location ? <small className="cf-event-location block flex-none w-full box-border pl-1.5 pr-1 text-xs opacity-90 truncate">{ev.location}</small> : null}
           <PatternOutlineOverlay pattern={ev.pattern} />
           {flair && renderEventFlairWatermark(flair)}
-        </div>
+        </span>
       </Card>
     </div>
   );

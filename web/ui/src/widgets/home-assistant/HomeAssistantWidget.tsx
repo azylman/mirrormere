@@ -260,7 +260,7 @@ function renderTileCard(entityId: string, ctx: Ctx, card: LovelaceCard, key?: st
   const state = entity?.state ?? 'unavailable';
   return (
     <Card key={key} padding="default" className={`ha-card ha-card-tile ha-domain-${domain} ${state === 'on' ? 'is-active' : ''}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
-      <div className="ha-tile-header flex items-center gap-2.5"><Text as="span" size="lg" className="ha-tile-icon">{card.icon || getDomainIcon(domain, state)}</Text><div className="ha-tile-meta flex flex-col min-w-0"><Text as="div" size="sm" weight="medium" truncate className="ha-tile-name">{name}</Text><Text as="div" size="xs" tone="muted" className="ha-tile-state">{formatStateLabel(domain, state, entity?.attributes)}</Text></div></div>
+      <div className="ha-tile-header flex items-center gap-2.5"><Heading as="span" size="xl" className="ha-tile-icon">{card.icon || getDomainIcon(domain, state)}</Heading><div className="ha-tile-meta flex flex-col min-w-0"><Text as="div" size="sm" weight="medium" truncate className="ha-tile-name">{name}</Text><Text as="div" size="xs" tone="muted" className="ha-tile-state">{formatStateLabel(domain, state, entity?.attributes)}</Text></div></div>
       <div className="ha-tile-controls flex items-center" data-prevent-screen-swipe="">{renderDomainTouchControls(domain, entityId, name, ctx, entity)}</div>
     </Card>
   );
@@ -315,7 +315,7 @@ function renderButtonCard(card: LovelaceCard, entityId: string, ctx: Ctx, key?: 
       data-entity-id={resolvedEntityId} data-domain={domain} data-state={state} data-prevent-screen-swipe=""
     >
       <span className={`flex flex-col items-center justify-center gap-1.5 p-3${inFlight ? ' opacity-50' : ''}`}>
-        <Text as="span" size="lg" className="ha-btn-card-icon">{icon}</Text>
+        <Heading as="span" size="2xl" className="ha-btn-card-icon">{icon}</Heading>
         <Text as="span" size="sm" weight="medium" className="ha-btn-card-name">{name}</Text>
         <Text as="span" size="xs" tone="muted" className="ha-btn-card-state">{state}</Text>
       </span>
@@ -351,7 +351,7 @@ function renderThermostatCard(entityId: string, ctx: Ctx, title?: string, key?: 
       <div className="flex justify-center" data-prevent-screen-swipe="">
         {/* gap-y-5 separates wrapped rows so min-h-12 touch targets on h-8 toggles do not overlap */}
         <ToggleGroup variant="segmented" size="sm" touchTarget disabled={inFlight} value={[state]} onValueChange={(values) => { const next = values[0]; if (next !== undefined) void act('set_hvac_mode', { hvac_mode: next }); }} className="ha-thermostat-modes flex-wrap justify-center gap-y-5">
-          {modes.map((m) => <Toggle key={m} value={m} className={`ha-btn-mode${state === m ? ' active' : ''}`}>{m}</Toggle>)}
+          {modes.map((m) => <Toggle key={m} value={m} className={`ha-btn-mode${state === m ? ' active' : ''}`}>{m ? m.charAt(0).toUpperCase() + m.slice(1) : m}</Toggle>)}
         </ToggleGroup>
       </div>
     </Card>
