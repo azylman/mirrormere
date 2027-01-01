@@ -354,7 +354,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
 
       <div className="cast-body cast-hero flex min-h-0 min-w-0 flex-1 flex-col gap-3 cast-wide:flex-row cast-wide:items-stretch cast-wide:gap-5 cast-wide:[container-name:cast-body] cast-wide:[container-type:size] cast-short-narrow:justify-center cast-short-narrow:gap-1.5 cast-short-wide:gap-3">
         <div className="cast-art-stage flex min-h-[72px] min-w-0 flex-1 items-center justify-center overflow-hidden [container-name:cast-art-stage] [container-type:size] cast-wide:min-h-0 cast-wide:flex-none cast-wide:justify-start cast-wide:overflow-visible cast-wide:[container-type:normal] cast-short-narrow:hidden">
-          <div className="cast-art-wrap flex h-[min(100cqw,100cqh)] w-[min(100cqw,100cqh)] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted cast-wide:h-[min(100cqh,46cqw)] cast-wide:w-[min(100cqh,46cqw)] cast-wide:self-center">
+          <div className="cast-art-wrap flex h-[min(100cqw,100cqh)] w-[min(100cqw,100cqh)] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-muted cast-wide:h-[min(100cqh,46cqw)] cast-wide:w-[min(100cqh,46cqw)] cast-wide:self-center">
             <CastArtwork artworkUrl={artUrl} isCurrentPane={isCurrentPane} broken={isArtworkBroken} onError={handleArtworkError} />
           </div>
         </div>

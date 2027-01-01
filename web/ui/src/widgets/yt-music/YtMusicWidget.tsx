@@ -59,7 +59,7 @@ function MediaTile({
       }
     >
       <span className="flex w-full flex-row items-center gap-3 px-2.5 py-2">
-        <img className={`tile-img h-[clamp(46px,8.8cqmin,72px)] w-[clamp(46px,8.8cqmin,72px)] shrink-0 bg-surface-muted object-cover ${isArtist ? 'rounded-full' : 'rounded-xl'} ${tileImgFilter(imgSrc, tileIndex)}`} src={imgSrc} loading="lazy" alt="" />
+        <img className={`tile-img h-[clamp(46px,8.8cqmin,72px)] w-[clamp(46px,8.8cqmin,72px)] shrink-0 bg-surface-muted object-cover ${isArtist ? 'rounded-full' : 'rounded-lg'} ${tileImgFilter(imgSrc, tileIndex)}`} src={imgSrc} loading="lazy" alt="" />
         <div className="tile-meta min-w-0 flex-1">
           <Text as="div" size="base" weight="bold" truncate className="tile-title">
             {isPlaying && <span aria-hidden="true" className="mr-1 inline-flex align-middle"><YtMusicPlayIcon /></span>}
@@ -140,7 +140,7 @@ function YtMusicMiniPlayer({
   const artSrc = np.thumb || DEFAULT_ART;
   return (
     <Card variant="recessed" padding="default" className="player-deck shrink-0 flex-row items-center gap-4">
-      <img className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover ${artSrc.includes('ytube_music_player') ? '[filter:hue-rotate(12deg)_saturate(0.75)_brightness(1.06)]' : ''}`} id="np-art" src={artSrc} alt={np.title || 'Now Playing'} />
+      <img className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-lg bg-surface-elevated object-cover ${artSrc.includes('ytube_music_player') ? '[filter:hue-rotate(12deg)_saturate(0.75)_brightness(1.06)]' : ''}`} id="np-art" src={artSrc} alt={np.title || 'Now Playing'} />
       <Button
         type="button"
         variant="ghost"

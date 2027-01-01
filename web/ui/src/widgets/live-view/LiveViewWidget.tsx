@@ -466,7 +466,7 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
   }
 
   return (
-    <div ref={rootRef as React.RefObject<HTMLDivElement | null>} className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden bg-media-stage rounded-xl border border-border select-none cursor-default${isLoading ? ' loading' : ''}`} data-fit={fit} data-expand="false">
+    <div ref={rootRef as React.RefObject<HTMLDivElement | null>} className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden bg-media-stage rounded-lg border border-border select-none cursor-default${isLoading ? ' loading' : ''}`} data-fit={fit} data-expand="false">
       {viewport}
     </div>
   );

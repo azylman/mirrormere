@@ -45,7 +45,7 @@ declare global {
 }
 
 const LAYER_BASE = 'absolute inset-0 m-auto backface-hidden will-change-[opacity]';
-const LAYER_CONTAIN = `${LAYER_BASE} max-w-[calc(100%-28px)] max-h-[calc(100%-28px)] w-auto h-auto object-contain object-center rounded-xl shadow-xl`;
+const LAYER_CONTAIN = `${LAYER_BASE} max-w-[calc(100%-28px)] max-h-[calc(100%-28px)] w-auto h-auto object-contain object-center rounded-lg shadow-lg`;
 const LAYER_COVER = `${LAYER_BASE} max-w-full max-h-full w-full h-full object-cover object-[50%_25%] rounded-none shadow-none`;
 const BACKDROP_LAYER = 'absolute -inset-8 w-[calc(100%+60px)] h-[calc(100%+60px)] object-cover blur-2xl saturate-125 brightness-75 scale-[1.08] backface-hidden will-change-[opacity]';
 const FADE_CLS = (active: boolean) => (active ? 'transition-opacity duration-700 ease-in-out motion-reduce:transition-none' : 'transition-none');
@@ -461,13 +461,13 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
   const showAlbumName = (Array.isArray(config?.albums) && config.albums.length > 1) || hasMultiplePhotoAlbums(photos);
 
   return (
-    <div ref={rootRef} className="widget-photo-carousel dither relative flex-1 w-full h-full min-h-0 overflow-hidden p-0 bg-surface border-0 rounded-xl shadow-none box-border select-none" data-fit={active.renderFit} data-has-backdrop={hasBackdrop ? 'true' : 'false'}>
+    <div ref={rootRef} className="widget-photo-carousel dither relative flex-1 w-full h-full min-h-0 overflow-hidden p-0 bg-surface border-0 rounded-lg shadow-none box-border select-none" data-fit={active.renderFit} data-has-backdrop={hasBackdrop ? 'true' : 'false'}>
       {!hasLoaded ? (
         <PhotoCarouselLoading />
       ) : photos.length === 0 ? (
         <PhotoCarouselEmpty source={source} needsAuth={needsAuth} syncError={syncError} albumUrl={albumUrl} />
       ) : (
-        <div className="photo-viewport dither absolute inset-0 w-full h-full overflow-hidden rounded-xl flex items-center justify-center bg-surface">
+        <div className="photo-viewport dither absolute inset-0 w-full h-full overflow-hidden rounded-lg flex items-center justify-center bg-surface">
           <PhotoBackdrop currentUrl={current.backdropUrl} nextUrl={next.backdropUrl} isTransitioning={isTransitioning} hasBackdrop={hasBackdrop} isCurrentPane={isCurrentPane} />
           {photos.length > 1 && <Button type="button" variant="ghost" size="md" touchTarget className="photo-stage-hit-target absolute inset-0 z-2 size-full touch-manipulation" aria-label="Previous or next photo" onClick={handleStageClick} />}
           <PhotoForeground

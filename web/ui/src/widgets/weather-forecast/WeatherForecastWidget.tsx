@@ -309,9 +309,9 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
       style={stripStyle}
     >
       {slots.map((item) => (
-        <div
+        <article
           key={item.slot}
-          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-3.5 rounded-xl border-2 border-border bg-media-scrim overflow-hidden [contain:layout_paint]${item.birthdayBanner ? ' ring-2 ring-inset ring-warn' : ''}`}
+          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-3.5 rounded-lg border-2 border-border bg-media-scrim overflow-hidden [contain:layout_paint]${item.birthdayBanner ? ' ring-2 ring-inset ring-warn' : ''}`}
           data-slot={item.slot}
           data-day={item.isTomorrow ? 'tomorrow' : 'today'}
           data-birthday={item.birthdayBanner ? 'true' : undefined}
@@ -339,7 +339,7 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
             <span className="weather-school-day-forecast text-sm font-bold leading-tight text-media-ink drop-shadow-sm">{item.forecastSummary}</span>
           </div>
           <img className="weather-school-day-sprite absolute inset-0 w-full h-full object-cover object-right rounded-none z-0" src={item.spriteUrl} alt={item.state} />
-        </div>
+        </article>
       ))}
     </div>
   );
