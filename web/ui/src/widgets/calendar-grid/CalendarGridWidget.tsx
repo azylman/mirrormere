@@ -438,9 +438,11 @@ export function CalendarGridWidget({
       onPointerDown={handleUserActivity}
     >
       {isError && (
-        <Banner tone="danger" icon={<Icon name="warning" size={16} className="error-icon" />} className="widget-error-banner mb-1.5 shrink-0">
-          Widget Error
-        </Banner>
+        <div className="mb-1.5 shrink-0">
+          <Banner tone="danger" icon={<Icon name="warning" />} className="widget-error-banner">
+            Widget Error
+          </Banner>
+        </div>
       )}
 
       <CalendarHeader

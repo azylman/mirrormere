@@ -99,7 +99,7 @@ export function CalendarMonthView({
                   key={day.date}
                   className={`cf-month-day flex flex-col min-w-0 min-h-0 overflow-hidden relative rounded-lg border${
                     !day.is_current_month ? ' cf-other-month' : ''
-                  }${day.is_today ? ' cf-today z-2 border-accent-border' : ' border-border'}${
+                  }${day.is_today ? ' cf-today z-[var(--ae-z-sticky)] border-accent-border' : ' border-border'}${
                     day.is_weekend ? ' cf-weekend' : ''
                   }${!specialStatus ? (day.is_weekend ? ' bg-surface-muted' : ' bg-surface') : ''}${
                     day.events_count && day.events_count > 0 ? ' cf-has-events' : ''
@@ -118,7 +118,7 @@ export function CalendarMonthView({
                       onClick={openDayEvent}
                     />
                   )}
-                  <div className={`relative z-1 flex flex-col min-w-0 min-h-0 px-1 py-1 pointer-events-none${!day.is_current_month ? ' opacity-40' : ''}`}>
+                  <div className={`relative flex flex-col min-w-0 min-h-0 px-1 py-1 pointer-events-none${!day.is_current_month ? ' opacity-40' : ''}`}>
                     <Button
                       type="button"
                       variant="ghost"
