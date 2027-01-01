@@ -148,9 +148,9 @@ export function renderEventFlairWatermark(flair: EventFlair, isAllDay = false): 
 function MealiePillContent({ location, title }: { location?: string | undefined; title?: string }) {
   return (
     <>
-      <img src={location} alt="" className="w-[26px] h-[26px] rounded-md object-cover shrink-0 shadow-sm" />
+      <img src={location} alt="" className="size-6 rounded-md object-cover shrink-0 shadow-sm" />
       <MaskIcon src={utensilsUrl} size={12} className="cf-mealie-icon" />
-      <span className="overflow-hidden text-ellipsis whitespace-nowrap font-extrabold">{stripMealiePrefix(title)}</span>
+      <span className="truncate font-bold">{stripMealiePrefix(title)}</span>
     </>
   );
 }
@@ -207,14 +207,14 @@ export function CalendarAllDayBand({
           return (
             <Card
               key={ev.id} interactive variant="recessed" padding="none"
-              className={`cf-event cf-allday cf-event-clickable${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} relative overflow-hidden touch-manipulation ${isMealie ? 'flex-row items-center gap-1.5' : 'text-left'}`}
+              className={`cf-event cf-allday cf-event-clickable${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} relative touch-manipulation`}
               data-event-id={ev.id} data-event-title={ev.title} data-event-allday="true"
               data-event-location={ev.location} data-event-description={ev.description}
               data-mealie-decorated={isMealie ? 'true' : undefined} data-flair={flair || undefined}
               style={style}
               render={<button type="button" aria-label={`${ev.title} (All Day)`} onClick={() => { onOpenModal(ev, spanStartDay, spanEndDay); }} />}
             >
-              <span className={`flex h-full w-full min-w-0 items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap px-1.5 py-0.5 text-xs font-bold${toneClass ? ` ${toneClass}` : ''}`}>
+              <span className={`flex size-full min-w-0 items-center gap-1.5 truncate px-1.5 py-0.5 text-xs font-bold${toneClass ? ` ${toneClass}` : ''}`}>
                 {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : stripMealiePrefix(ev.title)}
               </span>
               <PatternOutlineOverlay pattern={ev.pattern} />
@@ -243,14 +243,14 @@ export function CalendarAllDayBand({
                 <Card key={ev.id} variant="recessed" padding="none" className="cf-edge-band cf-allday-band-local flex flex-col gap-0.5 shrink-0">
                   <Card
                     interactive variant="recessed" padding="none"
-                    className={`cf-event cf-allday cf-event-clickable${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} relative touch-manipulation overflow-hidden ${isMealie ? 'flex-row items-center gap-1.5' : 'text-left'}`}
+                    className={`cf-event cf-allday cf-event-clickable${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} relative touch-manipulation`}
                     data-event-id={ev.id} data-event-title={ev.title} data-event-allday="true"
                     data-event-location={ev.location} data-event-description={ev.description}
                     data-mealie-decorated={isMealie ? 'true' : undefined} data-flair={flair || undefined}
                     style={style}
                     render={<button type="button" title={ev.title} aria-label={`${ev.title} (All Day)`} onClick={() => { onOpenModal(ev, day.date); }} />}
                   >
-                    <span className={`flex h-full w-full min-w-0 items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap px-1 py-0.5 text-xs font-bold${toneClass ? ` ${toneClass}` : ''}`}>
+                    <span className={`flex size-full min-w-0 items-center gap-1.5 truncate px-1 py-0.5 text-xs font-bold${toneClass ? ` ${toneClass}` : ''}`}>
                       {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : stripMealiePrefix(ev.title)}
                     </span>
                     <PatternOutlineOverlay pattern={ev.pattern} />
@@ -298,13 +298,13 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
               <Card key={ev.id} variant="recessed" padding="none" className={`cf-edge-band ${isEarly ? 'cf-early-band' : 'cf-late-band'} flex flex-col gap-0.5 shrink-0`}>
                 <Card
                   interactive padding="none"
-                  className={`cf-edge-event cf-event-clickable${eventPatternClass(ev.pattern)} relative overflow-hidden text-left touch-manipulation${ev.color ? ' cf-event-edge-bg' : ''}${ev.text_color ? ' cf-event-fg' : ''}`}
+                  className={`cf-edge-event cf-event-clickable${eventPatternClass(ev.pattern)} relative touch-manipulation${ev.color ? ' cf-event-edge-bg' : ''}${ev.text_color ? ' cf-event-fg' : ''}`}
                   data-event-id={ev.id} data-event-title={ev.title} data-event-start={ev.start}
                   data-event-end={ev.end} data-event-location={ev.location} data-event-description={ev.description}
                   style={Object.keys(colorVars).length > 0 ? colorVars : undefined}
                   render={<button type="button" title={`${isEarly ? 'Early event' : 'Late event'}: ${startDisplay} ${ev.title}${ev.location ? ` (${ev.location})` : ''}`} aria-label={`${isEarly ? 'Early event' : 'Late event'}: ${ev.title} at ${startDisplay}`} onClick={() => { onOpenModal(ev, day.date); }} />}
                 >
-                  <span className="block overflow-hidden text-ellipsis whitespace-nowrap px-1 py-0.5 text-xs font-bold">
+                  <span className="block truncate px-1 py-0.5 text-xs font-bold">
                     <Icon name={isEarly ? 'chevron-up' : 'chevron-down'} size={12} className="mr-0.5 inline-block align-middle" /> {startDisplay} {ev.title}
                   </span>
                   <PatternOutlineOverlay pattern={ev.pattern} />
@@ -345,12 +345,28 @@ export function CalendarTimelineAxis({ weekVM, timeFormat }: { weekVM?: FamilyVi
   return (
     <div className="cf-timeline-axis row-start-1 row-span-2 col-start-1 grid grid-rows-subgrid w-8 py-0.5 shrink-0 select-none">
       <div className="cf-timeline-spacer" />
-      <div className="cf-timeline-markers relative min-h-0 mt-1 font-mono tabular-nums text-xs font-bold text-ink-muted">
+      <div className="cf-timeline-markers relative min-h-0 mt-1">
         {weekVM?.timeline_markers && weekVM.timeline_markers.length > 0 ? (
           weekVM.timeline_markers.map((marker: TimelineMarker, idx: number) => {
             const alignClass = marker.is_start ? 'translate-y-0' : marker.is_end ? '-translate-y-full' : '-translate-y-1/2';
             return (
-              <span key={idx} className={`cf-hour-marker absolute right-1 ${alignClass} leading-none whitespace-nowrap pointer-events-none text-ink-muted`} style={{ top: `${marker.top_pct}%` }}>{fmt(marker.label)}</span>
+              <span
+                key={idx}
+                className={`absolute right-1 ${alignClass} whitespace-nowrap pointer-events-none leading-none`}
+                style={{ top: `${marker.top_pct}%` }}
+              >
+                <Text
+                  as="span"
+                  size="xs"
+                  weight="bold"
+                  tone="muted"
+                  mono
+                  tabular
+                  className="cf-hour-marker"
+                >
+                  {fmt(marker.label)}
+                </Text>
+              </span>
             );
           })
         ) : (
@@ -392,13 +408,13 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
   return (
     <Card
       interactive variant="recessed" padding="none"
-      className={`cf-day-event cf-event-clickable${hasOwnerDots ? ' cf-event-multi-owner' : ''}${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} absolute overflow-hidden box-border text-left touch-manipulation hover:z-20 active:z-20`}
+      className={`cf-day-event cf-event-clickable${hasOwnerDots ? ' cf-event-multi-owner' : ''}${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} absolute box-border touch-manipulation hover:z-[var(--ae-z-sticky)] active:z-[var(--ae-z-sticky)]`}
       data-event-id={ev.id} data-event-title={ev.title} data-event-start={ev.start}
       data-event-end={ev.end} data-event-location={ev.location} data-event-description={ev.description} data-flair={flair || undefined}
       style={cardStyle}
       render={<button type="button" title={`${startDisplay}–${endDisplay}: ${ev.title}${ev.location ? ` (${ev.location})` : ''}`} aria-label={`${ev.title}, ${startDisplay} to ${endDisplay}${ev.location ? `, ${ev.location}` : ''}`} onClick={() => { onOpenModal(ev, dayDate); }} />}
     >
-      <div className={`relative flex h-full w-full flex-wrap content-start gap-x-4 box-border${toneClass ? ` ${toneClass}` : ''}`}>
+      <div className={`relative flex size-full flex-wrap content-start gap-x-4 box-border${toneClass ? ` ${toneClass}` : ''}`}>
         <div className="cf-event-title overflow-hidden whitespace-normal [overflow-wrap:break-word] break-words leading-tight flex-none w-full box-border min-w-0 py-0.5 pl-1.5 pr-1 text-xs font-bold">
           {hasOwnerDots ? (
             <span className="cf-event-owner-dots float-right ml-1 mt-0.5 inline-flex items-center gap-0.5 pointer-events-none" aria-hidden="true">
@@ -410,7 +426,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
           {minuteBadge ? <span className="cf-event-min-badge font-mono tabular-nums text-xs font-bold opacity-80 mr-0.5">{minuteBadge}</span> : null}
           {ev.title}
         </div>
-        {ev.location ? <div className="cf-event-location flex-none w-full box-border pl-1.5 pr-1 text-xs opacity-90 overflow-hidden text-ellipsis whitespace-nowrap">{ev.location}</div> : null}
+        {ev.location ? <div className="cf-event-location flex-none w-full box-border pl-1.5 pr-1 text-xs opacity-90 truncate">{ev.location}</div> : null}
         <PatternOutlineOverlay pattern={ev.pattern} />
         {flair && renderEventFlairWatermark(flair)}
       </div>
@@ -439,18 +455,21 @@ function CalendarDayMealBar({ meals, dayDate, onOpenModal }: { meals?: FamilyEve
         const imgSrc = resolveMealieEventImage(ev);
         const cleanTitle = stripMealiePrefix(ev.title);
         return (
-          <div key={ev.id} className="min-h-[128px] h-[128px] flex flex-col">
+          <div key={ev.id} className="min-h-32 h-32 flex flex-col">
             <Card
-              interactive padding="none"              className={`cf-event cf-mealie-bar cf-mealie-card cf-event-clickable${eventPatternClass(ev.pattern)} relative h-full overflow-hidden flex flex-col justify-between touch-manipulation`}
+              interactive padding="none"
+              className={`cf-event cf-mealie-bar cf-mealie-card cf-event-clickable${eventPatternClass(ev.pattern)} relative h-full justify-between touch-manipulation`}
               data-event-id={ev.id} data-event-title={ev.title} data-event-allday="true"
               data-event-location={ev.location} data-event-image-url={imgSrc}
               data-event-description={ev.description} data-mealie-decorated="true"
               render={<button type="button" title={ev.title} aria-label={ev.title} onClick={() => { onOpenModal(ev, dayDate); }} />}
             >
-              {imgSrc && <img src={imgSrc} alt="" className="cf-mealie-photo absolute inset-0 w-full h-full object-cover block z-0" />}
-              <Badge tone="media" className="cf-mealie-pill absolute top-1.5 left-1.5 z-2 pointer-events-none">Dinner</Badge>
-              <div className="cf-mealie-scrim bg-linear-to-t from-media-scrim to-transparent absolute inset-x-0 bottom-0 z-1 px-2 pt-5 pb-2 flex items-end pointer-events-none">
-                <span className="cf-mealie-title line-clamp-3 text-xs font-extrabold leading-tight text-media-ink break-words drop-shadow-sm">{cleanTitle}</span>
+              {imgSrc && <img src={imgSrc} alt="" className="cf-mealie-photo absolute inset-0 size-full object-cover block z-0" />}
+              <div className="absolute top-1.5 left-1.5 z-[var(--ae-z-sticky)] pointer-events-none">
+                <Badge tone="media" className="cf-mealie-pill">Dinner</Badge>
+              </div>
+              <div className="cf-mealie-scrim bg-linear-to-t from-media-scrim to-transparent absolute inset-x-0 bottom-0 px-2 pt-5 pb-2 flex items-end pointer-events-none">
+                <Text as="span" size="xs" weight="bold" tone="media" className="cf-mealie-title line-clamp-3 break-words">{cleanTitle}</Text>
               </div>
               <PatternOutlineOverlay pattern={ev.pattern} />
             </Card>

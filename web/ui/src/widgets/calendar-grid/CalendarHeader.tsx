@@ -53,11 +53,11 @@ export function CalendarHeader({
   return (
     <div className="cf-header flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1.5 w-full pb-1.5 mb-1.5 border-b border-border">
       <div className="cf-header-left flex flex-wrap items-center gap-1 min-w-0">
-        <div className="cf-title-badge bg-transparent border-0 shadow-none w-auto h-auto p-0 rounded-lg text-accent flex items-center justify-center shrink-0">
+        <Text as="span" tone="accent" className="cf-title-badge inline-flex items-center justify-center shrink-0">
           <Icon name="calendar" size={18} />
-        </div>
+        </Text>
 
-        <Heading level={2} size="md" className="cf-title m-0 shrink-0">
+        <Heading level={2} size="md" className="cf-title shrink-0">
           {customTitle}
         </Heading>
 
@@ -79,35 +79,47 @@ export function CalendarHeader({
           >
             <Icon name="chevron-left" size={13} />
           </Button>
-          <div className="cf-subtitle flex items-center px-0.5 text-xs font-bold text-ink whitespace-nowrap">
-            <span
-              className={`cf-range-label cf-label-5day font-bold${
+          <div className="cf-subtitle flex items-center px-0.5 whitespace-nowrap">
+            <Text
+              as="span"
+              size="xs"
+              weight="bold"
+              className={`cf-range-label cf-label-5day${
                 activeView === '5day' ? '' : ' hidden'
               }`}
             >
               {rangeLabel5Day ?? rangeLabelWeek}
-            </span>
-            <span
-              className={`cf-range-label cf-label-week font-bold${
+            </Text>
+            <Text
+              as="span"
+              size="xs"
+              weight="bold"
+              className={`cf-range-label cf-label-week${
                 activeView === 'week' ? '' : ' hidden'
               }`}
             >
               {rangeLabelWeek}
-            </span>
-            <span
-              className={`cf-range-label cf-label-month font-bold${
+            </Text>
+            <Text
+              as="span"
+              size="xs"
+              weight="bold"
+              className={`cf-range-label cf-label-month${
                 activeView === 'month' ? '' : ' hidden'
               }`}
             >
               {rangeLabelMonth}
-            </span>
-            <span
-              className={`cf-range-label cf-label-day font-bold${
+            </Text>
+            <Text
+              as="span"
+              size="xs"
+              weight="bold"
+              className={`cf-range-label cf-label-day${
                 activeView === 'day' ? '' : ' hidden'
               }`}
             >
               {rangeLabelDay}
-            </span>
+            </Text>
           </div>
           <Button
             type="button"
@@ -168,7 +180,7 @@ export function CalendarHeader({
                   }${isDimmed ? ' dimmed' : ''}`}
                   title={m.name}
                 >
-                  <span className={`inline-flex items-center gap-1.5${isDimmed ? ' opacity-45' : ' opacity-100'}`}>
+                  <span className={`inline-flex items-center gap-1.5${isDimmed ? ' opacity-50' : ''}`}>
                     <StatusDot
                       className="cf-member-dot"
                       color={m.color}

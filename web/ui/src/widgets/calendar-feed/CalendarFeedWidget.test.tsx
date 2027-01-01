@@ -191,9 +191,8 @@ describe('CalendarFeedWidget', () => {
     expect(itemAt(todayEvents, 0).querySelector('.event-title')?.textContent).toBe('All Day Hackathon');
     const evPill = itemAt(todayEvents, 0).querySelector<HTMLElement>('.event-calendar-pill');
     expect(evPill?.textContent).toBe('Events');
-    expect(evPill?.classList.contains('cf-event-pill-colored')).toBe(true);
-    expect(evPill?.getAttribute('data-tone')).toBeNull();
-    expect(evPill?.style.getPropertyValue('--pill-color')).toBe('#ff4365');
+    expect(evPill?.getAttribute('data-tone')).toBe('neutral');
+    expect(evPill?.querySelector<HTMLElement>('[data-tone]')?.style.getPropertyValue('--ae-status-dot-color')).toBe('#ff4365');
 
     // Timed item with location and color
     expect(itemAt(todayEvents, 1).getAttribute('data-event-id')).toBe('ev-timed');
@@ -203,8 +202,8 @@ describe('CalendarFeedWidget', () => {
     expect(itemAt(todayEvents, 1).querySelector('.event-location-text')?.textContent).toBe('Room A');
     const workPill = itemAt(todayEvents, 1).querySelector<HTMLElement>('.event-calendar-pill');
     expect(workPill?.textContent).toBe('Work');
-    expect(workPill?.classList.contains('cf-event-pill-colored')).toBe(true);
-    expect(workPill?.style.getPropertyValue('--pill-color')).toBe('#3a86ff');
+    expect(workPill?.getAttribute('data-tone')).toBe('neutral');
+    expect(workPill?.querySelector<HTMLElement>('[data-tone]')?.style.getPropertyValue('--ae-status-dot-color')).toBe('#3a86ff');
 
     // Group 1: Tomorrow
     const tomorrowPill = itemAt(groups, 1).querySelector('.day-pill-badge');
