@@ -50,7 +50,7 @@ test.describe('Mirrormere Display E2E', () => {
     await expect(page.locator('#header-settings-menu')).toBeVisible();
 
     const initialTheme = await page.locator('html').getAttribute('data-theme');
-    const oppositeBtn = initialTheme === 'night'
+    const oppositeBtn = initialTheme === 'dark'
       ? page.locator('#settings-theme-day')
       : page.locator('#settings-theme-night');
     await oppositeBtn.click();

@@ -57,7 +57,7 @@ describe('HeaderSettingsMenu component', () => {
 
     // Switch to Night
     fireEvent.click(document.querySelector('#settings-theme-night') as HTMLButtonElement);
-    expect(document.documentElement.dataset.theme).toBe('night');
+    expect(document.documentElement.dataset.theme).toBe('dark');
     expect(trigger.dataset.theme).toBe('night');
     expect(trigger.dataset.themeMode).toBe('manual');
     expect(document.querySelector('#settings-theme-status')?.textContent).toBe('Night');
@@ -65,7 +65,7 @@ describe('HeaderSettingsMenu component', () => {
 
     // Switch to Day manual
     fireEvent.click(document.querySelector('#settings-theme-day') as HTMLButtonElement);
-    expect(document.documentElement.dataset.theme).toBe('day');
+    expect(document.documentElement.dataset.theme).toBe('light');
     expect(trigger.dataset.themeMode).toBe('manual');
     expect(document.querySelector('#settings-theme-status')?.textContent).toBe('Day');
     expect(window.localStorage.getItem(STORAGE_KEY_THEME_OVERRIDE)).toBe('day');
