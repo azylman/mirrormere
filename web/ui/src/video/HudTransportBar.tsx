@@ -8,16 +8,17 @@ export interface HudTransportBarProps {
   isPlaybackActive: boolean;
   hasProgress: boolean;
   isScrubbing: boolean;
+  currentPosition: number;
+  duration: number;
   currentTimeStr: string;
   totalTimeStr: string;
-  progressPercent: number;
   onCaptions: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onPrevious: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onRewind: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onFastForward: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onNext: (e: React.MouseEvent<HTMLButtonElement>) => void;
-  onSeekPercent: (percent: number) => void;
-  onSeekPercentCommit: (percent: number) => void;
+  onSeekPosition: (positionSeconds: number) => void;
+  onSeekCommit: (positionSeconds: number) => void;
   onSeekCancel: () => void;
 }
 
@@ -28,16 +29,17 @@ export function HudTransportBar({
   isPlaybackActive,
   hasProgress,
   isScrubbing,
+  currentPosition,
+  duration,
   currentTimeStr,
   totalTimeStr,
-  progressPercent,
   onCaptions,
   onPrevious,
   onRewind,
   onFastForward,
   onNext,
-  onSeekPercent,
-  onSeekPercentCommit,
+  onSeekPosition,
+  onSeekCommit,
   onSeekCancel,
 }: HudTransportBarProps) {
   const stopProp = (e: React.PointerEvent | React.TouchEvent): void => {
@@ -126,19 +128,21 @@ export function HudTransportBar({
             data-scrubbing={isScrubbing ? 'true' : undefined}
           >
             <Slider.Root
-              value={progressPercent}
+              value={currentPosition}
               min={0}
-              max={100}
+              max={Math.max(1, duration)}
+              step={1}
+              largeStep={10}
               size="md"
               touchTarget
               data-prevent-screen-swipe=""
               onValueChange={(value) => {
                 const next = resolveNumericValue(value);
-                if (next !== null) onSeekPercent(next);
+                if (next !== null) onSeekPosition(next);
               }}
               onValueCommitted={(value) => {
                 const next = resolveNumericValue(value);
-                if (next !== null) onSeekPercentCommit(next);
+                if (next !== null) onSeekCommit(next);
               }}
               onPointerCancel={onSeekCancel}
             >

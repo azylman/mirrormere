@@ -42,9 +42,10 @@ export function Hud(props: HudProps = {}) {
     isMuted,
     hasProgress,
     isScrubbing,
+    duration,
+    currentPosition,
     currentTimeStr,
     totalTimeStr,
-    progressPercent,
     resetAutoFade,
     handlePlayPauseToggle,
     handleBack,
@@ -58,7 +59,7 @@ export function Hud(props: HudProps = {}) {
     handleRewind,
     handleFastForward,
     handleNext,
-    onScrubPercent,
+    onScrubPosition,
     onScrubCommit,
     onScrubCancel,
   } = useHudController(props);
@@ -119,16 +120,17 @@ export function Hud(props: HudProps = {}) {
         isPlaybackActive={isPlaybackActive}
         hasProgress={hasProgress}
         isScrubbing={isScrubbing}
+        currentPosition={currentPosition}
+        duration={duration}
         currentTimeStr={currentTimeStr}
         totalTimeStr={totalTimeStr}
-        progressPercent={progressPercent}
         onCaptions={() => { void handleCaptions(); }}
         onPrevious={() => { void handlePrevious(); }}
         onRewind={() => { void handleRewind(); }}
         onFastForward={() => { void handleFastForward(); }}
         onNext={() => { void handleNext(); }}
-        onSeekPercent={onScrubPercent}
-        onSeekPercentCommit={onScrubCommit}
+        onSeekPosition={onScrubPosition}
+        onSeekCommit={onScrubCommit}
         onSeekCancel={onScrubCancel}
       />
     </div>

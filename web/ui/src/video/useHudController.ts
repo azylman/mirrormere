@@ -349,14 +349,11 @@ export function useHudController({
   const {
     hasProgress,
     isScrubbing,
+    duration,
+    currentPosition,
     currentTimeStr,
     totalTimeStr,
-    progressPercent,
-    onTrackPointerDown,
-    onTrackPointerMove,
-    onTrackPointerUp,
-    onTrackPointerCancel,
-    onScrubPercent,
+    onScrubPosition,
     onScrubCommit,
     onScrubCancel,
   } = useStreamProgress({
@@ -431,10 +428,9 @@ export function useHudController({
 
   return {
     overlayRef, isVisible, playerState, titleText, isMedia, isPlaybackActive, isPaused, volume, isMuted,
-    hasProgress, isScrubbing, currentTimeStr, totalTimeStr, progressPercent, resetAutoFade,
+    hasProgress, isScrubbing, duration, currentPosition, currentTimeStr, totalTimeStr, resetAutoFade,
     handlePlayPauseToggle, handleBack, handleHome, handleDismiss, handleSliderInput, handleSliderCommit,
     handleMuteToggle, handleCaptions, handlePrevious, handleRewind, handleFastForward, handleNext,
-    onTrackPointerDown, onTrackPointerMove, onTrackPointerUp, onTrackPointerCancel,
-    onScrubPercent, onScrubCommit, onScrubCancel,
+    onScrubPosition, onScrubCommit, onScrubCancel,
   };
 }

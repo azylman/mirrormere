@@ -802,7 +802,7 @@ describe('Hud component and declarative decomposition', () => {
       });
       expect(timeCurrent.textContent).toBe('0:12');
 
-      // Scrubbing via Slider input (Base UI Slider commits atomic input changes immediately)
+      // Scrubbing via Slider input (Base UI Slider operates in seconds and commits atomic changes)
       const scrubInput = progressTrack.querySelector('input[type="range"]') as HTMLInputElement;
       expect(scrubInput).not.toBeNull();
       expect(scrubInput.getAttribute('aria-label')).toBe('Playback position');
@@ -817,12 +817,8 @@ describe('Hud component and declarative decomposition', () => {
         }),
       );
 
-      fireEvent.pointerCancel(scrubInput, { pointerId: 1 });
-      expect(progressTrack.classList.contains('is-scrubbing')).toBe(false);
-
       fireEvent.change(scrubInput, { target: { value: '75' } });
       expect(progressTrack.classList.contains('is-scrubbing')).toBe(false);
-      // 75% of 100s = 75s = 1:15
       expect(timeCurrent.textContent).toBe('1:15');
       expect(mockFetch).toHaveBeenLastCalledWith(
         'api/video/action',
@@ -836,6 +832,49 @@ describe('Hud component and declarative decomposition', () => {
         vi.advanceTimersByTime(1000);
       });
       expect(timeCurrent.textContent).toBe('1:16');
+    });
+
+    it('preserves 1-second seek precision on long streams without snapping to whole percents', () => {
+      const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+
+      render(
+        <div id="video-stage">
+          <Hud fetch={mockFetch as unknown as typeof fetch} />
+        </div>,
+      );
+
+      act(() => {
+        useDisplayStore.setState({
+          video: {
+            mode: 'video',
+            primary: {
+              id: 'movie',
+              stream_url: '',
+              type: 'webrtc',
+              player_state: 'playing',
+              controllable: true,
+              duration: 7200,
+              position: 0,
+            },
+            pip: null,
+          },
+        });
+        window.videoHUD?.showHUD();
+      });
+
+      const scrubInput = document
+        .getElementById('video-hud-progress-track')!
+        .querySelector('input[type="range"]') as HTMLInputElement;
+
+      // On a 2h (7200s) stream, 50% = 3600s and 51% = 3672s. 3637s must not snap to a 72s multiple.
+      fireEvent.change(scrubInput, { target: { value: '3637' } });
+      expect(mockFetch).toHaveBeenLastCalledWith(
+        'api/video/action',
+        expect.objectContaining({
+          body: JSON.stringify({ id: 'movie', action: 'seek', value: 3637 }),
+        }),
+      );
+      expect(document.getElementById('video-hud-time-current')!.textContent).toBe('1:00:37');
     });
   });
 
@@ -1217,8 +1256,8 @@ describe('Hud component and declarative decomposition', () => {
       const onRewind = vi.fn();
       const onFastForward = vi.fn();
       const onNext = vi.fn();
-      const onSeekPercent = vi.fn();
-      const onSeekPercentCommit = vi.fn();
+      const onSeekPosition = vi.fn();
+      const onSeekCommit = vi.fn();
       const onSeekCancel = vi.fn();
 
       function TransportWrapper({
@@ -1237,16 +1276,17 @@ describe('Hud component and declarative decomposition', () => {
               isPlaybackActive={isPlaybackActive}
               hasProgress={true}
               isScrubbing={isScrubbing}
+              currentPosition={83}
+              duration={225}
               currentTimeStr="1:23"
               totalTimeStr="3:45"
-              progressPercent={36.8}
               onCaptions={onCaptions}
               onPrevious={onPrevious}
               onRewind={onRewind}
               onFastForward={onFastForward}
               onNext={onNext}
-              onSeekPercent={onSeekPercent}
-              onSeekPercentCommit={onSeekPercentCommit}
+              onSeekPosition={onSeekPosition}
+              onSeekCommit={onSeekCommit}
               onSeekCancel={onSeekCancel}
             />
           </div>
@@ -1272,8 +1312,9 @@ describe('Hud component and declarative decomposition', () => {
       expect(sliderInput).not.toBeNull();
       expect(sliderInput.getAttribute('aria-label')).toBe('Playback position');
 
-      fireEvent.change(sliderInput, { target: { value: '50' } });
-      expect(onSeekPercent).toHaveBeenCalledWith(50);
+      fireEvent.change(sliderInput, { target: { value: '120' } });
+      expect(onSeekPosition).toHaveBeenCalledWith(120);
+      expect(onSeekCommit).toHaveBeenCalledWith(120);
       fireEvent.pointerCancel(sliderInput);
       expect(onSeekCancel).toHaveBeenCalled();
 

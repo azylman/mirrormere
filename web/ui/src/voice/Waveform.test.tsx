@@ -488,7 +488,6 @@ describe('Waveform and WaveformMouth', () => {
 
     it('respects [data-motion="reduced"] dynamically without explicit reducedMotion option', () => {
       const wrapper = document.createElement('div');
-      wrapper.dataset.motion = 'reduced';
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
       svg.appendChild(polyline);
@@ -504,11 +503,13 @@ describe('Waveform and WaveformMouth', () => {
           svgElement: svg,
           polylineElement: polyline,
         });
+        expect(mouth.reducedMotion).toBe(false);
 
         mouth.setVoiceState('speaking');
         mouth.onLevelFrame({ data: JSON.stringify(QUIET) });
         mouth.drawFrame(16);
 
+        wrapper.dataset.motion = 'reduced';
         mouth.onLevelFrame({ data: JSON.stringify(LOUD) });
         mouth.drawFrame(16);
 

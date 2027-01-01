@@ -31,23 +31,20 @@ export interface UseStreamProgressOptions {
 export interface UseStreamProgressReturn {
   hasProgress: boolean;
   isScrubbing: boolean;
+  duration: number;
   currentPosition: number;
   currentTimeStr: string;
   totalTimeStr: string;
   progressPercent: number;
-  onTrackPointerDown: (e: React.PointerEvent<HTMLDivElement>) => void;
-  onTrackPointerMove: (e: React.PointerEvent<HTMLDivElement>) => void;
-  onTrackPointerUp: (e: React.PointerEvent<HTMLDivElement>) => void;
-  onTrackPointerCancel: (e: React.PointerEvent<HTMLDivElement>) => void;
-  onScrubPercent: (percent: number) => void;
-  onScrubCommit: (percent: number) => void;
+  onScrubPosition: (positionSeconds: number) => void;
+  onScrubCommit: (positionSeconds: number) => void;
   onScrubCancel: () => void;
   formatDuration: typeof formatDuration;
 }
 
 /**
  * Custom hook coordinating 1Hz progress interpolation, timestamp drift compensation,
- * and pointer drag scrubbing for video progress bars.
+ * and seconds-resolution Slider scrubbing for video progress bars.
  */
 export function useStreamProgress({
   stream,
@@ -85,8 +82,6 @@ export function useStreamProgress({
   const isScrubbingRef = useRef<boolean>(false);
   const basePositionRef = useRef<number>(basePosition);
   const basePositionTimeRef = useRef<number | null>(basePositionTime ?? null);
-  const currentSeekTimeRef = useRef<number>(0);
-  const trackElementRef = useRef<HTMLDivElement | null>(null);
 
   // Synchronize base position when incoming stream updates
   useEffect(() => {
@@ -120,109 +115,27 @@ export function useStreamProgress({
     };
   }, [documentVisible, duration, isScrubbing, isVisible, playerState]);
 
-  const updateScrub = (clientX: number, target: HTMLElement): number => {
-    if (duration <= 0) return 0;
-    const rect =
-      typeof target.getBoundingClientRect === 'function'
-        ? target.getBoundingClientRect()
-        : { left: 0, width: 100 };
-    const width = rect.width > 0 ? rect.width : 1;
-    const pct = Math.max(0, Math.min(1, (clientX - rect.left) / width));
-    const targetTime = pct * duration;
-    currentSeekTimeRef.current = targetTime;
-    setScrubPosition(targetTime);
-    return targetTime;
+  const clampTime = (positionSeconds: number): number => {
+    if (duration <= 0 || !Number.isFinite(positionSeconds)) return 0;
+    return Math.max(0, Math.min(duration, positionSeconds));
   };
 
-  const onTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (typeof e.stopPropagation === 'function') {
-      e.stopPropagation();
-    }
+  const canScrub = (): boolean =>
+    Boolean(stream) && duration > 0 && (stream?.duration === undefined || stream.duration > 0);
+
+  const onScrubPosition = (positionSeconds: number) => {
     onUserActivity?.();
-
-    if (duration <= 0) return;
-    if (!stream || (stream.duration !== undefined && stream.duration <= 0)) return;
-
-    const trackEl = e.currentTarget;
-    trackElementRef.current = trackEl;
-    if (typeof trackEl.setPointerCapture === 'function') {
-      try {
-        trackEl.setPointerCapture(e.pointerId);
-      } catch {
-        // ignore
-      }
-    }
-
+    if (!canScrub()) return;
+    const targetTime = clampTime(positionSeconds);
     isScrubbingRef.current = true;
     setIsScrubbing(true);
-    updateScrub(e.clientX, trackEl);
-  };
-
-  const onTrackPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isScrubbing) return;
-    if (typeof e.stopPropagation === 'function') {
-      e.stopPropagation();
-    }
-    onUserActivity?.();
-    updateScrub(e.clientX, e.currentTarget);
-  };
-
-  const finishScrub = (e: React.PointerEvent<HTMLDivElement>): boolean => {
-    if (!isScrubbing) return false;
-    if (typeof e.stopPropagation === 'function') {
-      e.stopPropagation();
-    }
-    onUserActivity?.();
-
-    const trackEl = trackElementRef.current || e.currentTarget;
-    if (typeof trackEl.releasePointerCapture === 'function') {
-      try {
-        trackEl.releasePointerCapture(e.pointerId);
-      } catch {
-        // ignore
-      }
-    }
-
-    isScrubbingRef.current = false;
-    setIsScrubbing(false);
-    return true;
-  };
-
-  const onTrackPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!finishScrub(e)) return;
-    const targetTime = currentSeekTimeRef.current;
-    basePositionRef.current = targetTime;
-    basePositionTimeRef.current = Date.now();
-    onSeek(targetTime);
-    setCurrentPos(targetTime);
-    setScrubPosition(null);
-  };
-
-  const onTrackPointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!finishScrub(e)) return;
-    setScrubPosition(null);
-  };
-
-  const percentToTime = (percent: number): number => {
-    if (duration <= 0 || !Number.isFinite(percent)) return 0;
-    return Math.max(0, Math.min(1, percent / 100)) * duration;
-  };
-
-  const onScrubPercent = (percent: number) => {
-    onUserActivity?.();
-    if (duration <= 0 || !stream || (stream.duration !== undefined && stream.duration <= 0)) return;
-    const targetTime = percentToTime(percent);
-    isScrubbingRef.current = true;
-    setIsScrubbing(true);
-    currentSeekTimeRef.current = targetTime;
     setScrubPosition(targetTime);
   };
 
-  const onScrubCommit = (percent: number) => {
+  const onScrubCommit = (positionSeconds: number) => {
     onUserActivity?.();
-    if (duration <= 0 || !stream || (stream.duration !== undefined && stream.duration <= 0)) return;
-    const targetTime = percentToTime(percent);
-    currentSeekTimeRef.current = targetTime;
+    if (!canScrub()) return;
+    const targetTime = clampTime(positionSeconds);
     isScrubbingRef.current = false;
     setIsScrubbing(false);
     basePositionRef.current = targetTime;
@@ -247,15 +160,12 @@ export function useStreamProgress({
   return {
     hasProgress,
     isScrubbing,
+    duration,
     currentPosition: displayPosition,
     currentTimeStr: formatDuration(displayPosition),
     totalTimeStr: formatDuration(duration),
     progressPercent,
-    onTrackPointerDown,
-    onTrackPointerMove,
-    onTrackPointerUp: onTrackPointerEnd,
-    onTrackPointerCancel,
-    onScrubPercent,
+    onScrubPosition,
     onScrubCommit,
     onScrubCancel,
     formatDuration,
