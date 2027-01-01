@@ -226,7 +226,7 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
         <span className={iconWrapClass}>
           <MaskIcon src={tvIconUrl} size={24} className="header-video-icon block" />
         </span>
-        <span className={`absolute [html[data-visible="false"]_&]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&]:[animation-play-state:paused]${isLoading ? ' block' : ' hidden'}`}>
+        <span className={`absolute [html[data-visible="false"]_&]:[animation-play-state:paused]${isLoading ? ' block' : ' hidden'}`}>
           <Spinner id="header-video-spinner" size="md" className="header-video-spinner" />
         </span>
       </Button>
