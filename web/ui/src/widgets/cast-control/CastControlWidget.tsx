@@ -1,15 +1,13 @@
 import { Banner } from '@azylman/aerial-ui/banner';
 import { Button } from '@azylman/aerial-ui/button';
 import { Heading } from '@azylman/aerial-ui/heading';
-import { MaskIcon } from '@azylman/aerial-ui/icon';
+import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { Slider } from '@azylman/aerial-ui/slider';
 import { StatusDot, type StatusDotTone } from '@azylman/aerial-ui/status-dot';
 import { Text } from '@azylman/aerial-ui/text';
 import { Toggle, ToggleGroup } from '@azylman/aerial-ui/toggle';
 import { Toolbar } from '@azylman/aerial-ui/toolbar';
 import castUrl from '../../assets/icons/cast.svg';
-import pauseUrl from '../../assets/icons/pause.svg';
-import playUrl from '../../assets/icons/play.svg';
 import skipNextUrl from '../../assets/icons/skip-next.svg';
 import skipPrevUrl from '../../assets/icons/skip-prev.svg';
 import stopUrl from '../../assets/icons/stop.svg';
@@ -60,11 +58,11 @@ function CastPrevIcon() {
 }
 
 function CastPlayIcon() {
-  return <MaskIcon src={playUrl} size={20} />;
+  return <Icon name="play" size={20} />;
 }
 
 function CastPauseIcon() {
-  return <MaskIcon src={pauseUrl} size={20} />;
+  return <Icon name="pause" size={20} />;
 }
 
 function CastNextIcon() {
