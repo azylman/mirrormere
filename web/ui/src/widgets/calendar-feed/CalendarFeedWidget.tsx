@@ -5,13 +5,11 @@ import { Heading } from '@azylman/aerial-ui/heading';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { Separator } from '@azylman/aerial-ui/separator';
+import { Spinner } from '@azylman/aerial-ui/spinner';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { Text } from '@azylman/aerial-ui/text';
 import mapPinUrl from '../../assets/icons/map-pin.svg';
-import {
-  useState,
-  type CSSProperties,
-} from 'react';
+import { useState } from 'react';
 import { useDisplayStore } from '../../store';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
@@ -129,26 +127,28 @@ export function CalendarFeedWidget({
   };
 
   return (
-    <div className="widget-calendar widget-calendar-feed flex flex-col flex-1 min-h-0 w-full h-full relative overflow-hidden p-0 bg-transparent border-0 shadow-none box-border">
+    <div className="widget-calendar widget-calendar-feed flex flex-col flex-1 min-h-0 w-full h-full relative overflow-hidden">
       {isError && (
-        <Banner tone="danger" icon={<Icon name="warning" size={16} className="error-icon" />} className="widget-error-banner mb-1.5 shrink-0">
-          Widget Error
-        </Banner>
+        <div className="mb-1.5 shrink-0">
+          <Banner tone="danger" icon={<Icon name="warning" />} className="widget-error-banner">
+            Widget Error
+          </Banner>
+        </div>
       )}
 
       <div className="calendar-feed-header flex items-center justify-between pb-3 mb-3.5 border-b border-border shrink-0">
         <div className="calendar-header-title-row flex items-center gap-2.5">
-          <div className="calendar-header-icon-box w-auto h-auto rounded-none bg-transparent text-danger flex items-center justify-center shrink-0">
-            <Icon name="calendar" size={19} className="calendar-header-icon" />
-          </div>
-          <Heading level={2} size="lg" className="calendar-header-title m-0">
+          <Text as="span" tone="danger" className="calendar-header-icon-box inline-flex items-center justify-center shrink-0">
+            <Icon name="calendar" size={18} className="calendar-header-icon" />
+          </Text>
+          <Heading level={2} size="lg" className="calendar-header-title">
             {customTitle || 'Upcoming'}
           </Heading>
         </div>
 
         {activeCalendars.length > 0 && (
-          <Badge tone="neutral" className="calendar-header-chips gap-1.5">
-            <div className="calendar-avatar-stack flex items-center mr-0.5">
+          <Badge tone="neutral" className="calendar-header-chips">
+            <span className="calendar-avatar-stack flex items-center mr-0.5">
               {activeCalendars.map((cal, idx) => (
                 <StatusDot
                   key={idx}
@@ -160,21 +160,22 @@ export function CalendarFeedWidget({
                   title={cal.name}
                 />
               ))}
-            </div>
-            <span className="calendar-count-badge text-xs font-bold text-ink">
+            </span>
+            <Text as="span" size="xs" weight="bold" className="calendar-count-badge">
               {activeCalendars.length}{' '}
               {activeCalendars.length === 1 ? 'Calendar' : 'Calendars'}
-            </span>
+            </Text>
           </Badge>
         )}
       </div>
 
       {!isHydrated ? (
-        <div className="calendar-loading">
-          <span>Loading calendar feed...</span>
+        <div className="calendar-loading flex items-center gap-2 py-4">
+          <Spinner size="sm" />
+          <Text as="span" size="sm" tone="muted">Loading calendar feed...</Text>
         </div>
       ) : groups.length > 0 ? (
-        <div className="calendar-feed-container calendar-agenda-container mask-b-from-90% mask-b-to-transparent flex flex-col flex-1 min-h-0 overflow-y-auto gap-2 pr-0 pb-5 touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="calendar-feed-container calendar-agenda-container mask-b-from-90% mask-b-to-transparent flex flex-col flex-1 min-h-0 overflow-y-auto gap-2 pb-5 touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {groups.map((group) => (
             <div className="calendar-day-group flex flex-col gap-1.5" key={group.date}>
               <div className="calendar-day-divider flex items-center gap-2.5 pt-1.5 pb-0.5 mt-1 first:mt-0 first:pt-0">
@@ -194,7 +195,7 @@ export function CalendarFeedWidget({
                         : 'day-pill-future'
                   }`}
                 >
-                  <span className="uppercase tracking-wide font-extrabold">
+                  <span className="uppercase">
                     {group.rel === 'Today'
                       ? `TODAY • ${formatDate('Jan 2', group.start, tz)}`
                       : group.rel === 'Tomorrow'
@@ -266,9 +267,9 @@ export function CalendarFeedWidget({
                             className="event-location-row flex items-center gap-1 whitespace-nowrap overflow-hidden text-ellipsis mt-0.5"
                             title={ev.location}
                           >
-                            <span className="inline-flex shrink-0 text-danger">
+                            <Text as="span" tone="danger" className="inline-flex shrink-0">
                               <MaskIcon src={mapPinUrl} size={12} className="event-location-icon" />
-                            </span>
+                            </Text>
                             <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="event-location-text">
                               {ev.location}
                             </Text>
@@ -276,21 +277,13 @@ export function CalendarFeedWidget({
                         )}
                       </div>
                       {calName && (
-                        ev.color ? (
-                          <span
-                            className="event-calendar-pill cf-event-pill-colored inline-flex shrink-0 items-center rounded-full px-2 py-0.5 font-mono text-xs leading-4 font-medium whitespace-nowrap tabular-nums"
-                            style={{ '--pill-color': ev.color } as CSSProperties}
-                          >
-                            <span className="font-bold tracking-normal">{calName}</span>
-                          </span>
-                        ) : (
-                          <Badge
-                            tone="accent"
-                            className="event-calendar-pill whitespace-nowrap shrink-0"
-                          >
-                            <span className="font-bold tracking-normal">{calName}</span>
-                          </Badge>
-                        )
+                        <Badge
+                          tone={ev.color ? 'neutral' : 'accent'}
+                          className="event-calendar-pill shrink-0 whitespace-nowrap"
+                        >
+                          {ev.color && <StatusDot color={ev.color} />}
+                          {calName}
+                        </Badge>
                       )}
                       <StatusDot
                         tone="danger"
@@ -306,7 +299,7 @@ export function CalendarFeedWidget({
           ))}
         </div>
       ) : (
-        <div className="calendar-empty flex flex-col items-center justify-center h-full text-center text-ink-muted p-6">
+        <div className="calendar-empty flex flex-col items-center justify-center h-full text-center p-6">
           <IconBadge tone="neutral" size="sm" className="empty-icon mb-2">
             <Icon name="calendar" size={16} />
           </IconBadge>

@@ -867,7 +867,7 @@ describe('CalendarGridWidget', () => {
       expect(alexChip.classList.contains('active')).toBe(true);
       expect(alexChip.getAttribute('aria-pressed')).toBe('true');
       expect(samChip.classList.contains('dimmed')).toBe(true);
-      expect(samChip.querySelector('.opacity-45')).not.toBeNull();
+      expect(samChip.querySelector('.opacity-50')).not.toBeNull();
 
       // Alex event is visible; Sam event is filtered out
       expect(container.querySelector('[data-event-id="ev-timed-1"]')).toBeTruthy();
@@ -887,7 +887,7 @@ describe('CalendarGridWidget', () => {
       expect(samChip.classList.contains('active')).toBe(true);
       expect(samChip.getAttribute('aria-pressed')).toBe('true');
       expect(alexChip.classList.contains('dimmed')).toBe(true);
-      expect(alexChip.querySelector('.opacity-45')).not.toBeNull();
+      expect(alexChip.querySelector('.opacity-50')).not.toBeNull();
 
       expect(container.querySelector('[data-event-id="ev-timed-1"]')).toBeNull();
       expect(container.querySelector('[data-event-id="ev-timed-2"]')).toBeTruthy();

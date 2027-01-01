@@ -62,11 +62,11 @@ function renderModalFlairBanner(flair: EventFlair): ReactElement {
   const { src, gradientClass } = FLAIR_BANNER_META[flair];
   return (
     <div
-      className={`cf-modal-flair-banner cf-modal-flair-${flair} w-full h-[100px] rounded-lg overflow-hidden relative flex items-center justify-center mb-2 shrink-0 shadow-md ${gradientClass}`}
+      className={`cf-modal-flair-banner cf-modal-flair-${flair} w-full h-25 overflow-hidden relative flex items-center justify-center shrink-0 ${gradientClass}`}
       data-flair={flair}
       aria-hidden="true"
     >
-      <img src={src} alt="" className="w-full h-full object-cover block" />
+      <img src={src} alt="" className="size-full object-cover block" />
     </div>
   );
 }
@@ -113,17 +113,14 @@ export function CalendarEventModal({
             className="cf-modal-popup"
             aria-label={modalTitle}
           >
-            <div className="flex flex-col gap-2.5 p-4">
-              {flair && renderModalFlairBanner(flair)}
-              <div className="cf-dialog-header flex items-start justify-between gap-2">
-                <Dialog.Title className="cf-modal-title m-0 min-w-0 break-words">
-                  {modalTitle}
-                </Dialog.Title>
-                <Dialog.Close
-                  className="cf-dialog-close -my-1 -mr-1.5 shrink-0 touch-manipulation"
-                  aria-label="Close"
-                />
-              </div>
+            {flair && renderModalFlairBanner(flair)}
+            <Dialog.Header className="cf-dialog-header">
+              <Dialog.Title className="cf-modal-title min-w-0 break-words">
+                {modalTitle}
+              </Dialog.Title>
+              <Dialog.Close className="cf-dialog-close" aria-label="Close" />
+            </Dialog.Header>
+            <Dialog.Body className="flex flex-col gap-2.5">
 
             {/* Date & Time */}
             {modalDateTimeDisplay ? (
@@ -135,11 +132,11 @@ export function CalendarEventModal({
 
             {/* Location or Mealie Hero Image */}
             {heroImg ? (
-              <div className="w-full h-[190px] rounded-lg overflow-hidden mt-2 mb-2.5 bg-surface-elevated">
+              <div className="w-full h-48 rounded-lg overflow-hidden bg-surface-elevated">
                 <img
                   src={heroImg}
                   alt={modalTitle}
-                  className="w-full h-full object-cover block"
+                  className="size-full object-cover block"
                 />
               </div>
             ) : event.location?.trim() && !isMealieImageSource(event.location) ? (
@@ -164,7 +161,7 @@ export function CalendarEventModal({
                   const chipContent = (
                     <>
                       <span
-                        className="cf-modal-owner-badge cf-owner-dot-fill inline-flex items-center justify-center w-4.5 h-4.5 rounded-full text-xs font-extrabold"
+                        className="cf-modal-owner-badge cf-owner-dot-fill inline-flex items-center justify-center size-4.5 rounded-full text-xs font-bold"
                         style={color ? ({ '--cf-owner-color': color } as CSSProperties) : undefined}
                       >
                         {initial}
@@ -220,9 +217,9 @@ export function CalendarEventModal({
                 <Card
                   variant="recessed"
                   padding="none"
-                  className="cf-modal-description break-words whitespace-pre-wrap"
+                  className="cf-modal-description"
                 >
-                  <div className={`overflow-y-auto overscroll-contain px-3 py-2 ${isMealie ? 'max-h-80' : 'max-h-30'}`}>
+                  <div className={`overflow-y-auto overscroll-contain break-words whitespace-pre-wrap px-3 py-2 ${isMealie ? 'max-h-80' : 'max-h-30'}`}>
                     <Text as="span" size={isMealie ? 'sm' : 'xs'} tone="muted">
                       {desc}
                     </Text>
@@ -230,7 +227,7 @@ export function CalendarEventModal({
                 </Card>
               );
             })() : null}
-            </div>
+            </Dialog.Body>
           </Dialog.Popup>
         </Dialog.Portal>
       ) : null}

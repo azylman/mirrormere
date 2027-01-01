@@ -1,5 +1,6 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Card } from '@azylman/aerial-ui/card';
+import { Heading } from '@azylman/aerial-ui/heading';
 import { Icon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { Text } from '@azylman/aerial-ui/text';
@@ -92,12 +93,14 @@ function CalendarNowIndicator({
 
   return (
     <div
-      className="cf-now-indicator absolute left-0 right-0 h-0.5 bg-danger z-15 pointer-events-none"
+      className="cf-now-indicator absolute left-0 right-0 h-0.5 bg-danger z-[var(--ae-z-sticky)] pointer-events-none"
       aria-hidden="true"
       data-now-pct={nowPct.toFixed(1)}
       style={{ top: `${nowPct.toFixed(2)}%` }}
     >
-      <StatusDot tone="danger" className="cf-now-dot absolute -left-1 -top-1" />
+      <div className="absolute -left-1 -top-1">
+        <StatusDot tone="danger" className="cf-now-dot" />
+      </div>
     </div>
   );
 }
@@ -106,6 +109,53 @@ const SPECIAL_WASH_CLASS = {
   birthday: ' cf-special-birthday border-t-0 shadow-none',
   holiday: ' cf-special-holiday border-t-0 shadow-none',
 } as const;
+
+function DayHeaderContent({
+  day,
+  specialStatus,
+  bdayPillText,
+}: {
+  day: FamilyDay;
+  specialStatus: 'birthday' | 'holiday' | null;
+  bdayPillText: string;
+}) {
+  return (
+    <>
+      <Text
+        as="div"
+        size="xs"
+        weight="bold"
+        uppercase
+        tone={day.is_today ? 'accent' : 'muted'}
+        className="cf-day-weekday"
+      >
+        {day.is_today ? 'Today' : day.weekday_abbr || ''}
+      </Text>
+      <Heading
+        as="div"
+        size="lg"
+        tone={day.is_today ? 'accent' : 'default'}
+        className="cf-day-num"
+      >
+        {day.day_of_month}
+      </Heading>
+      {specialStatus === 'birthday' && (
+        <div className="mt-0.5 pointer-events-none">
+          <Badge tone="accent" className="cf-special-pill cf-pill-birthday">
+            {bdayPillText}
+          </Badge>
+        </div>
+      )}
+      {specialStatus === 'holiday' && (
+        <div className="mt-0.5 pointer-events-none">
+          <Badge tone="warn" className="cf-special-pill cf-pill-holiday">
+            ✨ Holiday
+          </Badge>
+        </div>
+      )}
+    </>
+  );
+}
 
 function resolveWeekDaySurfaceClass(isToday: boolean, specialStatus: 'birthday' | 'holiday' | null): string {
   const specialBgClass =
@@ -217,7 +267,7 @@ export function CalendarWeekView({
                         padding="none"
                         interactive
                         variant="recessed"
-                        className={`cf-day-header relative z-2 box-border w-full text-center shrink-0${
+                        className={`cf-day-header relative z-[var(--ae-z-sticky)] w-full shrink-0${
                           day.is_today ? ' cf-day-header-today' : ''
                         }`}
                         render={
@@ -227,65 +277,19 @@ export function CalendarWeekView({
                           />
                         }
                       >
-                        <div className="flex min-h-[40px] w-full flex-col items-center py-0.5">
-                          <div
-                            className={`cf-day-weekday text-xs font-extrabold uppercase tracking-wide${
-                              day.is_today ? ' text-accent' : ' text-ink-muted'
-                            }`}
-                          >
-                            {day.is_today ? 'Today' : day.weekday_abbr || ''}
-                          </div>
-                          <div
-                            className={`cf-day-num text-lg font-black leading-none${
-                              day.is_today ? ' text-accent' : ' text-ink'
-                            }`}
-                          >
-                            {day.day_of_month}
-                          </div>
-                          {specialStatus === 'birthday' && (
-                            <Badge tone="accent" className="cf-special-pill cf-pill-birthday mt-0.5 pointer-events-none">
-                              {bdayPillText}
-                            </Badge>
-                          )}
-                          {specialStatus === 'holiday' && (
-                            <Badge tone="warn" className="cf-special-pill cf-pill-holiday mt-0.5 pointer-events-none">
-                              ✨ Holiday
-                            </Badge>
-                          )}
+                        <div className="flex min-h-10 w-full flex-col items-center py-0.5 text-center">
+                          <DayHeaderContent day={day} specialStatus={specialStatus} bdayPillText={bdayPillText} />
                         </div>
                       </Card>
                     ) : (
                       <div
-                        className={`cf-day-header min-h-[44px] h-auto relative z-2 box-border text-center pb-1.5 shrink-0 bg-transparent border-b${
+                        className={`cf-day-header min-h-11 h-auto relative z-[var(--ae-z-sticky)] box-border text-center pb-1.5 shrink-0 bg-transparent border-b${
                           day.is_today
                             ? ' border-accent-border rounded-none'
                             : ' border-border'
                         }`}
                       >
-                        <div
-                          className={`cf-day-weekday text-xs font-extrabold uppercase tracking-wide${
-                            day.is_today ? ' text-accent' : ' text-ink-muted'
-                          }`}
-                        >
-                          {day.is_today ? 'Today' : day.weekday_abbr || ''}
-                        </div>
-                        <div
-                          className={`cf-day-num text-lg font-black leading-none${
-                            day.is_today ? ' text-accent' : ' text-ink'
-                          }`}
-                        >
-                          {day.day_of_month}
-                        </div>
-                        {specialStatus === 'birthday' && (
-                          <Badge tone="accent" className="cf-special-pill cf-pill-birthday mt-0.5 pointer-events-none">
-                            {bdayPillText}
-                          </Badge>
-                        )}
-                        {specialStatus === 'holiday' && (
-                          <Badge tone="warn" className="cf-special-pill cf-pill-holiday mt-0.5 pointer-events-none">
-                            ✨ Holiday
-                          </Badge>
-                        )}
+                        <DayHeaderContent day={day} specialStatus={specialStatus} bdayPillText={bdayPillText} />
                       </div>
                     )}
 
@@ -293,7 +297,7 @@ export function CalendarWeekView({
                       {collapsedGaps.map((gap, gapIdx) => (
                         <div
                           key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}
-                          className="cf-collapsed-gap absolute left-0 right-0 bg-surface-muted border-y border-dashed border-border pointer-events-none select-none box-border overflow-hidden z-1 before:content-[''] before:absolute before:left-0 before:right-0 before:top-1/2 before:border-t before:border-dashed before:border-border before:pointer-events-none"
+                          className="cf-collapsed-gap absolute left-0 right-0 bg-surface-muted border-y border-dashed border-border pointer-events-none select-none box-border overflow-hidden before:content-[''] before:absolute before:left-0 before:right-0 before:top-1/2 before:border-t before:border-dashed before:border-border before:pointer-events-none"
                           aria-hidden="true"
                           data-gap-start={gap.start_str || `${String(gap.start_hour).padStart(2, '0')}:00`}
                           data-gap-end={gap.end_str || `${String(gap.end_hour).padStart(2, '0')}:00`}
@@ -317,7 +321,7 @@ export function CalendarWeekView({
             </div>
             {collapsedGaps.length > 0 ? (
               <div
-                className={`cf-collapsed-gap-overlay row-start-2 ${weekGridColClass} relative mt-1.5 mb-1 pointer-events-none select-none z-4`}
+                className={`cf-collapsed-gap-overlay row-start-2 ${weekGridColClass} relative mt-1.5 mb-1 pointer-events-none select-none z-[var(--ae-z-sticky)]`}
                 aria-hidden="true"
               >
                 {collapsedGaps.map((gap, gapIdx) => (
@@ -326,10 +330,7 @@ export function CalendarWeekView({
                     className="pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-1/2"
                     style={{ top: `${gap.top_pct + gap.height_pct / 2}%` }}
                   >
-                    <Badge
-                      tone="neutral"
-                      className="cf-collapsed-gap-label pointer-events-none"
-                    >
+                    <Badge tone="neutral" className="cf-collapsed-gap-label">
                       {gap.label}
                     </Badge>
                   </div>
