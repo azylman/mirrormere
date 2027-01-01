@@ -442,17 +442,15 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
 
   // Keep bg-media-stage on the viewport so fit: contain letterbox stays dark in both Card and div modes without overriding Card surface classes.
   const viewport = (
-    <div className="live-view-viewport absolute inset-0 flex h-full w-full items-center justify-center overflow-hidden bg-media-stage">
+    <div className="live-view-viewport absolute inset-0 isolate flex h-full w-full items-center justify-center overflow-hidden bg-media-stage">
       <img ref={imgRef} className={`live-view-mjpeg absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`} alt={title} src={cachedSnapshotUrl ?? undefined} style={showImg ? undefined : { display: 'none' }} />
       <video ref={videoRef} className={`live-view-media absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`} autoPlay playsInline muted poster={posterUrl || undefined} style={videoStyle} />
-      <Badge tone="media" className="live-view-badge absolute top-2 left-2 z-2 pointer-events-none">
+      <Badge tone="media" className="live-view-badge pointer-events-none absolute left-2 top-2">
         <StatusDot tone="ok" className="live-view-dot" />
-        <span className="live-view-title drop-shadow-sm text-media-ink text-sm font-semibold tracking-wide">{title}</span>
+        <span className="live-view-title">{title}</span>
       </Badge>
-      <div className={`live-view-spinner bg-media-scrim absolute inset-0 items-center justify-center z-10 pointer-events-none ${isLoading ? 'flex' : 'hidden'}`}>
-        <span className="text-accent">
-          <Spinner size="md" className="video-spinner-ring" />
-        </span>
+      <div className={`live-view-spinner pointer-events-none absolute inset-0 z-[var(--ae-z-sticky)] items-center justify-center bg-media-scrim text-media-ink ${isLoading ? 'flex' : 'hidden'}`}>
+        <Spinner size="md" />
       </div>
     </div>
   );
@@ -466,8 +464,8 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
   }
 
   return (
-    <div ref={rootRef as React.RefObject<HTMLDivElement | null>} className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden bg-media-stage rounded-lg border border-border select-none cursor-default${isLoading ? ' loading' : ''}`} data-fit={fit} data-expand="false">
+    <Card ref={rootRef as React.RefObject<HTMLDivElement | null>} padding="none" variant="recessed" className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden select-none${isLoading ? ' loading' : ''}`} data-fit={fit} data-expand="false">
       {viewport}
-    </div>
+    </Card>
   );
 }

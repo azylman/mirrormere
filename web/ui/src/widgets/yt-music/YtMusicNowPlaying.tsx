@@ -2,6 +2,7 @@ import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { Icon } from '@azylman/aerial-ui/icon';
+import { Spinner } from '@azylman/aerial-ui/spinner';
 import { Text } from '@azylman/aerial-ui/text';
 import { memo } from 'react';
 import { YtMusicPlayIcon, YtMusicSpeakerIcon } from './YtMusicIcons';
@@ -12,10 +13,6 @@ import {
   type QueueItem,
   type Speaker,
 } from './ytMusicTypes';
-
-function fallbackArtFilter(src: string): string {
-  return src.includes('ytube_music_player') ? ' [filter:hue-rotate(12deg)_saturate(0.75)_brightness(1.06)]' : '';
-}
 
 export interface YtMusicNowPlayingProps {
   nowPlaying?: NowPlaying | undefined;
@@ -78,12 +75,12 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
           aria-label="Browse Library"
           onClick={onBrowseLibrary}
         >
-          <Icon name="arrow-left" size={14} className="mr-1.5 align-middle" />
+          <Icon name="arrow-left" size={14} />
           Browse Library
         </Button>
 
-        <Badge tone="ok" dot className="np-device-badge max-w-[240px] overflow-hidden" id="np-device-badge" title={`Output: ${activeSpeakerName}`}>
-          <span className="np-device-name inline-flex items-center overflow-hidden text-ellipsis whitespace-nowrap">
+        <Badge tone="ok" dot className="np-device-badge max-w-60 overflow-hidden" id="np-device-badge" title={`Output: ${activeSpeakerName}`}>
+          <span className="np-device-name inline-flex items-center truncate">
             <YtMusicSpeakerIcon />
             {activeSpeakerName}
           </span>
@@ -93,15 +90,18 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       {/* 2. Hero Player Deck */}
       <Card variant="recessed" padding="default" className="player-deck shrink-0 flex-row items-center gap-4">
         <img
-          className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-lg bg-surface-elevated object-cover${fallbackArtFilter(artSrc)}`}
+          className="art-thumb size-16 shrink-0 rounded-lg bg-surface-elevated object-cover"
           id="np-art"
           src={artSrc}
           alt={np.title || 'Now Playing'}
         />
         <div className="np-meta flex min-w-0 flex-1 flex-col gap-1">
-          <Text as="div" size="lg" weight="bold" truncate className="np-title" id="np-title">
-            {currentTitle}
-          </Text>
+          <div className="flex min-w-0 items-center gap-2">
+            {startingPlayback && <Spinner size="sm" />}
+            <Text as="div" size="lg" weight="bold" truncate className="np-title" id="np-title">
+              {currentTitle}
+            </Text>
+          </div>
           <Text as="div" size="sm" weight="semibold" tone="muted" truncate className="np-artist" id="np-artist">
             {currentArtist}
           </Text>
@@ -121,13 +121,15 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       <div className="np-queue-section flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
         <div className="np-queue-header flex shrink-0 items-center justify-between px-1">
           <Text as="span" size="sm" weight="bold" tone="muted" uppercase className="np-queue-label">Up Next</Text>
-          <span className="np-queue-count text-xs font-semibold text-ink-muted opacity-80">
+          <Text as="span" size="xs" weight="semibold" tone="muted" tabular className="np-queue-count">
             {queue.length} {queue.length === 1 ? 'track' : 'tracks'}
-          </span>
+          </Text>
         </div>
-        <div className="np-queue-list flex min-h-0 flex-1 touch-pan-y flex-col gap-2 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]" id="np-queue-list">
+        <div className="np-queue-list flex min-h-0 flex-1 touch-pan-y flex-col gap-2 overflow-y-auto overscroll-contain pr-0.5" id="np-queue-list">
           {queue.length === 0 ? (
-            <div className="np-queue-empty py-5 text-center text-sm text-ink-muted opacity-70">Queue is empty</div>
+            <div className="np-queue-empty py-5 text-center">
+              <Text as="span" size="sm" tone="muted">Queue is empty</Text>
+            </div>
           ) : (
             queue.map((t, idx) => {
               const isCurrent = idx === np.queue_index;
@@ -140,7 +142,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                   padding="none"
                   interactive
                   selected={isCurrent}
-                  className={`np-queue-row w-full touch-manipulation${isCurrent ? ' active' : ''}`}
+                  className="np-queue-row w-full touch-manipulation"
                   render={
                     <button
                       type="button"
@@ -152,19 +154,19 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
                 >
                   <span className="flex w-full flex-row items-center gap-3 px-2.5 py-2">
                   <img
-                    className={`np-queue-thumb h-[clamp(42px,8cqmin,60px)] w-[clamp(42px,8cqmin,60px)] shrink-0 rounded-lg bg-surface-elevated object-cover${fallbackArtFilter(queueThumb)}`}
+                    className="np-queue-thumb size-12 shrink-0 rounded-lg bg-surface-elevated object-cover"
                     src={queueThumb}
                     loading="lazy"
                     alt=""
                   />
                   <div className="np-queue-meta min-w-0 flex-1">
-                    <div className="np-queue-title flex items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap text-base font-bold text-ink">
+                    <div className="np-queue-title flex min-w-0 items-center gap-1.5">
                       {isCurrent && (
-                        <span className="np-queue-playing-indicator inline-flex shrink-0 items-center text-accent" aria-hidden="true">
+                        <Text as="span" tone="accent" className="np-queue-playing-indicator inline-flex shrink-0 items-center" aria-hidden="true">
                           <YtMusicPlayIcon />
-                        </span>
+                        </Text>
                       )}
-                      {t.title}
+                      <Text as="span" size="base" weight="bold" truncate>{t.title}</Text>
                     </div>
                     <Text as="div" size="xs" weight="semibold" tone="muted" truncate className="np-queue-artist">{t.artist}</Text>
                   </div>
