@@ -84,10 +84,22 @@ export function defaultEventSourceFactory(): ((url: string) => EventSource) | nu
   return typeof EventSource === 'function' ? (url: string) => new EventSource(url) : null;
 }
 
-export function defaultReducedMotion(): boolean {
+function isReducedMotionActive(element?: Element | null): boolean {
+  if (element && typeof element.closest === 'function' && element.closest('[data-motion="reduced"]')) {
+    return true;
+  }
+  if (typeof document !== 'undefined') {
+    if (document.documentElement.dataset.motion === 'reduced' || document.body.dataset.motion === 'reduced') {
+      return true;
+    }
+  }
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
     : false;
+}
+
+export function defaultReducedMotion(): boolean {
+  return isReducedMotionActive();
 }
 
 export function formatPoints(points: [number, number][]): string {
@@ -125,6 +137,7 @@ export class WaveformMouth {
   public raf: ((cb: FrameRequestCallback) => number) | null;
   public caf: ((id: number) => void) | null;
   public reducedMotion: boolean;
+  private explicitReducedMotion: boolean | undefined;
 
   public element: SVGSVGElement | HTMLElement | null;
   public polyline: SVGPolylineElement | HTMLElement | null;
@@ -148,9 +161,10 @@ export class WaveformMouth {
     this.clock = options.clock || defaultClock;
     this.raf = options.raf || (typeof window !== 'undefined' ? window.requestAnimationFrame.bind(window) : null);
     this.caf = options.caf || (typeof window !== 'undefined' ? window.cancelAnimationFrame.bind(window) : null);
+    this.explicitReducedMotion = options.reducedMotion;
     this.reducedMotion = options.reducedMotion !== undefined
       ? options.reducedMotion
-      : defaultReducedMotion();
+      : isReducedMotionActive(options.svgElement);
 
     this.element = options.svgElement;
     this.polyline = options.polylineElement;
@@ -241,12 +255,15 @@ export class WaveformMouth {
    * under reduced motion); otherwise it eases flat.
    */
   drawFrame(dt: number): void {
+    const reduced = this.explicitReducedMotion !== undefined
+      ? this.reducedMotion
+      : isReducedMotionActive(this.element);
     if (this.voiceState === 'speaking' && this.hasFreshLevels() && this.levelFrame) {
       const targetY = framePoints(this.levelFrame, this.gain).map(([, y]) => y);
-      this.shownY = this.reducedMotion ? targetY : easeToward(this.shownY, targetY, dt);
+      this.shownY = reduced ? targetY : easeToward(this.shownY, targetY, dt);
     } else {
       const flat = new Array<number>(MOUTH_POINTS).fill(50);
-      this.shownY = easeToward(this.shownY, flat, dt, DECAY_TAU_MS);
+      this.shownY = reduced ? flat : easeToward(this.shownY, flat, dt, DECAY_TAU_MS);
     }
     this.drawMouth(this.shownY.map((y, i) => [MOUTH_X0 + i * MOUTH_STEP, y]));
   }
@@ -380,8 +397,8 @@ function WaveformRenderer({ levelsUrl, gain }: WaveformRendererProps) {
   }, [levelsUrl, gain]);
 
   return (
-    <svg ref={svgRef} className="mm-voice-waveform pointer-events-none fixed right-[3vw] bottom-[3vh] z-[var(--ae-z-toast)] size-[18vh] opacity-0 transition-opacity ease-out [&.is-active]:opacity-100 motion-reduce:transition-none" viewBox="0 0 100 100" aria-hidden="true">
-      <polyline ref={polylineRef} className="mm-voice-waveform__line fill-none stroke-ink stroke-1 [stroke-linecap:round]" />
+    <svg ref={svgRef} className="mm-voice-waveform pointer-events-none fixed right-8 bottom-8 z-[var(--ae-z-toast)] size-36 opacity-0 transition-opacity ease-out [&.is-active]:opacity-100 motion-reduce:transition-none" viewBox="0 0 100 100" aria-hidden="true">
+      <polyline ref={polylineRef} className="mm-voice-waveform__line fill-none stroke-ink stroke-1" strokeLinecap="round" />
     </svg>
   );
 }

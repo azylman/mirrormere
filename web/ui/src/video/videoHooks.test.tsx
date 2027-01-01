@@ -1331,7 +1331,7 @@ describe('useStreamProgress and formatDuration', () => {
     expect(formatDuration(3665)).toBe('1:01:05');
   });
 
-  it('updates progress via 1Hz ticker and coordinates pointer scrub capture', () => {
+  it('updates progress via 1Hz ticker and coordinates seconds-resolution scrubbing and cancel', () => {
     const onSeek = vi.fn();
     const onUserActivity = vi.fn();
 
@@ -1341,7 +1341,7 @@ describe('useStreamProgress and formatDuration', () => {
       stream_url: 'http://test/vod',
       type: 'webrtc',
       player_state: 'playing',
-      duration: 100,
+      duration: 7200,
       position: 10,
       position_updated_at: Date.now(),
     };
@@ -1356,7 +1356,8 @@ describe('useStreamProgress and formatDuration', () => {
     );
 
     expect(result.current.hasProgress).toBe(true);
-    expect(result.current.totalTimeStr).toBe('1:40');
+    expect(result.current.duration).toBe(7200);
+    expect(result.current.totalTimeStr).toBe('2:00:00');
 
     // Advance 2s on the 1Hz ticker
     act(() => {
@@ -1364,56 +1365,73 @@ describe('useStreamProgress and formatDuration', () => {
     });
     expect(result.current.currentPosition).toBe(12);
 
-    // Track scrubbing
-    const trackEl = document.createElement('div');
-    trackEl.setPointerCapture = vi.fn();
-    trackEl.releasePointerCapture = vi.fn();
-    vi.spyOn(trackEl, 'getBoundingClientRect').mockReturnValue({
-      left: 0,
-      width: 200,
-      top: 0,
-      bottom: 20,
-      right: 200,
-      height: 20,
-      x: 0,
-      y: 0,
-      toJSON: () => {},
-    });
-
-    const makePointer = (x: number): React.PointerEvent<HTMLDivElement> => ({
-      clientX: x,
-      pointerId: 1,
-      currentTarget: trackEl,
-      stopPropagation: vi.fn(),
-    } as unknown as React.PointerEvent<HTMLDivElement>);
-
+    // Live scrub preview updates displayed position without committing seek yet
     act(() => {
-      result.current.onTrackPointerDown(makePointer(100)); // 50% = 50s
+      result.current.onScrubPosition(3637);
     });
     expect(result.current.isScrubbing).toBe(true);
-    expect(result.current.currentPosition).toBe(50);
+    expect(result.current.currentPosition).toBe(3637);
+    expect(onSeek).not.toHaveBeenCalled();
 
+    // Cancel during active scrub restores playback position and does not seek
     act(() => {
-      result.current.onTrackPointerMove(makePointer(150)); // 75% = 75s
-    });
-    expect(result.current.currentPosition).toBe(75);
-
-    act(() => {
-      result.current.onTrackPointerUp(makePointer(150));
+      result.current.onScrubCancel();
     });
     expect(result.current.isScrubbing).toBe(false);
-    expect(onSeek).toHaveBeenCalledWith(75);
+    expect(result.current.currentPosition).toBe(12);
+    expect(onSeek).not.toHaveBeenCalled();
 
-    // Cancel scrubbing
+    // Commit seek sends exact second position (not snapped to 72s / 1% steps)
     act(() => {
-      result.current.onTrackPointerDown(makePointer(40));
+      result.current.onScrubPosition(3600);
     });
     expect(result.current.isScrubbing).toBe(true);
 
     act(() => {
-      result.current.onTrackPointerCancel(makePointer(40));
+      result.current.onScrubCommit(3637);
     });
     expect(result.current.isScrubbing).toBe(false);
+    expect(result.current.currentPosition).toBe(3637);
+    expect(onSeek).toHaveBeenCalledTimes(1);
+    expect(onSeek).toHaveBeenCalledWith(3637);
+    expect(onUserActivity).toHaveBeenCalled();
+  });
+
+  it('guards scrub actions when stream is idle or has zero duration', () => {
+    const onSeek = vi.fn();
+    const idleStream: VideoSource = {
+      id: 'vod-idle',
+      stream_url: 'http://test/vod',
+      type: 'webrtc',
+      player_state: 'idle',
+      duration: 100,
+      position: 0,
+    };
+
+    const { result, rerender } = renderHook(
+      ({ stream }: { stream: VideoSource }) =>
+        useStreamProgress({ stream, isVisible: true, onSeek }),
+      { initialProps: { stream: idleStream } },
+    );
+
+    expect(result.current.hasProgress).toBe(false);
+    act(() => {
+      result.current.onScrubPosition(40);
+      result.current.onScrubCommit(40);
+    });
+    expect(result.current.isScrubbing).toBe(false);
+    expect(onSeek).not.toHaveBeenCalled();
+
+    rerender({
+      stream: { ...idleStream, player_state: 'playing', duration: 0 },
+    });
+    expect(result.current.hasProgress).toBe(false);
+    act(() => {
+      result.current.onScrubPosition(10);
+      result.current.onScrubCommit(10);
+    });
+    expect(result.current.isScrubbing).toBe(false);
+    expect(onSeek).not.toHaveBeenCalled();
   });
 });
 
