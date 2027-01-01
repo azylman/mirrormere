@@ -1482,27 +1482,49 @@ describe('Carousel', () => {
     });
     try {
       const placements = [{ widget_id: 'probe-1', type: 'pane-defer-probe', origin: [0, 0] as [number, number], dimensions: [1, 1] as [number, number] }];
-      const { rerender, container } = render(<Screen index={0} offset={0} placements={placements} ready={true} />);
+      const commits: { hasCanvas: boolean; isCurrentPane: boolean | undefined }[] = [];
+      let containerRef: HTMLElement | null = null;
+      const onRender = () => {
+        if (!containerRef) return;
+        commits.push({
+          hasCanvas: Boolean(containerRef.querySelector('#grid-canvas')),
+          isCurrentPane: seenValues.at(-1)?.isCurrentPane,
+        });
+      };
+      const renderScreen = (offset: -1 | 0 | 1 | null) => (
+        <Profiler id="pane-defer-screen" onRender={onRender}>
+          <Screen index={0} offset={offset} placements={placements} ready={true} />
+        </Profiler>
+      );
+
+      const { rerender, container } = render(renderScreen(0));
+      containerRef = container;
       expect(seenValues.at(-1)).toEqual({ isCurrentPane: true, paneIndex: 0 });
       expect(container.querySelector('#grid-canvas')).not.toBeNull();
 
       // Demote to non-current offset 1
       act(() => {
-        rerender(<Screen index={0} offset={1} placements={placements} ready={true} />);
+        rerender(renderScreen(1));
       });
       expect(container.querySelector('#grid-canvas')).toBeNull();
       expect(seenValues.at(-1)).toEqual({ isCurrentPane: false, paneIndex: 0 });
       const nonCurrentRef = seenValues.at(-1);
 
       // Non-current offset change keeps PaneContext reference stable
-      rerender(<Screen index={0} offset={-1} placements={placements} ready={true} />);
+      rerender(renderScreen(-1));
       expect(seenValues.at(-1)).toBe(nonCurrentRef);
       expect(container.querySelector('#grid-canvas')).toBeNull();
 
-      // Promoting back to current updates id="grid-canvas" synchronously and propagates isCurrentPane after transition
+      // Promoting back to current commits id="grid-canvas" urgently while PaneContext stays false,
+      // then delivers isCurrentPane: true in the subsequent deferred commit.
+      commits.length = 0;
       act(() => {
-        rerender(<Screen index={0} offset={0} placements={placements} ready={true} />);
+        rerender(renderScreen(0));
       });
+      const urgentIdx = commits.findIndex((c) => c.hasCanvas && c.isCurrentPane === false);
+      const deferredIdx = commits.findIndex((c) => c.hasCanvas && c.isCurrentPane === true);
+      expect(urgentIdx).toBeGreaterThanOrEqual(0);
+      expect(deferredIdx).toBeGreaterThan(urgentIdx);
       expect(container.querySelector('#grid-canvas')).not.toBeNull();
       expect(seenValues.at(-1)).toEqual({ isCurrentPane: true, paneIndex: 0 });
     } finally {
