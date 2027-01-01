@@ -1,6 +1,5 @@
 import { MaskIcon } from '@azylman/aerial-ui/icon';
 import { Button } from '@azylman/aerial-ui/button';
-import { Spinner } from '@azylman/aerial-ui/spinner';
 import tvIconUrl from '../assets/icons/tv.svg';
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
@@ -26,14 +25,8 @@ function resolveRemoteUrl(propsRemoteUrl?: string, datasetRemoteUrl?: string): s
   return (propsRemoteUrl ?? datasetRemoteUrl ?? winRemoteUrl ?? '').trim().replace(/\/+$/, '');
 }
 
-function buildVideoIconWrapClass(isLoading: boolean, hasError: boolean): string {
-  return [
-    'inline-flex transition-opacity motion-reduce:transition-none',
-    isLoading ? 'opacity-0' : '',
-    hasError ? 'animate-pulse motion-reduce:animate-none' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+function buildVideoIconWrapClass(hasError: boolean): string {
+  return hasError ? 'inline-flex animate-pulse motion-reduce:animate-none' : 'inline-flex';
 }
 
 export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
@@ -195,12 +188,12 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
 
   const btnClass = [
     'header-video-btn relative',
-    isLoading ? 'loading pointer-events-none' : '',
+    isLoading ? 'loading' : '',
     hasError ? 'error' : '',
   ]
     .filter(Boolean)
     .join(' ');
-  const iconWrapClass = buildVideoIconWrapClass(isLoading, hasError);
+  const iconWrapClass = buildVideoIconWrapClass(hasError);
 
   return (
     <div className="header-video flex items-center" id="header-video">
@@ -210,6 +203,7 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
         size="md"
         iconOnly
         touchTarget
+        loading={isLoading}
         className={btnClass}
         type="button"
         aria-label="Open Fullscreen Video"
@@ -223,12 +217,11 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
         onPointerUp={handlePointerUp}
         onClick={handleClick}
       >
-        <span className={iconWrapClass}>
-          <MaskIcon src={tvIconUrl} size={24} className="header-video-icon block" />
-        </span>
-        <span className={`absolute [html[data-visible="false"]_&]:[animation-play-state:paused]${isLoading ? ' block' : ' hidden'}`}>
-          <Spinner id="header-video-spinner" size="md" className="header-video-spinner" />
-        </span>
+        {!isLoading && (
+          <span className={iconWrapClass}>
+            <MaskIcon src={tvIconUrl} size={24} className="header-video-icon block" />
+          </span>
+        )}
       </Button>
     </div>
   );

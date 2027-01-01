@@ -13,11 +13,6 @@ import { deepEqual } from '../store/equal';
 import { applyOptimisticUpdate, dispatchWidgetAction } from '../widgets/home-assistant/homeAssistantTypes';
 import type { EntityState } from '../widgets/home-assistant/homeAssistantTypes';
 import {
-  YtMusicNextIcon,
-  YtMusicPauseIcon,
-  YtMusicPlayIcon,
-} from '../widgets/yt-music/YtMusicIcons';
-import {
   DEFAULT_ART,
   isYtMusicLiveIslandActive,
   postMusicApi,
@@ -187,7 +182,6 @@ function renderYtMusicIsland(
         padding="none"
         data-live-island="yt-music"
         title={mediaTitle}
-        onClick={onClick}
       >
         <div className="flex flex-row items-center gap-2.5 px-3 py-1.5">
         <Card
@@ -195,7 +189,7 @@ function renderYtMusicIsland(
           padding="none"
           interactive
           className={ISLAND_TRIGGER_CLS}
-          render={<button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} />}
+          render={<button type="button" onClick={onClick} />}
         >
           <img className={ISLAND_ART_CLS} id="live-island-art" src={np.thumb || DEFAULT_ART} alt="" />
           <div className={ISLAND_META_CLS} id="live-island-meta">
@@ -205,10 +199,10 @@ function renderYtMusicIsland(
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
           <Button type="button" variant="danger" size="sm" iconOnly touchTarget className="live-island-btn play-pause" id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('play_pause', ytmState); }}>
-            {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
+            <Icon name={isPlaying ? 'pause' : 'play'} size={16} />
           </Button>
           <Button type="button" variant="secondary" size="sm" iconOnly touchTarget className="live-island-btn next" id="live-island-next" aria-label="Next" title="Next" onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('next', ytmState); }}>
-            <YtMusicNextIcon />
+            <Icon name="skip-forward" size={16} />
           </Button>
           {cycleButton}
         </div>
@@ -231,7 +225,6 @@ function renderHaIsland(
         padding="none"
         data-live-island={ha.kind}
         title={`${ha.title} — ${ha.subtitle}`}
-        onClick={onClick}
       >
         <div className="flex flex-row items-center gap-2.5 px-3 py-1.5">
         <Card
@@ -239,7 +232,7 @@ function renderHaIsland(
           padding="none"
           interactive
           className={ISLAND_TRIGGER_CLS}
-          render={<button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} />}
+          render={<button type="button" onClick={onClick} />}
         >
           <IconBadge
             id="live-island-icon"
@@ -252,7 +245,7 @@ function renderHaIsland(
           </IconBadge>
           <div className={ISLAND_META_CLS} id="live-island-meta">
             <Text as="span" size="sm" weight="bold" truncate className="live-island-title" id="live-island-title">{ha.title}</Text>
-            <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="live-island-artist" id="live-island-artist">{ha.subtitle}</Text>
+            <Text as="span" size="xs" weight="semibold" tone="muted" truncate tabular={ha.kind === 'ha-timer'} className="live-island-artist" id="live-island-artist">{ha.subtitle}</Text>
           </div>
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
@@ -302,7 +295,6 @@ function renderPlexIsland(
         padding="none"
         data-live-island="plex"
         title={`${plex.title} — ${subtitle}`}
-        onClick={onClick}
       >
         <div className="flex flex-row items-center gap-2.5 px-3 py-1.5">
         <Card
@@ -310,7 +302,7 @@ function renderPlexIsland(
           padding="none"
           interactive
           className={ISLAND_TRIGGER_CLS}
-          render={<button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} />}
+          render={<button type="button" onClick={onClick} />}
         >
           <img className={ISLAND_ART_CLS} id="live-island-art" src={plex.thumb || DEFAULT_ART} alt="" />
           <div className={ISLAND_META_CLS} id="live-island-meta">
@@ -320,7 +312,7 @@ function renderPlexIsland(
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
           <Button type="button" variant="danger" size="sm" iconOnly touchTarget className="live-island-btn play-pause" id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('play_pause', plex); }}>
-            {isPlaying ? <YtMusicPauseIcon /> : <YtMusicPlayIcon />}
+            <Icon name={isPlaying ? 'pause' : 'play'} size={16} />
           </Button>
           <Button type="button" variant="secondary" size="sm" iconOnly touchTarget className="live-island-btn stop" id="live-island-stop" aria-label="Stop" title="Stop" onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('stop', plex); }}>
             <Icon name="x" size={14} />

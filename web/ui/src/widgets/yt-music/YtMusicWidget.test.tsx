@@ -1286,8 +1286,8 @@ describe('YtMusicWidget', () => {
       const nextBtn = container.querySelector('#live-island-next') as HTMLButtonElement;
       fireEvent.click(nextBtn);
       await waitFor(() => { expect(container.querySelector('#live-island-title')?.textContent).toBe('Blinding Lights'); });
-      // Click Live Island pill body to navigate to carousel screen 1 containing yt-music
-      const pill = container.querySelector('#next-event-pill') as HTMLElement;
+      // Click Live Island semantic trigger button to navigate to carousel screen 1 containing yt-music
+      const pill = container.querySelector('#next-event-pill button') as HTMLButtonElement;
       fireEvent.click(pill);
       expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
       await waitFor(() => {
@@ -1434,7 +1434,7 @@ describe('YtMusicWidget', () => {
         el.scrollIntoView = offPaneScrollSpy;
       });
       const postMessageSpy = vi.spyOn(window, 'postMessage');
-      const pill = container.querySelector('#next-event-pill') as HTMLElement;
+      const pill = container.querySelector('#next-event-pill button') as HTMLButtonElement;
       fireEvent.click(pill);
       expect(postMessageSpy).toHaveBeenCalledWith(
         { type: 'hearth-screen-select', screen_index: 1 },

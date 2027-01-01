@@ -1,5 +1,6 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Banner } from '@azylman/aerial-ui/banner';
+import { Card } from '@azylman/aerial-ui/card';
 import { Heading } from '@azylman/aerial-ui/heading';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
@@ -32,18 +33,14 @@ const DAYPART_SLOTS: DaypartSlot[] = ['morning', 'afternoon', 'evening'];
 const SLOT_TIME_AFTER_CLASS: Record<DaypartSlot, string> = { morning: "after:content-['_·_8_AM']", afternoon: "after:content-['_·_2_PM']", evening: "after:content-['_·_6_PM']" };
 
 function resolveLocationName(config?: Record<string, unknown>, data?: Record<string, unknown>): string {
-  const candidates = [config?.name, config?.location_name, data?.location, data?.Location];
-  for (const c of candidates) {
+  for (const c of [config?.name, config?.location_name, data?.location, data?.Location]) {
     if (typeof c === 'string' && c.trim() !== '') return c.trim();
   }
   return '';
 }
 function extractCurrentCandidate(data?: Record<string, unknown>): Record<string, unknown> | undefined {
   const candidate = data?.current ?? data?.Current ?? (data?.temperature !== undefined ? data : undefined);
-  if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
-    return candidate as Record<string, unknown>;
-  }
-  return undefined;
+  return candidate && typeof candidate === 'object' && !Array.isArray(candidate) ? (candidate as Record<string, unknown>) : undefined;
 }
 function extractTemperature(current?: Record<string, unknown>): { roundedTemp: number; tempUnit: string } {
   const rawTemp = current?.temperature ?? current?.Temperature ?? current?.temp ?? current?.Temp;
@@ -297,49 +294,30 @@ function renderCurrentHeader(props: WeatherCurrentHeaderProps) {
 
 function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number) {
   const isTomorrow = slots[0]?.isTomorrow ?? false;
-  const stripStyle =
-    shadowOpacity !== undefined
-      ? ({ '--weather-scrim-opacity': String(shadowOpacity) } as CSSProperties)
-      : undefined;
+  const stripStyle = shadowOpacity !== undefined ? ({ '--weather-scrim-opacity': String(shadowOpacity) } as CSSProperties) : undefined;
   const activeStyleLabel = slots.find((s) => s.styleLabel)?.styleLabel;
   return (
-    <div
-      className="weather-school-day-strip grid grid-cols-3 gap-2 w-full h-full items-stretch p-1.5"
-      data-day={isTomorrow ? 'tomorrow' : 'today'}
-      style={stripStyle}
-    >
+    <div className="weather-school-day-strip grid grid-cols-3 gap-2 w-full h-full items-stretch p-1.5" data-day={isTomorrow ? 'tomorrow' : 'today'} style={stripStyle}>
       {slots.map((item) => (
-        <article
-          key={item.slot}
-          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-3.5 rounded-lg border border-border bg-media-scrim overflow-hidden contain-layout contain-paint${item.birthdayBanner ? ' ring-2 ring-inset ring-warn' : ''}`}
-          data-slot={item.slot}
-          data-day={item.isTomorrow ? 'tomorrow' : 'today'}
-          data-birthday={item.birthdayBanner ? 'true' : undefined}
+        <Card
+          key={item.slot} variant="recessed" padding="none" render={<article />}
+          className={`weather-school-day-slot weather-school-day-slot-${item.slot} contain-layout contain-paint`}
+          data-slot={item.slot} data-day={item.isTomorrow ? 'tomorrow' : 'today'} data-birthday={item.birthdayBanner ? 'true' : undefined}
         >
-          <img className="weather-school-day-sprite absolute inset-0 w-full h-full object-cover object-right rounded-none" src={item.spriteUrl} alt={item.state} />
-          <div
-            className="pointer-events-none absolute inset-0 bg-linear-to-r from-media-scrim to-transparent"
-            style={shadowOpacity !== undefined ? { opacity: shadowOpacity } : undefined}
-            aria-hidden="true"
-          />
-          <Text as="span" size="sm" weight="bold" tone="media" uppercase className={`weather-school-day-name weather-school-day-slot-name relative ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</Text>
-          {item.birthdayBanner && (
-            <Badge tone="warn" className="weather-school-day-birthday-badge relative mt-0.5">
-              {item.birthdayBanner}
-            </Badge>
-          )}
-          {activeStyleLabel && item.slot === 'evening' && (
-            <Badge tone="media" className="weather-school-day-style-badge absolute top-2.5 right-3 pointer-events-none">
-              {activeStyleLabel}
-            </Badge>
-          )}
-          <Heading as="span" size="3xl" tone="media" className="weather-school-day-temp relative mb-auto tabular-nums">{item.temp}°</Heading>
-          <span className="weather-school-day-state weather-school-day-condition hidden">{item.state}</span>
-          <div className="weather-school-day-copy relative flex flex-col justify-end self-start max-w-[58%] gap-0.5 mt-auto">
-            <Text as="span" size="base" weight="bold" tone="media" className="weather-school-day-outfit">{item.outfitLabel}</Text>
-            <Text as="span" size="sm" weight="bold" tone="media" className="weather-school-day-forecast">{item.forecastSummary}</Text>
+          <div className={`relative flex size-full flex-col justify-between items-start px-4 py-3.5 bg-media-scrim${item.birthdayBanner ? ' ring-2 ring-inset ring-warn' : ''}`}>
+            <img className="weather-school-day-sprite absolute inset-0 w-full h-full object-cover object-right rounded-none" src={item.spriteUrl} alt={item.state} />
+            <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-media-scrim to-transparent" style={shadowOpacity !== undefined ? { opacity: shadowOpacity } : undefined} aria-hidden="true" />
+            <Text as="span" size="sm" weight="bold" tone="media" uppercase className={`weather-school-day-name weather-school-day-slot-name relative ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</Text>
+            {item.birthdayBanner && <Badge tone="warn" className="weather-school-day-birthday-badge relative mt-0.5">{item.birthdayBanner}</Badge>}
+            {activeStyleLabel && item.slot === 'evening' && <Badge tone="media" className="weather-school-day-style-badge absolute top-2.5 right-3 pointer-events-none">{activeStyleLabel}</Badge>}
+            <Heading as="span" size="3xl" tone="media" className="weather-school-day-temp relative mb-auto tabular-nums">{item.temp}°</Heading>
+            <span className="weather-school-day-state weather-school-day-condition hidden">{item.state}</span>
+            <div className="weather-school-day-copy relative flex flex-col justify-end self-start max-w-[58%] gap-0.5 mt-auto">
+              <Text as="span" size="base" weight="bold" tone="media" className="weather-school-day-outfit">{item.outfitLabel}</Text>
+              <Text as="span" size="sm" weight="bold" tone="media" className="weather-school-day-forecast">{item.forecastSummary}</Text>
+            </div>
           </div>
-        </article>
+        </Card>
       ))}
     </div>
   );

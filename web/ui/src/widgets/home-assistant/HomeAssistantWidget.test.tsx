@@ -167,6 +167,7 @@ describe('HomeAssistantWidget', () => {
     expect(container.querySelector('[data-entity-id="switch.kitchen_fan"]')).not.toBeNull();
     expect(container.querySelector('[data-entity-id="cover.garage_door"]')).not.toBeNull();
     expect(container.querySelector('[data-entity-id="camera.driveway"]')).not.toBeNull();
+    expect(container.querySelector('.ha-card-picture')?.tagName).toBe('BUTTON');
   });
 
   interface DomainActionCase {
