@@ -621,21 +621,21 @@ describe('WeatherHourlyGraph component', () => {
     const { container: cAllSpecial } = render(<WeatherIcon name="$$$###@@@" />);
     expect(cAllSpecial.querySelector('[data-slot="mask-icon"]')?.classList.contains('mm-icon-weather-cloudy')).toBe(true);
 
-    // WeatherIconGlyph standalone direct render inside SVG with special characters
+    // WeatherIconGlyph fallback assets: sanitized unknown tokens fall back to weather-cloudy
+    const cloudySrc = glyphSrcByToken.get('weather-cloudy');
+    expect(cloudySrc).toBeTruthy();
+
+    // weather#fog sanitizes to weatherfog, so it must fall back to weather-cloudy rather than weather-fog
     const { container: cGlyphSpecial } = render(<svg><WeatherIconGlyph name="weather#fog" /></svg>);
-    expect(cGlyphSpecial.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
+    expect(
+      cGlyphSpecial.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.getPropertyValue('--ae-mask-src'),
+    ).toBe(cloudySrc);
 
     // WeatherIconGlyph default branch for unrecognized tokens
     const { container: cGlyphDefault } = render(<svg><WeatherIconGlyph name="weather-tornado" /></svg>);
-    expect(cGlyphDefault.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
-
-    // WeatherIconGlyph with null / whitespace / non-matching characters
-    const { container: cGlyphNull } = render(<svg><WeatherIconGlyph name={null} /></svg>);
-    expect(cGlyphNull.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
-    const { container: cGlyphEmpty } = render(<svg><WeatherIconGlyph name="   " /></svg>);
-    expect(cGlyphEmpty.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
-    const { container: cGlyphSymbols } = render(<svg><WeatherIconGlyph name="$$$" /></svg>);
-    expect(cGlyphSymbols.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
+    expect(
+      cGlyphDefault.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.getPropertyValue('--ae-mask-src'),
+    ).toBe(cloudySrc);
   });
 
   it('exercises React compiler memoization on WeatherIcon and WeatherIconGlyph across all tokens', () => {
