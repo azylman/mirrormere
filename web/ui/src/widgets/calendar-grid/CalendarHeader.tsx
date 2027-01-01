@@ -77,7 +77,7 @@ export function CalendarHeader({
             title="Previous"
             onClick={onPrev}
           >
-            <Icon name="chevron-left" size={13} strokeWidth={2.6} />
+            <Icon name="chevron-left" size={13} />
           </Button>
           <div className="cf-subtitle flex items-center px-0.5 text-xs font-bold text-ink whitespace-nowrap">
             <span
@@ -120,7 +120,7 @@ export function CalendarHeader({
             title="Next"
             onClick={onNext}
           >
-            <Icon name="chevron-right" size={13} strokeWidth={2.6} />
+            <Icon name="chevron-right" size={13} />
           </Button>
           <Button
             type="button"

@@ -345,11 +345,11 @@ func TestGetDisplay_RepoTemplate(t *testing.T) {
 		wantSubs, wantNoSubs []string
 	}{
 		{name: "shell_with_providers", path: "/display", opts: providers, wantSubs: []string{
-			`<html lang="en" data-theme="day" class="light" data-glass="off" data-cursor="none">`, faviconLink, `<base href="./">`, `data-hide-cursor="true"`, `data-remote-url="http://remote.example/display"`, `<div id="root"></div>`, bundle,
-		}, wantNoSubs: []string{perfScript, `data-node=`, `class="mm-touch-display"`}},
+			`<html lang="en" data-ssr-theme="day" class="light" data-glass="off" data-cursor="none">`, `<meta name="color-scheme" content="dark light">`, faviconLink, `<base href="./">`, `data-hide-cursor="true"`, `data-remote-url="http://remote.example/display"`, `<div id="root"></div>`, bundle,
+		}, wantNoSubs: []string{perfScript, `data-node=`, `class="mm-touch-display"`, `<html lang="en" data-theme=`}},
 		{name: "night_theme_html_class", path: "/display", opts: []display.HandlerOption{display.WithThemeProvider(displayString("night"))}, wantSubs: []string{
-			`<html lang="en" data-theme="night" class="dark" data-glass="off">`, `<body data-timezone="UTC" data-grid="6x2" data-hide-cursor="false">`, bundle,
-		}, wantNoSubs: []string{`<body data-timezone="UTC" data-theme=`, `data-cursor="none"`}},
+			`<html lang="en" data-ssr-theme="night" class="dark" data-glass="off">`, `<body data-timezone="UTC" data-grid="6x2" data-hide-cursor="false">`, bundle,
+		}, wantNoSubs: []string{`<body data-timezone="UTC" data-theme=`, `data-cursor="none"`, `<html lang="en" data-theme=`}},
 		{name: "node_portrait_shell", path: "/display?node=%20apolosign%20", opts: nodeProviders, wantSubs: []string{
 			`data-cursor="none"`, `data-grid="3x6"`, `data-node="apolosign"`, `data-hide-cursor="true"`, `data-header-video="true"`, `data-stream-id="apolo-cam"`, bundle,
 		}, wantNoSubs: []string{perfScript, `class="mm-touch-display"`}},

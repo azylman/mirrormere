@@ -145,7 +145,7 @@ function TileOverlay({
       {tileLabel ? (
         <Badge
           tone="neutral"
-          className="video-tile-badge pointer-events-none absolute bottom-3 left-3 z-30 max-w-[calc(100%-24px)] overflow-hidden"
+          className="video-tile-badge pointer-events-none absolute bottom-3 left-3 z-[var(--ae-z-header)] max-w-[calc(100%-24px)] overflow-hidden"
           aria-hidden="true"
         >
           <span className="overflow-hidden text-ellipsis whitespace-nowrap">{tileLabel}</span>
@@ -356,7 +356,7 @@ export function VideoSlot({
     >
       {showSpinner && isPresentationPrimary && (
         <div
-          className={`video-stream-spinner bg-media-scrim pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
+          className={`video-stream-spinner bg-media-scrim pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 transition-[opacity,visibility] ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
           aria-label="Waking Stream"
         >
           <span className="text-accent [html[data-visible='false']_&_svg]:[animation-play-state:paused]">

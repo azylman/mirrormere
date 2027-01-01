@@ -69,7 +69,7 @@ export function Hud(props: HudProps = {}) {
   return (
     <div
       id="video-hud-overlay"
-      className={`video-hud-overlay pointer-events-none absolute inset-0 z-50 box-border flex flex-col justify-between bg-transparent p-6 transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none${isVisible ? ' visible opacity-100' : ' invisible opacity-0'}`}
+      className={`video-hud-overlay pointer-events-none absolute inset-0 z-[var(--ae-z-drawer)] box-border flex flex-col justify-between bg-transparent p-6 transition-[opacity,visibility] ease-out motion-reduce:transition-none${isVisible ? ' visible opacity-100' : ' invisible opacity-0'}`}
       ref={overlayRef}
       data-player-state={playerState}
     >
@@ -87,7 +87,7 @@ export function Hud(props: HudProps = {}) {
       />
 
       <div
-        className={`pointer-events-none absolute top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2${isPlaybackActive ? ' block' : ' hidden'}`}
+        className={`pointer-events-none absolute top-1/2 left-1/2 z-[var(--ae-z-sticky)] -translate-x-1/2 -translate-y-1/2${isPlaybackActive ? ' block' : ' hidden'}`}
       >
         <Button
           type="button"

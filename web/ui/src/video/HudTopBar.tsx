@@ -41,7 +41,7 @@ export function HudTopBar({
     <div className="video-hud-header pointer-events-auto flex w-full items-start justify-between">
       {/* Unified horizontal capsule in upper left: Back + Home */}
       <div
-        className={`pointer-events-auto absolute top-6 left-6 z-50${isMedia ? ' block' : ' hidden'}`}
+        className={`pointer-events-auto absolute top-6 left-6 z-[var(--ae-z-sticky)]${isMedia ? ' block' : ' hidden'}`}
         id="video-hud-nav-bar"
         onPointerDown={stopProp}
         onTouchStart={stopProp}
@@ -80,7 +80,7 @@ export function HudTopBar({
         </Card>
       </div>
 
-      <div className="pointer-events-none absolute top-6 left-1/2 z-50 -translate-x-1/2">
+      <div className="pointer-events-none absolute top-6 left-1/2 z-[var(--ae-z-sticky)] -translate-x-1/2">
         <Badge
           tone="neutral"
           id="video-hud-title"
@@ -92,7 +92,7 @@ export function HudTopBar({
 
       {/* Unified vertical frosted pill in upper right: Dismiss + Volume + Mute */}
       <div
-        className="pointer-events-auto absolute top-6 right-6 z-50"
+        className="pointer-events-auto absolute top-6 right-6 z-[var(--ae-z-sticky)]"
         id="video-hud-side-rail"
         onPointerDown={stopProp}
         onTouchStart={stopProp}
@@ -113,7 +113,7 @@ export function HudTopBar({
             >
               <Icon name="x" size={16} />
             </Button>
-            <div className={`video-hud-volume-container my-1.5 box-border flex h-[110px] w-8 items-center justify-center py-1 transition-opacity duration-200 ease-out motion-reduce:transition-none${isMuted ? ' opacity-40' : ''}`}>
+            <div className={`video-hud-volume-container my-1.5 box-border flex h-[110px] w-8 items-center justify-center py-1 transition-opacity ease-out motion-reduce:transition-none${isMuted ? ' opacity-40' : ''}`}>
               <div className="flex h-full w-7 justify-center">
                 <Slider.Root
                   id="video-hud-volume-slider"

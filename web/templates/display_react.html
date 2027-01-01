@@ -1,14 +1,58 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="{{ if .Theme }}{{ .Theme }}{{ else }}day{{ end }}" class="{{ if eq .Theme "night" }}dark{{ else }}light{{ end }}" data-glass="off"{{ if .HideCursor }} data-cursor="none"{{ end }}>
+<html lang="en" data-ssr-theme="{{ if .Theme }}{{ .Theme }}{{ else }}day{{ end }}" class="{{ if eq .Theme "night" }}dark{{ else }}light{{ end }}" data-glass="off"{{ if .HideCursor }} data-cursor="none"{{ end }}>
 <head>
   <meta charset="utf-8">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Mirrormere</title>
   <link rel="icon" href="data:,">
   <base href="./">
+  <script>
+    (function () {
+      var theme = null;
+      try {
+        if (localStorage.getItem('aerial-theme-mode') === 'auto') {
+          theme = window.matchMedia && !window.matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark';
+        }
+      } catch (_) {}
+      if (!theme) {
+        try {
+          var m = /(?:^|;\s*)theme=(dark|light)(?=;|\s|$)/.exec(document.cookie);
+          if (m) theme = m[1];
+        } catch (_) {}
+      }
+      if (!theme) {
+        try {
+          var s = localStorage.getItem('aerial-theme');
+          if (s === 'dark' || s === 'light') theme = s;
+        } catch (_) {}
+      }
+      if (!theme) {
+        try {
+          var legacy = localStorage.getItem('mirrormere_theme_override');
+          if (legacy === 'night') theme = 'dark';
+          else if (legacy === 'day') theme = 'light';
+        } catch (_) {}
+      }
+      var ssr = document.documentElement.dataset.ssrTheme;
+      if (!theme && (ssr === 'night' || ssr === 'day')) {
+        theme = ssr === 'night' ? 'dark' : 'light';
+      }
+      if (!theme) {
+        try {
+          if (window.matchMedia && !window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'light';
+        } catch (_) {}
+      }
+      var resolved = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = resolved === 'dark' ? 'night' : 'day';
+      document.documentElement.classList.remove('dark', 'light');
+      document.documentElement.classList.add(resolved);
+      document.documentElement.style.colorScheme = resolved;
+    })();
+  </script>
   <link rel="stylesheet" href="static/ui/app.css">
   <link rel="stylesheet" id="hud-stylesheet" href="style.css">
   <script>window.MIRRORMERE_REMOTE_URL = {{ .RemoteURL }};</script>

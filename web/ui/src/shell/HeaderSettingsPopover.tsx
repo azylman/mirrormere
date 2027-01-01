@@ -25,10 +25,10 @@ export interface HeaderSettingsPopoverProps {
 const SUN_ICON = <Icon name="sun" size={17} className="settings-option-icon" />;
 const MOON_ICON = <Icon name="moon" size={17} className="settings-option-icon" />;
 const AUTO_ICON = <MaskIcon src={themeAutoUrl} size={17} className="settings-option-icon" />;
-const GRID_ICON = <Icon name="grid" size={20} strokeWidth={1.9} className="settings-action-icon" />;
+const GRID_ICON = <Icon name="grid" size={20} className="settings-action-icon" />;
 const CHEVRON_ICON = (
   <span className="shrink-0 text-ink-muted inline-flex">
-    <Icon name="chevron-right" size={18} strokeWidth={2.2} className="settings-action-chevron" />
+    <Icon name="chevron-right" size={18} className="settings-action-chevron" />
   </span>
 );
 

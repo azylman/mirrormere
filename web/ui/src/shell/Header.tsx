@@ -1,6 +1,7 @@
 import { AppHeader } from '@azylman/aerial-ui/app-header';
 import { Button } from '@azylman/aerial-ui/button';
 import { Icon } from '@azylman/aerial-ui/icon';
+import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { useEffect } from 'react';
 import { useHeader } from '../store/hooks';
 import { VoiceIcon } from '../voice/VoiceIcon';
@@ -32,13 +33,21 @@ export function HeaderVoice() {
 
   return (
     <div
-      className={`header-voice absolute inset-0 z-10 transition-[opacity,visibility] duration-200 ease-out motion-reduce:transition-none${isActive ? ' visible pointer-events-auto opacity-100' : ' pointer-events-none invisible opacity-0'}`}
+      className={`header-voice absolute inset-0 z-10 transition-[opacity,visibility] ease-out motion-reduce:transition-none${isActive ? ' visible pointer-events-auto opacity-100' : ' pointer-events-none invisible opacity-0'}`}
       id="header-voice"
     >
       <div className="flex h-full w-full items-center justify-between bg-surface px-4 sm:px-5">
-      <div
-        className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-lg shadow-sm transition-[background-color] duration-200 ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
+      <IconBadge
         id="voice-indicator"
+        tone={
+          stateClass === 'speaking'
+            ? 'ok'
+            : stateClass === 'thinking' || stateClass === 'transcribing'
+              ? 'warn'
+              : 'danger'
+        }
+        size="md"
+        className={`voice-indicator relative${stateClass ? ` ${stateClass}` : ''}`}
       >
         <span
           className={`voice-pulse-ring pointer-events-none absolute top-1/2 left-1/2 z-1 -mt-4.5 -ml-4.5 size-9 rounded-full opacity-0 [html[data-visible="false"]_&]:[animation-play-state:paused] motion-reduce:animate-none${stateClass === 'listening' ? ' animate-ping bg-danger-soft' : stateClass === 'thinking' || stateClass === 'transcribing' ? ' animate-ping bg-warn-soft' : stateClass === 'speaking' ? ' animate-ping bg-ok-soft' : ''}`}
@@ -46,7 +55,7 @@ export function HeaderVoice() {
         />
         <span className={showDot ? 'voice-dot' : 'voice-dot hidden'} id="voice-dot" />
         <span
-          className={`voice-icon relative z-2 inline-flex items-center justify-center${stateClass === 'speaking' ? ' text-ok' : stateClass === 'thinking' || stateClass === 'transcribing' ? ' text-warn' : ' text-danger'}`}
+          className="voice-icon relative z-2 inline-flex items-center justify-center"
           id="voice-icon"
         >
           <VoiceIcon kind={iconKind} />
@@ -54,7 +63,7 @@ export function HeaderVoice() {
         <span className="voice-label hidden" id="voice-label">
           {label || null}
         </span>
-      </div>
+      </IconBadge>
       <span className={statusText ? 'voice-status' : 'voice-status hidden'} id="voice-status">
         {statusText || null}
       </span>

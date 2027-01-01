@@ -385,7 +385,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
             {dragGhost && draggingId && (
               <div
-                className="layout-editor-ghost pointer-events-none z-5 rounded-lg border-2 border-dashed border-accent bg-accent-soft opacity-75 transition-[top,left,width,height] duration-75 ease-out motion-reduce:transition-none"
+                className="layout-editor-ghost pointer-events-none z-5 rounded-lg border-2 border-dashed border-accent bg-accent-soft opacity-75 transition-[top,left,width,height] ease-out motion-reduce:transition-none"
                 data-testid="layout-editor-ghost"
                 style={{
                   gridColumn: `${dragGhost.origin[0] + 1} / span ${dragGhost.dimensions[0]}`,

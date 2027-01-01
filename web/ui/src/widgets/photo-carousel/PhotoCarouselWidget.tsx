@@ -48,7 +48,12 @@ const LAYER_BASE = 'absolute inset-0 m-auto backface-hidden will-change-[opacity
 const LAYER_CONTAIN = `${LAYER_BASE} max-w-[calc(100%-28px)] max-h-[calc(100%-28px)] w-auto h-auto object-contain object-center rounded-lg shadow-lg`;
 const LAYER_COVER = `${LAYER_BASE} max-w-full max-h-full w-full h-full object-cover object-[50%_25%] rounded-none shadow-none`;
 const BACKDROP_LAYER = 'absolute -inset-8 w-[calc(100%+60px)] h-[calc(100%+60px)] object-cover blur-2xl saturate-125 brightness-75 scale-[1.08] backface-hidden will-change-[opacity]';
-const FADE_CLS = (active: boolean) => (active ? 'transition-opacity duration-700 ease-in-out motion-reduce:transition-none' : 'transition-none');
+// aerial-ui-lint-ignore: scoped 700ms slideshow photo crossfade exception (non-UI media transition)
+const FADE_CLS = (active: boolean) => (active ? 'transition-opacity ease-in-out motion-reduce:transition-none' : 'transition-none');
+const FADE_STYLE = (active: boolean): React.CSSProperties | undefined =>
+  active && (typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ? { transition: 'opacity 700ms ease-in-out' }
+    : undefined;
 const DIPTYCH_MEDIA = 'w-full h-full max-w-full max-h-full min-w-0 min-h-0 object-cover';
 
 function PhotoCarouselLoading() {
@@ -86,10 +91,11 @@ function imgPriorityProps(isCurrentPane: boolean): { loading: 'eager' | 'lazy'; 
 function PhotoBackdrop({ currentUrl, nextUrl, isTransitioning, hasBackdrop, isCurrentPane }: { currentUrl: string; nextUrl: string; isTransitioning: boolean; hasBackdrop: boolean; isCurrentPane: boolean }) {
   const priority = imgPriorityProps(isCurrentPane);
   const fade = FADE_CLS(isTransitioning);
+  const fadeStyle = FADE_STYLE(isTransitioning);
   return (
     <div className={`photo-backdrop-container absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-1 ${hasBackdrop ? 'block' : 'hidden'}`} aria-hidden="true">
-      <img className={`photo-backdrop-layer photo-backdrop-current ${BACKDROP_LAYER} ${fade}`} src={currentUrl} alt="" decoding="async" {...priority} style={{ opacity: isTransitioning ? 0 : 1 }} />
-      <img className={`photo-backdrop-layer photo-backdrop-next ${BACKDROP_LAYER} ${fade}`} src={isTransitioning ? nextUrl : undefined} alt="" decoding="async" {...priority} style={{ opacity: isTransitioning ? 1 : 0 }} />
+      <img className={`photo-backdrop-layer photo-backdrop-current ${BACKDROP_LAYER} ${fade}`} src={currentUrl} alt="" decoding="async" {...priority} style={{ opacity: isTransitioning ? 0 : 1, ...fadeStyle }} />
+      <img className={`photo-backdrop-layer photo-backdrop-next ${BACKDROP_LAYER} ${fade}`} src={isTransitioning ? nextUrl : undefined} alt="" decoding="async" {...priority} style={{ opacity: isTransitioning ? 1 : 0, ...fadeStyle }} />
     </div>
   );
 }
@@ -140,8 +146,9 @@ function PhotoForeground({
 }) {
   const canPlay = !isTransitioning && !isStepping;
   const fade = FADE_CLS(isTransitioning);
-  const fadeOutStyle = { opacity: isTransitioning ? 0 : 1 };
-  const fadeInStyle = { opacity: isTransitioning ? 1 : 0 };
+  const fadeStyle = FADE_STYLE(isTransitioning);
+  const fadeOutStyle = { opacity: isTransitioning ? 0 : 1, ...fadeStyle };
+  const fadeInStyle = { opacity: isTransitioning ? 1 : 0, ...fadeStyle };
   const shared = { canPlay, isCurrentPane, playingVideoUrl, streamSuffixIndex, onPlayVideo, onStopVideo, onVideoEnded, onVideoError };
   const curVert = currentDiptychOrientation === 'vertical' ? ' photo-foreground-diptych--vertical grid-cols-1 grid-rows-2' : ' grid-cols-2';
   const nextVert = nextDiptychOrientation === 'vertical' ? ' photo-foreground-diptych--vertical grid-cols-1 grid-rows-2' : ' grid-cols-2';
@@ -216,7 +223,7 @@ interface PhotoTransportControlsProps {
 }
 function PhotoTransportControls({ visible, isPaused, onPrev, onNext, onTogglePause }: PhotoTransportControlsProps) {
   return (
-    <div role="toolbar" aria-label="Photo controls" className={`photo-transport-controls absolute bottom-3.5 left-1/2 -translate-x-1/2 z-5 inline-flex transition-opacity duration-200 ease-in-out motion-reduce:transition-none${visible ? ' visible opacity-100 pointer-events-auto' : ' opacity-0 pointer-events-none'}`}>
+    <div role="toolbar" aria-label="Photo controls" className={`photo-transport-controls absolute bottom-3.5 left-1/2 -translate-x-1/2 z-5 inline-flex transition-opacity ease-in-out motion-reduce:transition-none${visible ? ' visible opacity-100 pointer-events-auto' : ' opacity-0 pointer-events-none'}`}>
       <Card padding="none">
         <div className="flex flex-row items-center justify-center gap-2 p-1.5">
           <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="photo-nav-btn photo-nav-prev" aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); onPrev(); }}><HudPrevIcon /></Button>

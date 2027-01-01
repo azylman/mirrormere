@@ -28,7 +28,7 @@ function resolveRemoteUrl(propsRemoteUrl?: string, datasetRemoteUrl?: string): s
 
 function buildVideoIconWrapClass(isLoading: boolean, hasError: boolean): string {
   return [
-    'inline-flex transition-opacity duration-200 ease-out motion-reduce:transition-none',
+    'inline-flex transition-opacity ease-out motion-reduce:transition-none',
     isLoading ? 'opacity-15' : '',
     hasError ? 'animate-pulse motion-reduce:animate-none' : '',
   ]

@@ -65,7 +65,7 @@ export function ScreenIndicator({
   return (
     <div
       id="screen-indicator"
-      className={visible ? 'screen-indicator z-20 mt-2 mb-0 inline-flex h-4 items-center justify-center gap-1.5 self-center border-none bg-transparent p-0 shadow-none touch-none select-none [contain:layout] transition-opacity duration-200 ease-out motion-reduce:transition-none' : `screen-indicator${hidden ? ' paused' : ''} z-20 mt-2 mb-0 hidden h-4 items-center justify-center gap-1.5 self-center border-none bg-transparent p-0 shadow-none touch-none select-none [contain:layout] transition-opacity duration-200 ease-out motion-reduce:transition-none`}
+      className={visible ? 'screen-indicator z-20 mt-2 mb-0 inline-flex h-4 items-center justify-center gap-1.5 self-center border-none bg-transparent p-0 shadow-none touch-none select-none [contain:layout] transition-opacity ease-out motion-reduce:transition-none' : `screen-indicator${hidden ? ' paused' : ''} z-20 mt-2 mb-0 hidden h-4 items-center justify-center gap-1.5 self-center border-none bg-transparent p-0 shadow-none touch-none select-none [contain:layout] transition-opacity ease-out motion-reduce:transition-none`}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
@@ -85,14 +85,14 @@ export function ScreenIndicator({
           onClick={() => { onSelect(i); }}
         >
           <span
-            className={`screen-indicator-pill pointer-events-none relative flex h-2 w-6.5 shrink-0 items-center justify-center will-change-[transform,opacity] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none${i === active ? ' opacity-100 group-hover:scale-105' : ' opacity-40 group-hover:scale-110 group-hover:opacity-75'}`}
+            className={`screen-indicator-pill pointer-events-none relative flex h-2 w-6.5 shrink-0 items-center justify-center will-change-[transform,opacity] transition-[transform,opacity] ease-out motion-reduce:transition-none${i === active ? ' opacity-100 group-hover:scale-105' : ' opacity-40 group-hover:scale-110 group-hover:opacity-75'}`}
             aria-hidden="true"
           >
             <span
-              className={`screen-indicator-pill-body absolute h-2 w-6.5 rounded-full bg-accent will-change-[opacity] transition-opacity duration-200 ease-out motion-reduce:transition-none${i === active ? ' opacity-100' : ' opacity-0'}`}
+              className={`screen-indicator-pill-body absolute h-2 w-6.5 rounded-full bg-accent will-change-[opacity] transition-opacity ease-out motion-reduce:transition-none${i === active ? ' opacity-100' : ' opacity-0'}`}
             />
             <span
-              className={`screen-indicator-dot-body absolute will-change-[opacity] transition-opacity duration-200 ease-out motion-reduce:transition-none${i === active ? ' opacity-0' : ' opacity-100'}`}
+              className={`screen-indicator-dot-body absolute will-change-[opacity] transition-opacity ease-out motion-reduce:transition-none${i === active ? ' opacity-0' : ' opacity-100'}`}
             >
               <StatusDot tone="neutral" />
             </span>
