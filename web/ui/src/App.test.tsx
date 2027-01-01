@@ -1,6 +1,7 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import indexCss from './index.css?raw';
 import { useDisplayStore } from './store';
 import { App } from './App';
 
@@ -51,9 +52,19 @@ describe('App', () => {
 
     const shell = container.querySelector('#mirrormere-app');
     expect(shell).not.toBeNull();
+    expect(shell?.classList.contains('fixed')).toBe(true);
+    expect(shell?.classList.contains('top-0')).toBe(true);
+    expect(shell?.classList.contains('right-0')).toBe(true);
+    expect(shell?.classList.contains('bottom-0')).toBe(true);
+    expect(shell?.classList.contains('left-0')).toBe(true);
+    expect(shell?.classList.contains('ae-ambient-backdrop')).toBe(false);
     expect(shell?.querySelector('header.header-zone')).not.toBeNull();
     expect(shell?.querySelectorAll('#grid-canvas')).toHaveLength(1);
     expect(shell?.querySelector('.carousel-track')).not.toBeNull();
+  });
+
+  it('overrides the ambient backdrop attachment to scroll in index.css', () => {
+    expect(indexCss).toContain('background-attachment: scroll;');
   });
 
   it('preserves child render stability under React Compiler when parent updates unrelated state', () => {
