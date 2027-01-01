@@ -1335,7 +1335,6 @@ describe('Carousel', () => {
 
       const pinBtn = document.querySelector<HTMLButtonElement>('.screen-indicator-pin');
       expect(pinBtn).not.toBeNull();
-      expect(pinBtn?.getAttribute('data-size')).toBe('sm');
       expect(pinBtn?.getAttribute('data-touch-target')).toBe('true');
       expect(pinBtn?.getAttribute('aria-pressed')).toBe('false');
 

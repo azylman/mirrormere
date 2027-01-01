@@ -485,6 +485,7 @@ describe('display store', () => {
         document.body.dataset.theme = 'night';
         expect(readInitialThemeFromDOM(document)).toBe('night');
 
+        document.body.dataset.theme = 'day';
         document.documentElement.dataset.ssrTheme = 'night';
         expect(readInitialThemeFromDOM(document)).toBe('night');
 
