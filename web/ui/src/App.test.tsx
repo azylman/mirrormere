@@ -51,7 +51,7 @@ describe('App', () => {
 
     const shell = container.querySelector('#mirrormere-app');
     expect(shell).not.toBeNull();
-    expect(shell?.querySelector('[role="banner"].header-zone')).not.toBeNull();
+    expect(shell?.querySelector('header.header-zone')).not.toBeNull();
     expect(shell?.querySelectorAll('#grid-canvas')).toHaveLength(1);
     expect(shell?.querySelector('.carousel-track')).not.toBeNull();
   });

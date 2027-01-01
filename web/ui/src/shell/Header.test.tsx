@@ -50,7 +50,7 @@ describe('Header component', () => {
     const { container } = render(<Header />);
 
     // Root zone
-    const headerEl = container.querySelector('[role="banner"].header-zone');
+    const headerEl = container.querySelector('header.header-zone');
     expect(headerEl).not.toBeNull();
 
     // Time block with clock and date

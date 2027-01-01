@@ -1,4 +1,4 @@
-import { Card } from '@azylman/aerial-ui/card';
+import { AppHeader } from '@azylman/aerial-ui/app-header';
 import { Button } from '@azylman/aerial-ui/button';
 import { Icon } from '@azylman/aerial-ui/icon';
 import { useEffect } from 'react';
@@ -35,10 +35,7 @@ export function HeaderVoice() {
       className={`header-voice absolute inset-0 z-10 transition-[opacity,visibility] duration-200 ease-out motion-reduce:transition-none${isActive ? ' visible pointer-events-auto opacity-100' : ' pointer-events-none invisible opacity-0'}`}
       id="header-voice"
     >
-      <Card
-        padding="default"
-        className="h-full w-full flex-row items-center justify-between"
-      >
+      <div className="flex h-full w-full items-center justify-between bg-surface px-4 sm:px-5">
       <div
         className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-lg shadow-sm transition-[background-color] duration-200 ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
         id="voice-indicator"
@@ -90,7 +87,7 @@ export function HeaderVoice() {
         className={`voice-audio-progress absolute right-0 bottom-0 left-0 h-0.5 bg-gradient-to-r from-danger via-warn to-ok${showProgress ? ' block' : ' hidden'}`}
         id="voice-audio-progress"
       />
-      </Card>
+      </div>
     </div>
   );
 }
@@ -114,12 +111,12 @@ export function Header({ timezone: propTimezone }: HeaderProps = {}) {
   }, [timezone]);
 
   return (
-    <div className="mb-4 flex min-h-22 shrink-0 flex-col">
-      <Card
-        role="banner"
-        padding="default"
-        className="header-zone relative box-border flex-1 flex-row items-center justify-between overflow-visible"
-      >
+    <AppHeader
+      sticky={false}
+      maxWidth="full"
+      className="header-zone relative mb-4"
+    >
+      <div className="flex min-h-20 w-full items-center justify-between py-2.5">
         <Clock timezone={propTimezone} />
         <NextUp timezone={propTimezone} />
         <div className="header-right-cluster flex shrink-0 items-center gap-5">
@@ -128,8 +125,8 @@ export function Header({ timezone: propTimezone }: HeaderProps = {}) {
           <HeaderSettingsMenu />
           <StatusDot />
         </div>
-        <HeaderVoice />
-      </Card>
-    </div>
+      </div>
+      <HeaderVoice />
+    </AppHeader>
   );
 }

@@ -182,7 +182,7 @@ export function Carousel({ hidden }: CarouselProps = {}) {
     <>
       <div
         ref={viewportRef}
-        className={isHidden ? 'carousel-viewport is-hidden relative -mx-4 hidden min-h-0 w-[calc(100%+32px)] flex-1 overflow-clip' : 'carousel-viewport relative -mx-4 min-h-0 w-[calc(100%+32px)] flex-1 overflow-clip'}
+        className={isHidden ? 'carousel-viewport is-hidden relative hidden min-h-0 w-full flex-1 overflow-clip' : 'carousel-viewport relative min-h-0 w-full flex-1 overflow-clip'}
         style={isHidden ? { display: 'none' } : undefined}
       >
         <div ref={trackRef} className="carousel-track absolute inset-0 touch-pan-y will-change-transform motion-reduce:animate-none motion-reduce:transition-none">
