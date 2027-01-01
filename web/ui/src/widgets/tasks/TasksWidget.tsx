@@ -100,7 +100,7 @@ function renderTasksHeader(title: string, stats?: { remaining: number; total: nu
         <Heading as="span" size="lg" className="tasks-title">{title}</Heading>
       </div>
       {stats && (
-        <Badge tone="neutral" className="tasks-progress tasks-summary shrink-0 gap-1">
+        <Badge tone="neutral" className="tasks-progress tasks-summary shrink-0">
           {stats.remaining === 0 && stats.total > 0 ? 'All done' : `${stats.remaining} left`}
           <Icon name="sparkle" size={9} className="tasks-sparkle-icon" />
         </Badge>
@@ -113,7 +113,7 @@ function renderTasksEmptyState() {
   return (
     <div className="tasks-empty flex flex-col items-center justify-center h-full text-center gap-1 p-3">
       <IconBadge tone="ok" size="md" className="tasks-empty-icon mb-1" aria-hidden="true">
-        <Icon name="check-circle" size={26} />
+        <Icon name="check-circle" size={18} />
       </IconBadge>
       <Text as="span" size="base" weight="bold" className="empty-title">All tasks completed!</Text>
       <Text as="span" size="sm" weight="semibold" tone="muted" className="empty-subtitle mt-1">Time to put your feet up</Text>
@@ -153,9 +153,9 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
         : '';
   const stateClass = isDone
     ? 'task-item-done'
-    : 'task-item-active cursor-pointer';
+    : 'task-item-active';
   const completingClass = isPendingUndo
-    ? ' completing pending-undo pointer-events-auto cursor-pointer'
+    ? ' completing pending-undo pointer-events-auto'
     : isCompleting
       ? ' completing pointer-events-none'
       : '';
@@ -172,7 +172,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
           onClick={() => { onItemClick(itemId, listId, isDone); }}
         />
       }
-      className={`task-item flex-row items-center gap-2.5 w-full select-none ${stateClass}${completingClass}`}
+      className={`task-item w-full select-none ${stateClass}${completingClass}`}
       aria-label={`${title}${isPendingUndo ? ', Tap to undo' : isDone ? ', Completed' : ''}`}
       data-item-id={itemId}
       data-task-id={itemId}
@@ -180,7 +180,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
       data-completing={isCompleting ? 'true' : undefined}
       data-pending-undo={isPendingUndo ? 'true' : undefined}
     >
-      <div className={`flex flex-1 min-w-0 items-center gap-2.5 px-2.5 py-2${opacityClass}`}>
+      <div className={`flex w-full min-w-0 items-center gap-2.5 px-2.5 py-2${opacityClass}`}>
         <div className="task-check-glyph flex items-center justify-center shrink-0">
           {isDone ? (
             <IconBadge tone="ok" size="sm" className="task-checkbox-done" aria-hidden="true">
@@ -191,7 +191,11 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
           )}
         </div>
         <div className="task-body flex flex-col overflow-hidden flex-1 min-w-0 gap-0.5">
-          <span className={`task-title text-sm font-bold leading-tight whitespace-nowrap overflow-hidden text-ellipsis ${isDone ? 'line-through text-ink-muted' : 'text-ink'}`}>{title}</span>
+          <span className={isDone ? 'min-w-0 truncate line-through' : 'min-w-0 truncate'}>
+            <Text as="span" size="sm" weight="bold" tone={isDone ? 'muted' : 'default'} truncate className="task-title">
+              {title}
+            </Text>
+          </span>
           {hasTags && (
             <div className="task-tags flex flex-wrap gap-1.5 items-center mt-0.5">
               {section ? (
@@ -202,7 +206,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
               ) : null}
               {dueDate ? (
                 <Badge tone="danger" className="task-tag-due">
-                  <span className="font-extrabold">{dueDate}</span>
+                  {dueDate}
                 </Badge>
               ) : null}
             </div>
@@ -210,7 +214,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
         </div>
         {isPendingUndo && (
           <Badge tone="accent" className="task-undo-badge ml-auto shrink-0" aria-label="Tap to undo">
-            <span className="font-bold">Undo</span>
+            Undo
           </Badge>
         )}
       </div>
@@ -226,7 +230,7 @@ interface TaskGroupSectionProps {
 
 function TaskGroupSection({ items, defaultListId, onItemClick }: TaskGroupSectionProps) {
   return (
-    <div className="tasks-items-container flex flex-col flex-1 min-h-0 h-[calc(100%-58px)] overflow-y-auto gap-1.5 touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="tasks-items-container flex flex-col flex-1 min-h-0 overflow-y-auto gap-1.5 touch-pan-y overscroll-contain">
       <div className="tasks-list flex flex-col gap-1.5 overscroll-contain">
         {items.map((item) => (
           <TaskRow

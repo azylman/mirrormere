@@ -559,8 +559,9 @@ describe('WeatherHourlyGraph component', () => {
     const { container: cEmpty } = render(<WeatherHourlyGraph hourly={[{ temp: 65 }]} />);
     expect(cEmpty.querySelector('svg.weather-hourly-graph')).not.toBeNull();
     expect(cEmpty.textContent).not.toContain('☂');
-    // Only the icon inside point glyph has a path; areaPath, curvePath, gridLinesPath are absent
-    expect(cEmpty.querySelectorAll('path').length).toBe(1);
+    // areaPath, curvePath, and gridLinesPath are absent; condition glyph renders via MaskIcon
+    expect(cEmpty.querySelectorAll('path').length).toBe(0);
+    expect(cEmpty.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
     spy2.mockRestore();
   });
 
@@ -586,18 +587,27 @@ describe('WeatherHourlyGraph component', () => {
     const { container: cDef2 } = render(<WeatherIcon name="weather-sunny" size={NaN} />);
     expect(cDef2.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.width).toBe('20px');
 
-    // All WeatherIconGlyph branches
+    // All WeatherIconGlyph branches render distinct mask-icon assets for distinct conditions
     const glyphs = [
       'weather-sunny', 'weather-clear-night', 'weather-partly-cloudy', 'weather-night-partly-cloudy',
       'weather-cloudy', 'weather-fog', 'weather-rainy', 'weather-pouring',
       'weather-snowy', 'weather-snowy-rainy', 'weather-lightning', 'weather-lightning-rainy',
     ];
+    const glyphSrcByToken = new Map<string, string>();
     for (const glyph of glyphs) {
       const { container } = render(<WeatherIcon name={glyph} />);
       expect(container.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
       const { container: glyphContainer } = render(<svg><WeatherIconGlyph name={glyph} /></svg>);
-      expect(glyphContainer.querySelector('path')).not.toBeNull();
+      const mask = glyphContainer.querySelector<HTMLElement>('[data-slot="mask-icon"]');
+      expect(mask).not.toBeNull();
+      glyphSrcByToken.set(glyph, mask?.style.getPropertyValue('--ae-mask-src') ?? '');
     }
+    expect(glyphSrcByToken.get('weather-sunny')).not.toBe(glyphSrcByToken.get('weather-partly-cloudy'));
+    expect(glyphSrcByToken.get('weather-clear-night')).not.toBe(glyphSrcByToken.get('weather-night-partly-cloudy'));
+    expect(glyphSrcByToken.get('weather-cloudy')).not.toBe(glyphSrcByToken.get('weather-fog'));
+    expect(glyphSrcByToken.get('weather-snowy')).not.toBe(glyphSrcByToken.get('weather-cloudy'));
+    expect(glyphSrcByToken.get('weather-rainy')).not.toBe(glyphSrcByToken.get('weather-pouring'));
+    expect(glyphSrcByToken.get('weather-rainy')).not.toBe(glyphSrcByToken.get('weather-snowy-rainy'));
 
     // Name normalization: empty, whitespace, null, undefined, special chars sanitization
     const { container: cEmpty } = render(<WeatherIcon name="" />);
@@ -611,21 +621,21 @@ describe('WeatherHourlyGraph component', () => {
     const { container: cAllSpecial } = render(<WeatherIcon name="$$$###@@@" />);
     expect(cAllSpecial.querySelector('[data-slot="mask-icon"]')?.classList.contains('mm-icon-weather-cloudy')).toBe(true);
 
-    // WeatherIconGlyph standalone direct render inside SVG with special characters
+    // WeatherIconGlyph fallback assets: sanitized unknown tokens fall back to weather-cloudy
+    const cloudySrc = glyphSrcByToken.get('weather-cloudy');
+    expect(cloudySrc).toBeTruthy();
+
+    // weather#fog sanitizes to weatherfog, so it must fall back to weather-cloudy rather than weather-fog
     const { container: cGlyphSpecial } = render(<svg><WeatherIconGlyph name="weather#fog" /></svg>);
-    expect(cGlyphSpecial.querySelector('path')).not.toBeNull();
+    expect(
+      cGlyphSpecial.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.getPropertyValue('--ae-mask-src'),
+    ).toBe(cloudySrc);
 
     // WeatherIconGlyph default branch for unrecognized tokens
     const { container: cGlyphDefault } = render(<svg><WeatherIconGlyph name="weather-tornado" /></svg>);
-    expect(cGlyphDefault.querySelector('path')).not.toBeNull();
-
-    // WeatherIconGlyph with null / whitespace / non-matching characters
-    const { container: cGlyphNull } = render(<svg><WeatherIconGlyph name={null} /></svg>);
-    expect(cGlyphNull.querySelector('path')).not.toBeNull();
-    const { container: cGlyphEmpty } = render(<svg><WeatherIconGlyph name="   " /></svg>);
-    expect(cGlyphEmpty.querySelector('path')).not.toBeNull();
-    const { container: cGlyphSymbols } = render(<svg><WeatherIconGlyph name="$$$" /></svg>);
-    expect(cGlyphSymbols.querySelector('path')).not.toBeNull();
+    expect(
+      cGlyphDefault.querySelector<HTMLElement>('[data-slot="mask-icon"]')?.style.getPropertyValue('--ae-mask-src'),
+    ).toBe(cloudySrc);
   });
 
   it('exercises React compiler memoization on WeatherIcon and WeatherIconGlyph across all tokens', () => {

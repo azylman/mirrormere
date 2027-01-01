@@ -1,4 +1,7 @@
+import { Banner } from '@azylman/aerial-ui/banner';
 import { Card } from '@azylman/aerial-ui/card';
+import { Skeleton } from '@azylman/aerial-ui/skeleton';
+import { Text } from '@azylman/aerial-ui/text';
 import { createElement, memo, Suspense, useEffect, useRef, type CSSProperties } from 'react';
 import { ChunkErrorBoundary } from '../shell/ChunkErrorBoundary';
 import { hydratedReloadCount, needsHydrate, useDisplayStore } from '../store';
@@ -93,9 +96,25 @@ export const WidgetHost = memo(function WidgetHost({ id, origin, dimensions }: W
 
   // No meta yet means no type to pick a component for; the cell stays empty until the detail arrives.
   const componentFn = type === undefined ? undefined : (widgetComponentFor(type) ?? LEGACY_WIDGET_FALLBACK);
-  const placeholder = <div className="widget-card-placeholder">{type ?? ''}</div>;
+  const placeholder = (
+    <div className="widget-card-placeholder flex h-full w-full flex-col justify-center gap-2 p-4">
+      <Skeleton variant="line" count={2} />
+      <Text as="span" size="xs" tone="muted" truncate>
+        {type ?? ''}
+      </Text>
+    </div>
+  );
+  const errorFallback = (
+    <div className="widget-card-placeholder flex h-full w-full items-center p-4">
+      <Banner tone="danger">
+        <Text as="span" size="xs" tone="danger" truncate>
+          {type ?? ''}
+        </Text>
+      </Banner>
+    </div>
+  );
   const content = componentFn ? (
-    <ChunkErrorBoundary label={`widget:${type ?? id}`} fallback={placeholder} resetKey={type}>
+    <ChunkErrorBoundary label={`widget:${type ?? id}`} fallback={errorFallback} resetKey={type}>
       <Suspense fallback={placeholder}>{createElement(componentFn, { id, type: type ?? '' })}</Suspense>
     </ChunkErrorBoundary>
   ) : (
@@ -105,7 +124,7 @@ export const WidgetHost = memo(function WidgetHost({ id, origin, dimensions }: W
   if (isBare) {
     return (
       <div
-        className={`widget-card flex flex-col box-border overflow-hidden${type === 'spacer' ? ' pointer-events-none' : ''}`}
+        className={`widget-card flex flex-col overflow-hidden${type === 'spacer' ? ' pointer-events-none' : ''}`}
         data-widget-id={id}
         data-widget-type={type}
         style={cellStyle(origin, dimensions)}
@@ -123,7 +142,7 @@ export const WidgetHost = memo(function WidgetHost({ id, origin, dimensions }: W
     // @azylman/aerial-ui Card base classes already apply flex, flex-col, and overflow-hidden.
     <Card
       padding={padding}
-      className="widget-card box-border"
+      className="widget-card"
       data-widget-id={id}
       data-widget-type={type}
       style={cellStyle(origin, dimensions)}

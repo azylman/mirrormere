@@ -316,7 +316,7 @@ describe('Carousel', () => {
     const card = document.querySelector<HTMLElement>('[data-widget-id="b-2"]');
     expect(card?.className).toContain('widget-card');
     expect(card?.dataset.widgetType).toBe('clock');
-    expect(card?.querySelector('.widget-legacy .legacy-label')?.textContent).toBe('legacy');
+    expect(card?.querySelector('[data-legacy-host] .legacy-label')?.textContent).toBe('legacy');
   });
 
   describe('selecting a screen with a dot', () => {

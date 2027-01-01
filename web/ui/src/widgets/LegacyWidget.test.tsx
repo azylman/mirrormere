@@ -65,7 +65,7 @@ describe('LegacyWidget', () => {
     setWidget('t1');
     const { container } = render(element(true));
     await waitForText(container, 'initial');
-    const card = container.querySelector<HTMLElement>('.widget-legacy > .widget-card');
+    const card = container.querySelector<HTMLElement>('[data-legacy-host] > .widget-card');
     expect(card?.querySelector('.label')?.textContent).toBe('initial');
     expect(fetchMock).toHaveBeenCalledWith(`api/widgets/${ID}/render`, expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });

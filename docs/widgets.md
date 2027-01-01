@@ -27,8 +27,9 @@ any React code. `LegacyWidget`:
 - adds a stylesheet linked from the fragment under the type's `assets_base` (`widget-types/<type>/assets/`)
   to the document head, once per type. Later cells of the same type add no second link.
 
-The cell around the fragment keeps the grid placement. `web/ui/src/styles.css` strips the cell's own card
-styling when it holds a `.widget-legacy` container, so the fragment's card is not drawn twice.
+The cell around the fragment keeps the grid placement. `WidgetHost` renders legacy cells as a bare
+`.widget-card` wrapper without the `Card` component, and `LegacyWidget` mounts the fragment inside its
+`[data-legacy-host]` container so the fragment's card is not drawn twice.
 
 ## Shipping a React component for a built-in type
 

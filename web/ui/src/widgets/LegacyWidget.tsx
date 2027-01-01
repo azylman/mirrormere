@@ -1,4 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { Banner } from '@azylman/aerial-ui/banner';
+import { Card } from '@azylman/aerial-ui/card';
+import { Skeleton } from '@azylman/aerial-ui/skeleton';
+import { Text } from '@azylman/aerial-ui/text';
+import { useEffect, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../carousel/PaneContext';
 import { useDisplayStore } from '../store';
 import { useWidget } from '../store/hooks';
@@ -8,7 +12,6 @@ import {
   legacyRenderURL,
   mountHooks,
   prepareFragment,
-  unavailableCard,
   unmountAll,
   type LegacyMount,
   type LegacyOnloadHook,
@@ -36,6 +39,7 @@ export function LegacyWidget({ id }: WidgetComponentProps) {
   const current = useIsCurrentPane();
   const host = useRef<HTMLDivElement>(null);
   const state = useRef<LegacyState>({ fetchedKey: null, reloadsSeen: 0, controller: null, mounts: [] });
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const type = entry.meta?.type ?? '';
   const assetsBase = entry.meta?.assets_base ?? '';
   const timestamp = entry.timestamp;
@@ -86,14 +90,37 @@ export function LegacyWidget({ id }: WidgetComponentProps) {
         const { card, hooks } = prepareFragment(html);
         hoistTypeStylesheets(assetsBase, card);
         commit(card, hooks);
+        setLoadState('ready');
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
         console.warn(`[mirrormere] legacy widget ${id} render failed:`, err);
         // Keep the last good card on a failed update; show the unavailable card on the first render.
-        if (!hadContent) commit(unavailableCard(id), []);
+        if (!hadContent) setLoadState('error');
       });
   }, [id, type, assetsBase, current, paused, reloads, timestamp]);
 
-  return <div ref={host} className="widget-legacy" />;
+  return (
+    <div className="flex h-full min-h-0 w-full flex-col">
+      {loadState === 'loading' ? (
+        <Card className="h-full w-full">
+          <Skeleton variant="block" label="Loading widget" />
+        </Card>
+      ) : null}
+      {loadState === 'error' ? (
+        <Card className="widget-card h-full w-full">
+          <Banner tone="danger">
+            <Text as="span" size="sm" tone="danger">
+              Widget {id} unavailable
+            </Text>
+          </Banner>
+        </Card>
+      ) : null}
+      <div
+        ref={host}
+        data-legacy-host=""
+        className={loadState === 'ready' ? 'flex h-full min-h-0 w-full flex-col' : 'flex flex-col'}
+      />
+    </div>
+  );
 }
