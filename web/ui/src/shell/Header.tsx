@@ -114,21 +114,19 @@ export function Header({ timezone: propTimezone }: HeaderProps = {}) {
   }, [timezone]);
 
   return (
-    <div className="mb-4 h-22 shrink-0">
+    <div className="mb-4 flex min-h-22 shrink-0 flex-col">
       <Card
         role="banner"
-        padding="none"
-        className="header-zone relative box-border h-full overflow-visible"
+        padding="default"
+        className="header-zone relative box-border flex-1 flex-row items-center justify-between overflow-visible"
       >
-        <div className="flex h-full w-full items-center justify-between gap-3 px-4 sm:px-5">
-          <Clock timezone={propTimezone} />
-          <NextUp timezone={propTimezone} />
-          <div className="header-right-cluster flex shrink-0 items-center gap-5">
-            <HeaderVideoButton />
-            <WeatherPill />
-            <HeaderSettingsMenu />
-            <StatusDot />
-          </div>
+        <Clock timezone={propTimezone} />
+        <NextUp timezone={propTimezone} />
+        <div className="header-right-cluster flex shrink-0 items-center gap-5">
+          <HeaderVideoButton />
+          <WeatherPill />
+          <HeaderSettingsMenu />
+          <StatusDot />
         </div>
         <HeaderVoice />
       </Card>

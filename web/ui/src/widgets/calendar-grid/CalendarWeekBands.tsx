@@ -161,6 +161,9 @@ export interface CalendarAllDayBandProps {
   onOpenModal: (ev: FamilyEvent, startDate?: string, endDate?: string) => void; eventFlair?: boolean;
 }
 
+// Tone classes live on the inner element so Card's @layer utilities defaults
+// don't override @layer components (.cf-event-tinted, etc.) in kiosk mode;
+// deploy/examples/eink.css resets them so outer .cf-event/.cf-day-event rules win.
 function buildEventTone(
   ev: FamilyEvent,
   isMealie: boolean,
@@ -172,7 +175,7 @@ function buildEventTone(
   if (ev.text_color) vars['--cf-event-fg'] = ev.text_color;
   const toneClass = ev.color && !isMealie
     ? TINTED_EVENT_CLASS
-    : `${ev.color ? 'cf-event-solid-bg' : ''}${ev.text_color ? ' cf-event-fg' : ''}`;
+    : `${ev.color ? 'cf-event-solid-bg' : ''}${ev.text_color ? ' cf-event-fg' : ''}`.trim();
   return { style: Object.keys(vars).length > 0 ? vars : undefined, toneClass };
 }
 
@@ -211,7 +214,7 @@ export function CalendarAllDayBand({
               style={style}
               render={<button type="button" aria-label={`${ev.title} (All Day)`} onClick={() => { onOpenModal(ev, spanStartDay, spanEndDay); }} />}
             >
-              <span className={`flex h-full w-full min-w-0 items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap px-1.5 py-0.5 text-xs font-bold ${toneClass}`}>
+              <span className={`flex h-full w-full min-w-0 items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap px-1.5 py-0.5 text-xs font-bold${toneClass ? ` ${toneClass}` : ''}`}>
                 {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : stripMealiePrefix(ev.title)}
               </span>
               <PatternOutlineOverlay pattern={ev.pattern} />
@@ -247,7 +250,7 @@ export function CalendarAllDayBand({
                     style={style}
                     render={<button type="button" title={ev.title} aria-label={`${ev.title} (All Day)`} onClick={() => { onOpenModal(ev, day.date); }} />}
                   >
-                    <span className={`flex h-full w-full min-w-0 items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap px-1 py-0.5 text-xs font-bold ${toneClass}`}>
+                    <span className={`flex h-full w-full min-w-0 items-center gap-1.5 overflow-hidden text-ellipsis whitespace-nowrap px-1 py-0.5 text-xs font-bold${toneClass ? ` ${toneClass}` : ''}`}>
                       {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : stripMealiePrefix(ev.title)}
                     </span>
                     <PatternOutlineOverlay pattern={ev.pattern} />
@@ -395,7 +398,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
       style={cardStyle}
       render={<button type="button" title={`${startDisplay}–${endDisplay}: ${ev.title}${ev.location ? ` (${ev.location})` : ''}`} aria-label={`${ev.title}, ${startDisplay} to ${endDisplay}${ev.location ? `, ${ev.location}` : ''}`} onClick={() => { onOpenModal(ev, dayDate); }} />}
     >
-      <div className={`relative flex h-full w-full flex-wrap content-start gap-x-4 box-border ${toneClass}`}>
+      <div className={`relative flex h-full w-full flex-wrap content-start gap-x-4 box-border${toneClass ? ` ${toneClass}` : ''}`}>
         <div className="cf-event-title overflow-hidden whitespace-normal [overflow-wrap:break-word] break-words leading-tight flex-none w-full box-border min-w-0 py-0.5 pl-1.5 pr-1 text-xs font-bold">
           {hasOwnerDots ? (
             <span className="cf-event-owner-dots float-right ml-1 mt-0.5 inline-flex items-center gap-0.5 pointer-events-none" aria-hidden="true">
