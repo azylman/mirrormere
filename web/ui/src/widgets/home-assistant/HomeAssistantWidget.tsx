@@ -9,7 +9,7 @@ import { Separator } from '@azylman/aerial-ui/separator';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { Switch } from '@azylman/aerial-ui/switch';
 import { Text } from '@azylman/aerial-ui/text';
-import { Toggle } from '@azylman/aerial-ui/toggle';
+import { Toggle, ToggleGroup } from '@azylman/aerial-ui/toggle';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useWidget } from '../../store/hooks';
 import type { WidgetComponentProps } from '../registry';
@@ -128,15 +128,11 @@ export const HomeAssistantWidget = memo(function HomeAssistantWidget({ id }: Wid
 
   return (
     <div className="widget-home-assistant flex flex-col h-full w-full p-4 box-border text-ink overflow-hidden" data-widget-type="home-assistant" data-widget-id={id}>
-      <div className="mb-3 border-b border-border pb-2">
-        <AppHeader sticky={false} className="ha-header min-h-0">
+      <div className="mb-3">
+        <AppHeader sticky={false} className="ha-header">
           <div className="flex w-full items-center justify-between">
-            <div className="ha-title-wrap flex items-center gap-2"><span className="inline-flex text-accent"><Icon name="home" size={20} className="ha-icon" /></span><Heading level={2} size="lg" className="ha-title m-0">{title}</Heading></div>
-            {data.last_updated && (
-              <Text as="span" size="xs" tone="muted" className="ha-last-updated" title={data.last_updated}>
-                {new Date(data.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </Text>
-            )}
+            <div className="ha-title-wrap flex items-center gap-2"><Text as="span" tone="accent" className="inline-flex"><Icon name="home" size={20} className="ha-icon" /></Text><Heading level={2} size="lg" className="ha-title">{title}</Heading></div>
+            {data.last_updated && <Text as="span" size="xs" tone="muted" className="ha-last-updated" title={data.last_updated}>{new Date(data.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>}
           </div>
         </AppHeader>
       </div>
@@ -158,7 +154,7 @@ export const HomeAssistantWidget = memo(function HomeAssistantWidget({ id }: Wid
           <div className="ha-sections-layout flex flex-col gap-5">
             {data.view?.sections?.map((section, sIdx) => (
               <section key={`sec-${sIdx}`} className="ha-section" data-section-index={sIdx}>
-                {section.title && <h3 className="ha-section-title m-0 mb-2 text-base font-semibold text-ink-muted uppercase tracking-wider">{section.title}</h3>}
+                {section.title && <div className="mb-2"><Heading level={3} size="sm" tone="muted" className="ha-section-title">{section.title}</Heading></div>}
                 <div className="ha-cards-grid grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
                   {section.cards?.map((card, cIdx) => renderCard(card, ctx, `card-${sIdx}-${cIdx}`))}
                 </div>
@@ -183,7 +179,7 @@ function renderCard(card: LovelaceCard, ctx: Ctx, key?: string) {
 
   if (cardType === 'grid' && card.cards) {
     return (
-      <div key={key} className="ha-card ha-card-grid grid gap-2 p-0 bg-transparent border-0 box-border" style={{ gridTemplateColumns: `repeat(${card.columns || 2}, minmax(0, 1fr))` }}>
+      <div key={key} className="ha-card ha-card-grid grid gap-2" style={{ gridTemplateColumns: `repeat(${card.columns || 2}, minmax(0, 1fr))` }}>
         {card.cards.map((sub, idx) => renderCard(sub, ctx, `sub-${idx}`))}
       </div>
     );
@@ -191,8 +187,8 @@ function renderCard(card: LovelaceCard, ctx: Ctx, key?: string) {
 
   if (cardType === 'entities') {
     return (
-      <Card key={key} padding="default" className="ha-card ha-card-entities gap-2">
-        {card.title && <Heading level={4} size="md" className="ha-card-title m-0 mb-1">{card.title}</Heading>}
+      <Card key={key} padding="default" className="ha-card ha-card-entities">
+        {card.title && <Heading level={4} size="md" className="ha-card-title">{card.title}</Heading>}
         <div className="ha-entity-list flex flex-col gap-2">
           {card.entities?.map((item, idx) => {
             const isObj = typeof item === 'object';
@@ -224,12 +220,12 @@ function renderCard(card: LovelaceCard, ctx: Ctx, key?: string) {
   if (card.cards?.length) {
     return (
       <Card key={key} padding="default" className="ha-card ha-card-wrapper">
-        {card.title && <Heading level={4} size="md" className="ha-card-title m-0 mb-1">{card.title}</Heading>}
+        {card.title && <Heading level={4} size="md" className="ha-card-title">{card.title}</Heading>}
         {card.cards.map((c, i) => renderCard(c, ctx, `nested-${i}`))}
       </Card>
     );
   }
-  return <Card key={key} padding="default" className="ha-card ha-card-unknown">{card.title || card.name || cardType || 'Card'}</Card>;
+  return <Card key={key} padding="default" className="ha-card ha-card-unknown"><Text as="span" size="sm" tone="muted">{card.title || card.name || cardType || 'Card'}</Text></Card>;
 }
 
 function renderEntityControlRow(entityId: string, ctx: Ctx, customName?: string, key?: string) {
@@ -263,7 +259,7 @@ function renderTileCard(entityId: string, ctx: Ctx, card: LovelaceCard, key?: st
   const name = getEntityName(entity, entityId, card.name || card.title);
   const state = entity?.state ?? 'unavailable';
   return (
-    <Card key={key} padding="default" className={`ha-card ha-card-tile ha-domain-${domain} gap-2.5 ${state === 'on' ? 'is-active' : ''}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
+    <Card key={key} padding="default" className={`ha-card ha-card-tile ha-domain-${domain} ${state === 'on' ? 'is-active' : ''}`} data-entity-id={entityId} data-domain={domain} data-state={state}>
       <div className="ha-tile-header flex items-center gap-2.5"><span className="ha-tile-icon text-xl">{card.icon || getDomainIcon(domain, state)}</span><div className="ha-tile-meta flex flex-col min-w-0"><Text as="div" size="sm" weight="medium" truncate className="ha-tile-name">{name}</Text><Text as="div" size="xs" tone="muted" className="ha-tile-state">{formatStateLabel(domain, state, entity?.attributes)}</Text></div></div>
       <div className="ha-tile-controls flex items-center" data-prevent-screen-swipe="">{renderDomainTouchControls(domain, entityId, name, ctx, entity)}</div>
     </Card>
@@ -315,7 +311,7 @@ function renderButtonCard(card: LovelaceCard, entityId: string, ctx: Ctx, key?: 
       key={key} padding="none"
       selected={state === 'on'}
       interactive render={<button type="button" disabled={inFlight} onClick={handleTap} />}
-      className={`ha-card ha-card-button ha-btn-touch ha-domain-${domain} items-center justify-center touch-manipulation whitespace-normal box-border disabled:cursor-default${state === 'on' ? ' is-active' : ''}`}
+      className={`ha-card ha-card-button ha-btn-touch ha-domain-${domain} items-center justify-center touch-manipulation${state === 'on' ? ' is-active' : ''}`}
       data-entity-id={resolvedEntityId} data-domain={domain} data-state={state} data-prevent-screen-swipe=""
     >
       <span className={`flex flex-col items-center justify-center gap-1.5 p-3${inFlight ? ' opacity-50' : ''}`}>
@@ -338,26 +334,24 @@ function renderThermostatCard(entityId: string, ctx: Ctx, title?: string, key?: 
   const act = (srv: string, data: Record<string, unknown>) => ctx.sendAction({ domain: 'climate', service: srv, entity_id: entityId, service_data: data });
 
   return (
-    <Card key={key} padding="default" className={`ha-card ha-card-thermostat gap-4 is-${state}`} data-entity-id={entityId} data-domain="climate" data-state={state}>
+    <Card key={key} padding="default" className={`ha-card ha-card-thermostat is-${state}`} data-entity-id={entityId} data-domain="climate" data-state={state}>
       <div className="ha-thermostat-header flex items-center justify-between">
-        <span className="inline-flex text-accent"><Icon name="gauge" size={18} className="ha-thermostat-icon" /></span>
+        <Text as="span" tone="accent" className="inline-flex"><Icon name="gauge" size={18} className="ha-thermostat-icon" /></Text>
         <Text as="div" size="sm" weight="medium" className="ha-thermostat-title flex-1 ml-2">{name}</Text>
-        <Badge tone={state === 'off' ? 'neutral' : 'accent'} className="ha-thermostat-state-badge"><span className="font-semibold">{state.toUpperCase()}</span></Badge>
+        <Badge tone={state === 'off' ? 'neutral' : 'accent'} className="ha-thermostat-state-badge">{state.toUpperCase()}</Badge>
       </div>
       <div className="ha-thermostat-body flex flex-col items-center gap-1.5">
         {cur !== undefined && <Text as="div" size="sm" tone="muted" className="ha-current-temp" title="Current Temperature">Current: <Text as="span" size="sm" weight="semibold" className="ha-temp-val">{cur}°</Text></Text>}
         <div className="ha-target-temp-dial flex items-center gap-4" data-prevent-screen-swipe="">
           <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn-circle" disabled={inFlight} onClick={() => void act('set_temperature', { temperature: target - 1 })} aria-label="Decrease Temperature">-</Button>
-          <div className="ha-target-display flex flex-col items-center"><span className="ha-target-num text-2xl font-bold tabular-nums">{target}°</span><Text as="span" size="xs" tone="muted" uppercase className="ha-target-lbl">Target</Text></div>
+          <div className="ha-target-display flex flex-col items-center"><Heading as="span" size="2xl" className="ha-target-num tabular-nums">{target}°</Heading><Text as="span" size="xs" tone="muted" uppercase className="ha-target-lbl">Target</Text></div>
           <Button variant="secondary" size="sm" iconOnly touchTarget className="ha-btn-circle" disabled={inFlight} onClick={() => void act('set_temperature', { temperature: target + 1 })} aria-label="Increase Temperature">+</Button>
         </div>
       </div>
-      <div className="ha-thermostat-modes flex flex-wrap gap-1 gap-y-5 justify-center" data-prevent-screen-swipe="">
-        {modes.map((m) => (
-          <Toggle key={m} variant="segmented" size="sm" touchTarget pressed={state === m} className={`ha-btn-mode${state === m ? ' active' : ''}`} disabled={inFlight} onPressedChange={() => void act('set_hvac_mode', { hvac_mode: m })}>
-            <span className="capitalize">{m}</span>
-          </Toggle>
-        ))}
+      <div className="flex justify-center" data-prevent-screen-swipe="">
+        <ToggleGroup variant="segmented" size="sm" touchTarget disabled={inFlight} value={[state]} onValueChange={(values) => { const next = values[0]; if (next !== undefined) void act('set_hvac_mode', { hvac_mode: next }); }} className="ha-thermostat-modes flex-wrap justify-center">
+          {modes.map((m) => <Toggle key={m} value={m} className={`ha-btn-mode${state === m ? ' active' : ''}`}>{m}</Toggle>)}
+        </ToggleGroup>
       </div>
     </Card>
   );
@@ -383,10 +377,10 @@ function renderPictureEntityCard(card: LovelaceCard, entityId: string, ctx: Ctx,
   };
 
   return (
-    <Card key={key} padding="none" interactive className="ha-card ha-card-picture cursor-pointer box-border" data-entity-id={entityId} data-domain={getDomain(entityId)} data-state={state} onClick={handleTap}>
+    <Card key={key} padding="none" interactive className="ha-card ha-card-picture" data-entity-id={entityId} data-domain={getDomain(entityId)} data-state={state} onClick={handleTap}>
       <div className="ha-picture-container relative w-full aspect-video bg-scrim">
         {imageSrc ? <img src={imageSrc} alt={name} className="ha-picture-img w-full h-full object-cover block" loading="lazy" /> : <div className="ha-picture-fallback w-full h-full flex items-center justify-center gap-1.5"><Icon name="camera" size={16} /><Text as="span" size="sm" tone="muted">{name}</Text></div>}
-        <div className="ha-picture-footer bg-linear-to-t from-media-scrim to-transparent absolute bottom-0 left-0 right-0 px-2.5 py-1.5 flex justify-between items-center text-sm text-media-ink"><Text as="span" size="sm" weight="medium" tone="media" className="ha-picture-name">{name}</Text><span className="ha-picture-state text-media-ink opacity-80 text-xs">{state}</span></div>
+        <div className="ha-picture-footer bg-linear-to-t from-media-scrim to-transparent absolute bottom-0 left-0 right-0 px-2.5 py-1.5 flex justify-between items-center text-sm text-media-ink"><Text as="span" size="sm" weight="medium" tone="media" className="ha-picture-name">{name}</Text><Text as="span" size="xs" tone="media" className="ha-picture-state">{state}</Text></div>
       </div>
     </Card>
   );
@@ -484,8 +478,8 @@ function renderDomainTouchControls(domain: string, entityId: string, name: strin
     case 'camera': return <Button variant="secondary" size="sm" touchTarget className="ha-btn ha-btn-camera" disabled={inFlight} onClick={() => { ctx.refreshCamera(entityId); }} data-action="refresh">Refresh</Button>;
     case 'scene': return <Button variant="primary" size="sm" touchTarget className="ha-btn ha-btn-primary" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'scene', service: 'turn_on', entity_id: entityId }); }} data-action="activate">Activate</Button>;
     case 'script': return <Button variant="primary" size="sm" touchTarget className="ha-btn ha-btn-primary" disabled={inFlight} onClick={() => { void ctx.sendAction({ domain: 'script', service: 'turn_on', entity_id: entityId }); }} data-action="run">Run</Button>;
-    case 'sensor': return <Badge tone="neutral" className="ha-sensor-pill gap-1" data-state={state}><span className="ha-sensor-val font-semibold">{state}</span>{Boolean(attrs.unit_of_measurement) && <span className="ha-sensor-unit text-xs text-ink-muted">{String(attrs.unit_of_measurement)}</span>}</Badge>;
-    case 'binary_sensor': return <Badge tone={isOn ? 'ok' : 'neutral'} className={`ha-binary-pill gap-1.5 ${isOn ? 'is-active' : 'is-clear'}`} data-state={state}><StatusDot tone={isOn ? 'ok' : 'neutral'} className="ha-pill-dot" /><span className="ha-pill-text">{getBinaryLabel(isOn, attrs.device_class as string | undefined)}</span></Badge>;
+    case 'sensor': return <Badge tone="neutral" className="ha-sensor-pill" data-state={state}><Text as="span" size="xs" weight="semibold" className="ha-sensor-val">{state}</Text>{Boolean(attrs.unit_of_measurement) && <Text as="span" size="xs" tone="muted" className="ha-sensor-unit">{String(attrs.unit_of_measurement)}</Text>}</Badge>;
+    case 'binary_sensor': return <Badge tone={isOn ? 'ok' : 'neutral'} className={`ha-binary-pill ${isOn ? 'is-active' : 'is-clear'}`} data-state={state}><StatusDot tone={isOn ? 'ok' : 'neutral'} className="ha-pill-dot" /><span className="ha-pill-text">{getBinaryLabel(isOn, attrs.device_class as string | undefined)}</span></Badge>;
     default: return <Text as="div" size="sm" tone="muted" className="ha-generic-state">{state}</Text>;
   }
 }

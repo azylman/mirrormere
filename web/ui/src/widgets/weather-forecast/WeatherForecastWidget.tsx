@@ -285,9 +285,9 @@ function renderCurrentHeader(props: WeatherCurrentHeaderProps) {
 
       {hasCurrent && (
         <div className="weather-header-right text-right flex flex-col items-end shrink-0 leading-none">
-          <div className="weather-temp-main weather-current-main bubbly-font font-sans text-3xl font-black text-ink leading-none tabular-nums" title={conditionText}>
+          <Heading as="div" size="3xl" className="weather-temp-main weather-current-main tabular-nums" title={conditionText}>
             {roundedTemp}{tempUnit}
-          </div>
+          </Heading>
           {hasDaily && <Text as="div" size="xs" weight="bold" tone="muted" tabular className="weather-temp-range mt-1">H: {maxTemp}° • L: {minTemp}°</Text>}
         </div>
       )}
@@ -311,34 +311,34 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
       {slots.map((item) => (
         <article
           key={item.slot}
-          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-3.5 rounded-lg border-2 border-border bg-media-scrim overflow-hidden [contain:layout_paint]${item.birthdayBanner ? ' ring-2 ring-inset ring-warn' : ''}`}
+          className={`weather-school-day-slot weather-school-day-slot-${item.slot} relative flex flex-col justify-between items-start px-4 py-3.5 rounded-lg border border-border bg-media-scrim overflow-hidden contain-layout contain-paint${item.birthdayBanner ? ' ring-2 ring-inset ring-warn' : ''}`}
           data-slot={item.slot}
           data-day={item.isTomorrow ? 'tomorrow' : 'today'}
           data-birthday={item.birthdayBanner ? 'true' : undefined}
         >
+          <img className="weather-school-day-sprite absolute inset-0 w-full h-full object-cover object-right rounded-none" src={item.spriteUrl} alt={item.state} />
           <div
-            className="pointer-events-none absolute inset-0 z-1 bg-linear-to-r from-media-scrim to-transparent"
+            className="pointer-events-none absolute inset-0 bg-linear-to-r from-media-scrim to-transparent"
             style={shadowOpacity !== undefined ? { opacity: shadowOpacity } : undefined}
             aria-hidden="true"
           />
-          <span className={`weather-school-day-name weather-school-day-slot-name relative z-2 text-sm font-extrabold uppercase tracking-wide text-media-ink drop-shadow-sm ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</span>
+          <Text as="span" size="sm" weight="bold" tone="media" uppercase className={`weather-school-day-name weather-school-day-slot-name relative ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</Text>
           {item.birthdayBanner && (
-            <Badge tone="warn" className="weather-school-day-birthday-badge relative z-2 mt-0.5">
-              <span className="font-extrabold tracking-wide">{item.birthdayBanner}</span>
+            <Badge tone="warn" className="weather-school-day-birthday-badge relative mt-0.5">
+              {item.birthdayBanner}
             </Badge>
           )}
           {activeStyleLabel && item.slot === 'evening' && (
-            <Badge tone="media" className="weather-school-day-style-badge absolute top-2.5 right-3 z-2 pointer-events-none">
-              <span className="font-bold tracking-wide">{activeStyleLabel}</span>
+            <Badge tone="media" className="weather-school-day-style-badge absolute top-2.5 right-3 pointer-events-none">
+              {activeStyleLabel}
             </Badge>
           )}
-          <span className="weather-school-day-temp relative z-2 text-5xl font-black leading-none tracking-tight mb-auto tabular-nums text-media-ink drop-shadow-sm">{item.temp}°</span>
+          <Heading as="span" size="3xl" tone="media" className="weather-school-day-temp relative mb-auto tabular-nums">{item.temp}°</Heading>
           <span className="weather-school-day-state weather-school-day-condition hidden">{item.state}</span>
-          <div className="weather-school-day-copy relative z-2 flex flex-col justify-end self-start max-w-[58%] gap-0.5 mt-auto">
-            <span className="weather-school-day-outfit text-base font-extrabold leading-tight text-media-ink drop-shadow-sm">{item.outfitLabel}</span>
-            <span className="weather-school-day-forecast text-sm font-bold leading-tight text-media-ink drop-shadow-sm">{item.forecastSummary}</span>
+          <div className="weather-school-day-copy relative flex flex-col justify-end self-start max-w-[58%] gap-0.5 mt-auto">
+            <Text as="span" size="base" weight="bold" tone="media" className="weather-school-day-outfit">{item.outfitLabel}</Text>
+            <Text as="span" size="sm" weight="bold" tone="media" className="weather-school-day-forecast">{item.forecastSummary}</Text>
           </div>
-          <img className="weather-school-day-sprite absolute inset-0 w-full h-full object-cover object-right rounded-none z-0" src={item.spriteUrl} alt={item.state} />
         </article>
       ))}
     </div>
@@ -356,7 +356,7 @@ function renderHourlySection({ hourly, widgetId }: WeatherHourlySectionProps) {
           <WeatherHourlyGraph hourly={hourly} widgetId={widgetId} />
         </div>
       ) : (
-        <div className="weather-empty flex flex-col items-center justify-center flex-1 text-ink-muted text-sm gap-1.5">
+        <div className="weather-empty flex flex-col items-center justify-center flex-1 gap-1.5">
           <IconBadge tone="neutral" size="sm" className="empty-icon mb-1">
             <Icon name="sun" size={16} />
           </IconBadge>

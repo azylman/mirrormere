@@ -28,7 +28,7 @@ export function WebEmbedWidget({ id, type }: WidgetComponentProps) {
       </div>
       <div className="web-embed-body relative flex min-h-0 w-full flex-1">
         <div
-          className="web-embed-edge-rail web-embed-edge-left absolute inset-y-0 left-0 z-10 w-7 select-none touch-none"
+          className="web-embed-edge-rail web-embed-edge-left absolute inset-y-0 left-0 z-[var(--ae-z-sticky)] w-7 select-none touch-none"
           aria-hidden="true"
         />
         {url ? (
@@ -46,7 +46,7 @@ export function WebEmbedWidget({ id, type }: WidgetComponentProps) {
           </div>
         )}
         <div
-          className="web-embed-edge-rail web-embed-edge-right absolute inset-y-0 right-0 z-10 w-7 select-none touch-none"
+          className="web-embed-edge-rail web-embed-edge-right absolute inset-y-0 right-0 z-[var(--ae-z-sticky)] w-7 select-none touch-none"
           aria-hidden="true"
         />
       </div>
