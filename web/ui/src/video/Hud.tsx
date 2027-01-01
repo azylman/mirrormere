@@ -42,9 +42,10 @@ export function Hud(props: HudProps = {}) {
     isMuted,
     hasProgress,
     isScrubbing,
+    duration,
+    currentPosition,
     currentTimeStr,
     totalTimeStr,
-    progressPercent,
     resetAutoFade,
     handlePlayPauseToggle,
     handleBack,
@@ -58,10 +59,9 @@ export function Hud(props: HudProps = {}) {
     handleRewind,
     handleFastForward,
     handleNext,
-    onTrackPointerDown,
-    onTrackPointerMove,
-    onTrackPointerUp,
-    onTrackPointerCancel,
+    onScrubPosition,
+    onScrubCommit,
+    onScrubCancel,
   } = useHudController(props);
 
   // Button clicks fire and forget: the controller actions track their own pending state,
@@ -69,7 +69,7 @@ export function Hud(props: HudProps = {}) {
   return (
     <div
       id="video-hud-overlay"
-      className={`video-hud-overlay pointer-events-none absolute inset-0 z-[var(--ae-z-drawer)] box-border flex flex-col justify-between bg-transparent p-6 transition-[opacity,visibility] ease-out motion-reduce:transition-none${isVisible ? ' visible opacity-100' : ' invisible opacity-0'}`}
+      className={`video-hud-overlay pointer-events-none absolute inset-0 z-[var(--ae-z-drawer)] box-border flex flex-col justify-between p-6 transition-[opacity,visibility] ease-out motion-reduce:transition-none${isVisible ? ' visible opacity-100' : ' invisible opacity-0'}`}
       ref={overlayRef}
       data-player-state={playerState}
     >
@@ -87,7 +87,7 @@ export function Hud(props: HudProps = {}) {
       />
 
       <div
-        className={`pointer-events-none absolute top-1/2 left-1/2 z-[var(--ae-z-sticky)] -translate-x-1/2 -translate-y-1/2${isPlaybackActive ? ' block' : ' hidden'}`}
+        className={`video-hud-play-center pointer-events-none absolute top-1/2 left-1/2 z-[var(--ae-z-sticky)] -translate-x-1/2 -translate-y-1/2${isPlaybackActive ? ' block' : ' hidden'}`}
       >
         <Button
           type="button"
@@ -96,7 +96,7 @@ export function Hud(props: HudProps = {}) {
           iconOnly
           touchTarget
           id="video-hud-play-btn"
-          className={`video-hud-btn video-hud-play video-hud-play-center${isPlaybackActive ? ' pointer-events-auto' : ' pointer-events-none'}`}
+          className={isPlaybackActive ? 'pointer-events-auto' : 'pointer-events-none'}
           aria-label={isPaused ? 'Play' : 'Pause'}
           title={isPaused ? 'Play' : 'Pause'}
           onPointerDown={(e) => { e.stopPropagation(); }}
@@ -107,7 +107,7 @@ export function Hud(props: HudProps = {}) {
           }}
         >
           <span
-            className="video-hud-icon pointer-events-none inline-flex size-full items-center justify-center [&_svg]:size-[22px]"
+            className="pointer-events-none inline-flex items-center justify-center"
             id="video-hud-play-icon"
             data-icon={isPaused ? 'play' : 'pause'}
           >
@@ -120,18 +120,18 @@ export function Hud(props: HudProps = {}) {
         isPlaybackActive={isPlaybackActive}
         hasProgress={hasProgress}
         isScrubbing={isScrubbing}
+        currentPosition={currentPosition}
+        duration={duration}
         currentTimeStr={currentTimeStr}
         totalTimeStr={totalTimeStr}
-        progressPercent={progressPercent}
         onCaptions={() => { void handleCaptions(); }}
         onPrevious={() => { void handlePrevious(); }}
         onRewind={() => { void handleRewind(); }}
         onFastForward={() => { void handleFastForward(); }}
         onNext={() => { void handleNext(); }}
-        onTrackPointerDown={onTrackPointerDown}
-        onTrackPointerMove={onTrackPointerMove}
-        onTrackPointerUp={onTrackPointerUp}
-        onTrackPointerCancel={onTrackPointerCancel}
+        onSeekPosition={onScrubPosition}
+        onSeekCommit={onScrubCommit}
+        onSeekCancel={onScrubCancel}
       />
     </div>
   );
