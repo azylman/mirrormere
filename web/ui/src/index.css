@@ -27,15 +27,6 @@
 }
 
 @layer base {
-  :root,
-  :root.light {
-    color-scheme: light;
-  }
-
-  :root.dark {
-    color-scheme: dark;
-  }
-
   html,
   body {
     margin: 0;
@@ -46,7 +37,6 @@
     background-color: var(--ae-canvas);
     color: var(--ae-ink);
     font-family: var(--font-sans);
-    @apply transition-colors;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;

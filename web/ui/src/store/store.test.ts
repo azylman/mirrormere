@@ -472,26 +472,37 @@ describe('display store', () => {
   });
 
   describe('readInitialThemeFromDOM', () => {
-    it('reads SSR theme from html data-theme, falls back to body data-theme, and defaults to day', () => {
+    it('reads SSR theme from html data-theme (dark/light or legacy night/day), falls back to data-ssr-theme and body data-theme, and defaults to day', () => {
       const prevHtml = document.documentElement.dataset.theme;
+      const prevSsr = document.documentElement.dataset.ssrTheme;
       const prevBody = document.body.dataset.theme;
       try {
         delete document.documentElement.dataset.theme;
+        delete document.documentElement.dataset.ssrTheme;
         delete document.body.dataset.theme;
         expect(readInitialThemeFromDOM(document)).toBe('day');
 
         document.body.dataset.theme = 'night';
         expect(readInitialThemeFromDOM(document)).toBe('night');
 
-        document.documentElement.dataset.theme = 'day';
+        document.documentElement.dataset.ssrTheme = 'night';
+        expect(readInitialThemeFromDOM(document)).toBe('night');
+
+        document.documentElement.dataset.theme = 'light';
         expect(readInitialThemeFromDOM(document)).toBe('day');
 
-        document.documentElement.dataset.theme = 'night';
+        document.documentElement.dataset.theme = 'dark';
+        delete document.documentElement.dataset.ssrTheme;
         delete document.body.dataset.theme;
+        expect(readInitialThemeFromDOM(document)).toBe('night');
+
+        document.documentElement.dataset.theme = 'night';
         expect(readInitialThemeFromDOM(document)).toBe('night');
       } finally {
         if (prevHtml === undefined) delete document.documentElement.dataset.theme;
         else document.documentElement.dataset.theme = prevHtml;
+        if (prevSsr === undefined) delete document.documentElement.dataset.ssrTheme;
+        else document.documentElement.dataset.ssrTheme = prevSsr;
         if (prevBody === undefined) delete document.body.dataset.theme;
         else document.body.dataset.theme = prevBody;
       }

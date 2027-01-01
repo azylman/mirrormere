@@ -2,8 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="data:," />
     <title>Mirrormere (React UI, dev)</title>
     <script>
       (function () {
@@ -38,7 +39,7 @@
           } catch (_) {}
         }
         var resolved = theme === 'light' ? 'light' : 'dark';
-        document.documentElement.dataset.theme = resolved === 'dark' ? 'night' : 'day';
+        document.documentElement.dataset.theme = resolved;
         document.documentElement.classList.remove('dark', 'light');
         document.documentElement.classList.add(resolved);
         document.documentElement.style.colorScheme = resolved;
