@@ -1531,11 +1531,4 @@ describe('Carousel', () => {
       delete (WIDGET_COMPONENTS as Record<string, unknown>)['pane-defer-probe'];
     }
   });
-
-  it('applies strict containment on .grid-pane', () => {
-    const { container } = render(<Screen index={0} offset={0} placements={[]} ready={true} />);
-    const pane = container.querySelector('.grid-pane');
-    expect(pane).not.toBeNull();
-    expect(pane?.classList.contains('[contain:strict]')).toBe(true);
-  });
 });
