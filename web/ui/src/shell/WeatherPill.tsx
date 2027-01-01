@@ -80,7 +80,7 @@ export function WeatherPill() {
         padding="none"
       >
         <div className="flex flex-row items-center gap-3.5 px-3.5 py-2">
-          <span className="weather-condition inline-flex shrink-0 items-center justify-center leading-none" id="weather-condition" title={conditionToken || undefined}>
+          <span className="weather-condition inline-flex shrink-0 items-center justify-center" id="weather-condition" title={conditionToken || undefined}>
             <WeatherIcon name={iconKey} size={26} />
           </span>
           <div className="weather-details flex flex-col justify-center" id="weather-details">

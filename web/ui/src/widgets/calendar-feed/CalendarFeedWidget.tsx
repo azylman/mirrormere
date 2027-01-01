@@ -195,13 +195,11 @@ export function CalendarFeedWidget({
                         : 'day-pill-future'
                   }`}
                 >
-                  <span className="uppercase">
-                    {group.rel === 'Today'
-                      ? `TODAY • ${formatDate('Jan 2', group.start, tz)}`
-                      : group.rel === 'Tomorrow'
-                        ? `TOMORROW • ${formatDate('Jan 2', group.start, tz)}`
-                        : formatDate('Monday • Jan 2', group.start, tz)}
-                  </span>
+                  {group.rel === 'Today'
+                    ? `TODAY • ${formatDate('Jan 2', group.start, tz)}`.toUpperCase()
+                    : group.rel === 'Tomorrow'
+                      ? `TOMORROW • ${formatDate('Jan 2', group.start, tz)}`.toUpperCase()
+                      : formatDate('Monday • Jan 2', group.start, tz).toUpperCase()}
                 </Badge>
                 <Separator className="day-divider-line flex-1" />
               </div>
