@@ -4,7 +4,7 @@ import { Heading } from '@azylman/aerial-ui/heading';
 import { Icon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { Progress } from '@azylman/aerial-ui/progress';
-import { StatusDot as AerialStatusDot } from '@azylman/aerial-ui/status-dot';
+import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { Text } from '@azylman/aerial-ui/text';
 import { useEffect } from 'react';
 import { useHeader } from '../store/hooks';
@@ -14,7 +14,7 @@ import { Clock, resolveActiveTimezone } from './Clock';
 import { HeaderSettingsMenu } from './HeaderSettingsMenu';
 import { HeaderVideoButton } from './HeaderVideoButton';
 import { NextUp } from './NextUp';
-import { StatusDot } from './StatusDot';
+import { SystemStatusDot } from './StatusDot';
 import { WeatherPill } from './WeatherPill';
 import { applyCursorSuppression } from './cursor';
 
@@ -59,7 +59,7 @@ export function HeaderVoice() {
           className={`voice-pulse-ring pointer-events-none absolute inset-0 rounded-full opacity-0 [html[data-visible="false"]_&]:[animation-play-state:paused] motion-reduce:animate-none${stateClass === 'listening' ? ' animate-ping bg-danger-soft' : stateClass === 'thinking' || stateClass === 'transcribing' ? ' animate-ping bg-warn-soft' : stateClass === 'speaking' ? ' animate-ping bg-ok-soft' : ''}`}
           id="voice-pulse-ring"
         />
-        <AerialStatusDot
+        <StatusDot
           id="voice-dot"
           tone={voiceTone}
           pulse={showPulse}
@@ -161,7 +161,7 @@ export function Header({ timezone: propTimezone }: HeaderProps = {}) {
           <HeaderVideoButton />
           <WeatherPill />
           <HeaderSettingsMenu />
-          <StatusDot />
+          <SystemStatusDot />
         </div>
       </div>
       <HeaderVoice />

@@ -5,13 +5,10 @@
   "goExemptions": [],
   "strictPrimitives": true,
   "allowedCssSelectors": [
-    ":root.light",
-    ":root.dark",
     ".cf-owner-dot-fill",
     ".cf-event-solid-bg",
     ".cf-event-edge-bg",
     ".cf-event-fg",
-    ".cf-event-tinted",
-    ".cf-event-pill-colored"
+    ".cf-event-tinted"
   ]
 }

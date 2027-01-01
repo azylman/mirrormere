@@ -1117,7 +1117,7 @@ describe('HomeAssistantWidget', () => {
 
     // Set mode to cool
     const coolBtn = container.querySelectorAll('.ha-btn-mode')[2] as HTMLButtonElement;
-    expect(coolBtn.textContent).toBe('cool');
+    expect(coolBtn.textContent).toBe('Cool');
     await act(async () => {
       fireEvent.click(coolBtn);
     });

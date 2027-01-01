@@ -378,7 +378,7 @@ describe('CalendarFeedWidget', () => {
     );
 
     expect(container.querySelector('.day-pill-tomorrow')?.textContent).toContain('TOMORROW');
-    expect(container.querySelector('.day-pill-future')?.textContent).toContain('Thursday');
+    expect(container.querySelector('.day-pill-future')?.textContent).toContain('THURSDAY');
 
     const items = container.querySelectorAll('.calendar-event-item');
     expect(items.length).toBe(2);

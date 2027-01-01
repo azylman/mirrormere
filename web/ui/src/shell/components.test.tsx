@@ -2,7 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDisplayStore } from '../store';
 import { HeaderVideoButton } from './HeaderVideoButton';
-import { StatusDot } from './StatusDot';
+import { SystemStatusDot } from './StatusDot';
 import { WeatherPill } from './WeatherPill';
 
 describe('WeatherPill component', () => {
@@ -125,7 +125,7 @@ describe('WeatherPill component', () => {
   }
 });
 
-describe('StatusDot component', () => {
+describe('SystemStatusDot component', () => {
   beforeEach(() => {
     useDisplayStore.setState({
       system: {
@@ -141,7 +141,7 @@ describe('StatusDot component', () => {
   });
 
   it('hides jewel when system is healthy', () => {
-    const { container } = render(<StatusDot />);
+    const { container } = render(<SystemStatusDot />);
     const headerStatus = container.querySelector('#header-status') as HTMLDivElement;
     expect(headerStatus.classList.contains('hidden')).toBe(true);
 
@@ -163,7 +163,7 @@ describe('StatusDot component', () => {
       },
     });
 
-    const { container } = render(<StatusDot />);
+    const { container } = render(<SystemStatusDot />);
     const headerStatus = container.querySelector('#header-status') as HTMLDivElement;
     expect(headerStatus.classList.contains('hidden')).toBe(false);
 
@@ -185,7 +185,7 @@ describe('StatusDot component', () => {
       },
     });
 
-    const { container } = render(<StatusDot />);
+    const { container } = render(<SystemStatusDot />);
     const headerStatus = container.querySelector('#header-status') as HTMLDivElement;
     expect(headerStatus.classList.contains('hidden')).toBe(false);
 

@@ -70,9 +70,4 @@
     border-radius: var(--ae-radius-md);
     color: color-mix(in srgb, var(--cf-event-color) 44%, var(--ae-ink));
   }
-
-  .cf-event-pill-colored {
-    background-color: color-mix(in srgb, var(--pill-color) 14%, var(--ae-surface));
-    color: color-mix(in srgb, var(--pill-color) 72%, var(--ae-ink));
-  }
 }

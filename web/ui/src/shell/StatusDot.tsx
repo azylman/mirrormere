@@ -2,7 +2,7 @@ import { Badge, type BadgeTone } from '@azylman/aerial-ui/badge';
 import { StatusDot as AerialStatusDot, type StatusDotTone } from '@azylman/aerial-ui/status-dot';
 import { useSystem } from '../store/hooks';
 
-export function StatusDot() {
+export function SystemStatusDot() {
   const system = useSystem();
 
   let statusClass = 'status-ok';

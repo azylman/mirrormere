@@ -161,10 +161,10 @@ export function CalendarEventModal({
                   const chipContent = (
                     <>
                       <span
-                        className="cf-modal-owner-badge cf-owner-dot-fill inline-flex items-center justify-center size-4.5 rounded-full text-xs font-bold"
+                        className="cf-modal-owner-badge cf-owner-dot-fill inline-flex items-center justify-center size-4.5 rounded-full"
                         style={color ? ({ '--cf-owner-color': color } as CSSProperties) : undefined}
                       >
-                        {initial}
+                        <Text as="span" size="xs" weight="bold">{initial}</Text>
                       </span>
                       {ownerName && <span className="cf-modal-owner-name">{ownerName}</span>}
                     </>
