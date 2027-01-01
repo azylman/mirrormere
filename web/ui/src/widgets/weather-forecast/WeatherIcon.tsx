@@ -1,4 +1,4 @@
-import { Icon, MaskIcon, type IconName } from '@azylman/aerial-ui/icon';
+import { MaskIcon } from '@azylman/aerial-ui/icon';
 import weatherClearNightUrl from './assets/icons/weather-clear-night.svg';
 import weatherCloudyUrl from './assets/icons/weather-cloudy.svg';
 import weatherFogUrl from './assets/icons/weather-fog.svg';
@@ -37,33 +37,33 @@ function sanitizeWeatherToken(name?: string | null): string {
   return rawToken.replace(/[^a-z0-9_-]/gi, '') || 'weather-cloudy';
 }
 
-const WEATHER_GLYPH_MAP: Readonly<Record<string, { name: IconName; className: string }>> = {
-  'weather-sunny': { name: 'sun', className: 'text-warn' },
-  'weather-clear-night': { name: 'moon', className: 'text-ink-muted' },
-  'weather-partly-cloudy': { name: 'sun', className: 'text-warn' },
-  'weather-night-partly-cloudy': { name: 'moon', className: 'text-ink-muted' },
-  'weather-cloudy': { name: 'cloud', className: 'text-ink-muted' },
-  'weather-fog': { name: 'cloud', className: 'text-ink-muted' },
-  'weather-rainy': { name: 'umbrella', className: 'text-info' },
-  'weather-pouring': { name: 'umbrella', className: 'text-info' },
-  'weather-snowy': { name: 'cloud', className: 'text-info' },
-  'weather-snowy-rainy': { name: 'umbrella', className: 'text-info' },
-  'weather-lightning': { name: 'bolt', className: 'text-warn' },
-  'weather-lightning-rainy': { name: 'bolt', className: 'text-warn' },
+const WEATHER_GLYPH_TONES: Readonly<Record<string, string>> = {
+  'weather-sunny': 'text-warn',
+  'weather-clear-night': 'text-ink-muted',
+  'weather-partly-cloudy': 'text-warn',
+  'weather-night-partly-cloudy': 'text-ink-muted',
+  'weather-cloudy': 'text-ink-muted',
+  'weather-fog': 'text-ink-muted',
+  'weather-rainy': 'text-info',
+  'weather-pouring': 'text-info',
+  'weather-snowy': 'text-info',
+  'weather-snowy-rainy': 'text-info',
+  'weather-lightning': 'text-warn',
+  'weather-lightning-rainy': 'text-warn',
 };
 
-const DEFAULT_WEATHER_GLYPH = { name: 'cloud' as const, className: 'text-ink-muted' };
-
 /**
- * Renders the canonical @azylman/aerial-ui Icon glyph for a WMO weather condition token.
+ * Renders the per-condition weather icon asset inside the hourly graph SVG via foreignObject + MaskIcon.
  */
 export function WeatherIconGlyph({ name }: { name?: string | null }) {
   const token = sanitizeWeatherToken(name);
-  const glyph = WEATHER_GLYPH_MAP[token] ?? DEFAULT_WEATHER_GLYPH;
+  const toneClass = WEATHER_GLYPH_TONES[token] ?? 'text-ink-muted';
   return (
-    <g className={glyph.className}>
-      <Icon name={glyph.name} size={24} />
-    </g>
+    <foreignObject width={24} height={24}>
+      <div className={`flex size-6 items-center justify-center ${toneClass}`}>
+        <MaskIcon src={resolveWeatherIconUrl(token)} size={24} />
+      </div>
+    </foreignObject>
   );
 }
 

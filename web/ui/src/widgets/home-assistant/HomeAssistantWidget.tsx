@@ -350,7 +350,7 @@ function renderThermostatCard(entityId: string, ctx: Ctx, title?: string, key?: 
       </div>
       <div className="flex justify-center" data-prevent-screen-swipe="">
         <ToggleGroup variant="segmented" size="sm" touchTarget disabled={inFlight} value={[state]} onValueChange={(values) => { const next = values[0]; if (next !== undefined) void act('set_hvac_mode', { hvac_mode: next }); }} className="ha-thermostat-modes flex-wrap justify-center">
-          {modes.map((m) => <Toggle key={m} value={m} className={`ha-btn-mode${state === m ? ' active' : ''}`}>{m}</Toggle>)}
+          {modes.map((m) => <Toggle key={m} value={m} className={`ha-btn-mode${state === m ? ' active' : ''}`}><span className="capitalize">{m}</span></Toggle>)}
         </ToggleGroup>
       </div>
     </Card>
