@@ -51,13 +51,13 @@ export function CalendarHeader({
   onViewSwitch,
 }: CalendarHeaderProps) {
   return (
-    <div className="cf-header flex flex-wrap items-center justify-between gap-x-2 gap-y-2 w-full pb-2 mb-2 border-b border-border">
-      <div className="cf-header-left flex flex-wrap items-center gap-1.5 min-w-0">
+    <div className="cf-header flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1.5 w-full pb-1.5 mb-1.5 border-b border-border">
+      <div className="cf-header-left flex flex-wrap items-center gap-1 min-w-0">
         <div className="cf-title-badge bg-transparent border-0 shadow-none w-auto h-auto p-0 rounded-lg text-accent flex items-center justify-center shrink-0">
           <Icon name="calendar" size={18} />
         </div>
 
-        <Heading level={2} size="lg" className="cf-title m-0 shrink-0">
+        <Heading level={2} size="md" className="cf-title m-0 shrink-0">
           {customTitle}
         </Heading>
 
@@ -79,7 +79,7 @@ export function CalendarHeader({
           >
             <Icon name="chevron-left" size={13} strokeWidth={2.6} />
           </Button>
-          <div className="cf-subtitle flex items-center px-1 text-sm font-bold text-ink whitespace-nowrap">
+          <div className="cf-subtitle flex items-center px-0.5 text-xs font-bold text-ink whitespace-nowrap">
             <span
               className={`cf-range-label cf-label-5day font-bold${
                 activeView === '5day' ? '' : ' hidden'
@@ -147,9 +147,9 @@ export function CalendarHeader({
         )}
       </div>
 
-      <div className="cf-header-right flex flex-wrap items-center gap-2 ml-auto shrink-0">
+      <div className="cf-header-right flex flex-wrap items-center gap-1 ml-auto shrink-0">
         {members.length > 0 && (
-          <div className="cf-legend flex items-center gap-1 flex-wrap">
+          <div className="cf-legend flex items-center gap-0.5 flex-wrap">
             {members.map((m, i) => {
               const isSelected = selectedMember === m.name;
               const isDimmed = Boolean(selectedMember && selectedMember !== m.name);

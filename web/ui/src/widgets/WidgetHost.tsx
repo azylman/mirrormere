@@ -6,6 +6,7 @@ import { useWidget } from '../store/hooks';
 import { LEGACY_WIDGET_FALLBACK, widgetComponentFor } from './registry';
 
 const FLUSH_WIDGET_TYPES = new Set([
+  'calendar-grid',
   'yt-music',
   'cast-control',
   'plex-recent',

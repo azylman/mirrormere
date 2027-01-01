@@ -1,4 +1,3 @@
-import { AppHeader } from '@azylman/aerial-ui/app-header';
 import { Card } from '@azylman/aerial-ui/card';
 import { Button } from '@azylman/aerial-ui/button';
 import { Icon } from '@azylman/aerial-ui/icon';
@@ -116,8 +115,12 @@ export function Header({ timezone: propTimezone }: HeaderProps = {}) {
 
   return (
     <div className="mb-4 h-22 shrink-0">
-      <AppHeader sticky={false} className="header-zone relative box-border h-full overflow-visible">
-        <div className="flex h-full w-full items-center justify-between gap-3">
+      <Card
+        role="banner"
+        padding="none"
+        className="header-zone relative box-border h-full overflow-visible"
+      >
+        <div className="flex h-full w-full items-center justify-between gap-3 px-4 sm:px-5">
           <Clock timezone={propTimezone} />
           <NextUp timezone={propTimezone} />
           <div className="header-right-cluster flex shrink-0 items-center gap-5">
@@ -128,7 +131,7 @@ export function Header({ timezone: propTimezone }: HeaderProps = {}) {
           </div>
         </div>
         <HeaderVoice />
-      </AppHeader>
+      </Card>
     </div>
   );
 }
