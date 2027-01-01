@@ -1,5 +1,5 @@
 import { Card } from '@azylman/aerial-ui/card';
-import { createElement, Suspense, useEffect, useRef, type CSSProperties } from 'react';
+import { createElement, memo, Suspense, useEffect, useRef, type CSSProperties } from 'react';
 import { ChunkErrorBoundary } from '../shell/ChunkErrorBoundary';
 import { hydratedReloadCount, needsHydrate, useDisplayStore } from '../store';
 import { useWidget } from '../store/hooks';
@@ -45,7 +45,7 @@ function cellStyle(origin: [number, number], dimensions: [number, number]): CSSP
  * after a reload). Re-fetches when a widget.reload names its
  * type; a reload that arrives while the carousel is paused waits for resume.
  */
-export function WidgetHost({ id, origin, dimensions }: WidgetHostProps) {
+export const WidgetHost = memo(function WidgetHost({ id, origin, dimensions }: WidgetHostProps) {
   const entry = useWidget(id);
   const type = entry.meta?.type;
   const reloads = useDisplayStore((s) => (type === undefined ? undefined : s.widgetReloads[type]));
@@ -130,4 +130,4 @@ export function WidgetHost({ id, origin, dimensions }: WidgetHostProps) {
       {content}
     </Card>
   );
-}
+});

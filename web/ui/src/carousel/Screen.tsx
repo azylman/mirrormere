@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { WidgetPlacement } from '../sse/types';
 import { WidgetHost } from '../widgets/WidgetHost';
 import { scheduleIdleStep } from '../lifecycle/idle';
@@ -94,8 +94,12 @@ function runCoordinator(): void {
  */
 export function Screen({ index, offset, placements, ready }: ScreenProps) {
   const isCurrent = offset === 0;
+  const deferredIsCurrent = useDeferredValue(isCurrent);
   const ref = useRef<HTMLDivElement>(null);
-  const value: PaneContextValue = { isCurrentPane: isCurrent, paneIndex: index };
+  const value: PaneContextValue = useMemo(
+    () => ({ isCurrentPane: deferredIsCurrent, paneIndex: index }),
+    [deferredIsCurrent, index],
+  );
 
   const [hydratedCount, setHydratedCount] = useState<number>(() => (isCurrent ? placements.length : 0));
   const hydratedRef = useRef(hydratedCount);
