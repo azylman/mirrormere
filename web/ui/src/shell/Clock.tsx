@@ -1,3 +1,4 @@
+import { Heading } from '@azylman/aerial-ui/heading';
 import { Text } from '@azylman/aerial-ui/text';
 import { useEffect, useState } from 'react';
 import { useDocumentVisible } from '../lifecycle/visibility';
@@ -168,18 +169,16 @@ export function Clock({ timezone: propTimezone, locale: propLocale }: ClockProps
 
   return (
     <div className="header-time-block flex shrink-0 flex-col items-start justify-center gap-1">
-      <div className="header-clock inline-flex items-baseline gap-0.5 font-sans text-4xl leading-none font-semibold tracking-tighter text-ink tabular-nums" id="header-clock" data-timezone={activeTz}>
+      <Heading as="div" size="3xl" className="header-clock inline-flex items-baseline gap-0.5 tabular-nums" id="header-clock" data-timezone={activeTz}>
         {parts.time}
-        <span className={`header-clock-ampm ml-0.5 text-base font-medium tracking-normal text-danger uppercase opacity-80${parts.ampm ? '' : ' hidden'}`}>
+        <Text as="span" size="base" weight="medium" tone="danger" uppercase className={`header-clock-ampm ml-0.5${parts.ampm ? '' : ' hidden'}`}>
           {parts.ampm}
-        </span>
-      </div>
-      <div className="header-date-stack flex flex-row items-baseline gap-1.5 leading-tight" id="header-date-stack">
-        <div className="header-date flex flex-row items-baseline gap-1.5 leading-tight" id="header-date">
+        </Text>
+      </Heading>
+      <div className="header-date-stack flex flex-row items-baseline gap-1.5" id="header-date-stack">
+        <div className="header-date flex flex-row items-baseline gap-1.5" id="header-date">
           <Text as="span" size="sm" weight="semibold" className="header-date-weekday">{parts.weekday}</Text>
-          <span className="inline-flex opacity-75">
-            <Text as="span" size="sm" weight="medium" tone="muted" className="header-date-full">{parts.fullDate}</Text>
-          </span>
+          <Text as="span" size="sm" weight="medium" tone="muted" className="header-date-full">{parts.fullDate}</Text>
         </div>
       </div>
     </div>
