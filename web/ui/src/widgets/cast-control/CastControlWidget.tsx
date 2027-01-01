@@ -106,8 +106,7 @@ const DevicePillStrip = memo(function DevicePillStrip({
       touchTarget
       value={[activeEntityId]}
       onValueChange={(next) => {
-        const selected = next[0];
-        if (selected !== undefined) onSelect(selected);
+        onSelect(next[0] ?? activeEntityId);
       }}
       aria-label="Cast devices"
       data-prevent-screen-swipe=""

@@ -92,7 +92,7 @@ function PhotoBackdrop({ currentUrl, nextUrl, isTransitioning, hasBackdrop, isCu
   const fade = FADE_CLS(isTransitioning);
   const fadeStyle = FADE_STYLE(isTransitioning);
   return (
-    <div className={`photo-backdrop-container pointer-events-none absolute inset-0 h-full w-full overflow-hidden ${hasBackdrop ? 'block' : 'hidden'}`} aria-hidden="true">
+    <div className={`photo-backdrop-container pointer-events-none absolute -inset-16 ${hasBackdrop ? 'block' : 'hidden'}`} aria-hidden="true">
       <img className={`photo-backdrop-layer photo-backdrop-current ${BACKDROP_LAYER} ${fade}`} src={currentUrl} alt="" decoding="async" {...priority} style={{ opacity: isTransitioning ? 0 : 1, ...fadeStyle }} />
       <img className={`photo-backdrop-layer photo-backdrop-next ${BACKDROP_LAYER} ${fade}`} src={isTransitioning ? nextUrl : undefined} alt="" decoding="async" {...priority} style={{ opacity: isTransitioning ? 1 : 0, ...fadeStyle }} />
     </div>

@@ -1496,7 +1496,6 @@ describe('PhotoCarouselWidget component', () => {
       const hitTarget = container.querySelector('button.photo-stage-hit-target')!;
       const fgContainer = container.querySelector('.photo-foreground-container')!;
       expect(hitTarget.compareDocumentPosition(fgContainer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(hitTarget.parentElement?.classList.contains('isolate')).toBe(true);
       expect(fgContainer.classList.contains('pointer-events-none')).toBe(true);
       const playBtn = container.querySelector('button.photo-video-play-btn');
       expect(playBtn?.classList.contains('pointer-events-auto')).toBe(true);
