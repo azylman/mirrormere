@@ -359,7 +359,7 @@ export function VideoSlot({
           className={`video-stream-spinner bg-media-scrim pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
           aria-label="Waking Stream"
         >
-          <span className="text-accent [html[data-visible='false']_&_svg]:[animation-play-state:paused] [.grid-pane:not(#grid-canvas)_&_svg]:[animation-play-state:paused]">
+          <span className="text-accent [html[data-visible='false']_&_svg]:[animation-play-state:paused]">
             <Spinner size="md" className="video-spinner-ring" />
           </span>
           <Text as="span" size="sm" weight="medium" tone="accent" className="video-spinner-text">Waking Stream...</Text>

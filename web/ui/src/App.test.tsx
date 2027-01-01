@@ -101,4 +101,25 @@ describe('App', () => {
       expect(document.querySelector('#layout-editor-overlay')).not.toBeNull();
     });
   });
+
+  it('does not render dead .grid-pane:not(#grid-canvas) selectors in the shell', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              current_screen: 0,
+              interval_seconds: 30,
+              screens: [{ index: 0, widgets: [] }],
+            }),
+            { status: 200 }
+          )
+      )
+    );
+    const { container } = render(<App />);
+    await act(async () => {});
+
+    expect(container.innerHTML).not.toContain('.grid-pane:not(#grid-canvas)');
+  });
 });
