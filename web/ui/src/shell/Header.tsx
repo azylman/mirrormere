@@ -41,7 +41,7 @@ export function HeaderVoice() {
         className="h-full w-full flex-row items-center justify-between"
       >
       <div
-        className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-xl shadow-sm transition-[background-color] duration-200 ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
+        className={`voice-indicator relative inline-flex size-12 shrink-0 items-center justify-center rounded-lg shadow-sm transition-[background-color] duration-200 ease-out motion-reduce:transition-none${stateClass ? ` ${stateClass}` : ''}${stateClass === 'thinking' ? ' bg-warn-soft' : stateClass === 'speaking' ? ' bg-ok-soft' : ' bg-danger-soft'}`}
         id="voice-indicator"
       >
         <span

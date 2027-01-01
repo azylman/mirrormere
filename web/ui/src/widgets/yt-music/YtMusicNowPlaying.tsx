@@ -93,7 +93,7 @@ export const YtMusicNowPlaying = memo(function YtMusicNowPlaying({
       {/* 2. Hero Player Deck */}
       <Card variant="recessed" padding="default" className="player-deck shrink-0 flex-row items-center gap-4">
         <img
-          className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-xl bg-surface-elevated object-cover${fallbackArtFilter(artSrc)}`}
+          className={`art-thumb h-[clamp(56px,10.5cqmin,88px)] w-[clamp(56px,10.5cqmin,88px)] shrink-0 rounded-lg bg-surface-elevated object-cover${fallbackArtFilter(artSrc)}`}
           id="np-art"
           src={artSrc}
           alt={np.title || 'Now Playing'}

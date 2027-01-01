@@ -115,7 +115,7 @@ function resolveWeekDaySurfaceClass(isToday: boolean, specialStatus: 'birthday' 
         ? ' bg-warn-soft'
         : '';
   if (isToday) {
-    return `cf-today${specialBgClass || ' bg-accent-soft'} rounded-xl border-l-0`;
+    return `cf-today${specialBgClass || ' bg-accent-soft'} rounded-lg border-l-0`;
   }
   return `border-border border-l first:border-l-0${specialBgClass || ' bg-transparent'} rounded-none`;
 }
@@ -204,7 +204,7 @@ export function CalendarWeekView({
                 const daySurfaceClass = resolveWeekDaySurfaceClass(day.is_today, specialStatus);
 
                 return (
-                  <div
+                  <section
                     key={day.date}
                     className={`cf-day row-start-1 row-span-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid min-w-0 min-h-0 px-0.5 py-1 border-0 shadow-none overflow-hidden relative ${daySurfaceClass}${
                       day.is_weekend ? ' cf-weekend' : ''
@@ -311,7 +311,7 @@ export function CalendarWeekView({
                         />
                       ))}
                     </div>
-                  </div>
+                  </section>
                 );
               })}
             </div>

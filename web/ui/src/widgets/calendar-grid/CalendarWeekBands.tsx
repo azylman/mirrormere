@@ -148,7 +148,7 @@ export function renderEventFlairWatermark(flair: EventFlair, isAllDay = false): 
 function MealiePillContent({ location, title }: { location?: string | undefined; title?: string }) {
   return (
     <>
-      <img src={location} alt="" className="w-[26px] h-[26px] rounded-sm object-cover shrink-0 shadow-sm" />
+      <img src={location} alt="" className="w-[26px] h-[26px] rounded-md object-cover shrink-0 shadow-sm" />
       <MaskIcon src={utensilsUrl} size={12} className="cf-mealie-icon" />
       <span className="overflow-hidden text-ellipsis whitespace-nowrap font-extrabold">{stripMealiePrefix(title)}</span>
     </>
