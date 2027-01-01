@@ -2,20 +2,15 @@
  * Standard HUD icons used across VideoHUD transport and audio controls.
  */
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
-import pauseUrl from '../assets/icons/pause.svg';
-import playUrl from '../assets/icons/play.svg';
 import rotateCwUrl from '../assets/icons/rotate-cw.svg';
-import skipNextUrl from '../assets/icons/skip-next.svg';
-import skipPrevUrl from '../assets/icons/skip-prev.svg';
 import volumeMuteUrl from '../assets/icons/volume-mute.svg';
-import volumeUrl from '../assets/icons/volume.svg';
 
 export function HudPlayIcon() {
-  return <MaskIcon src={playUrl} size={22} />;
+  return <Icon name="play" size={22} />;
 }
 
 export function HudPauseIcon() {
-  return <MaskIcon src={pauseUrl} size={22} />;
+  return <Icon name="pause" size={22} />;
 }
 
 export function HudMuteIcon() {
@@ -23,15 +18,15 @@ export function HudMuteIcon() {
 }
 
 export function HudUnmuteIcon() {
-  return <MaskIcon src={volumeUrl} size={22} />;
+  return <Icon name="volume-2" size={22} />;
 }
 
 export function HudPrevIcon() {
-  return <MaskIcon src={skipPrevUrl} size={20} />;
+  return <Icon name="skip-back" size={20} />;
 }
 
 export function HudNextIcon() {
-  return <MaskIcon src={skipNextUrl} size={20} />;
+  return <Icon name="skip-forward" size={20} />;
 }
 
 export function HudBackIcon() {
