@@ -303,7 +303,7 @@ describe('LiveViewWidget component', () => {
 
     const spinner = container.querySelector('.live-view-spinner');
     expect(spinner).not.toBeNull();
-    expect(spinner?.querySelector('.video-spinner-ring')).not.toBeNull();
+    expect(spinner?.querySelector('[data-size="md"]')).not.toBeNull();
   });
 
   it('starts WebRTC negotiation and connects ontrack stream to video element', async () => {

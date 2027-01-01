@@ -1,6 +1,7 @@
 import { Button } from '@azylman/aerial-ui/button';
 import { MaskIcon } from '@azylman/aerial-ui/icon';
 import { Slider } from '@azylman/aerial-ui/slider';
+import { Text } from '@azylman/aerial-ui/text';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import shuffleUrl from '../../assets/icons/shuffle.svg';
 import {
@@ -47,7 +48,7 @@ export function YtMusicTransport({
           size="md"
           touchTarget
           pressed={Boolean(np.shuffle)}
-          className={`ctrl-btn${np.shuffle ? ' active' : ''}`}
+          className="ctrl-btn"
           id="btn-shuffle"
           title="Shuffle"
           aria-label="Shuffle"
@@ -63,7 +64,7 @@ export function YtMusicTransport({
           variant="primary"
           size="md"
           touchTarget
-          className="ctrl-btn play-main"
+          className="ctrl-btn"
           id="btn-play"
           title={isPlaying ? 'Pause' : 'Play'}
           aria-label={isPlaying ? 'Pause' : 'Play'}
@@ -78,13 +79,13 @@ export function YtMusicTransport({
           <YtMusicStopIcon />
         </Button>
       </div>
-      <div className="vol-wrap flex w-[clamp(110px,17cqw,175px)] shrink-0 items-center gap-1.5" data-prevent-screen-swipe="">
-        <span className="inline-flex items-center text-xs" aria-hidden="true">
+      <div className="vol-wrap flex w-36 shrink-0 items-center gap-1.5" data-prevent-screen-swipe="">
+        <Text as="span" tone="muted" className="inline-flex items-center" aria-hidden="true">
           <YtMusicSpeakerIcon />
-        </span>
+        </Text>
         <Slider.Root
           id="vol-slider"
-          className="vol-slider w-full min-w-0 cursor-pointer touch-none justify-center"
+          className="vol-slider w-full min-w-0"
           size="md"
           touchTarget
           tone="danger"

@@ -86,10 +86,9 @@ export const CastProgressBar = memo(function CastProgressBar({
         min={0}
         max={Math.round(mediaDuration)}
         aria-label="Playback progress"
-        className="cast-progress-track"
       >
         <Progress.Track>
-          <Progress.Indicator className="cast-progress-fill" />
+          <Progress.Indicator />
         </Progress.Track>
       </Progress.Root>
       <div className="cast-progress-times flex justify-between">

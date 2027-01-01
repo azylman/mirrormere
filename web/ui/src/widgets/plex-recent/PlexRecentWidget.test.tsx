@@ -157,7 +157,7 @@ describe('PlexRecentWidget', () => {
     const moviesTab = container.querySelector('.tab-btn[data-cat="movie"]') as HTMLButtonElement;
     expect(moviesTab).not.toBeNull();
     fireEvent.click(moviesTab);
-    expect(moviesTab.classList.contains('active')).toBe(true);
+    expect(moviesTab.getAttribute('aria-selected')).toBe('true');
 
     let currentTitles = Array.from(container.querySelectorAll('#poster-grid .title')).map((el) => el.textContent);
     expect(currentTitles).toEqual(['Dune: Part Two']);

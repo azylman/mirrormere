@@ -1,5 +1,12 @@
-import { Badge, type BadgeTone } from '@azylman/aerial-ui/badge';
+import { Banner } from '@azylman/aerial-ui/banner';
+import { Button } from '@azylman/aerial-ui/button';
+import { Heading } from '@azylman/aerial-ui/heading';
 import { MaskIcon } from '@azylman/aerial-ui/icon';
+import { Slider } from '@azylman/aerial-ui/slider';
+import { StatusDot, type StatusDotTone } from '@azylman/aerial-ui/status-dot';
+import { Text } from '@azylman/aerial-ui/text';
+import { Toggle, ToggleGroup } from '@azylman/aerial-ui/toggle';
+import { Toolbar } from '@azylman/aerial-ui/toolbar';
 import castUrl from '../../assets/icons/cast.svg';
 import pauseUrl from '../../assets/icons/pause.svg';
 import playUrl from '../../assets/icons/play.svg';
@@ -8,12 +15,7 @@ import skipPrevUrl from '../../assets/icons/skip-prev.svg';
 import stopUrl from '../../assets/icons/stop.svg';
 import volumeMuteUrl from '../../assets/icons/volume-mute.svg';
 import volumeUrl from '../../assets/icons/volume.svg';
-import { Banner } from '@azylman/aerial-ui/banner';
-import { Button } from '@azylman/aerial-ui/button';
-import { Slider } from '@azylman/aerial-ui/slider';
-import { StatusDot, type StatusDotTone } from '@azylman/aerial-ui/status-dot';
-import { Text } from '@azylman/aerial-ui/text';
-import { Toggle } from '@azylman/aerial-ui/toggle';
+import { Badge, type BadgeTone } from '@azylman/aerial-ui/badge';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsCurrentPane } from '../../carousel/PaneContext';
 import { useDocumentVisible } from '../../lifecycle/visibility';
@@ -82,7 +84,7 @@ function CastMutedIcon() {
 }
 
 function CastArtworkFallbackIcon() {
-  return <MaskIcon src={castUrl} size={48} className="max-w-16 min-w-8" />;
+  return <MaskIcon src={castUrl} size={48} />;
 }
 
 interface DevicePillStripProps {
@@ -98,39 +100,40 @@ const DevicePillStrip = memo(function DevicePillStrip({
 }: DevicePillStripProps) {
   const isVisible = useDocumentVisible();
   return (
-    <div
-      className="cast-pill-strip flex min-w-0 flex-1 touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-contain py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      role="group"
+    <ToggleGroup
+      variant="segmented"
+      size="sm"
+      touchTarget
+      value={[activeEntityId]}
+      onValueChange={(next) => {
+        const selected = next[0];
+        if (selected !== undefined) onSelect(selected);
+      }}
       aria-label="Cast devices"
       data-prevent-screen-swipe=""
+      className="cast-pill-strip min-w-0 flex-1 touch-pan-x gap-1 overflow-x-auto overscroll-contain"
     >
       {devices.map((device) => {
-        const isSelected = device.entity_id === activeEntityId;
         const dotState = statusDotClass(device.state);
         return (
           <Toggle
             type="button"
             key={device.entity_id}
-            variant="segmented"
-            size="sm"
-            touchTarget
-            pressed={isSelected}
-            className={`cast-pill min-w-0 shrink-0${isSelected ? ' is-selected' : ''}`}
+            value={device.entity_id}
+            className="cast-pill min-w-0 shrink-0"
             data-entity-id={device.entity_id}
             data-device-state={device.state}
             aria-label={`${device.label} (${stateDisplayLabel(device.state)})`}
-            onClick={() => { onSelect(device.entity_id); }}
           >
             <StatusDot
               tone={DOT_TONE[dotState] ?? 'neutral'}
               pulse={dotState === 'playing' && isVisible}
-              className={`cast-status-dot is-${dotState}`}
             />
-            <span className="cast-pill-label max-w-[150px] overflow-hidden text-ellipsis">{device.label}</span>
+            <span className="cast-pill-label max-w-36 truncate">{device.label}</span>
           </Toggle>
         );
       })}
-    </div>
+    </ToggleGroup>
   );
 });
 
@@ -348,12 +351,12 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
           onDismiss={() => { setActionError(null); }}
           className="cast-action-error shrink-0 items-center"
         >
-          <span className="cast-action-error-text block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{actionError}</span>
+          <Text as="span" size="sm" truncate className="cast-action-error-text block min-w-0">{actionError}</Text>
         </Banner>
       ) : null}
 
       <div className="cast-body cast-hero flex min-h-0 min-w-0 flex-1 flex-col gap-3 cast-wide:flex-row cast-wide:items-stretch cast-wide:gap-5 cast-wide:[container-name:cast-body] cast-wide:[container-type:size] cast-short-narrow:justify-center cast-short-narrow:gap-1.5 cast-short-wide:gap-3">
-        <div className="cast-art-stage flex min-h-[72px] min-w-0 flex-1 items-center justify-center overflow-hidden [container-name:cast-art-stage] [container-type:size] cast-wide:min-h-0 cast-wide:flex-none cast-wide:justify-start cast-wide:overflow-visible cast-wide:[container-type:normal] cast-short-narrow:hidden">
+        <div className="cast-art-stage flex min-h-18 min-w-0 flex-1 items-center justify-center overflow-hidden [container-name:cast-art-stage] [container-type:size] cast-wide:min-h-0 cast-wide:flex-none cast-wide:justify-start cast-wide:overflow-visible cast-wide:[container-type:normal] cast-short-narrow:hidden">
           <div className="cast-art-wrap flex h-[min(100cqw,100cqh)] w-[min(100cqw,100cqh)] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-muted cast-wide:h-[min(100cqh,46cqw)] cast-wide:w-[min(100cqh,46cqw)] cast-wide:self-center">
             <CastArtwork artworkUrl={artUrl} isCurrentPane={isCurrentPane} broken={isArtworkBroken} onError={handleArtworkError} />
           </div>
@@ -362,19 +365,19 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
         <div className="cast-content flex min-h-0 min-w-0 flex-none flex-col gap-2.5 cast-wide:flex-1 cast-wide:justify-between cast-wide:gap-3 cast-short-narrow:gap-1.5 cast-short-wide:justify-center cast-short-wide:gap-1.5">
           <div className="cast-meta flex min-w-0 flex-col items-center gap-1 text-center cast-wide:items-start cast-wide:text-left cast-short-narrow:flex-row cast-short-narrow:items-baseline cast-short-narrow:gap-2 cast-short-wide:flex-row cast-short-wide:items-baseline cast-short-wide:gap-2">
             <div className="cast-title-row flex min-w-0 max-w-full items-center cast-short-narrow:flex-[0_1_auto] cast-short-wide:flex-[0_1_auto]">
-              <h2 className="cast-track-title m-0 overflow-hidden text-ellipsis whitespace-nowrap text-lg font-extrabold leading-tight text-ink cast-wide:text-2xl cast-short-narrow:text-base cast-short-wide:text-base">{displayTitle}</h2>
+              <Heading level={2} size="xl" truncate className="cast-track-title">{displayTitle}</Heading>
             </div>
             {displayArtist !== undefined ? (
-              <div className="cast-track-artist max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold text-ink-muted cast-wide:text-base cast-short-narrow:min-w-0 cast-short-narrow:flex-[0_1_auto] cast-short-narrow:text-xs cast-short-wide:min-w-0 cast-short-wide:flex-[0_1_auto] cast-short-wide:text-xs">{displayArtist}</div>
+              <Text as="div" size="sm" weight="semibold" tone="muted" truncate className="cast-track-artist max-w-full cast-short-narrow:min-w-0 cast-short-narrow:flex-[0_1_auto] cast-short-wide:min-w-0 cast-short-wide:flex-[0_1_auto]">{displayArtist}</Text>
             ) : null}
             <div className="cast-badges mt-0.5 flex min-w-0 items-center justify-center gap-1.5 cast-wide:justify-start cast-short-narrow:hidden cast-short-wide:hidden">
               {activeDevice.app_name !== undefined ? (
-                <Badge tone="neutral" className="cast-app-badge max-w-[160px] overflow-hidden">
-                  <span className="overflow-hidden text-ellipsis whitespace-nowrap">{activeDevice.app_name}</span>
+                <Badge tone="neutral" className="cast-app-badge max-w-40 overflow-hidden">
+                  <span className="truncate">{activeDevice.app_name}</span>
                 </Badge>
               ) : null}
-              <Badge tone={BADGE_TONE[dotState] ?? 'neutral'} className={`cast-state-badge is-${dotState} max-w-[160px] overflow-hidden`}>
-                <span className="overflow-hidden text-ellipsis whitespace-nowrap">{stateDisplayLabel(activeDevice.state)}</span>
+              <Badge tone={BADGE_TONE[dotState] ?? 'neutral'} className="cast-state-badge max-w-40 overflow-hidden">
+                <span className="truncate">{stateDisplayLabel(activeDevice.state)}</span>
               </Badge>
             </div>
           </div>
@@ -387,41 +390,40 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
               mediaPositionUpdatedAt={activeDevice.media_position_updated_at}
             />
 
-            <div
-              className="cast-controls flex w-full shrink-0 flex-col items-center gap-2.5 cast-xl:flex-row cast-xl:justify-center cast-xl:gap-5 cast-short-narrow:gap-y-1 cast-short-wide:gap-y-1"
-              role="toolbar"
+            <Toolbar.Root
               aria-label="Playback controls"
               data-prevent-screen-swipe=""
+              className="cast-controls w-full shrink-0 flex-col justify-center gap-2.5 cast-xl:flex-row cast-xl:gap-5 cast-short-narrow:gap-y-1 cast-short-wide:gap-y-1"
             >
-              <div className="cast-transport flex items-center justify-center gap-3">
-                <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="cast-btn" aria-label="Previous track" disabled={isBusy || !supportsPrev} onClick={() => { void sendAction(activeDevice, 'media_previous_track'); }}>
+              <Toolbar.Group className="cast-transport justify-center gap-2">
+                <Toolbar.Button type="button" className="cast-btn" aria-label="Previous track" disabled={isBusy || !supportsPrev} onClick={() => { void sendAction(activeDevice, 'media_previous_track'); }}>
                   <CastPrevIcon />
-                </Button>
-                <Button type="button" variant="primary" size="md" touchTarget className="cast-btn cast-btn-primary" aria-label={isPlaying ? 'Pause' : 'Play'} disabled={isBusy || !supportsPlayPause} onClick={() => { void sendAction(activeDevice, 'media_play_pause'); }}>
+                </Toolbar.Button>
+                <Button type="button" variant="primary" size="md" touchTarget className="cast-btn" aria-label={isPlaying ? 'Pause' : 'Play'} disabled={isBusy || !supportsPlayPause} onClick={() => { void sendAction(activeDevice, 'media_play_pause'); }}>
                   {isPlaying ? <CastPauseIcon /> : <CastPlayIcon />}
                 </Button>
-                <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="cast-btn" aria-label="Next track" disabled={isBusy || !supportsNext} onClick={() => { void sendAction(activeDevice, 'media_next_track'); }}>
+                <Toolbar.Button type="button" className="cast-btn" aria-label="Next track" disabled={isBusy || !supportsNext} onClick={() => { void sendAction(activeDevice, 'media_next_track'); }}>
                   <CastNextIcon />
-                </Button>
-                <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="cast-btn" aria-label="Stop" disabled={isBusy || !supportsStop} onClick={() => { void sendAction(activeDevice, 'media_stop'); }}>
+                </Toolbar.Button>
+                <Toolbar.Button type="button" className="cast-btn" aria-label="Stop" disabled={isBusy || !supportsStop} onClick={() => { void sendAction(activeDevice, 'media_stop'); }}>
                   <CastStopIcon />
-                </Button>
-              </div>
+                </Toolbar.Button>
+              </Toolbar.Group>
 
               {supportsVolumeSet || supportsVolumeMute ? (
-                <div className="cast-volume flex w-full min-w-0 items-center gap-2 cast-xl:w-auto cast-xl:max-w-[240px] cast-xl:flex-[1_1_160px]" data-prevent-screen-swipe="">
+                <div className="cast-volume flex w-full min-w-0 items-center gap-2 cast-xl:w-auto cast-xl:max-w-60 cast-xl:flex-[1_1_160px]" data-prevent-screen-swipe="">
                   {supportsVolumeMute ? (
-                    <Toggle type="button" variant="segmented" size="md" touchTarget pressed={isMuted} className={`cast-btn cast-btn-mute${isMuted ? ' is-muted' : ''}`} aria-label={isMuted ? 'Unmute' : 'Mute'} disabled={isBusy} onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}>
+                    <Toggle type="button" variant="segmented" size="md" touchTarget pressed={isMuted} className="cast-btn" aria-label={isMuted ? 'Unmute' : 'Mute'} disabled={isBusy} onClick={() => { void sendAction(activeDevice, 'volume_mute', { is_volume_muted: !isMuted }); }}>
                       {isMuted ? <CastMutedIcon /> : <CastVolumeIcon />}
                     </Toggle>
                   ) : null}
                   {supportsVolumeSet ? (
                     hasVolumeLevel ? (
                       <>
-                        <Slider.Root className="cast-volume-slider min-w-[80px] flex-1 cursor-pointer touch-none justify-center" size="md" touchTarget min={0} max={1} step={0.01} value={volumeValue} data-prevent-screen-swipe="" onValueChange={(v) => { handleVolumeChange(activeDevice, v); }} onValueCommitted={(v) => { handleVolumeCommit(activeDevice, v); }}>
+                        <Slider.Root className="cast-volume-slider min-w-20 flex-1" size="md" touchTarget min={0} max={1} step={0.01} value={volumeValue} data-prevent-screen-swipe="" onValueChange={(v) => { handleVolumeChange(activeDevice, v); }} onValueCommitted={(v) => { handleVolumeCommit(activeDevice, v); }}>
                           <Slider.Control><Slider.Track><Slider.Indicator /><Slider.Thumb aria-label="Volume" /></Slider.Track></Slider.Control>
                         </Slider.Root>
-                        <Text as="span" size="xs" weight="bold" tone="muted" align="right" tabular className="cast-volume-value min-w-[36px]">{volumePercent}%</Text>
+                        <Text as="span" size="xs" weight="bold" tone="muted" align="right" tabular className="cast-volume-value min-w-9">{volumePercent}%</Text>
                       </>
                     ) : (
                       <Text as="span" size="xs" weight="semibold" tone="muted" className="cast-volume-unavailable">Vol —</Text>
@@ -429,7 +431,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
                   ) : null}
                 </div>
               ) : null}
-            </div>
+            </Toolbar.Root>
           </div>
         </div>
       </div>
