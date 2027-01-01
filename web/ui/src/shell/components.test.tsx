@@ -252,6 +252,9 @@ describe('HeaderVideoButton component', () => {
     });
 
     expect(btn.classList.contains('loading')).toBe(true);
+    expect(btn.getAttribute('aria-busy')).toBe('true');
+    expect(btn.getAttribute('data-loading')).toBe('true');
+    expect(btn.querySelector('svg.animate-spin')).not.toBeNull();
 
     // Switch video state to active video: loading state clears
     act(() => {
@@ -271,6 +274,8 @@ describe('HeaderVideoButton component', () => {
     });
 
     expect(btn.classList.contains('loading')).toBe(false);
+    expect(btn.getAttribute('aria-busy')).toBeNull();
+    expect(btn.getAttribute('data-loading')).toBeNull();
   });
 
   it('applies error class when fetch rejects and clears after 1500ms', async () => {

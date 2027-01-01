@@ -132,7 +132,7 @@ export const HomeAssistantWidget = memo(function HomeAssistantWidget({ id }: Wid
         <AppHeader sticky={false} className="ha-header">
           <div className="flex w-full items-center justify-between">
             <div className="ha-title-wrap flex items-center gap-2"><Text as="span" tone="accent" className="inline-flex"><Icon name="home" size={20} className="ha-icon" /></Text><Heading level={2} size="lg" className="ha-title">{title}</Heading></div>
-            {data.last_updated && <Text as="span" size="xs" tone="muted" className="ha-last-updated" title={data.last_updated}>{new Date(data.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>}
+            {data.last_updated && <Text as="span" size="xs" tone="muted" tabular className="ha-last-updated" title={data.last_updated}>{new Date(data.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>}
           </div>
         </AppHeader>
       </div>
@@ -378,11 +378,20 @@ function renderPictureEntityCard(card: LovelaceCard, entityId: string, ctx: Ctx,
   };
 
   return (
-    <Card key={key} padding="none" interactive className="ha-card ha-card-picture" data-entity-id={entityId} data-domain={getDomain(entityId)} data-state={state} onClick={handleTap}>
-      <div className="ha-picture-container relative w-full aspect-video bg-scrim">
-        {imageSrc ? <img src={imageSrc} alt={name} className="ha-picture-img w-full h-full object-cover block" loading="lazy" /> : <div className="ha-picture-fallback w-full h-full flex items-center justify-center gap-1.5"><Icon name="camera" size={16} /><Text as="span" size="sm" tone="muted">{name}</Text></div>}
-        <div className="ha-picture-footer bg-linear-to-t from-media-scrim to-transparent absolute bottom-0 left-0 right-0 px-2.5 py-1.5 flex justify-between items-center text-sm text-media-ink"><Text as="span" size="sm" weight="medium" tone="media" className="ha-picture-name">{name}</Text><Text as="span" size="xs" tone="media" className="ha-picture-state">{state}</Text></div>
-      </div>
+    <Card
+      key={key}
+      padding="none"
+      interactive
+      render={<button type="button" onClick={handleTap} />}
+      className="ha-card ha-card-picture w-full"
+      data-entity-id={entityId}
+      data-domain={getDomain(entityId)}
+      data-state={state}
+    >
+      <span className="ha-picture-container relative block w-full aspect-video bg-scrim">
+        {imageSrc ? <img src={imageSrc} alt={name} className="ha-picture-img w-full h-full object-cover block" loading="lazy" /> : <span className="ha-picture-fallback w-full h-full flex items-center justify-center gap-1.5"><Icon name="camera" size={16} /><Text as="span" size="sm" tone="muted">{name}</Text></span>}
+        <span className="ha-picture-footer bg-linear-to-t from-media-scrim to-transparent absolute bottom-0 left-0 right-0 px-2.5 py-1.5 flex justify-between items-center"><Text as="span" size="sm" weight="medium" tone="media" className="ha-picture-name">{name}</Text><Text as="span" size="xs" tone="media" className="ha-picture-state">{state}</Text></span>
+      </span>
     </Card>
   );
 }

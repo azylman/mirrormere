@@ -937,8 +937,8 @@ describe('NextUp component', () => {
       expect(container.querySelector('#live-island-title')?.textContent).toBe('Front Door');
       expect(container.querySelector('#live-island-artist')?.textContent).toBe('Unlocked');
 
-      // Click pill body -> switches to screen 1 (home-assistant)
-      fireEvent.click(pill);
+      // Click semantic pill trigger button -> switches to screen 1 (home-assistant)
+      fireEvent.click(pill.querySelector('button')!);
       expect(useDisplayStore.getState().screen.currentScreen).toBe(1);
 
       // Click 1-tap Lock action button -> optimistic update locks entity and dispatches POST /api/widgets/ha-1/action
@@ -1046,8 +1046,8 @@ describe('NextUp component', () => {
       expect(container.querySelector('#live-island-artist')?.textContent).toBe('Now Playing on TV');
       expect(container.querySelector('#live-island-cycle')?.textContent).toBe('4/4');
 
-      // Click Plex pill -> navigates to screen 2 (plex-recent)
-      fireEvent.click(container.querySelector('#next-event-pill')!);
+      // Click Plex pill trigger button -> navigates to screen 2 (plex-recent)
+      fireEvent.click(container.querySelector('#next-event-pill button')!);
       expect(useDisplayStore.getState().screen.currentScreen).toBe(2);
 
       // Cycle back to ha-timer (index 1) and click Cancel

@@ -174,6 +174,8 @@ describe('WeatherForecastWidget', () => {
 
     // Morning slot: temp 48 <= 49 -> cold_puffer
     const morningSlot = container.querySelector('.weather-school-day-slot-morning');
+    expect(morningSlot?.tagName).toBe('ARTICLE');
+    expect(morningSlot?.getAttribute('data-variant')).toBe('recessed');
     expect(morningSlot?.textContent).toContain('morning');
     expect(morningSlot?.textContent).toContain('48°');
     expect(morningSlot?.textContent).toContain('cold_puffer');
