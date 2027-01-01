@@ -486,6 +486,41 @@ describe('Waveform and WaveformMouth', () => {
       mouth.destroy();
     });
 
+    it('respects [data-motion="reduced"] dynamically without explicit reducedMotion option', () => {
+      const wrapper = document.createElement('div');
+      wrapper.dataset.motion = 'reduced';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      svg.appendChild(polyline);
+      wrapper.appendChild(svg);
+      document.body.appendChild(wrapper);
+
+      try {
+        const mouth = new WaveformMouth({
+          levelsUrl: 'http://127.0.0.1:8765/levels',
+          clock: () => currentTime,
+          raf: window.requestAnimationFrame.bind(window),
+          caf: window.cancelAnimationFrame.bind(window),
+          svgElement: svg,
+          polylineElement: polyline,
+        });
+
+        mouth.setVoiceState('speaking');
+        mouth.onLevelFrame({ data: JSON.stringify(QUIET) });
+        mouth.drawFrame(16);
+
+        mouth.onLevelFrame({ data: JSON.stringify(LOUD) });
+        mouth.drawFrame(16);
+
+        const points = mouth.polyline?.getAttribute('points')?.split(' ') ?? [];
+        expect(points[0]).toBe('20.00,28.00');
+
+        mouth.destroy();
+      } finally {
+        document.body.removeChild(wrapper);
+      }
+    });
+
     it('proves zero React re-renders occur across incoming level frames via React.Profiler', () => {
       let renderCount = 0;
       const onRender = () => {

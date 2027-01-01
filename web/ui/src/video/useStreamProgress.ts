@@ -39,6 +39,9 @@ export interface UseStreamProgressReturn {
   onTrackPointerMove: (e: React.PointerEvent<HTMLDivElement>) => void;
   onTrackPointerUp: (e: React.PointerEvent<HTMLDivElement>) => void;
   onTrackPointerCancel: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onScrubPercent: (percent: number) => void;
+  onScrubCommit: (percent: number) => void;
+  onScrubCancel: () => void;
   formatDuration: typeof formatDuration;
 }
 
@@ -200,6 +203,43 @@ export function useStreamProgress({
     setScrubPosition(null);
   };
 
+  const percentToTime = (percent: number): number => {
+    if (duration <= 0 || !Number.isFinite(percent)) return 0;
+    return Math.max(0, Math.min(1, percent / 100)) * duration;
+  };
+
+  const onScrubPercent = (percent: number) => {
+    onUserActivity?.();
+    if (duration <= 0 || !stream || (stream.duration !== undefined && stream.duration <= 0)) return;
+    const targetTime = percentToTime(percent);
+    isScrubbingRef.current = true;
+    setIsScrubbing(true);
+    currentSeekTimeRef.current = targetTime;
+    setScrubPosition(targetTime);
+  };
+
+  const onScrubCommit = (percent: number) => {
+    onUserActivity?.();
+    if (duration <= 0 || !stream || (stream.duration !== undefined && stream.duration <= 0)) return;
+    const targetTime = percentToTime(percent);
+    currentSeekTimeRef.current = targetTime;
+    isScrubbingRef.current = false;
+    setIsScrubbing(false);
+    basePositionRef.current = targetTime;
+    basePositionTimeRef.current = Date.now();
+    onSeek(targetTime);
+    setCurrentPos(targetTime);
+    setScrubPosition(null);
+  };
+
+  const onScrubCancel = () => {
+    if (!isScrubbingRef.current) return;
+    onUserActivity?.();
+    isScrubbingRef.current = false;
+    setIsScrubbing(false);
+    setScrubPosition(null);
+  };
+
   const displayPosition = isScrubbing && scrubPosition !== null ? scrubPosition : currentPos;
   const progressPercent = duration > 0 ? Math.min(100, Math.max(0, (displayPosition / duration) * 100)) : 0;
   const hasProgress = duration > 0 && playerState !== 'idle';
@@ -215,6 +255,9 @@ export function useStreamProgress({
     onTrackPointerMove,
     onTrackPointerUp: onTrackPointerEnd,
     onTrackPointerCancel,
+    onScrubPercent,
+    onScrubCommit,
+    onScrubCancel,
     formatDuration,
   };
 }

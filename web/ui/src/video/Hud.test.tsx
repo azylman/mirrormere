@@ -605,7 +605,7 @@ describe('Hud component and declarative decomposition', () => {
       expect(playBtn.getAttribute('title')).toBe('Play');
       const playIcon = container.querySelector('#video-hud-play-icon') as HTMLElement;
       expect(playIcon.getAttribute('data-icon')).toBe('play');
-      expect(playIcon.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
+      expect(playIcon.querySelector('[data-slot="icon"]')).not.toBeNull();
 
       // Switch to playing state
       act(() => {
@@ -621,7 +621,7 @@ describe('Hud component and declarative decomposition', () => {
       expect(playBtn.getAttribute('aria-label')).toBe('Pause');
       expect(playBtn.getAttribute('title')).toBe('Pause');
       expect(playIcon.getAttribute('data-icon')).toBe('pause');
-      expect(playIcon.querySelector('[data-slot="mask-icon"]')).not.toBeNull();
+      expect(playIcon.querySelector('[data-slot="icon"]')).not.toBeNull();
     });
   });
 
@@ -638,7 +638,7 @@ describe('Hud component and declarative decomposition', () => {
       const muteBtn = document.getElementById('video-hud-mute-btn')!;
       const muteIcon = document.getElementById('video-hud-mute-icon')!;
 
-      expect(muteBtn.classList.contains('muted')).toBe(false);
+      expect(muteBtn.getAttribute('aria-pressed')).toBe('false');
 
       fireEvent.click(muteBtn);
       expect(mockFetch).toHaveBeenCalledWith(
@@ -652,7 +652,7 @@ describe('Hud component and declarative decomposition', () => {
         useDisplayStore.setState({ audio: { muted: true, volume: 75 } });
       });
 
-      expect(muteBtn.classList.contains('muted')).toBe(true);
+      expect(muteBtn.getAttribute('aria-pressed')).toBe('true');
       expect(muteIcon.dataset.icon).toBe('muted');
 
       act(() => {
@@ -802,35 +802,29 @@ describe('Hud component and declarative decomposition', () => {
       });
       expect(timeCurrent.textContent).toBe('0:12');
 
-      // Scrubbing
-      progressTrack.getBoundingClientRect = () => ({
-        left: 0,
-        top: 0,
-        width: 200,
-        height: 20,
-        right: 200,
-        bottom: 20,
-        x: 0,
-        y: 0,
-        toJSON: () => {},
-      });
+      // Scrubbing via Slider input (Base UI Slider commits atomic input changes immediately)
+      const scrubInput = progressTrack.querySelector('input[type="range"]') as HTMLInputElement;
+      expect(scrubInput).not.toBeNull();
+      expect(scrubInput.getAttribute('aria-label')).toBe('Playback position');
 
-      fireEvent.pointerDown(progressTrack, { clientX: 100, pointerId: 1 });
-      expect(progressTrack.classList.contains('is-scrubbing')).toBe(true);
-      fireEvent.pointerCancel(progressTrack, { pointerId: 1 });
+      fireEvent.change(scrubInput, { target: { value: '50' } });
       expect(progressTrack.classList.contains('is-scrubbing')).toBe(false);
-
-      fireEvent.pointerDown(progressTrack, { clientX: 100, pointerId: 1 });
-      expect(progressTrack.classList.contains('is-scrubbing')).toBe(true);
-
-      fireEvent.pointerMove(progressTrack, { clientX: 150, pointerId: 1 });
-      // 150 / 200 = 75% of 100s = 75s = 1:15
-      expect(timeCurrent.textContent).toBe('1:15');
-
-      fireEvent.pointerUp(progressTrack, { clientX: 150, pointerId: 1 });
-      expect(progressTrack.classList.contains('is-scrubbing')).toBe(false);
-      expect(timeCurrent.textContent).toBe('1:15');
+      expect(timeCurrent.textContent).toBe('0:50');
       expect(mockFetch).toHaveBeenCalledWith(
+        'api/video/action',
+        expect.objectContaining({
+          body: JSON.stringify({ id: 's1', action: 'seek', value: 50 }),
+        }),
+      );
+
+      fireEvent.pointerCancel(scrubInput, { pointerId: 1 });
+      expect(progressTrack.classList.contains('is-scrubbing')).toBe(false);
+
+      fireEvent.change(scrubInput, { target: { value: '75' } });
+      expect(progressTrack.classList.contains('is-scrubbing')).toBe(false);
+      // 75% of 100s = 75s = 1:15
+      expect(timeCurrent.textContent).toBe('1:15');
+      expect(mockFetch).toHaveBeenLastCalledWith(
         'api/video/action',
         expect.objectContaining({
           body: JSON.stringify({ id: 's1', action: 'seek', value: 75 }),
@@ -1217,16 +1211,15 @@ describe('Hud component and declarative decomposition', () => {
       rerender(<TopBarWrapper count={4} isMuted={true} isMedia={true} />);
     });
 
-    it('exercises HudTransportBar rendering, stopProp, scrubbing, and pointerCancel with memo cache hit', () => {
+    it('exercises HudTransportBar rendering, stopProp, Slider scrubbing, and pointerCancel with memo cache hit', () => {
       const onCaptions = vi.fn();
       const onPrevious = vi.fn();
       const onRewind = vi.fn();
       const onFastForward = vi.fn();
       const onNext = vi.fn();
-      const onTrackPointerDown = vi.fn();
-      const onTrackPointerMove = vi.fn();
-      const onTrackPointerUp = vi.fn();
-      const onTrackPointerCancel = vi.fn();
+      const onSeekPercent = vi.fn();
+      const onSeekPercentCommit = vi.fn();
+      const onSeekCancel = vi.fn();
 
       function TransportWrapper({
         count,
@@ -1252,10 +1245,9 @@ describe('Hud component and declarative decomposition', () => {
               onRewind={onRewind}
               onFastForward={onFastForward}
               onNext={onNext}
-              onTrackPointerDown={onTrackPointerDown}
-              onTrackPointerMove={onTrackPointerMove}
-              onTrackPointerUp={onTrackPointerUp}
-              onTrackPointerCancel={onTrackPointerCancel}
+              onSeekPercent={onSeekPercent}
+              onSeekPercentCommit={onSeekPercentCommit}
+              onSeekCancel={onSeekCancel}
             />
           </div>
         );
@@ -1273,20 +1265,22 @@ describe('Hud component and declarative decomposition', () => {
 
       rerender(<TransportWrapper count={2} isPlaybackActive={true} isScrubbing={false} />);
       expect(bottomBar.classList.contains('hidden')).toBe(false);
+      expect(bottomBar.querySelector('[role="toolbar"]')).not.toBeNull();
 
       const track = container.querySelector('#video-hud-progress-track') as HTMLElement;
-      fireEvent.pointerDown(track);
-      expect(onTrackPointerDown).toHaveBeenCalled();
-      fireEvent.pointerMove(track);
-      expect(onTrackPointerMove).toHaveBeenCalled();
-      fireEvent.pointerUp(track);
-      expect(onTrackPointerUp).toHaveBeenCalled();
-      fireEvent.pointerCancel(track);
-      expect(onTrackPointerCancel).toHaveBeenCalled();
+      const sliderInput = track.querySelector('input[type="range"]') as HTMLInputElement;
+      expect(sliderInput).not.toBeNull();
+      expect(sliderInput.getAttribute('aria-label')).toBe('Playback position');
+
+      fireEvent.change(sliderInput, { target: { value: '50' } });
+      expect(onSeekPercent).toHaveBeenCalledWith(50);
+      fireEvent.pointerCancel(sliderInput);
+      expect(onSeekCancel).toHaveBeenCalled();
 
       // Rerender with isScrubbing={true}
       rerender(<TransportWrapper count={3} isPlaybackActive={true} isScrubbing={true} />);
       expect(track.classList.contains('is-scrubbing')).toBe(true);
+      expect(track.dataset.scrubbing).toBe('true');
 
       // Rerender with count changed (memo cache hit on time strings and progress)
       rerender(<TransportWrapper count={4} isPlaybackActive={true} isScrubbing={true} />);

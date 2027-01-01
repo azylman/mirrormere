@@ -1,18 +1,120 @@
-import { Card } from '@azylman/aerial-ui/card';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Badge } from '@azylman/aerial-ui/badge';
+import { createToastManager, Toast, useToastManager } from '@azylman/aerial-ui/toast';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AudioController } from '../audio/useAudio';
 import type { VoiceState } from '../sse/types';
 import { Waveform } from './Waveform';
 import { DUCK_STATES, useVoiceHudState } from './useVoiceHudState';
 
+interface VoiceToastData {
+  badgeText: string | null;
+  bodyText: string | null;
+}
+
+interface VoiceToastHostProps {
+  manager: ReturnType<typeof createToastManager<VoiceToastData>>;
+  visible: boolean;
+  badgeText: string | null;
+  bodyText: string | null;
+  onDismiss: () => void;
+}
+
+function VoiceToastHost({
+  manager,
+  visible,
+  badgeText,
+  bodyText,
+  onDismiss,
+}: VoiceToastHostProps) {
+  const { toasts } = useToastManager<VoiceToastData>();
+  const toastIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (visible) {
+      const data: VoiceToastData = { badgeText, bodyText };
+      const description = bodyText ?? '';
+      if (toastIdRef.current === null) {
+        toastIdRef.current = manager.add({
+          description,
+          type: 'info',
+          timeout: 0,
+          data,
+        });
+      } else {
+        manager.update(toastIdRef.current, {
+          description,
+          type: 'info',
+          timeout: 0,
+          data,
+        });
+      }
+    } else if (toastIdRef.current !== null) {
+      const id = toastIdRef.current;
+      toastIdRef.current = null;
+      manager.close(id);
+    }
+  }, [manager, visible, badgeText, bodyText]);
+
+  useEffect(() => {
+    return () => {
+      if (toastIdRef.current !== null) {
+        const id = toastIdRef.current;
+        toastIdRef.current = null;
+        manager.close(id);
+      }
+    };
+  }, [manager]);
+
+  return (
+    <Toast.Portal>
+      <Toast.Viewport id="voice-toast-dock" aria-live="polite">
+        {toasts.map((toast) => (
+          <Toast.Root
+            key={toast.id}
+            toast={toast}
+            tone="info"
+            id="voice-toast"
+            onClick={onDismiss}
+          >
+            <Toast.Content>
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                {toast.data?.badgeText ? (
+                  <Badge
+                    id="voice-toast-badge"
+                    tone="info"
+                    data-engine={toast.data.badgeText}
+                  >
+                    {toast.data.badgeText}
+                  </Badge>
+                ) : null}
+                <Toast.Description id="voice-toast-body">
+                  {toast.data?.bodyText ?? toast.description}
+                </Toast.Description>
+              </div>
+              <Toast.Close
+                aria-label="Dismiss voice notification"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDismiss();
+                }}
+              />
+            </Toast.Content>
+          </Toast.Root>
+        ))}
+      </Toast.Viewport>
+    </Toast.Portal>
+  );
+}
+
 /**
- * VoiceHud renders the voice toast dock and Waveform mouth visualizer declaratively,
- * sharing state with HeaderVoice via useVoiceHudState().
+ * VoiceHud renders the voice toast dock via @azylman/aerial-ui Toast and the
+ * Waveform mouth visualizer declaratively, sharing state with HeaderVoice via useVoiceHudState().
  */
 export function VoiceHud() {
   const hud = useVoiceHudState();
   const { voiceToast } = hud;
   const { visible, badgeText, bodyText } = voiceToast;
+  const [toastManager] = useState(() => createToastManager<VoiceToastData>());
 
   const stateRef = useRef<{
     activeState: VoiceState;
@@ -115,35 +217,15 @@ export function VoiceHud() {
 
   return (
     <>
-      <div id="voice-toast-dock" className="voice-toast-dock hidden" aria-live="polite">
-        <Card
-          id="voice-toast"
-          variant="default"
-          padding="none"
-          interactive
-          className={`voice-toast flex-row${visible ? ' visible flex' : ' hidden'}`}
-          render={
-            <button
-              type="button"
-              aria-label="Dismiss voice notification"
-              onClick={handleDismissToast}
-            />
-          }
-        >
-          <span className="flex flex-row items-center gap-2 px-3 py-2">
-            <span
-              id="voice-toast-badge"
-              className={badgeText ? 'voice-toast-badge' : 'voice-toast-badge hidden'}
-              data-engine={badgeText ?? undefined}
-            >
-              {badgeText || null}
-            </span>
-            <span id="voice-toast-body" className="voice-toast-body">
-              {bodyText || null}
-            </span>
-          </span>
-        </Card>
-      </div>
+      <Toast.Provider toastManager={toastManager}>
+        <VoiceToastHost
+          manager={toastManager}
+          visible={visible}
+          badgeText={badgeText}
+          bodyText={bodyText}
+          onDismiss={handleDismissToast}
+        />
+      </Toast.Provider>
       <Waveform />
     </>
   );

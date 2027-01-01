@@ -356,6 +356,9 @@ export function useHudController({
     onTrackPointerMove,
     onTrackPointerUp,
     onTrackPointerCancel,
+    onScrubPercent,
+    onScrubCommit,
+    onScrubCancel,
   } = useStreamProgress({
     stream: activeStream,
     isVisible,
@@ -432,5 +435,6 @@ export function useHudController({
     handlePlayPauseToggle, handleBack, handleHome, handleDismiss, handleSliderInput, handleSliderCommit,
     handleMuteToggle, handleCaptions, handlePrevious, handleRewind, handleFastForward, handleNext,
     onTrackPointerDown, onTrackPointerMove, onTrackPointerUp, onTrackPointerCancel,
+    onScrubPercent, onScrubCommit, onScrubCancel,
   };
 }
