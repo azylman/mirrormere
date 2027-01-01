@@ -44,11 +44,9 @@ describe('YtMusicNowPlaying', () => {
     const shuffleBtn = container.querySelector('#btn-shuffle');
     expect(shuffleBtn?.getAttribute('aria-label')).toBe('Shuffle');
     expect(shuffleBtn?.getAttribute('aria-pressed')).toBe('false');
-    expect(shuffleBtn?.classList.contains('active')).toBe(false);
 
     rerender(<YtMusicNowPlaying {...baseProps} nowPlaying={{ ...baseProps.nowPlaying, shuffle: true }} />);
     expect(container.querySelector('#btn-shuffle')?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('#btn-shuffle')?.classList.contains('active')).toBe(true);
 
     const playBtn = container.querySelector('#btn-play');
     expect(playBtn?.getAttribute('aria-label')).toBe('Pause');
@@ -63,7 +61,7 @@ describe('YtMusicNowPlaying', () => {
 
     const queueRows = container.querySelectorAll('.np-queue-row');
     expect(queueRows.length).toBe(2);
-    expect(itemAt(queueRows, 0).classList.contains('active')).toBe(true);
+    expect(itemAt(queueRows, 0).getAttribute('data-selected')).toBe('true');
     expect(itemAt(queueRows, 0).querySelector('.np-queue-playing-indicator')).not.toBeNull();
   });
 

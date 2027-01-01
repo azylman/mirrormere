@@ -188,7 +188,7 @@ describe('YtMusicWidget', () => {
     expect(spkButtons.length).toBe(3);
     expect(itemAt(spkButtons, 0).textContent).toContain('This Device');
     expect(itemAt(spkButtons, 1).textContent).toContain('Living Room');
-    expect(itemAt(spkButtons, 1).classList.contains('active')).toBe(true);
+    expect(itemAt(spkButtons, 1).getAttribute('aria-pressed')).toBe('true');
     // Speaker toggle button
     const spkToggle = container.querySelector('#speaker-toggle-btn');
     expect(spkToggle?.textContent).toContain('Play on This Device');
@@ -400,7 +400,6 @@ describe('YtMusicWidget', () => {
       );
       expect(call).toBeDefined();
       expect(container.querySelector('#btn-shuffle')?.getAttribute('aria-pressed')).toBe('true');
-      expect(container.querySelector('#btn-shuffle')?.classList.contains('active')).toBe(true);
     });
     // Previous
     fireEvent.click(container.querySelector('#btn-prev')!);
