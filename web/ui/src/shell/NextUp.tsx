@@ -2,6 +2,7 @@ import { Badge } from '@azylman/aerial-ui/badge';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { Icon } from '@azylman/aerial-ui/icon';
+import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { Text } from '@azylman/aerial-ui/text';
 import { useEffect, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
@@ -162,9 +163,9 @@ async function executeHaQuickAction(ha: HaLiveIslandActivity): Promise<void> {
 }
 
 const ISLAND_PILL_CLS = 'pill-badge next-event-pill live-island-pill flex-row items-center gap-2.5';
-const ISLAND_TRIGGER_CLS = 'flex min-w-0 max-w-[220px] flex-1 flex-row items-center gap-2.5 cursor-pointer text-left';
-const ISLAND_ART_CLS = 'live-island-art h-9 w-9 shrink-0 rounded-full bg-surface-elevated object-cover';
-const ISLAND_META_CLS = 'live-island-meta flex min-w-0 flex-1 flex-col justify-center leading-tight';
+const ISLAND_TRIGGER_CLS = 'flex min-w-0 max-w-56 flex-1 flex-row items-center gap-2.5';
+const ISLAND_ART_CLS = 'live-island-art size-9 shrink-0 rounded-full bg-surface-elevated object-cover';
+const ISLAND_META_CLS = 'live-island-meta flex min-w-0 flex-1 flex-col justify-center';
 const ISLAND_CTRLS_CLS = 'live-island-controls inline-flex shrink-0 items-center gap-1.5';
 
 function renderYtMusicIsland(
@@ -222,7 +223,6 @@ function renderHaIsland(
   onClick: () => void,
   cycleButton: ReactNode,
 ) {
-  const badgeBg = ha.kind === 'ha-timer' ? 'bg-warn-soft' : 'bg-danger-soft';
   return (
     <div className="header-next-event" id="header-next-event">
       <Card
@@ -241,7 +241,15 @@ function renderHaIsland(
           className={ISLAND_TRIGGER_CLS}
           render={<button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} />}
         >
-          <span className={`live-island-icon-badge inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-base text-ink ${badgeBg}`} id="live-island-icon" aria-hidden="true">{ha.icon}</span>
+          <IconBadge
+            id="live-island-icon"
+            tone={ha.kind === 'ha-timer' ? 'warn' : 'danger'}
+            size="md"
+            className="live-island-icon-badge"
+            aria-hidden="true"
+          >
+            {ha.icon}
+          </IconBadge>
           <div className={ISLAND_META_CLS} id="live-island-meta">
             <Text as="span" size="sm" weight="bold" truncate className="live-island-title" id="live-island-title">{ha.title}</Text>
             <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="live-island-artist" id="live-island-artist">{ha.subtitle}</Text>
@@ -335,7 +343,7 @@ function renderUpcomingPill(
   return (
     <div className={`header-next-event min-w-0 flex-1 items-center justify-center overflow-hidden px-4${resolved ? ' flex' : ' hidden'}`} id="header-next-event">
       <Card
-        className={`${pillClass} box-border inline-flex max-w-[min(480px,42vw)] min-w-0 overflow-hidden`}
+        className={`${pillClass} max-w-md`}
         id="next-event-pill"
         padding="none"
         interactive
@@ -344,7 +352,7 @@ function renderUpcomingPill(
         <span className="flex min-w-0 flex-row items-center gap-3 px-3 py-2">
           <Text as="span" size="xs" weight="bold" tone={resolved?.isNow ? 'danger' : 'accent'} uppercase className="next-event-label shrink-0" id="next-event-label">{resolved?.label ?? 'NEXT'}</Text>
           <Text as="span" size="sm" weight="bold" tone="muted" mono tabular className="next-event-time shrink-0 whitespace-nowrap" id="next-event-time">{resolved?.timeStr ?? '--:--'}</Text>
-          <Text as="span" size="sm" weight="bold" truncate className="next-event-title min-w-0 max-w-[220px] flex-1" id="next-event-title" title={resolved?.title ?? undefined}>
+          <Text as="span" size="sm" weight="bold" truncate className="next-event-title min-w-0 max-w-56 flex-1" id="next-event-title" title={resolved?.title ?? undefined}>
             {resolved?.title ?? '--'}
           </Text>
           <Badge tone="danger" className="next-event-countdown shrink-0" id="next-event-countdown">{resolved?.countdown ?? ''}</Badge>

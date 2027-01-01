@@ -83,15 +83,15 @@ export function WeatherPill() {
           <span className="weather-condition inline-flex shrink-0 items-center justify-center leading-none" id="weather-condition" title={conditionToken || undefined}>
             <WeatherIcon name={iconKey} size={26} />
           </span>
-          <div className="weather-details flex flex-col justify-center leading-tight" id="weather-details">
+          <div className="weather-details flex flex-col justify-center" id="weather-details">
             <div className="weather-primary-row flex items-baseline gap-2">
               <Text as="span" size="lg" weight="semibold" tabular className="weather-temp" id="weather-temp">
                 {tempText}
               </Text>
             </div>
-            <span className="weather-desc text-xs leading-tight font-extrabold tracking-normal text-ok capitalize" id="weather-desc">
+            <Text as="span" size="xs" weight="bold" tone="ok" className="weather-desc" id="weather-desc">
               {descText}
-            </span>
+            </Text>
           </div>
         </div>
       </Card>

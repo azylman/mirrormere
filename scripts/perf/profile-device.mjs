@@ -681,7 +681,7 @@ async function runSingleRound(client, roundIdx, totalRounds, captureResources) {
   const themeToggle = await measureAction('theme_toggle_day_night', async () => {
     const r = await client.eval(`(async () => {
       const beforeTheme = document.documentElement.getAttribute('data-theme');
-      const targetText = beforeTheme === 'night' ? 'Day' : 'Night';
+      const targetText = beforeTheme === 'dark' ? 'Day' : 'Night';
       const targetBtn = [...document.querySelectorAll('button')].find(b => (b.textContent || '').trim().toLowerCase() === targetText.toLowerCase());
       if (!targetBtn) return { ok: false, beforeTheme };
       const t0 = performance.now();

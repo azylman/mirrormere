@@ -5,6 +5,7 @@ import { Card } from '@azylman/aerial-ui/card';
 import { Dialog } from '@azylman/aerial-ui/dialog';
 import { Heading } from '@azylman/aerial-ui/heading';
 import { MaskIcon } from '@azylman/aerial-ui/icon';
+import { Spinner } from '@azylman/aerial-ui/spinner';
 import { Text } from '@azylman/aerial-ui/text';
 import { Toggle } from '@azylman/aerial-ui/toggle';
 import pinFilledUrl from '../assets/icons/pin-filled.svg';
@@ -311,10 +312,11 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
           flush
           data-motion="reduced"
           id="layout-editor-overlay"
-          className="layout-editor-overlay flex flex-col select-none"
+          className="layout-editor-overlay flex flex-col"
           data-prevent-screen-swipe="true"
           aria-label="Layout Editor"
         >
+          <div className="flex min-h-0 flex-1 flex-col select-none">
           <AppHeader sticky={false} className="header-zone layout-editor-toolbar">
             <div className="flex w-full items-center justify-between gap-2">
               <Text as="div" size="base" weight="bold" className="layout-editor-status flex items-center gap-2" data-testid="layout-editor-status">
@@ -322,37 +324,13 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
               </Text>
               {error && <Badge tone="danger" className="layout-editor-error">{error}</Badge>}
               <div className="layout-editor-actions flex gap-2.5">
-                <Button
-                  variant="danger"
-                  size="md"
-                  className="layout-editor-btn layout-editor-btn-reset"
-                  type="button"
-                  aria-label="Reset to Default"
-                  onClick={() => void handleReset()}
-                  disabled={saving || loading}
-                >
+                <Button variant="danger" size="md" className="layout-editor-btn layout-editor-btn-reset" type="button" aria-label="Reset to Default" onClick={() => void handleReset()} disabled={saving || loading}>
                   Reset to Default
                 </Button>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  className="layout-editor-btn layout-editor-btn-cancel"
-                  type="button"
-                  aria-label="Cancel"
-                  onClick={() => { useDisplayStore.getState().setLayoutEditorOpen(false); }}
-                  disabled={saving}
-                >
+                <Button variant="secondary" size="md" className="layout-editor-btn layout-editor-btn-cancel" type="button" aria-label="Cancel" onClick={() => { useDisplayStore.getState().setLayoutEditorOpen(false); }} disabled={saving}>
                   Cancel
                 </Button>
-                <Button
-                  variant="primary"
-                  size="md"
-                  className="layout-editor-btn layout-editor-btn-save"
-                  type="button"
-                  aria-label="Save Layout"
-                  onClick={() => void handleSave()}
-                  disabled={saving || loading}
-                >
+                <Button variant="primary" size="md" loading={saving} className="layout-editor-btn layout-editor-btn-save" type="button" aria-label="Save Layout" onClick={() => void handleSave()} disabled={saving || loading}>
                   {saving ? 'Saving...' : 'Save Layout'}
                 </Button>
               </div>
@@ -361,36 +339,20 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
       <main className="layout-editor-canvas relative flex flex-1 items-stretch justify-center overflow-hidden p-3.5">
         {loading ? (
-          <Text as="div" size="lg" weight="bold" className="layout-editor-loading m-auto">Loading layout...</Text>
+          <div className="layout-editor-loading m-auto flex items-center justify-center">
+            <Spinner size="md" label="Loading layout..." srOnly={false} />
+          </div>
         ) : (
-          <Card
-            ref={gridRef}
-            padding="default"
-            className="layout-editor-grid relative grid h-full w-full gap-3.5"
-            data-testid="layout-editor-grid"
-            style={gridStyle}
-          >
+          <Card ref={gridRef} padding="default" className="layout-editor-grid relative grid h-full w-full gap-3.5" data-testid="layout-editor-grid" style={gridStyle}>
             {slotKeys.map(({ col, row }) => (
-              <div
-                key={`slot-${col}-${row}`}
-                className="layout-editor-cell pointer-events-none rounded-lg border border-dashed border-border bg-canvas"
-                data-col={col}
-                data-row={row}
-                style={{
-                  gridColumn: col + 1,
-                  gridRow: row + 1,
-                }}
-              />
+              <div key={`slot-${col}-${row}`} className="layout-editor-cell pointer-events-none rounded-lg border border-dashed border-border bg-canvas" data-col={col} data-row={row} style={{ gridColumn: col + 1, gridRow: row + 1 }} />
             ))}
 
             {dragGhost && draggingId && (
               <div
-                className="layout-editor-ghost pointer-events-none z-5 rounded-lg border-2 border-dashed border-accent bg-accent-soft opacity-75 transition-[top,left,width,height] ease-out motion-reduce:transition-none"
+                className="layout-editor-ghost pointer-events-none z-0 rounded-lg border-2 border-dashed border-accent bg-accent-soft opacity-75 transition-opacity ease-out motion-reduce:transition-none"
                 data-testid="layout-editor-ghost"
-                style={{
-                  gridColumn: `${dragGhost.origin[0] + 1} / span ${dragGhost.dimensions[0]}`,
-                  gridRow: `${dragGhost.origin[1] + 1} / span ${dragGhost.dimensions[1]}`,
-                }}
+                style={{ gridColumn: `${dragGhost.origin[0] + 1} / span ${dragGhost.dimensions[0]}`, gridRow: `${dragGhost.origin[1] + 1} / span ${dragGhost.dimensions[1]}` }}
               />
             )}
 
@@ -398,48 +360,28 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
               const isDragging = draggingId === w.widget_id;
               return (
                 <Card
-                  key={w.widget_id}
-                  padding="none"
-                  className={`widget-card layout-editor-card relative z-10 flex cursor-grab flex-col overflow-hidden touch-none ${w.pinned ? 'pinned' : ''} ${isDragging ? 'dragging cursor-grabbing' : ''}`}
-                  data-widget-id={w.widget_id}
-                  data-widget-type={w.type}
-                  style={{
-                    gridColumn: `${w.origin[0] + 1} / span ${w.dimensions[0]}`,
-                    gridRow: `${w.origin[1] + 1} / span ${w.dimensions[1]}`,
-                  }}
-                  onPointerDown={(e) => { handlePointerDown(e, w); }}
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={handlePointerEnd}
-                  onPointerCancel={handlePointerEnd}
+                  key={w.widget_id} padding="none"
+                  className={`widget-card layout-editor-card relative z-[var(--ae-z-sticky)] flex cursor-grab flex-col touch-none ${w.pinned ? 'pinned' : ''} ${isDragging ? 'dragging cursor-grabbing' : ''}`}
+                  data-widget-id={w.widget_id} data-widget-type={w.type}
+                  style={{ gridColumn: `${w.origin[0] + 1} / span ${w.dimensions[0]}`, gridRow: `${w.origin[1] + 1} / span ${w.dimensions[1]}` }}
+                  onPointerDown={(e) => { handlePointerDown(e, w); }} onPointerMove={handlePointerMove} onPointerUp={handlePointerEnd} onPointerCancel={handlePointerEnd}
                 >
                   <div className={isDragging ? 'flex min-h-0 flex-1 flex-col opacity-55' : 'flex min-h-0 flex-1 flex-col'}>
                   <div className="layout-editor-card-header flex items-center gap-2 border-b border-border bg-surface-elevated px-4 py-3">
                     <Text as="span" size="sm" weight="bold" truncate className="layout-editor-card-title min-w-0 flex-1">{w.widget_id}</Text>
                     <Badge tone="accent" className="layout-editor-card-type">{w.type}</Badge>
-                    <Toggle
-                      variant="segmented" size="sm" touchTarget pressed={w.pinned}
-                      className={`layout-editor-pin-btn${w.pinned ? ' active' : ''}`}
-                      type="button" aria-label={w.pinned ? 'Unpin Widget' : 'Pin Widget'} title={w.pinned ? 'Unpin Widget' : 'Pin Widget'}
-                      onClick={(e) => { e.stopPropagation(); handleTogglePin(w.widget_id); }}
-                    >
+                    <Toggle variant="segmented" size="sm" touchTarget pressed={w.pinned} className={`layout-editor-pin-btn${w.pinned ? ' active' : ''}`} type="button" aria-label={w.pinned ? 'Unpin Widget' : 'Pin Widget'} title={w.pinned ? 'Unpin Widget' : 'Pin Widget'} onClick={(e) => { e.stopPropagation(); handleTogglePin(w.widget_id); }}>
                       {w.pinned ? (<>Pinned <PinFilledIcon /></>) : (<>Pin <PinOutlineIcon /></>)}
                     </Toggle>
                   </div>
                   <div className="layout-editor-card-body flex flex-1 items-center justify-center p-3">
-                    <Heading as="span" size="xl" className="layout-editor-card-dim">
-                      {w.dimensions[0]}×{w.dimensions[1]}
-                    </Heading>
+                    <Heading as="span" size="xl" className="layout-editor-card-dim">{w.dimensions[0]}×{w.dimensions[1]}</Heading>
                   </div>
                   <div className="layout-editor-card-footer flex flex-wrap gap-1.5 gap-y-6 border-t border-border bg-surface-elevated px-3.5 py-3">
                     {w.supported_dimensions.map(([cols, rows]) => {
                       const isActive = w.dimensions[0] === cols && w.dimensions[1] === rows;
                       return (
-                        <Toggle
-                          key={`${cols}x${rows}`} variant="segmented" size="sm" touchTarget pressed={isActive}
-                          className={`layout-editor-size-chip${isActive ? ' active' : ''}`}
-                          type="button" aria-label={`Resize to ${cols} by ${rows}`}
-                          onClick={(e) => { e.stopPropagation(); handleResize(w.widget_id, [cols, rows]); }}
-                        >
+                        <Toggle key={`${cols}x${rows}`} variant="segmented" size="sm" touchTarget pressed={isActive} className={`layout-editor-size-chip${isActive ? ' active' : ''}`} type="button" aria-label={`Resize to ${cols} by ${rows}`} onClick={(e) => { e.stopPropagation(); handleResize(w.widget_id, [cols, rows]); }}>
                           {cols}×{rows}
                         </Toggle>
                       );
@@ -453,36 +395,21 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
         )}
       </main>
 
-      <footer className="layout-editor-dock flex shrink-0 items-center justify-center gap-2.5 border-t border-border bg-surface px-6 py-3 shadow-sm">
+      <Dialog.Footer className="layout-editor-dock justify-center">
         {Array.from({ length: totalScreens }, (_, s) => (
           <span key={`dock-screen-${s}`} className={dragHoverScreen === s ? 'inline-flex scale-105 rounded-full ring-2 ring-ok ring-offset-2 ring-offset-surface' : undefined}>
-            <Button
-              variant={activeScreen === s ? 'primary' : 'secondary'}
-              size="sm"
-              className={`layout-editor-screen-pill${activeScreen === s ? ' active' : ''}${dragHoverScreen === s ? ' dock-drop-hover' : ''}`}
-              type="button"
-              data-screen-index={s}
-              aria-label={`Screen ${s + 1}`}
-              onClick={() => { setActiveScreen(s); }}
-            >
+            <Button variant={activeScreen === s ? 'primary' : 'secondary'} size="sm" className={`layout-editor-screen-pill${activeScreen === s ? ' active' : ''}${dragHoverScreen === s ? ' dock-drop-hover' : ''}`} type="button" data-screen-index={s} aria-label={`Screen ${s + 1}`} onClick={() => { setActiveScreen(s); }}>
               Screen {s + 1}
             </Button>
           </span>
         ))}
         <span key="dock-screen-new" className={dragHoverScreen === totalScreens ? 'inline-flex scale-105 rounded-full ring-2 ring-ok ring-offset-2 ring-offset-surface' : undefined}>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`layout-editor-screen-pill new-screen-pill${dragHoverScreen === totalScreens ? ' dock-drop-hover' : ''}`}
-            type="button"
-            data-screen-index={totalScreens}
-            aria-label="Add New Screen"
-            onClick={() => { setActiveScreen(totalScreens); }}
-          >
+          <Button variant="ghost" size="sm" className={`layout-editor-screen-pill new-screen-pill${dragHoverScreen === totalScreens ? ' dock-drop-hover' : ''}`} type="button" data-screen-index={totalScreens} aria-label="Add New Screen" onClick={() => { setActiveScreen(totalScreens); }}>
             + New Screen
           </Button>
         </span>
-      </footer>
+      </Dialog.Footer>
+          </div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

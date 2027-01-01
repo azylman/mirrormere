@@ -52,11 +52,15 @@ export function applyThemeToDOM(activeTheme: ThemeMode, doc?: Document): void {
   if (!d) return;
   const normalized = normalizeTheme(activeTheme);
   const isNight = normalized === 'night';
+  const resolvedTheme = isNight ? 'dark' : 'light';
   const root = d.documentElement;
-  if (root.dataset.theme !== normalized) {
-    root.dataset.theme = normalized;
+  if (root.dataset.theme !== resolvedTheme) {
+    root.dataset.theme = resolvedTheme;
   }
-  const addClass = isNight ? 'dark' : 'light';
+  if (root.style.colorScheme !== resolvedTheme) {
+    root.style.colorScheme = resolvedTheme;
+  }
+  const addClass = resolvedTheme;
   const removeClass = isNight ? 'light' : 'dark';
   const hasAdd = root.classList.contains(addClass);
   const hasRemove = root.classList.contains(removeClass);
@@ -67,8 +71,8 @@ export function applyThemeToDOM(activeTheme: ThemeMode, doc?: Document): void {
     if (!hasAdd) root.classList.add(addClass);
   }
   // Keep data-theme solely on <html> (:root) to avoid redundant ancestor style invalidation.
-  // Clear any SSR body[data-theme] (display_react.html) or legacy #mirrormere-app[data-theme]
-  // once so stale [data-theme="day"] widget rules cannot match in night mode.
+  // Clear any SSR body[data-theme] or legacy #mirrormere-app[data-theme] once so stale
+  // theme rules cannot match across day/night switches.
   if ('theme' in d.body.dataset) {
     delete d.body.dataset.theme;
   }
