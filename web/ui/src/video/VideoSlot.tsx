@@ -121,7 +121,7 @@ function TileOverlay({
         <Button
           type="button"
           variant="ghost"
-          className="video-pip-hit-target absolute inset-0 z-20 m-0 size-full touch-manipulation"
+          className="video-pip-hit-target absolute inset-0 z-[var(--ae-z-sticky)] size-full touch-manipulation"
           aria-label={`Switch to ${accessibleTileName}`}
           onClick={(e) => {
             e.stopPropagation();
@@ -133,7 +133,7 @@ function TileOverlay({
         <Button
           type="button"
           variant="ghost"
-          className="video-multicam-hit-target absolute inset-0 z-20 m-0 size-full touch-manipulation"
+          className="video-multicam-hit-target absolute inset-0 z-[var(--ae-z-sticky)] size-full touch-manipulation"
           aria-label={focusLabel}
           aria-pressed={pressed}
           onClick={(e) => {
@@ -143,13 +143,17 @@ function TileOverlay({
         />
       ) : null}
       {tileLabel ? (
-        <Badge
-          tone="neutral"
-          className="video-tile-badge pointer-events-none absolute bottom-3 left-3 z-[var(--ae-z-header)] max-w-[calc(100%-24px)] overflow-hidden"
+        <div
+          className="pointer-events-none absolute right-3 bottom-3 left-3 z-[var(--ae-z-header)] flex"
           aria-hidden="true"
         >
-          <span className="overflow-hidden text-ellipsis whitespace-nowrap">{tileLabel}</span>
-        </Badge>
+          <Badge
+            tone="media"
+            className="video-tile-badge max-w-full overflow-hidden"
+          >
+            <span className="truncate">{tileLabel}</span>
+          </Badge>
+        </div>
       ) : null}
     </>
   );
@@ -340,10 +344,11 @@ export function VideoSlot({
   }, [protocol, stream?.id]);
 
   const accessibleTileName = getAccessibleTileName(tileLabel, stream, id);
-  const videoStyle: React.CSSProperties | undefined =
-    isWebRTCActive && !isWebRTCFrameReady && !isLoaded
-      ? { opacity: 0 }
-      : undefined;
+  const isVideoWaiting = isWebRTCWaiting;
+  const videoClassName = isVideoWaiting
+    ? 'video-stream-media block size-full touch-none bg-media-stage object-contain opacity-0'
+    : 'video-stream-media block size-full touch-none bg-media-stage object-contain';
+  const videoWaitingAttr = isVideoWaiting ? 'true' : undefined;
   const interactionProps = isPresentationPrimary ? touchHandlers : {};
 
   return (
@@ -356,13 +361,13 @@ export function VideoSlot({
     >
       {showSpinner && isPresentationPrimary && (
         <div
-          className={`video-stream-spinner bg-media-scrim pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 transition-[opacity,visibility] ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
+          className={`video-stream-spinner bg-media-scrim pointer-events-none absolute inset-0 z-[var(--ae-z-sticky)] flex flex-col items-center justify-center gap-4 transition-[opacity,visibility] ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
           aria-label="Waking Stream"
         >
           <span className="text-accent [html[data-visible='false']_&_svg]:[animation-play-state:paused]">
-            <Spinner size="md" className="video-spinner-ring" />
+            <Spinner size="md" />
           </span>
-          <Text as="span" size="sm" weight="medium" tone="accent" className="video-spinner-text">Waking Stream...</Text>
+          <Text as="span" size="sm" weight="medium" tone="accent">Waking Stream...</Text>
         </div>
       )}
 
@@ -399,11 +404,11 @@ export function VideoSlot({
       {stream && protocol !== 'mjpeg' && (
         <video
           ref={videoRef}
-          className="video-stream-media block size-full touch-none bg-media-stage object-contain"
+          className={videoClassName}
           autoPlay
           playsInline
           muted={!isPresentationPrimary}
-          style={videoStyle}
+          data-waiting={videoWaitingAttr}
           onLoadedMetadata={() => {
             reportVideoAspectRatioRef.current();
           }}

@@ -9,10 +9,10 @@ export interface VoiceIconProps {
 export function VoiceIcon({ kind }: VoiceIconProps) {
   switch (kind) {
     case 'mic':
-      return <Icon name="mic" size={22} className="mm-voice-icon-svg" />;
+      return <Icon name="mic" size={22} />;
     case 'think':
-      return <Icon name="chat" size={22} className="mm-voice-icon-svg" />;
+      return <Icon name="chat" size={22} />;
     case 'sparkle':
-      return <Icon name="sparkle" size={22} className="mm-voice-icon-svg" />;
+      return <Icon name="sparkle" size={22} />;
   }
 }

@@ -35,16 +35,16 @@ describe('VoiceHud and declarative voice system', () => {
   describe('constants & icons', () => {
     it('VoiceIcon renders correct SVG icons', () => {
       const { container } = render(<VoiceIcon kind="mic" />);
-      const micIcon = container.querySelector('svg.mm-voice-icon-svg');
+      const micIcon = container.querySelector('svg[data-slot="icon"]');
       expect(micIcon).not.toBeNull();
       expect(micIcon?.getAttribute('data-name')).toBe('mic');
 
       // Direct renders of think and sparkle
       const thinkRes = render(<VoiceIcon kind="think" />);
-      expect(thinkRes.container.querySelector('svg.mm-voice-icon-svg')?.getAttribute('data-name')).toBe('chat');
+      expect(thinkRes.container.querySelector('svg[data-slot="icon"]')?.getAttribute('data-name')).toBe('chat');
 
       const sparkleRes = render(<VoiceIcon kind="sparkle" />);
-      expect(sparkleRes.container.querySelector('svg.mm-voice-icon-svg')?.getAttribute('data-name')).toBe('sparkle');
+      expect(sparkleRes.container.querySelector('svg[data-slot="icon"]')?.getAttribute('data-name')).toBe('sparkle');
     });
   });
 
@@ -61,10 +61,8 @@ describe('VoiceHud and declarative voice system', () => {
       expect(window.voiceHUD?.turnDismissed).toBe(false);
 
       const headerVoice = document.getElementById('header-voice');
-      const toast = document.getElementById('voice-toast');
       expect(headerVoice?.classList.contains('visible')).toBe(false);
-      expect(toast?.classList.contains('visible')).toBe(false);
-      expect(toast?.classList.contains('hidden')).toBe(true);
+      expect(document.getElementById('voice-toast')).toBeNull();
 
       unmount();
       expect(window.voiceHUD).toBeUndefined();
@@ -100,7 +98,6 @@ describe('VoiceHud and declarative voice system', () => {
       const indicator = document.getElementById('voice-indicator')!;
       const label = document.getElementById('voice-label')!;
       const transcript = document.getElementById('voice-transcript')!;
-      const toast = document.getElementById('voice-toast')!;
 
       act(() => {
         useDisplayStore.setState({
@@ -118,7 +115,7 @@ describe('VoiceHud and declarative voice system', () => {
       expect(indicator.classList.contains('listening')).toBe(true);
       expect(label.textContent).toBe('Listening...');
       expect(transcript.classList.contains('hidden')).toBe(true);
-      expect(toast.classList.contains('hidden')).toBe(true);
+      expect(document.getElementById('voice-toast')).toBeNull();
       expect(window.audioManager?.isDucked).toBe(true);
     });
 
@@ -196,9 +193,6 @@ describe('VoiceHud and declarative voice system', () => {
       const indicator = document.getElementById('voice-indicator')!;
       const label = document.getElementById('voice-label')!;
       const transcript = document.getElementById('voice-transcript')!;
-      const toast = document.getElementById('voice-toast')!;
-      const toastBadge = document.getElementById('voice-toast-badge')!;
-      const toastBody = document.getElementById('voice-toast-body')!;
       const audioProgress = document.getElementById('voice-audio-progress')!;
 
       // 1. Kokoro engine
@@ -218,12 +212,10 @@ describe('VoiceHud and declarative voice system', () => {
       expect(label.textContent).toBe('Speaking...');
       expect(audioProgress.classList.contains('block')).toBe(true);
       expect(transcript.textContent).toBe('"The temperature is 68 degrees."');
-      expect(toast.classList.contains('flex')).toBe(true);
-      expect(toast.classList.contains('visible')).toBe(true);
-      expect(toastBody.textContent).toBe('The temperature is 68 degrees.');
-      expect(toastBadge.textContent).toBe('kokoro');
-      expect(toastBadge.dataset.engine).toBe('kokoro');
-      expect(toastBadge.classList.contains('hidden')).toBe(false);
+      expect(document.getElementById('voice-toast')).not.toBeNull();
+      expect(document.getElementById('voice-toast-body')?.textContent).toBe('The temperature is 68 degrees.');
+      expect(document.getElementById('voice-toast-badge')?.textContent).toBe('kokoro');
+      expect(document.getElementById('voice-toast-badge')?.dataset.engine).toBe('kokoro');
       expect(window.audioManager?.isDucked).toBe(true);
 
       // 2. ElevenLabs engine (case-insensitive conversion)
@@ -238,8 +230,8 @@ describe('VoiceHud and declarative voice system', () => {
           },
         });
       });
-      expect(toastBadge.textContent).toBe('elevenlabs');
-      expect(toastBadge.dataset.engine).toBe('elevenlabs');
+      expect(document.getElementById('voice-toast-badge')?.textContent).toBe('elevenlabs');
+      expect(document.getElementById('voice-toast-badge')?.dataset.engine).toBe('elevenlabs');
 
       // 3. Piper engine
       act(() => {
@@ -253,8 +245,8 @@ describe('VoiceHud and declarative voice system', () => {
           },
         });
       });
-      expect(toastBadge.textContent).toBe('piper');
-      expect(toastBadge.dataset.engine).toBe('piper');
+      expect(document.getElementById('voice-toast-badge')?.textContent).toBe('piper');
+      expect(document.getElementById('voice-toast-badge')?.dataset.engine).toBe('piper');
 
       // 4. Null engine hides badge
       act(() => {
@@ -268,7 +260,7 @@ describe('VoiceHud and declarative voice system', () => {
           },
         });
       });
-      expect(toastBadge.classList.contains('hidden')).toBe(true);
+      expect(document.getElementById('voice-toast-badge')).toBeNull();
 
       // 5. Speaking without reply hides toast
       act(() => {
@@ -283,13 +275,12 @@ describe('VoiceHud and declarative voice system', () => {
           },
         });
       });
-      expect(toast.classList.contains('hidden')).toBe(true);
+      expect(document.getElementById('voice-toast')).toBeNull();
     });
 
     it('handles idle and error transitions by resetting HUD and restoring volume', () => {
       renderVoiceSystem();
       const headerVoice = document.getElementById('header-voice')!;
-      const toast = document.getElementById('voice-toast')!;
 
       // Active speaking
       act(() => {
@@ -304,7 +295,7 @@ describe('VoiceHud and declarative voice system', () => {
         });
       });
       expect(headerVoice.classList.contains('visible')).toBe(true);
-      expect(toast.classList.contains('visible')).toBe(true);
+      expect(document.getElementById('voice-toast')).not.toBeNull();
       expect(window.audioManager?.isDucked).toBe(true);
 
       // Transition to idle
@@ -320,8 +311,7 @@ describe('VoiceHud and declarative voice system', () => {
         });
       });
       expect(headerVoice.classList.contains('visible')).toBe(false);
-      expect(toast.classList.contains('visible')).toBe(false);
-      expect(toast.classList.contains('hidden')).toBe(true);
+      expect(document.getElementById('voice-toast')).toBeNull();
       expect(window.audioManager?.isDucked).toBe(false);
 
       // Active listening -> error transition
@@ -407,7 +397,6 @@ describe('VoiceHud and declarative voice system', () => {
 
     it('supports tap-to-dismiss for caption toast without reopening during the same turn', () => {
       renderVoiceSystem();
-      const toast = document.getElementById('voice-toast')!;
 
       act(() => {
         useDisplayStore.setState({
@@ -421,13 +410,13 @@ describe('VoiceHud and declarative voice system', () => {
         });
       });
 
-      expect(toast.classList.contains('visible')).toBe(true);
+      const toast = document.getElementById('voice-toast')!;
+      expect(toast).not.toBeNull();
 
       // User clicks toast to dismiss
       fireEvent.click(toast);
       expect(window.voiceHUD?.turnDismissed).toBe(true);
-      expect(toast.classList.contains('visible')).toBe(false);
-      expect(toast.classList.contains('hidden')).toBe(true);
+      expect(document.getElementById('voice-toast')).toBeNull();
 
       // Same turn speaking update does NOT reopen toast
       act(() => {
@@ -441,7 +430,7 @@ describe('VoiceHud and declarative voice system', () => {
           },
         });
       });
-      expect(toast.classList.contains('visible')).toBe(false);
+      expect(document.getElementById('voice-toast')).toBeNull();
 
       // Fresh turn in listening state resets turnDismissed
       act(() => {

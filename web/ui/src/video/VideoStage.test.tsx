@@ -375,7 +375,7 @@ describe('VideoStage Declarative Suite', () => {
           fireEvent.playing(video);
           fireEvent.loadedData(video);
         });
-        expect(video.style.opacity).toBe('0');
+        expect(video.classList.contains('opacity-0')).toBe(true);
         expect(primarySlot.querySelector('.video-stream-spinner')).not.toBeNull();
         expect(primarySlot.querySelector('.video-stream-spinner.fade-out')).toBeNull();
 
@@ -383,7 +383,7 @@ describe('VideoStage Declarative Suite', () => {
         act(() => {
           vi.advanceTimersByTime(80);
         });
-        expect(video.style.opacity).toBe('0');
+        expect(video.classList.contains('opacity-0')).toBe(true);
         expect(primarySlot.querySelector('.video-stream-spinner.fade-out')).toBeNull();
 
         // Present a valid varied frame -> video reveals and spinner fades out
@@ -391,7 +391,7 @@ describe('VideoStage Declarative Suite', () => {
         act(() => {
           vi.advanceTimersByTime(80);
         });
-        expect(video.style.opacity).toBe('');
+        expect(video.classList.contains('opacity-0')).toBe(false);
         expect(primarySlot.querySelector('.video-stream-spinner.fade-out')).not.toBeNull();
 
         act(() => {
@@ -418,7 +418,7 @@ describe('VideoStage Declarative Suite', () => {
 
       const primarySlot = document.getElementById('video-primary-slot')!;
       const video = primarySlot.querySelector('video') as HTMLVideoElement;
-      expect(video.style.opacity).toBe('');
+      expect(video.classList.contains('opacity-0')).toBe(false);
 
       act(() => {
         fireEvent.playing(video);
@@ -516,8 +516,8 @@ describe('VideoStage Declarative Suite', () => {
           Object.defineProperty(v, 'videoWidth', { configurable: true, value: 640 });
           Object.defineProperty(v, 'videoHeight', { configurable: true, value: 480 });
         }
-        expect(primaryVideo.style.opacity).toBe('0');
-        expect(pipVideo.style.opacity).toBe('0');
+        expect(primaryVideo.classList.contains('opacity-0')).toBe(true);
+        expect(pipVideo.classList.contains('opacity-0')).toBe(true);
 
         // Verify valid frame hides posters and reveals both videos cleanly
         frameValid = true;
@@ -526,8 +526,8 @@ describe('VideoStage Declarative Suite', () => {
         });
         expect(primarySlot.querySelector('img.video-stream-poster')).toBeNull();
         expect(pipSlot.querySelector('img.video-stream-poster')).toBeNull();
-        expect(primaryVideo.style.opacity).toBe('');
-        expect(pipVideo.style.opacity).toBe('');
+        expect(primaryVideo.classList.contains('opacity-0')).toBe(false);
+        expect(pipVideo.classList.contains('opacity-0')).toBe(false);
 
         // Raw poster_url fallback when cache misses
         frameValid = false;
@@ -1433,8 +1433,8 @@ describe('VideoStage Declarative Suite', () => {
       expect(focusBtn2.getAttribute('aria-pressed')).toBe('true');
       expect(tile2.style.width).toBe('100%');
       expect(tile2.style.height).toBe('100%');
-      expect(tile1.style.opacity).toBe('0');
-      expect(tile1.style.pointerEvents).toBe('none');
+      expect(tile1.classList.contains('opacity-0')).toBe(true);
+      expect(tile1.classList.contains('pointer-events-none')).toBe(true);
       expect(tile1.classList.contains('is-obscured')).toBe(true);
       expect(video2.muted).toBe(false);
       expect(video1.muted).toBe(true);
