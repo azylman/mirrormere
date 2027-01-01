@@ -3,6 +3,7 @@ import { Card } from '@azylman/aerial-ui/card';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { Popover } from '@azylman/aerial-ui/popover';
+import { Separator } from '@azylman/aerial-ui/separator';
 import { Text } from '@azylman/aerial-ui/text';
 import { Toggle, ToggleGroup } from '@azylman/aerial-ui/toggle';
 import type { RefObject } from 'react';
@@ -27,9 +28,9 @@ const MOON_ICON = <Icon name="moon" size={17} className="settings-option-icon" /
 const AUTO_ICON = <MaskIcon src={themeAutoUrl} size={17} className="settings-option-icon" />;
 const GRID_ICON = <Icon name="grid" size={20} className="settings-action-icon" />;
 const CHEVRON_ICON = (
-  <span className="shrink-0 text-ink-muted inline-flex">
+  <Text as="span" tone="muted" className="inline-flex shrink-0">
     <Icon name="chevron-right" size={18} className="settings-action-chevron" />
-  </span>
+  </Text>
 );
 
 const POPOVER_COLLISION_AVOIDANCE = {
@@ -87,7 +88,7 @@ export function HeaderSettingsPopover({
             initialFocus={openedByKeyboard}
             finalFocus={openedByKeyboard ? anchorRef : false}
           >
-            <div className="flex w-74 max-w-[calc(100vw-32px)] flex-col gap-3 p-3.5 font-sans text-ink [contain:layout_style]">
+            <div className="flex w-72 max-w-full flex-col gap-3 p-3.5 contain-layout contain-style">
               <div className="settings-section flex flex-col gap-2.5">
                 <div className="settings-section-header flex items-center justify-between gap-2 px-0.5">
                   <Text as="span" size="xs" weight="bold" tone="muted" uppercase className="settings-section-label">Theme</Text>
@@ -108,7 +109,7 @@ export function HeaderSettingsPopover({
                     type="button"
                     value="day"
                     pressed={override === 'day'}
-                    className={`settings-theme-option${override === 'day' ? ' active' : ''}`}
+                    className="settings-theme-option"
                     onClick={() => {
                       onSelectTheme('day');
                     }}
@@ -121,7 +122,7 @@ export function HeaderSettingsPopover({
                     type="button"
                     value="night"
                     pressed={override === 'night'}
-                    className={`settings-theme-option${override === 'night' ? ' active' : ''}`}
+                    className="settings-theme-option"
                     onClick={() => {
                       onSelectTheme('night');
                     }}
@@ -134,7 +135,7 @@ export function HeaderSettingsPopover({
                     type="button"
                     value="auto"
                     pressed={override === null}
-                    className={`settings-theme-option${override === null ? ' active' : ''}`}
+                    className="settings-theme-option"
                     onClick={onResetAuto}
                   >
                     {AUTO_ICON}
@@ -144,7 +145,8 @@ export function HeaderSettingsPopover({
               </div>
 
               {allowLayoutEdit ? (
-                <div className="settings-section settings-section-divider flex flex-col gap-2.5 border-t border-border pt-3">
+                <div className="settings-section settings-section-divider flex flex-col gap-2.5">
+                  <Separator />
                   <Card
                     id="header-layout-btn"
                     variant="recessed"
