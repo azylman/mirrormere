@@ -62,10 +62,11 @@ export function ScreenIndicator({
   };
 
   const dots = Array.from({ length: visible ? total : 0 }, (_, i) => i);
+  const indicatorClass = `screen-indicator${!visible && hidden ? ' paused' : ''} z-[var(--ae-z-sticky)] mt-2 mb-0 ${visible ? 'inline-flex' : 'hidden'} min-h-8 items-center justify-center gap-1.5 self-center touch-none select-none [contain:layout] transition-opacity ease-out motion-reduce:transition-none`;
   return (
     <div
       id="screen-indicator"
-      className={visible ? 'screen-indicator z-20 mt-2 mb-0 inline-flex h-4 items-center justify-center gap-1.5 self-center border-none bg-transparent p-0 shadow-none touch-none select-none [contain:layout] transition-opacity ease-out motion-reduce:transition-none' : `screen-indicator${hidden ? ' paused' : ''} z-20 mt-2 mb-0 hidden h-4 items-center justify-center gap-1.5 self-center border-none bg-transparent p-0 shadow-none touch-none select-none [contain:layout] transition-opacity ease-out motion-reduce:transition-none`}
+      className={indicatorClass}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
@@ -78,14 +79,14 @@ export function ScreenIndicator({
           size="sm"
           iconOnly
           touchTarget
-          className={i === active ? 'screen-indicator-dot screen-dot active group h-full min-w-9' : 'screen-indicator-dot screen-dot group h-full min-w-9'}
+          className={i === active ? 'screen-indicator-dot screen-dot active group' : 'screen-indicator-dot screen-dot group'}
           aria-label={`Screen ${i + 1} of ${total}`}
           aria-current={i === active ? 'step' : 'false'}
           data-screen-index={i}
           onClick={() => { onSelect(i); }}
         >
           <span
-            className={`screen-indicator-pill pointer-events-none relative flex h-2 w-6.5 shrink-0 items-center justify-center will-change-[transform,opacity] transition-[transform,opacity] ease-out motion-reduce:transition-none${i === active ? ' opacity-100 group-hover:scale-105' : ' opacity-40 group-hover:scale-110 group-hover:opacity-75'}`}
+            className={`screen-indicator-pill pointer-events-none relative flex h-2 w-6.5 shrink-0 items-center justify-center will-change-[transform,opacity] transition ease-out motion-reduce:transition-none${i === active ? ' opacity-100 group-hover:scale-105' : ' opacity-40 group-hover:scale-110 group-hover:opacity-75'}`}
             aria-hidden="true"
           >
             <span
@@ -106,7 +107,7 @@ export function ScreenIndicator({
           size="sm"
           touchTarget
           pressed={pinned}
-          className={pinned ? 'screen-indicator-pin active h-full min-w-9' : 'screen-indicator-pin h-full min-w-9'}
+          className={pinned ? 'screen-indicator-pin active' : 'screen-indicator-pin'}
           aria-label={pinned ? 'Unpin screen rotation' : 'Pin current screen'}
           data-pinned={pinned ? 'true' : 'false'}
           onClick={onTogglePin}

@@ -37,8 +37,8 @@ export type DisplayStore = DisplayData & DisplayActions;
 
 export function readInitialThemeFromDOM(doc?: Document): 'day' | 'night' {
   const d = doc ?? (typeof document !== 'undefined' ? document : undefined);
-  const raw = d?.documentElement.dataset.theme ?? d?.body.dataset.theme;
-  return raw === 'night' ? 'night' : 'day';
+  const raw = d?.documentElement.dataset.theme ?? d?.documentElement.dataset.ssrTheme ?? d?.body.dataset.theme;
+  return raw === 'dark' || raw === 'night' ? 'night' : 'day';
 }
 
 const initialData: DisplayData = {
