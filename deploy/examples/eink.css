@@ -229,6 +229,19 @@ div[data-widget-type="calendar-grid"] .cf-edge-event {
   color: #000000 !important;
 }
 
+div[data-widget-type="calendar-grid"] .cf-event .cf-event-tinted,
+div[data-widget-type="calendar-grid"] .cf-event .cf-event-solid-bg,
+div[data-widget-type="calendar-grid"] .cf-event .cf-event-fg,
+div[data-widget-type="calendar-grid"] .cf-day-event .cf-event-tinted,
+div[data-widget-type="calendar-grid"] .cf-day-event .cf-event-solid-bg,
+div[data-widget-type="calendar-grid"] .cf-day-event .cf-event-fg {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: inherit !important;
+}
+
 div[data-widget-type="calendar-grid"] .cf-owner-chip,
 div[data-widget-type="calendar-grid"] .cf-member-chip {
   background: #ffffff !important;

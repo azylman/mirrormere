@@ -138,7 +138,7 @@ export function CalendarWeekView({
     weekVM?.timeline_markers?.length || weekVM?.hour_markers?.length
   );
   const inferredTimeFormat = inferTimeFormat(weekVM);
-  const marginLeftClass = hasTimelineMarkers ? 'ml-13' : undefined;
+  const marginLeftClass = hasTimelineMarkers ? 'ml-9' : undefined;
   const weekGridColClass = hasTimelineMarkers ? 'col-start-2' : 'col-start-1';
   const collapsedGaps: CollapsedHoursGap[] = weekVM?.collapsed_gaps ?? [];
   const canSelectDay = activeView === 'week' || activeView === '5day';
@@ -163,7 +163,7 @@ export function CalendarWeekView({
           <div
             className="cf-week-body grid flex-1 min-h-0 gap-x-1 relative"
             style={{
-              gridTemplateColumns: hasTimelineMarkers ? '3rem minmax(0, 1fr)' : 'minmax(0, 1fr)',
+              gridTemplateColumns: hasTimelineMarkers ? '2rem minmax(0, 1fr)' : 'minmax(0, 1fr)',
               gridTemplateRows: 'auto minmax(0, 1fr)',
             }}
           >
@@ -206,7 +206,7 @@ export function CalendarWeekView({
                 return (
                   <section
                     key={day.date}
-                    className={`cf-day row-start-1 row-span-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid min-w-0 min-h-0 px-0.5 py-1 border-0 shadow-none overflow-hidden relative ${daySurfaceClass}${
+                    className={`cf-day row-start-1 row-span-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid min-w-0 min-h-0 px-0.5 py-0.5 border-0 shadow-none overflow-hidden relative ${daySurfaceClass}${
                       day.is_weekend ? ' cf-weekend' : ''
                     }${specialClass}`}
                     data-date={day.date}
@@ -227,7 +227,7 @@ export function CalendarWeekView({
                           />
                         }
                       >
-                        <div className="flex min-h-[44px] w-full flex-col items-center pb-1.5">
+                        <div className="flex min-h-[40px] w-full flex-col items-center py-0.5">
                           <div
                             className={`cf-day-weekday text-xs font-extrabold uppercase tracking-wide${
                               day.is_today ? ' text-accent' : ' text-ink-muted'
@@ -289,7 +289,7 @@ export function CalendarWeekView({
                       </div>
                     )}
 
-                    <div className="cf-day-canvas relative min-h-0 mt-1.5">
+                    <div className="cf-day-canvas relative min-h-0 mt-1">
                       {collapsedGaps.map((gap, gapIdx) => (
                         <div
                           key={`${gap.start_hour}-${gap.end_hour}-${gapIdx}`}

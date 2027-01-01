@@ -425,7 +425,7 @@ export function CalendarGridWidget({
 
   return (
     <div
-      className={`widget-calendar-grid widget-calendar-family cf-view-${activeView} flex flex-col flex-1 min-h-0 w-full h-full touch-pan-y`}
+      className={`widget-calendar-grid widget-calendar-family cf-view-${activeView} flex flex-col flex-1 min-h-0 w-full h-full p-2.5 touch-pan-y`}
       data-widget-id={id}
       data-widget-type="calendar-grid"
       data-default-view={defaultView}
