@@ -111,12 +111,13 @@ describe('applyThemeToDOM', () => {
     delete document.body.dataset.theme;
   });
 
-  it('sets data-theme and dark/light classes on html only, clears stale body/app attrs, and updates meta theme-color', () => {
+  it('sets data-theme="dark"|"light" and dark/light classes on html only, clears stale body/app attrs, and updates meta theme-color', () => {
     document.body.dataset.theme = 'day';
     appEl.dataset.theme = 'day';
 
     applyThemeToDOM('night', document);
-    expect(document.documentElement.dataset.theme).toBe('night');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(document.documentElement.classList.contains('light')).toBe(false);
     expect(document.body.dataset.theme).toBeUndefined();
@@ -124,7 +125,8 @@ describe('applyThemeToDOM', () => {
     expect(meta.getAttribute('content')).toBe('#181825');
 
     applyThemeToDOM('day', document);
-    expect(document.documentElement.dataset.theme).toBe('day');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.documentElement.style.colorScheme).toBe('light');
     expect(document.documentElement.classList.contains('light')).toBe(true);
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(document.body.dataset.theme).toBeUndefined();
@@ -151,15 +153,17 @@ describe('applyThemeToDOM', () => {
       applyThemeToDOM('night', document);
       expect(observer.takeRecords()).toHaveLength(0);
 
-      // Switching theme writes data-theme, class, and meta content in one mutation each.
+      // Switching theme writes data-theme, style (colorScheme), class, and meta content in one mutation each.
       applyThemeToDOM('day', document);
       const records = observer.takeRecords();
       expect(records.map((r) => [r.target, r.attributeName])).toEqual([
         [document.documentElement, 'data-theme'],
+        [document.documentElement, 'style'],
         [document.documentElement, 'class'],
         [meta, 'content'],
       ]);
-      expect(document.documentElement.dataset.theme).toBe('day');
+      expect(document.documentElement.dataset.theme).toBe('light');
+      expect(document.documentElement.style.colorScheme).toBe('light');
       expect(document.documentElement.classList.contains('light')).toBe(true);
       expect(document.documentElement.classList.contains('dark')).toBe(false);
       expect(meta.getAttribute('content')).toBe('#eff1f5');
@@ -202,7 +206,7 @@ describe('useTheme hook', () => {
     const harness = container.querySelector('#theme-harness') as HTMLDivElement;
     expect(harness.dataset.active).toBe('day');
     expect(harness.dataset.override).toBe('none');
-    expect(document.documentElement.dataset.theme).toBe('day');
+    expect(document.documentElement.dataset.theme).toBe('light');
     expect(document.documentElement.classList.contains('light')).toBe(true);
     expect(document.documentElement.classList.contains('dark')).toBe(false);
 
@@ -212,7 +216,7 @@ describe('useTheme hook', () => {
     expect(harness.dataset.active).toBe('night');
     expect(harness.dataset.override).toBe('night');
     expect(window.localStorage.getItem(STORAGE_KEY_THEME_OVERRIDE)).toBe('night');
-    expect(document.documentElement.dataset.theme).toBe('night');
+    expect(document.documentElement.dataset.theme).toBe('dark');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(document.documentElement.classList.contains('light')).toBe(false);
 
