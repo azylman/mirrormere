@@ -385,10 +385,10 @@ export interface CalendarDayEventCardProps {
   inferredTimeFormat?: string | undefined;
   onOpenModal: (ev: FamilyEvent, startDate?: string, endDate?: string) => void;
   eventFlair?: boolean;
-  hasTightSuccessor?: boolean;
+  nextEventGapPct?: number | null;
 }
 
-export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat, onOpenModal, eventFlair = true, hasTightSuccessor = false }: CalendarDayEventCardProps) {
+export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat, onOpenModal, eventFlair = true, nextEventGapPct = null }: CalendarDayEventCardProps) {
   const startDisplay = formatEventTime(ev.start, inferredTimeFormat) || ev.start;
   const endDisplay = formatEventTime(ev.end, inferredTimeFormat) || ev.end;
   const minuteBadge = getStartMinuteBadge(ev.start);
@@ -396,7 +396,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
   const hasOwnerDots = ownerDotColors.length > 1;
   const flair = eventFlair ? detectEventFlair(ev.title) : null;
   const posStyle: CSSProperties = {
-    top: `${ev.top_pct}%`, height: `${ev.height_pct}%`, minHeight: hasTightSuccessor ? '1.25rem' : '2.25rem',
+    top: `${ev.top_pct}%`, height: `${ev.height_pct}%`, minHeight: nextEventGapPct !== null ? `max(1.25rem, min(2.25rem, ${nextEventGapPct}%))` : '2.25rem',
     left: `calc(${ev.left_pct}% + 1px)`, width: `calc(${ev.width_pct}% - 2px)`,
   };
   const cardStyle: Record<string, string> = {};

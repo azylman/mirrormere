@@ -29,16 +29,19 @@ import type {
   ViewMode,
 } from './types';
 
-// Keep non-adjacent short cards expanded (2.25rem); avoid bleeding under back-to-back cards on short canvases.
-function hasTightSameLaneSuccessor(ev: FamilyDayEvent, dayEvents: FamilyDayEvent[]): boolean {
+// Returns % distance from ev.top_pct to the next horizontally overlapping event, or null if none.
+function nextSameLaneTopGapPct(ev: FamilyDayEvent, dayEvents: FamilyDayEvent[]): number | null {
   const evRight = ev.left_pct + ev.width_pct;
   const evBottom = ev.top_pct + ev.height_pct;
-  const minClearanceBottom = ev.top_pct + 6;
-  return dayEvents.some((other) => {
-    if (other.id === ev.id) return false;
+  let minGap: number | null = null;
+  for (const other of dayEvents) {
+    if (other.id === ev.id) continue;
     const overlapsX = other.left_pct < evRight && ev.left_pct < other.left_pct + other.width_pct;
-    return overlapsX && other.top_pct >= evBottom - 0.01 && other.top_pct < minClearanceBottom;
-  });
+    if (!overlapsX || other.top_pct < evBottom - 0.01) continue;
+    const gap = Math.round((other.top_pct - ev.top_pct) * 100) / 100;
+    if (minGap === null || gap < minGap) minGap = gap;
+  }
+  return minGap;
 }
 
 function inferTimeFormat(weekVM?: FamilyViewModel): string | undefined {
@@ -339,7 +342,7 @@ export function CalendarWeekView({
                           key={ev.id} ev={ev} dayDate={day.date} members={members}
                           inferredTimeFormat={inferredTimeFormat} onOpenModal={onOpenModal}
                           eventFlair={eventFlair}
-                          hasTightSuccessor={hasTightSameLaneSuccessor(ev, dayEvents)}
+                          nextEventGapPct={nextSameLaneTopGapPct(ev, dayEvents)}
                         />
                       ))}
                     </div>

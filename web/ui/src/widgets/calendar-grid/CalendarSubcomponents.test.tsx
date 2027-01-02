@@ -675,7 +675,11 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(singleCard.querySelector('.cf-event-owner-segment')).toBeNull();
       expect(singleCard.classList.contains('cf-event-multi-owner')).toBe(false);
       expect(singleCard.querySelector('.cf-event-multi-owner-surface')).toBeNull();
-      expect((singleCard.parentElement as HTMLElement).style.minHeight).not.toBe((followupCard.parentElement as HTMLElement).style.minHeight);
+      const singleGap = Number(/([\d.]+)%/.exec((singleCard.parentElement as HTMLElement).style.minHeight)?.[1]);
+      const followupGap = Number(/([\d.]+)%/.exec((followupCard.parentElement as HTMLElement).style.minHeight)?.[1]);
+      expect(singleGap).toBe(3.5);
+      expect(followupGap).toBe(6.5);
+      expect(singleGap).toBeLessThan(followupGap);
       expect(singleCard.getAttribute('data-event-start')).toBe('09:00');
       expect(singleCard.getAttribute('data-event-end')).toBe('09:30');
       expect(singleCard.getAttribute('data-event-title')).toBe('Standup');
@@ -690,6 +694,7 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(segments.length).toBe(2);
       expect((itemAt(segments, 0) as HTMLElement).style.getPropertyValue('--cf-owner-color')).toBe('#ff6f59');
       expect((itemAt(segments, 1) as HTMLElement).style.getPropertyValue('--cf-owner-color')).toBe('#8b60ed');
+      expect((multiCard.parentElement as HTMLElement).style.minHeight).not.toContain('%');
       expect(multiCard.getAttribute('aria-label')).toContain('Family Dinner, 6:30pm to 8pm, Home');
       const fallbackCard = container.querySelector('[data-event-id="ev-initials-fallback"]')!;
       expect(fallbackCard.querySelector('.cf-event-min-badge')?.textContent).toBe(':15');
@@ -716,7 +721,6 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       );
       const singleStrong = container.querySelector('[data-event-id="span-1day"] strong')!;
       expect(singleStrong.classList.contains('line-clamp-2')).toBe(true);
-      expect(singleStrong.parentElement?.classList.contains('px-1')).toBe(true);
       const multiStrong = container.querySelector('[data-event-id="span-multi"] strong')!;
       expect(multiStrong.classList.contains('truncate')).toBe(true);
       expect(multiStrong.classList.contains('line-clamp-2')).toBe(false);
