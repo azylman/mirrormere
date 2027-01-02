@@ -346,8 +346,8 @@ func assertMealieViewOwnersAndRedaction(t *testing.T, view *FamilyViewModel) {
 
 	privEv, privDate := findViewEvent(view, "priv_shared_ev")
 	_ = privDate
-	if privEv == nil || privEv.Title != "Busy" || len(privEv.Owners) != 2 {
-		t.Errorf("expected private shared calendar event to be redacted and retain both owners without narrowing by raw title, got %+v", privEv)
+	if privEv == nil || privEv.Title != "Busy" || len(privEv.Owners) != 2 || privEv.Color != "#3D405B" || !slices.Equal(privEv.Colors, []string{"#2563EB", "#EC4899"}) {
+		t.Errorf("expected private shared calendar event to be redacted, retain both owners and member colors, and use sharedColor, got %+v", privEv)
 	}
 }
 

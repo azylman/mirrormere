@@ -283,7 +283,7 @@ func assignFamilyEventOwners(fe *FamilyEvent, claimed map[string]bool, members [
 			fe.Patterns = append(fe.Patterns, m.Pattern)
 		}
 	}
-	if len(fe.Colors) > 0 {
+	if len(fe.Colors) == 1 {
 		fe.Color = fe.Colors[0]
 	} else {
 		fe.Color = sharedColor

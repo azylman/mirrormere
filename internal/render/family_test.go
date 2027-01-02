@@ -69,34 +69,35 @@ func findViewEvent(view *FamilyViewModel, evID string) (*FamilyEvent, string) {
 }
 
 type buildFamilyViewExpectations struct {
-	daysCount        int
-	rangeStart       string
-	rangeEnd         string
-	rangeLabel       string
-	today            string
-	memberCount      int
-	memberInitial    string
-	memberPattern    string
-	dayTimedCount    map[int]int
-	dayAllDayCount   map[int]int
-	dayOverflow      map[int]int
-	dayIsToday       map[int]bool
-	dayIsWeekend     map[int]bool
-	eventOwners      map[string][]string
-	eventColors      map[string]string
-	eventTextColors  map[string]string
-	eventPatterns    map[string]string
-	eventRedacted    map[string]string
-	eventStart       map[string]string
-	eventDay         map[string]string
-	eventDates       map[string][]string
-	eventNoDates     map[string][]string
-	spanEvents       []FamilySpanEvent
-	dayEventPos      map[string]FamilyDayEvent
-	earlyEventsCount map[int]int
-	lateEventsCount  map[int]int
-	hourMarkers      []string
-	timelineMarkers  []TimelineMarker
+	daysCount         int
+	rangeStart        string
+	rangeEnd          string
+	rangeLabel        string
+	today             string
+	memberCount       int
+	memberInitial     string
+	memberPattern     string
+	dayTimedCount     map[int]int
+	dayAllDayCount    map[int]int
+	dayOverflow       map[int]int
+	dayIsToday        map[int]bool
+	dayIsWeekend      map[int]bool
+	eventOwners       map[string][]string
+	eventColors       map[string]string
+	eventMemberColors map[string][]string
+	eventTextColors   map[string]string
+	eventPatterns     map[string]string
+	eventRedacted     map[string]string
+	eventStart        map[string]string
+	eventDay          map[string]string
+	eventDates        map[string][]string
+	eventNoDates      map[string][]string
+	spanEvents        []FamilySpanEvent
+	dayEventPos       map[string]FamilyDayEvent
+	earlyEventsCount  map[int]int
+	lateEventsCount   map[int]int
+	hourMarkers       []string
+	timelineMarkers   []TimelineMarker
 }
 
 type buildFamilyViewTestCase struct {
@@ -134,7 +135,14 @@ func buildFamilyViewBasicCases() []buildFamilyViewTestCase {
 				mkCalEv("evt_shared_1", "alpha-personal", "Shared Soccer", "2026-09-27T14:00:00Z", "2026-09-27T15:00:00Z", false),
 				mkCalEv("evt_shared_1", "soccer", "Shared Soccer", "2026-09-27T14:00:00Z", "2026-09-27T15:00:00Z", false),
 			),
-			exp: buildFamilyViewExpectations{daysCount: 7, dayTimedCount: map[int]int{0: 1}, eventOwners: map[string][]string{"evt_shared_1": {"Alpha", "Kid"}}},
+			exp: buildFamilyViewExpectations{
+				daysCount:         7,
+				dayTimedCount:     map[int]int{0: 1},
+				eventOwners:       map[string][]string{"evt_shared_1": {"Alpha", "Kid"}},
+				eventColors:       map[string]string{"evt_shared_1": "#3D405B"},
+				eventMemberColors: map[string][]string{"evt_shared_1": {"#E07A5F", "#81B29A"}},
+				eventTextColors:   map[string]string{"evt_shared_1": "#ffffff"},
+			},
 		},
 		{
 			name: "private calendar redaction",
@@ -433,6 +441,22 @@ func assertDayExpectations(t *testing.T, view *FamilyViewModel, exp buildFamilyV
 	}
 }
 
+func assertEventMemberColors(t *testing.T, view *FamilyViewModel, want map[string][]string) {
+	t.Helper()
+	for evID, wantColors := range want {
+		found, foundDate := findViewEvent(view, evID)
+		_ = foundDate
+		if found == nil || len(found.Colors) != len(wantColors) {
+			t.Fatalf("event %q colors = %v, want %v", evID, found, wantColors)
+		}
+		for i, c := range wantColors {
+			if found.Colors[i] != c {
+				t.Errorf("event %q colors[%d] = %q, want %q", evID, i, found.Colors[i], c)
+			}
+		}
+	}
+}
+
 func assertEventProperties(t *testing.T, view *FamilyViewModel, exp buildFamilyViewExpectations) {
 	t.Helper()
 	for evID, wantOwners := range exp.eventOwners {
@@ -454,6 +478,7 @@ func assertEventProperties(t *testing.T, view *FamilyViewModel, exp buildFamilyV
 			t.Errorf("event %q color = %v, want %q", evID, found, wantColor)
 		}
 	}
+	assertEventMemberColors(t, view, exp.eventMemberColors)
 	for evID, wantTextColor := range exp.eventTextColors {
 		found, foundDate := findViewEvent(view, evID)
 		_ = foundDate
