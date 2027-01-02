@@ -21,12 +21,25 @@ import { computeNowIndicatorPct, formatFullDateLabel, resolveConfiguredSpecialDa
 import type {
   CollapsedHoursGap,
   FamilyDay,
+  FamilyDayEvent,
   FamilyEvent,
   FamilyMember,
   FamilySpanEvent,
   FamilyViewModel,
   ViewMode,
 } from './types';
+
+// Keep non-adjacent short cards expanded (2.25rem); avoid bleeding under back-to-back cards on short canvases.
+function hasTightSameLaneSuccessor(ev: FamilyDayEvent, dayEvents: FamilyDayEvent[]): boolean {
+  const evRight = ev.left_pct + ev.width_pct;
+  const evBottom = ev.top_pct + ev.height_pct;
+  const minClearanceBottom = ev.top_pct + 6;
+  return dayEvents.some((other) => {
+    if (other.id === ev.id) return false;
+    const overlapsX = other.left_pct < evRight && ev.left_pct < other.left_pct + other.width_pct;
+    return overlapsX && other.top_pct >= evBottom - 0.01 && other.top_pct < minClearanceBottom;
+  });
+}
 
 function inferTimeFormat(weekVM?: FamilyViewModel): string | undefined {
   if (weekVM?.time_format) return weekVM.time_format;
@@ -321,11 +334,12 @@ export function CalendarWeekView({
                       {day.is_today && (
                         <CalendarNowIndicator activeView={activeView} weekVM={weekVM} />
                       )}
-                      {day.events?.map((ev) => (
+                      {day.events?.map((ev, _, dayEvents) => (
                         <CalendarDayEventCard
                           key={ev.id} ev={ev} dayDate={day.date} members={members}
                           inferredTimeFormat={inferredTimeFormat} onOpenModal={onOpenModal}
                           eventFlair={eventFlair}
+                          hasTightSuccessor={hasTightSameLaneSuccessor(ev, dayEvents)}
                         />
                       ))}
                     </div>

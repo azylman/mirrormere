@@ -385,9 +385,10 @@ export interface CalendarDayEventCardProps {
   inferredTimeFormat?: string | undefined;
   onOpenModal: (ev: FamilyEvent, startDate?: string, endDate?: string) => void;
   eventFlair?: boolean;
+  hasTightSuccessor?: boolean;
 }
 
-export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat, onOpenModal, eventFlair = true }: CalendarDayEventCardProps) {
+export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat, onOpenModal, eventFlair = true, hasTightSuccessor = false }: CalendarDayEventCardProps) {
   const startDisplay = formatEventTime(ev.start, inferredTimeFormat) || ev.start;
   const endDisplay = formatEventTime(ev.end, inferredTimeFormat) || ev.end;
   const minuteBadge = getStartMinuteBadge(ev.start);
@@ -395,7 +396,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
   const hasOwnerDots = ownerDotColors.length > 1;
   const flair = eventFlair ? detectEventFlair(ev.title) : null;
   const posStyle: CSSProperties = {
-    top: `${ev.top_pct}%`, height: `${ev.height_pct}%`, minHeight: '2.25rem',
+    top: `${ev.top_pct}%`, height: `${ev.height_pct}%`, minHeight: hasTightSuccessor ? '1.25rem' : '2.25rem',
     left: `calc(${ev.left_pct}% + 1px)`, width: `calc(${ev.width_pct}% - 2px)`,
   };
   const cardStyle: Record<string, string> = {};
@@ -415,7 +416,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
       >
         <span className={`relative flex size-full flex-wrap content-start gap-x-4 box-border${toneClass ? ` ${toneClass}` : ''}${multiOwnerSurfaceClass}`}>
           {hasOwnerDots ? (
-            <span className="cf-event-owner-bar pointer-events-none absolute inset-y-0 left-0 flex w-1 flex-col overflow-hidden rounded-l-md" aria-hidden="true">
+            <span className="cf-event-owner-bar pointer-events-none absolute inset-y-0 left-0 flex w-1 flex-col gap-px overflow-hidden rounded-l-md bg-surface" aria-hidden="true">
               {ownerDotColors.map((color, idx) => (
                 <span key={idx} className="cf-event-owner-segment flex-1" style={color ? ({ '--cf-owner-color': color } as CSSProperties) : undefined} />
               ))}

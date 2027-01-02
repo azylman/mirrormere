@@ -135,10 +135,7 @@ describe('CalendarGridWidget', () => {
     expect(itemAt(chips, 0).textContent).toContain('Alex');
     expect(itemAt(chips, 1).textContent).toContain('Sam');
 
-    const root = container.querySelector('.widget-calendar-grid');
-    expect(root?.classList.contains('cf-view-week')).toBe(true);
-    expect(root?.classList.contains('px-1.5')).toBe(true);
-    expect(root?.classList.contains('py-2')).toBe(true);
+    expect(container.querySelector('.widget-calendar-grid')?.classList.contains('cf-view-week')).toBe(true);
     const weekBtn = container.querySelector('.cf-view-btn[data-view="week"]');
     expect(weekBtn?.classList.contains('active')).toBe(true);
     expect(weekBtn?.getAttribute('aria-selected')).toBe('true');

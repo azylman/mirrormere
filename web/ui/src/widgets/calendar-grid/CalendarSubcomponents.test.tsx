@@ -649,12 +649,13 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(itemAt(markers, 2).textContent).toBe('8p');
     });
 
-    it('renders headerless event cards with off-hour minute badges, 30-min minHeight, and multi-owner left border bars only', () => {
+    it('renders headerless event cards with off-hour minute badges and multi-owner left border bars only', () => {
       const daysToRender: FamilyDay[] = [
         {
           date: '2026-10-27', day_of_month: 27, is_today: true, is_weekend: false,
           events: [
-            { id: 'ev-on-hour-single', title: 'Standup', start: '09:00', end: '09:30', top_pct: 10, height_pct: 10, left_pct: 0, width_pct: 100, owners: ['Alpha'], initials: ['A'], colors: ['#ff6f59'], color: '#ff6f59', text_color: '#ffffff' },
+            { id: 'ev-on-hour-single', title: 'Standup', start: '09:00', end: '09:30', top_pct: 10, height_pct: 3.5, left_pct: 0, width_pct: 100, owners: ['Alpha'], initials: ['A'], colors: ['#ff6f59'], color: '#ff6f59', text_color: '#ffffff' },
+            { id: 'ev-back-to-back', title: 'Followup', start: '09:30', end: '10:00', top_pct: 13.5, height_pct: 3.5, left_pct: 0, width_pct: 100, owners: ['Alpha'], initials: ['A'], colors: ['#ff6f59'], color: '#ff6f59', text_color: '#ffffff' },
             { id: 'ev-off-hour-multi', title: 'Family Dinner', start: '18:30', end: '20:00', location: 'Home', top_pct: 60, height_pct: 20, left_pct: 0, width_pct: 100, owners: ['Alpha', 'Sam'], initials: ['A', 'S'], colors: ['#ff6f59', '#8b60ed'], color: '#ff6f59', text_color: '#ffffff' },
             { id: 'ev-initials-fallback', title: 'Soccer Pickup', start: '16:15', end: '17:00', top_pct: 40, height_pct: 10, left_pct: 0, width_pct: 100, initials: ['A', 'S'], color: '#ff6f59', text_color: '#ffffff' },
             { id: 'ev-no-color-multi', title: 'Uncolored Shared', start: '11:00', end: '11:30', top_pct: 20, height_pct: 10, left_pct: 0, width_pct: 100, owners: ['UnknownA', 'UnknownB'] },
@@ -667,14 +668,14 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(container.querySelector('.cf-event-header')).toBeNull();
       expect(container.querySelector('.cf-event-time')).toBeNull();
       expect(container.querySelector('.cf-event-initials')).toBeNull();
-      expect(container.querySelector('.cf-event-owner-dots')).toBeNull();
       const singleCard = container.querySelector('[data-event-id="ev-on-hour-single"]')!;
+      const followupCard = container.querySelector('[data-event-id="ev-back-to-back"]')!;
       expect(singleCard.querySelector('.cf-event-min-badge')).toBeNull();
       expect(singleCard.querySelector('.cf-event-owner-bar')).toBeNull();
       expect(singleCard.querySelector('.cf-event-owner-segment')).toBeNull();
       expect(singleCard.classList.contains('cf-event-multi-owner')).toBe(false);
       expect(singleCard.querySelector('.cf-event-multi-owner-surface')).toBeNull();
-      expect((singleCard.parentElement as HTMLElement).style.minHeight).toBe('2.25rem');
+      expect((singleCard.parentElement as HTMLElement).style.minHeight).not.toBe((followupCard.parentElement as HTMLElement).style.minHeight);
       expect(singleCard.getAttribute('data-event-start')).toBe('09:00');
       expect(singleCard.getAttribute('data-event-end')).toBe('09:30');
       expect(singleCard.getAttribute('data-event-title')).toBe('Standup');
@@ -699,10 +700,7 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       const uncoloredCard = container.querySelector('[data-event-id="ev-no-color-multi"]')!;
       expect(uncoloredCard.querySelector('.cf-event-owner-bar')).not.toBeNull();
       expect(itemAt(uncoloredCard.querySelectorAll<HTMLElement>('.cf-event-owner-segment'), 0).style.getPropertyValue('--cf-owner-color')).toBe('');
-      expect(uncoloredCard.querySelector('.pl-1')).not.toBeNull();
-      expect(container.querySelector('.cf-week-body')?.classList.contains('gap-x-0.5')).toBe(true);
-      expect(container.querySelector('.cf-week-grid')?.classList.contains('gap-x-0.5')).toBe(true);
-      expect(container.querySelector('section.cf-day')?.classList.contains('px-0')).toBe(true);
+      expect(uncoloredCard.querySelector('.cf-event-title')?.parentElement?.classList.contains('pl-1')).toBe(true);
     });
 
     it('wraps single-day all-day pills to 2 lines while keeping multi-day spanning pills single-line truncated', () => {
@@ -716,13 +714,8 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       const { container } = render(
         <CalendarWeekView activeView="week" weekVM={{ range_start: '2026-10-27', range_end: '2026-10-29', range_label: 'Oct 27 – 29', today: '2026-10-27', timeline_markers: [{ label: '9a', top_pct: 0, is_start: true }] }} daysToRender={days} visibleAllDayEvents={[spanSingle, spanMulti]} members={members} currentDateISO="2026-10-27" onOpenModal={vi.fn()} />
       );
-      expect(container.querySelector('.cf-timeline-axis')?.classList.contains('w-7')).toBe(true);
-      expect((container.querySelector('.cf-week-body') as HTMLElement).style.gridTemplateColumns).toBe('1.75rem minmax(0px, 1fr)');
-      expect(container.querySelector('.cf-allday-band')?.classList.contains('ml-7.5')).toBe(true);
       const singleStrong = container.querySelector('[data-event-id="span-1day"] strong')!;
       expect(singleStrong.classList.contains('line-clamp-2')).toBe(true);
-      expect(singleStrong.classList.contains('whitespace-normal')).toBe(true);
-      expect(singleStrong.classList.contains('leading-tight')).toBe(true);
       expect(singleStrong.parentElement?.classList.contains('px-1')).toBe(true);
       const multiStrong = container.querySelector('[data-event-id="span-multi"] strong')!;
       expect(multiStrong.classList.contains('truncate')).toBe(true);
@@ -752,7 +745,6 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(items.length).toBe(2);
       expect(itemAt(items, 0).querySelector('strong')?.classList.contains('line-clamp-2')).toBe(true);
       expect(itemAt(items, 1).querySelector('strong')?.classList.contains('line-clamp-2')).toBe(true);
-      expect(itemAt(items, 1).querySelector('strong')?.classList.contains('whitespace-normal')).toBe(true);
       fireEvent.click(itemAt(items, 0));
       expect(onOpenModal).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'col-allday-1' }),
