@@ -711,6 +711,7 @@ describe('YtMusicWidget', () => {
     expect(container.querySelector('.vol-wrap')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
     expect(container.querySelector('#vol-slider')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
     expect(container.querySelector('#speaker-bar')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
+    expect(container.querySelector('#speaker-bar')?.getAttribute('data-scrollable')).toBe('true');
     expect(container.querySelector('#search-input')?.hasAttribute('data-prevent-screen-swipe')).toBe(true);
   });
 

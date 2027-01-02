@@ -102,13 +102,14 @@ const DevicePillStrip = memo(function DevicePillStrip({
       variant="segmented"
       size="sm"
       touchTarget
+      scrollable
       value={[activeEntityId]}
       onValueChange={(next) => {
         onSelect(next[0] ?? activeEntityId);
       }}
       aria-label="Cast devices"
       data-prevent-screen-swipe=""
-      className="cast-pill-strip min-w-0 flex-1 touch-pan-x gap-1 overflow-x-auto overscroll-contain"
+      className="cast-pill-strip min-w-0 flex-1 gap-1"
     >
       {devices.map((device) => {
         const dotState = statusDotClass(device.state);

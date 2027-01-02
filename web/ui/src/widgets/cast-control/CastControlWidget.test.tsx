@@ -474,6 +474,7 @@ describe('CastControlWidget', () => {
 
     const pillStrip = container.querySelector('.cast-pill-strip')!;
     expect(pillStrip.hasAttribute('data-prevent-screen-swipe')).toBe(true);
+    expect(pillStrip.getAttribute('data-scrollable')).toBe('true');
     expect(container.querySelector('.cast-offline-badge')?.textContent).toBe('Reconnecting');
 
     const pills = Array.from(container.querySelectorAll('.cast-pill'));
