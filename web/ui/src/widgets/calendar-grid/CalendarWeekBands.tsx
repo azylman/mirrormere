@@ -11,9 +11,9 @@ import flairMovieUrl from '../../assets/icons/flair-movie.svg';
 import flairSportsUrl from '../../assets/icons/flair-sports.svg';
 import utensilsUrl from '../../assets/icons/utensils.svg';
 import type { CSSProperties, ReactElement } from 'react';
+import { getContrastTone } from './colorContrast';
 import { formatCompactTimeLabel, formatEventTime, parseTimeMinutes, stripMealiePrefix } from './dateUtils';
 import type { FamilyDay, FamilyDayEvent, FamilyEvent, FamilyMember, FamilySpanEvent, FamilyViewModel, TimelineMarker, ViewMode } from './types';
-
 export type EventFlair = 'birthday' | 'party' | 'dentist' | 'movie' | 'flight' | 'sports' | 'holiday';
 
 function escapeRegExp(str: string): string {
@@ -150,7 +150,7 @@ function MealiePillContent({ location, title }: { location?: string | undefined;
     <>
       <img src={location} alt="" className="size-6 rounded-md object-cover shrink-0 shadow-sm" />
       <MaskIcon src={utensilsUrl} size={12} className="cf-mealie-icon" />
-      <strong className="truncate text-xs font-bold">{stripMealiePrefix(title)}</strong>
+      <strong className="min-w-0 truncate text-xs font-bold">{stripMealiePrefix(title)}</strong>
     </>
   );
 }
@@ -164,19 +164,16 @@ export interface CalendarAllDayBandProps {
 // Tone classes live on the inner element so Card's @layer utilities defaults
 // don't override @layer components (.cf-event-tinted, etc.) in kiosk mode;
 // deploy/examples/eink.css resets them so outer .cf-event/.cf-day-event rules win.
-function buildEventTone(
-  ev: FamilyEvent,
-  isMealie: boolean,
-  gridColumn?: string,
-): { style: CSSProperties | undefined; toneClass: string } {
+function buildEventTone(ev: FamilyEvent, isMealie: boolean, gridColumn?: string): { style: CSSProperties | undefined; toneClass: string; contrastTone: 'dark' | 'light' | undefined } {
   const vars: Record<string, string> = {};
   if (gridColumn) vars.gridColumn = gridColumn;
   if (ev.color) vars['--cf-event-color'] = ev.color;
+  const contrastTone = !ev.text_color && isMealie && ev.color ? getContrastTone(ev.color) : undefined;
   if (ev.text_color) vars['--cf-event-fg'] = ev.text_color;
   const toneClass = ev.color && !isMealie
     ? TINTED_EVENT_CLASS
     : `${ev.color ? 'cf-event-solid-bg' : ''}${ev.text_color ? ' cf-event-fg' : ''}`.trim();
-  return { style: Object.keys(vars).length > 0 ? vars : undefined, toneClass };
+  return { style: Object.keys(vars).length > 0 ? vars : undefined, toneClass, contrastTone };
 }
 
 export function CalendarAllDayBand({
@@ -199,11 +196,7 @@ export function CalendarAllDayBand({
           const spanEndDay = ev.col_span > 1
             ? daysToRender[Math.min(daysToRender.length - 1, ev.start_col + ev.col_span - 2)]?.date || weekVM?.days?.[Math.min(weekVM.days.length - 1, ev.start_col + ev.col_span - 2)]?.date || ev.end
             : ev.end;
-          const { style, toneClass } = buildEventTone(
-            ev,
-            isMealie,
-            activeView === 'day' ? '1 / span 1' : `${ev.start_col} / span ${ev.col_span}`,
-          );
+          const { style, toneClass, contrastTone } = buildEventTone(ev, isMealie, activeView === 'day' ? '1 / span 1' : `${ev.start_col} / span ${ev.col_span}`);
           return (
             <Card
               key={ev.id} interactive variant="recessed" padding="none"
@@ -212,10 +205,10 @@ export function CalendarAllDayBand({
               data-event-location={ev.location} data-event-description={ev.description}
               data-mealie-decorated={isMealie ? 'true' : undefined} data-flair={flair || undefined}
               style={style}
-              render={<button type="button" aria-label={`${ev.title} (All Day)`} onClick={() => { onOpenModal(ev, spanStartDay, spanEndDay); }} />}
+              render={<button type="button" aria-label={`${stripMealiePrefix(ev.title)} (All Day)`} onClick={() => { onOpenModal(ev, spanStartDay, spanEndDay); }} />}
             >
-              <span className={`flex size-full min-w-0 items-center gap-1.5 px-1.5 py-0.5${toneClass ? ` ${toneClass}` : ''}`}>
-                {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : <strong className="truncate text-xs font-bold">{stripMealiePrefix(ev.title)}</strong>}
+              <span data-contrast={contrastTone} className={`flex size-full min-w-0 items-center gap-1.5 px-1.5 py-0.5${toneClass ? ` ${toneClass}` : ''}`}>
+                {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : <strong className="min-w-0 truncate text-xs font-bold">{stripMealiePrefix(ev.title)}</strong>}
               </span>
               <PatternOutlineOverlay pattern={ev.pattern} />
               {flair && renderEventFlairWatermark(flair, true)}
@@ -238,9 +231,9 @@ export function CalendarAllDayBand({
               const mealieImg = resolveMealieEventImage(ev);
               const isMealie = Boolean(mealieImg);
               const flair = eventFlair && !isMealie ? detectEventFlair(ev.title) : null;
-              const { style, toneClass } = buildEventTone(ev, isMealie);
+              const { style, toneClass, contrastTone } = buildEventTone(ev, isMealie);
               return (
-                <Card key={ev.id} variant="recessed" padding="none" className="cf-edge-band cf-allday-band-local flex flex-col gap-0.5 shrink-0">
+                <div key={ev.id} className="cf-edge-band cf-allday-band-local flex flex-col gap-0.5 shrink-0">
                   <Card
                     interactive variant="recessed" padding="none"
                     className={`cf-event cf-allday cf-event-clickable${flair ? ` cf-flair-${flair}` : ''}${eventPatternClass(ev.pattern)} relative touch-manipulation`}
@@ -248,15 +241,15 @@ export function CalendarAllDayBand({
                     data-event-location={ev.location} data-event-description={ev.description}
                     data-mealie-decorated={isMealie ? 'true' : undefined} data-flair={flair || undefined}
                     style={style}
-                    render={<button type="button" title={ev.title} aria-label={`${ev.title} (All Day)`} onClick={() => { onOpenModal(ev, day.date); }} />}
+                    render={<button type="button" title={ev.title} aria-label={`${stripMealiePrefix(ev.title)} (All Day)`} onClick={() => { onOpenModal(ev, day.date); }} />}
                   >
-                    <span className={`flex size-full min-w-0 items-center gap-1.5 px-1 py-0.5${toneClass ? ` ${toneClass}` : ''}`}>
-                      {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : <strong className="truncate text-xs font-bold">{stripMealiePrefix(ev.title)}</strong>}
+                    <span data-contrast={contrastTone} className={`flex size-full min-w-0 items-center gap-1.5 px-1 py-0.5${toneClass ? ` ${toneClass}` : ''}`}>
+                      {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : <strong className="min-w-0 truncate text-xs font-bold">{stripMealiePrefix(ev.title)}</strong>}
                     </span>
                     <PatternOutlineOverlay pattern={ev.pattern} />
                     {flair && renderEventFlairWatermark(flair, true)}
                   </Card>
-                </Card>
+                </div>
               );
             })}
           </div>
@@ -292,17 +285,19 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
           {(isEarly ? day.early_events : day.late_events)?.map((ev) => {
             const startDisplay = formatEventTime(ev.start, inferredTimeFormat) || ev.start;
             const colorVars: Record<string, string> = {};
+            const contrastTone = !ev.text_color && ev.color ? getContrastTone(ev.color) : undefined;
             if (ev.color) colorVars['--cf-event-bg'] = ev.color;
             if (ev.text_color) colorVars['--cf-event-fg'] = ev.text_color;
             return (
-              <Card key={ev.id} variant="recessed" padding="none" className={`cf-edge-band ${isEarly ? 'cf-early-band' : 'cf-late-band'} flex flex-col gap-0.5 shrink-0`}>
+              <div key={ev.id} className={`cf-edge-band ${isEarly ? 'cf-early-band' : 'cf-late-band'} flex flex-col gap-0.5 shrink-0`}>
                 <Card
                   interactive padding="none"
                   className={`cf-edge-event cf-event-clickable${eventPatternClass(ev.pattern)} relative touch-manipulation${ev.color ? ' cf-event-edge-bg' : ''}${ev.text_color ? ' cf-event-fg' : ''}`}
                   data-event-id={ev.id} data-event-title={ev.title} data-event-start={ev.start}
                   data-event-end={ev.end} data-event-location={ev.location} data-event-description={ev.description}
+                  data-contrast={contrastTone}
                   style={Object.keys(colorVars).length > 0 ? colorVars : undefined}
-                  render={<button type="button" title={`${isEarly ? 'Early event' : 'Late event'}: ${startDisplay} ${ev.title}${ev.location ? ` (${ev.location})` : ''}`} aria-label={`${isEarly ? 'Early event' : 'Late event'}: ${ev.title} at ${startDisplay}`} onClick={() => { onOpenModal(ev, day.date); }} />}
+                  render={<button type="button" title={`${isEarly ? 'Early event' : 'Late event'}: ${startDisplay} ${ev.title}${ev.location ? ` (${ev.location})` : ''}`} aria-label={`${isEarly ? 'Early event' : 'Late event'}: ${stripMealiePrefix(ev.title)} at ${startDisplay}${ev.location ? `, ${ev.location}` : ''}`} onClick={() => { onOpenModal(ev, day.date); }} />}
                 >
                   <span className="block px-1 py-0.5">
                     <strong className="block truncate text-xs font-bold">
@@ -311,7 +306,7 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
                   </span>
                   <PatternOutlineOverlay pattern={ev.pattern} />
                 </Card>
-              </Card>
+              </div>
             );
           })}
         </div>
@@ -427,7 +422,7 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
             {minuteBadge ? <span className="cf-event-min-badge font-mono tabular-nums mr-0.5">{minuteBadge}</span> : null}
             {ev.title}
           </strong>
-          {ev.location ? <small className="cf-event-location block flex-none w-full box-border pl-1.5 pr-1 text-xs opacity-90 truncate">{ev.location}</small> : null}
+          {ev.location ? <small className="cf-event-location block flex-none w-full box-border pl-1.5 pr-1 text-xs truncate">{ev.location}</small> : null}
           <PatternOutlineOverlay pattern={ev.pattern} />
           {flair && renderEventFlairWatermark(flair)}
         </span>
@@ -455,6 +450,7 @@ function CalendarDayMealBar({ meals, dayDate, onOpenModal }: { meals?: FamilyEve
     <div className="cf-day-meal-bar cf-day-meal-col flex flex-col gap-1 min-w-0 shrink-0" data-date={dayDate}>
       {meals.map((ev) => {
         const imgSrc = resolveMealieEventImage(ev);
+        const hasImg = Boolean(imgSrc);
         const cleanTitle = stripMealiePrefix(ev.title);
         return (
           <div key={ev.id} className="min-h-32 h-32 flex flex-col">
@@ -464,15 +460,15 @@ function CalendarDayMealBar({ meals, dayDate, onOpenModal }: { meals?: FamilyEve
               data-event-id={ev.id} data-event-title={ev.title} data-event-allday="true"
               data-event-location={ev.location} data-event-image-url={imgSrc}
               data-event-description={ev.description} data-mealie-decorated="true"
-              render={<button type="button" title={ev.title} aria-label={ev.title} onClick={() => { onOpenModal(ev, dayDate); }} />}
+              render={<button type="button" title={ev.title} aria-label={`Dinner: ${cleanTitle}`} onClick={() => { onOpenModal(ev, dayDate); }} />}
             >
               {imgSrc && <img src={imgSrc} alt="" className="cf-mealie-photo absolute inset-0 size-full object-cover block z-0" />}
-              <div className="absolute top-1.5 left-1.5 z-[var(--ae-z-sticky)] pointer-events-none">
-                <Badge tone="media" className="cf-mealie-pill">Dinner</Badge>
-              </div>
-              <div className="cf-mealie-scrim bg-linear-to-t from-media-scrim to-transparent absolute inset-x-0 bottom-0 px-2 pt-5 pb-2 flex items-end pointer-events-none">
-                <Text as="span" size="xs" weight="bold" tone="media" className="cf-mealie-title line-clamp-3 break-words">{cleanTitle}</Text>
-              </div>
+              <span className="absolute top-1.5 left-1.5 z-[var(--ae-z-sticky)] pointer-events-none">
+                <Badge tone={hasImg ? 'media' : 'accent'} className="cf-mealie-pill">Dinner</Badge>
+              </span>
+              <span className={`${hasImg ? 'cf-mealie-scrim bg-linear-to-t from-media-scrim to-transparent ' : ''}absolute inset-x-0 bottom-0 px-2 pt-5 pb-2 flex items-end pointer-events-none`}>
+                <Text as="span" size="xs" weight="bold" tone={hasImg ? 'media' : 'default'} className="cf-mealie-title line-clamp-3 break-words">{cleanTitle}</Text>
+              </span>
               <PatternOutlineOverlay pattern={ev.pattern} />
             </Card>
           </div>

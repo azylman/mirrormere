@@ -56,6 +56,15 @@ export function formatDayLabel(d: Date): string {
   return `${FULL_WEEKDAYS[d.getDay()]}, ${SHORT_MONTHS[d.getMonth()]} ${d.getDate()}`;
 }
 
+const FULL_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+});
+export function formatFullDateLabel(isoDate?: string): string {
+  if (!isoDate || !/^\d{4}-\d{2}-\d{2}/.test(isoDate)) return '';
+  const d = parseISODate(isoDate);
+  return Number.isNaN(d.getTime()) ? '' : FULL_DATE_FORMATTER.format(d);
+}
+
 export function formatRangeLabel(start: Date, end: Date): string {
   if (start.getFullYear() === end.getFullYear()) {
     if (start.getMonth() === end.getMonth()) {

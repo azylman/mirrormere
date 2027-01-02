@@ -376,7 +376,11 @@ describe('VideoStage Declarative Suite', () => {
           fireEvent.loadedData(video);
         });
         expect(video.classList.contains('opacity-0')).toBe(true);
-        expect(primarySlot.querySelector('.video-stream-spinner')).not.toBeNull();
+        const spinnerOverlay = primarySlot.querySelector('.video-stream-spinner');
+        expect(spinnerOverlay).not.toBeNull();
+        expect(spinnerOverlay?.getAttribute('role')).toBe('status');
+        expect(spinnerOverlay?.getAttribute('aria-live')).toBe('polite');
+        expect(spinnerOverlay?.querySelector('[data-tone="media"]')).not.toBeNull();
         expect(primarySlot.querySelector('.video-stream-spinner.fade-out')).toBeNull();
 
         // Advance one poll cycle while still green

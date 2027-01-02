@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactElement } from 'react';
 import { Badge } from '@azylman/aerial-ui/badge';
+import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { Dialog } from '@azylman/aerial-ui/dialog';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
@@ -11,6 +12,7 @@ import {
   resolveMealieEventImage,
   type EventFlair,
 } from './CalendarWeekBands';
+import { getContrastTone } from './colorContrast';
 import { stripMealiePrefix } from './dateUtils';
 import type { FamilyEvent } from './types';
 import birthdayBanner from './assets/flair-birthday.svg';
@@ -118,15 +120,29 @@ export function CalendarEventModal({
               <Dialog.Title className="cf-modal-title min-w-0 break-words">
                 {modalTitle}
               </Dialog.Title>
-              <Dialog.Close className="cf-dialog-close" aria-label="Close" />
+              <Dialog.Close
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    touchTarget
+                    aria-label="Close"
+                    className="cf-dialog-close"
+                  />
+                }
+              >
+                <Icon name="x" size={16} />
+              </Dialog.Close>
             </Dialog.Header>
             <Dialog.Body className="flex flex-col gap-2.5">
 
             {/* Date & Time */}
             {modalDateTimeDisplay ? (
-              <div className="cf-modal-time flex items-center gap-1.5">
+              <div className="cf-modal-time flex items-center gap-1.5 min-w-0">
                 <Icon name="clock" size={14} className="cf-modal-icon" />
-                <Text as="span" size="sm" tone="muted">{modalDateTimeDisplay}</Text>
+                <Text as="span" size="sm" tone="muted" className="min-w-0 break-words">{modalDateTimeDisplay}</Text>
               </div>
             ) : null}
 
@@ -140,9 +156,9 @@ export function CalendarEventModal({
                 />
               </div>
             ) : event.location?.trim() && !isMealieImageSource(event.location) ? (
-              <div className="cf-modal-location flex items-center gap-1.5">
+              <div className="cf-modal-location flex items-center gap-1.5 min-w-0">
                 <MaskIcon src={mapPinUrl} size={14} className="cf-modal-icon" />
-                <Text as="span" size="sm" tone="muted">{event.location}</Text>
+                <Text as="span" size="sm" tone="muted" className="min-w-0 break-words">{event.location}</Text>
               </div>
             ) : null}
 
@@ -157,23 +173,30 @@ export function CalendarEventModal({
                   const initial =
                     event.initials?.[i] || (ownerName ? ownerName.charAt(0).toUpperCase() : '');
                   const color = event.colors?.[i] || event.color;
+                  const contrastTone = getContrastTone(color);
                   const pattern = event.patterns?.[i] || event.pattern || 'solid';
                   const chipContent = (
                     <>
                       <span
-                        className="cf-modal-owner-badge cf-owner-dot-fill inline-flex items-center justify-center size-4.5 rounded-full"
+                        className="cf-modal-owner-badge cf-owner-dot-fill inline-flex items-center justify-center size-5 shrink-0 rounded-full"
+                        data-contrast={contrastTone}
                         style={color ? ({ '--cf-owner-color': color } as CSSProperties) : undefined}
                       >
-                        <Text as="span" size="xs" weight="bold">{initial}</Text>
+                        {initial}
                       </span>
-                      {ownerName && <span className="cf-modal-owner-name">{ownerName}</span>}
+                      {ownerName && (
+                        <span className="cf-modal-owner-name min-w-0 max-w-48 truncate">
+                          {ownerName}
+                        </span>
+                      )}
                     </>
                   );
+                  const chipKey = `${ownerName}-${initial}-${i}`;
                   const badge = (
                     <Badge
-                      key={pattern === 'outline' ? undefined : i}
+                      key={pattern === 'outline' ? undefined : chipKey}
                       tone="neutral"
-                      className={`cf-modal-owner-chip cf-pattern-${pattern}`}
+                      className={`cf-modal-owner-chip cf-pattern-${pattern} min-w-0`}
                     >
                       {chipContent}
                     </Badge>
@@ -181,7 +204,7 @@ export function CalendarEventModal({
                   if (pattern === 'outline') {
                     return (
                       <span
-                        key={i}
+                        key={chipKey}
                         className="inline-flex rounded-full outline-2 outline-dashed outline-ink outline-offset-1"
                       >
                         {badge}
@@ -219,7 +242,12 @@ export function CalendarEventModal({
                   padding="none"
                   className="cf-modal-description"
                 >
-                  <div className={`overflow-y-auto overscroll-contain break-words whitespace-pre-wrap px-3 py-2 ${isMealie ? 'max-h-80' : 'max-h-30'}`}>
+                  <div
+                    role="region"
+                    aria-label="Event description"
+                    tabIndex={0}
+                    className={`overflow-y-auto overscroll-contain break-words whitespace-pre-wrap px-3 py-2 ${isMealie ? 'max-h-80' : 'max-h-30'}`}
+                  >
                     <Text as="span" size={isMealie ? 'sm' : 'xs'} tone="muted">
                       {desc}
                     </Text>
