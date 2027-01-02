@@ -120,6 +120,9 @@ describe('HomeAssistantWidget', () => {
 
     const { container } = render(<HomeAssistantWidget id="ha-sections" type="home-assistant" />);
     expect(container.querySelector('.ha-title')?.textContent).toBe('Downstairs Tablet');
+    expect(container.querySelector('main')).toBeNull();
+    const content = container.querySelector('section.ha-content');
+    expect(content?.getAttribute('aria-label')).toBe('Downstairs Tablet');
     const sections = container.querySelectorAll('.ha-section');
     expect(sections.length).toBe(2);
     expect(itemAt(sections, 0).querySelector('.ha-section-title')?.textContent).toBe('Living Room');
@@ -162,6 +165,9 @@ describe('HomeAssistantWidget', () => {
 
     const { container } = render(<HomeAssistantWidget id="ha-cards" type="home-assistant" />);
     expect(container.querySelector('.ha-card-entities')).not.toBeNull();
+    const rowActions = container.querySelector('.ha-row-actions');
+    expect(rowActions?.classList.contains('flex-wrap')).toBe(true);
+    expect(rowActions?.classList.contains('gap-2')).toBe(true);
     expect(container.querySelector('.ha-card-title')?.textContent).toBe('Quick Toggles');
     expect(container.querySelector('.ha-card-grid')).not.toBeNull();
     expect(container.querySelector('[data-entity-id="switch.kitchen_fan"]')).not.toBeNull();
@@ -1196,8 +1202,11 @@ describe('HomeAssistantWidget', () => {
       service_data: { entity_id: 'switch.garden_fountain' },
     });
 
-    // 3. Camera with no image renders fallback container
-    expect(itemAt(picCards, 2).querySelector('.ha-picture-fallback')).not.toBeNull();
+    // 3. Camera with no image renders fallback container with media ink contrast
+    const fallback = itemAt(picCards, 2).querySelector('.ha-picture-fallback');
+    expect(fallback).not.toBeNull();
+    expect(fallback?.classList.contains('text-media-ink')).toBe(true);
+    expect(fallback?.querySelector('[data-tone]')?.getAttribute('data-tone')).toBe('media');
     setHaWidget('ha-pic-branches', {
       cards: [
         { type: 'picture-entity', entity: 'switch.cam_power', camera_image: 'camera.yard' },
