@@ -97,5 +97,14 @@
     border-left: 3.5px solid var(--cf-event-color);
     border-radius: var(--ae-radius-md);
     color: color-mix(in srgb, var(--cf-event-color) 44%, var(--ae-ink));
+
+    &.cf-event-multi-owner-surface {
+      border-left: 0;
+      padding-left: 4px;
+    }
+  }
+
+  .cf-event-owner-segment {
+    background-color: var(--cf-owner-color, var(--ae-accent));
   }
 }

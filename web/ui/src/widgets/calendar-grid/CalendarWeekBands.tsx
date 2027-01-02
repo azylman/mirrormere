@@ -1,7 +1,6 @@
 import { Badge } from '@azylman/aerial-ui/badge';
 import { Card } from '@azylman/aerial-ui/card';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
-import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { Text } from '@azylman/aerial-ui/text';
 import flairBirthdayUrl from '../../assets/icons/flair-birthday.svg';
 import flairDentistUrl from '../../assets/icons/flair-dentist.svg';
@@ -145,12 +144,12 @@ export function renderEventFlairWatermark(flair: EventFlair, isAllDay = false): 
   );
 }
 
-function MealiePillContent({ location, title }: { location?: string | undefined; title?: string }) {
+function MealiePillContent({ location, title, allowWrap = false }: { location?: string | undefined; title?: string; allowWrap?: boolean }) {
   return (
     <>
       <img src={location} alt="" className="size-6 rounded-md object-cover shrink-0 shadow-sm" />
       <MaskIcon src={utensilsUrl} size={12} className="cf-mealie-icon" />
-      <strong className="min-w-0 truncate text-xs font-bold">{stripMealiePrefix(title)}</strong>
+      <strong className={`min-w-0 text-xs font-bold${allowWrap ? ' line-clamp-2 whitespace-normal leading-tight break-words' : ' truncate'}`}>{stripMealiePrefix(title)}</strong>
     </>
   );
 }
@@ -183,12 +182,13 @@ export function CalendarAllDayBand({
   if (visibleAllDayEvents.length > 0) {
     return (
       <div
-        className={`cf-allday-band cf-week-allday-grid${ml} grid grid-flow-dense gap-1 pb-1 mb-1 border-b border-dashed border-border`}
+        className={`cf-allday-band cf-week-allday-grid${ml} grid grid-flow-dense gap-x-0.5 gap-y-1 pb-1 mb-1 border-b border-dashed border-border`}
         style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
       >
         {visibleAllDayEvents.map((ev) => {
           const mealieImg = resolveMealieEventImage(ev);
           const isMealie = Boolean(mealieImg);
+          const isSingleDay = ev.col_span === 1;
           const flair = eventFlair && !isMealie ? detectEventFlair(ev.title) : null;
           const spanStartDay = activeView === 'day'
             ? daysToRender[0]?.date || ev.start || currentDateISO
@@ -197,6 +197,8 @@ export function CalendarAllDayBand({
             ? daysToRender[Math.min(daysToRender.length - 1, ev.start_col + ev.col_span - 2)]?.date || weekVM?.days?.[Math.min(weekVM.days.length - 1, ev.start_col + ev.col_span - 2)]?.date || ev.end
             : ev.end;
           const { style, toneClass, contrastTone } = buildEventTone(ev, isMealie, activeView === 'day' ? '1 / span 1' : `${ev.start_col} / span ${ev.col_span}`);
+          const innerPadClass = isSingleDay ? 'px-1 py-0.5' : 'px-1.5 py-0.5';
+          const titleWrapClass = isSingleDay ? 'line-clamp-2 whitespace-normal leading-tight break-words' : 'truncate';
           return (
             <Card
               key={ev.id} interactive variant="recessed" padding="none"
@@ -207,8 +209,8 @@ export function CalendarAllDayBand({
               style={style}
               render={<button type="button" aria-label={`${stripMealiePrefix(ev.title)} (All Day)`} onClick={() => { onOpenModal(ev, spanStartDay, spanEndDay); }} />}
             >
-              <span data-contrast={contrastTone} className={`flex size-full min-w-0 items-center gap-1.5 px-1.5 py-0.5${toneClass ? ` ${toneClass}` : ''}`}>
-                {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : <strong className="min-w-0 truncate text-xs font-bold">{stripMealiePrefix(ev.title)}</strong>}
+              <span data-contrast={contrastTone} className={`flex size-full min-w-0 items-center gap-1.5 ${innerPadClass}${toneClass ? ` ${toneClass}` : ''}`}>
+                {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} allowWrap={isSingleDay} /> : <strong className={`min-w-0 ${titleWrapClass} text-xs font-bold`}>{stripMealiePrefix(ev.title)}</strong>}
               </span>
               <PatternOutlineOverlay pattern={ev.pattern} />
               {flair && renderEventFlairWatermark(flair, true)}
@@ -222,7 +224,7 @@ export function CalendarAllDayBand({
   if (daysToRender.some((d) => d.all_day && d.all_day.length > 0)) {
     return (
       <div
-        className={`cf-allday-band cf-week-allday-grid${ml} grid gap-1 pb-1 mb-1 border-b border-dashed border-border`}
+        className={`cf-allday-band cf-week-allday-grid${ml} grid gap-x-0.5 gap-y-1 pb-1 mb-1 border-b border-dashed border-border`}
         style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
       >
         {daysToRender.map((day) => (
@@ -244,7 +246,7 @@ export function CalendarAllDayBand({
                     render={<button type="button" title={ev.title} aria-label={`${stripMealiePrefix(ev.title)} (All Day)`} onClick={() => { onOpenModal(ev, day.date); }} />}
                   >
                     <span data-contrast={contrastTone} className={`flex size-full min-w-0 items-center gap-1.5 px-1 py-0.5${toneClass ? ` ${toneClass}` : ''}`}>
-                      {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} /> : <strong className="min-w-0 truncate text-xs font-bold">{stripMealiePrefix(ev.title)}</strong>}
+                      {isMealie ? <MealiePillContent location={mealieImg} title={ev.title} allowWrap /> : <strong className="min-w-0 line-clamp-2 whitespace-normal leading-tight break-words text-xs font-bold">{stripMealiePrefix(ev.title)}</strong>}
                     </span>
                     <PatternOutlineOverlay pattern={ev.pattern} />
                     {flair && renderEventFlairWatermark(flair, true)}
@@ -277,7 +279,7 @@ export function CalendarEdgeEventsBand({ edge, daysToRender, inferredTimeFormat,
     : 'pt-1 mt-1 border-t border-dashed border-border';
   return (
     <div
-      className={`cf-edge-band ${isEarly ? 'cf-week-early-grid' : 'cf-week-late-grid'}${ml} grid gap-1 ${edgeBorderClass}`}
+      className={`cf-edge-band ${isEarly ? 'cf-week-early-grid' : 'cf-week-late-grid'}${ml} grid gap-x-0.5 gap-y-1 ${edgeBorderClass}`}
       style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
     >
       {daysToRender.map((day) => (
@@ -340,7 +342,7 @@ export function CalendarTimelineAxis({ weekVM, timeFormat }: { weekVM?: FamilyVi
   const is12h = (timeFormat ?? weekVM?.time_format)?.toLowerCase() === '12h';
   const fmt = (label: string) => (is12h ? formatCompactTimeLabel(label, '12h') : label);
   return (
-    <div className="cf-timeline-axis row-start-1 row-span-2 col-start-1 grid grid-rows-subgrid w-8 py-0.5 shrink-0 select-none">
+    <div className="cf-timeline-axis row-start-1 row-span-2 col-start-1 grid grid-rows-subgrid w-7 py-0.5 shrink-0 select-none">
       <div className="cf-timeline-spacer" />
       <div className="cf-timeline-markers relative min-h-0 mt-1">
         {weekVM?.timeline_markers && weekVM.timeline_markers.length > 0 ? (
@@ -349,7 +351,7 @@ export function CalendarTimelineAxis({ weekVM, timeFormat }: { weekVM?: FamilyVi
             return (
               <span
                 key={idx}
-                className={`absolute right-1 ${alignClass} whitespace-nowrap pointer-events-none`}
+                className={`absolute right-0.5 ${alignClass} whitespace-nowrap pointer-events-none`}
                 style={{ top: `${marker.top_pct}%` }}
               >
                 <Text
@@ -367,7 +369,7 @@ export function CalendarTimelineAxis({ weekVM, timeFormat }: { weekVM?: FamilyVi
             );
           })
         ) : (
-          <div className="h-full flex flex-col justify-between text-right pr-1">
+          <div className="h-full flex flex-col justify-between text-right pr-0.5">
             {weekVM?.hour_markers?.map((marker, idx) => <Text as="span" key={idx} size="xs" weight="bold" tone="muted" mono tabular className="cf-hour-marker">{fmt(marker)}</Text>)}
           </div>
         )}
@@ -393,13 +395,14 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
   const hasOwnerDots = ownerDotColors.length > 1;
   const flair = eventFlair ? detectEventFlair(ev.title) : null;
   const posStyle: CSSProperties = {
-    top: `${ev.top_pct}%`, height: `${ev.height_pct}%`, minHeight: '1.25rem',
+    top: `${ev.top_pct}%`, height: `${ev.height_pct}%`, minHeight: '2.25rem',
     left: `calc(${ev.left_pct}% + 1px)`, width: `calc(${ev.width_pct}% - 2px)`,
   };
   const cardStyle: Record<string, string> = {};
   if (ev.color) cardStyle['--cf-event-color'] = ev.color;
   if (ev.text_color) cardStyle['--cf-event-fg'] = ev.text_color;
   const toneClass = ev.color ? TINTED_EVENT_CLASS : (ev.text_color ? 'cf-event-fg' : '');
+  const multiOwnerSurfaceClass = hasOwnerDots ? (ev.color ? ' cf-event-multi-owner-surface' : ' pl-1') : '';
   return (
     <div className="absolute box-border hover:z-[var(--ae-z-sticky)] active:z-[var(--ae-z-sticky)]" style={posStyle}>
       <Card
@@ -410,19 +413,19 @@ export function CalendarDayEventCard({ ev, dayDate, members, inferredTimeFormat,
         style={Object.keys(cardStyle).length > 0 ? cardStyle : undefined}
         render={<button type="button" title={`${startDisplay}–${endDisplay}: ${ev.title}${ev.location ? ` (${ev.location})` : ''}`} aria-label={`${ev.title}, ${startDisplay} to ${endDisplay}${ev.location ? `, ${ev.location}` : ''}`} onClick={() => { onOpenModal(ev, dayDate); }} />}
       >
-        <span className={`relative flex size-full flex-wrap content-start gap-x-4 box-border${toneClass ? ` ${toneClass}` : ''}`}>
-          <strong className="cf-event-title block overflow-hidden whitespace-normal [overflow-wrap:break-word] break-words leading-tight flex-none w-full box-border min-w-0 py-0.5 pl-1.5 pr-1 text-xs font-bold">
-            {hasOwnerDots ? (
-              <span className="cf-event-owner-dots float-right ml-1 mt-0.5 inline-flex items-center gap-0.5 pointer-events-none" aria-hidden="true">
-                {ownerDotColors.map((color, idx) => (
-                  <StatusDot key={idx} ring {...(color ? { color } : { tone: 'accent' })} className="cf-event-owner-dot" />
-                ))}
-              </span>
-            ) : null}
+        <span className={`relative flex size-full flex-wrap content-start gap-x-4 box-border${toneClass ? ` ${toneClass}` : ''}${multiOwnerSurfaceClass}`}>
+          {hasOwnerDots ? (
+            <span className="cf-event-owner-bar pointer-events-none absolute inset-y-0 left-0 flex w-1 flex-col overflow-hidden rounded-l-md" aria-hidden="true">
+              {ownerDotColors.map((color, idx) => (
+                <span key={idx} className="cf-event-owner-segment flex-1" style={color ? ({ '--cf-owner-color': color } as CSSProperties) : undefined} />
+              ))}
+            </span>
+          ) : null}
+          <strong className="cf-event-title block overflow-hidden whitespace-normal [overflow-wrap:break-word] break-words leading-tight flex-none w-full box-border min-w-0 py-0.5 pl-1 pr-0.5 text-xs font-bold">
             {minuteBadge ? <span className="cf-event-min-badge font-mono tabular-nums mr-0.5">{minuteBadge}</span> : null}
             {ev.title}
           </strong>
-          {ev.location ? <small className="cf-event-location block flex-none w-full box-border pl-1.5 pr-1 text-xs truncate">{ev.location}</small> : null}
+          {ev.location ? <small className="cf-event-location block flex-none w-full box-border pl-1 pr-0.5 text-xs truncate">{ev.location}</small> : null}
           <PatternOutlineOverlay pattern={ev.pattern} />
           {flair && renderEventFlairWatermark(flair)}
         </span>
@@ -482,7 +485,7 @@ export function CalendarWeekMealRow({ daysToRender, marginLeftClass, onOpenModal
   if (!daysToRender.some((d) => d.meals && d.meals.length > 0)) return null;
   return (
     <div
-      className={`cf-week-meal-row${marginLeftClass ? ` ${marginLeftClass}` : ''} grid gap-1 pt-1.5 mt-1.5 border-t border-dashed border-border shrink-0`}
+      className={`cf-week-meal-row${marginLeftClass ? ` ${marginLeftClass}` : ''} grid gap-x-0.5 gap-y-1 pt-1.5 mt-1.5 border-t border-dashed border-border shrink-0`}
       style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
     >
       {daysToRender.map((day) => (
