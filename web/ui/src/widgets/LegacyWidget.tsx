@@ -101,16 +101,16 @@ export function LegacyWidget({ id }: WidgetComponentProps) {
   }, [id, type, assetsBase, current, paused, reloads, timestamp]);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col">
+    <div className="flex h-full min-h-0 min-w-0 w-full flex-col">
       {loadState === 'loading' ? (
-        <Card className="h-full w-full">
+        <Card className="h-full min-w-0 w-full">
           <Skeleton variant="block" label="Loading widget" />
         </Card>
       ) : null}
       {loadState === 'error' ? (
-        <Card className="widget-card h-full w-full">
-          <Banner tone="danger">
-            <Text as="span" size="sm" tone="danger">
+        <Card className="widget-card h-full min-w-0 w-full">
+          <Banner tone="danger" role="alert">
+            <Text as="span" size="sm" tone="danger" className="break-words">
               Widget {id} unavailable
             </Text>
           </Banner>
@@ -119,7 +119,7 @@ export function LegacyWidget({ id }: WidgetComponentProps) {
       <div
         ref={host}
         data-legacy-host=""
-        className={loadState === 'ready' ? 'flex h-full min-h-0 w-full flex-col' : 'flex flex-col'}
+        className={loadState === 'ready' ? 'flex h-full min-h-0 min-w-0 w-full flex-col' : 'hidden'}
       />
     </div>
   );

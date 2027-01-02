@@ -226,14 +226,17 @@ describe('TasksWidget', () => {
 
     expect(summary?.textContent).toContain('1 left');
 
-    // Clicking already-done item does nothing
+    // Clicking already-done item does nothing and button is disabled
+    expect((item2 as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(item2);
     expect(fetchMock).not.toHaveBeenCalled();
 
-    // Click active item: immediately optimistic
+    // Click active item: immediately optimistic and remains enabled for undo
     fireEvent.click(item1);
 
     expect(fetchMock).not.toHaveBeenCalled();
+    expect((item1 as HTMLButtonElement).disabled).toBe(false);
+    expect(item1.getAttribute('aria-busy')).toBeNull();
     expect(item1.dataset.completing).toBe('true');
     expect(item1.dataset.pendingUndo).toBe('true');
     expect(item1.className).toContain('task-item-done');
@@ -250,6 +253,8 @@ describe('TasksWidget', () => {
       headers: { Accept: 'application/json' },
     });
 
+    expect((item1 as HTMLButtonElement).disabled).toBe(true);
+    expect(item1.getAttribute('aria-busy')).toBe('true');
     expect(item1.dataset.completing).toBe('true');
     expect(item1.dataset.pendingUndo).toBeUndefined();
     expect(item1.className).toContain('task-item-done');
@@ -264,7 +269,9 @@ describe('TasksWidget', () => {
       resolveFetch(new Response('{}', { status: 200 }));
     });
 
-    // In-flight completing attribute cleared, remains done
+    // In-flight completing attribute and aria-busy cleared, remains done and disabled
+    expect((item1 as HTMLButtonElement).disabled).toBe(true);
+    expect(item1.getAttribute('aria-busy')).toBeNull();
     expect(item1.dataset.completing).toBeUndefined();
     expect(item1.className).toContain('task-item-done');
     expect(summary?.textContent).toContain('All done');

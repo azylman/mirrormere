@@ -14,6 +14,7 @@ import weatherSunnyUrl from './assets/icons/weather-sunny.svg';
 export interface WeatherIconProps {
   name?: string | null;
   size?: number;
+  label?: string;
   className?: string;
 }
 
@@ -59,7 +60,7 @@ export function WeatherIconGlyph({ name }: { name?: string | null }) {
   const token = sanitizeWeatherToken(name);
   const toneClass = WEATHER_GLYPH_TONES[token] ?? 'text-ink-muted';
   return (
-    <foreignObject width={24} height={24}>
+    <foreignObject width={24} height={24} aria-hidden="true">
       <div className={`flex size-6 items-center justify-center ${toneClass}`}>
         <MaskIcon src={resolveWeatherIconUrl(token)} size={24} />
       </div>
@@ -81,6 +82,7 @@ function resolveWeatherIconUrl(name?: string | null): string {
 export function WeatherIcon({
   name,
   size = 20,
+  label,
   className,
 }: WeatherIconProps) {
   let s = typeof size === 'number' && !isNaN(size) && size > 0 ? Math.round(size) : 20;
@@ -95,6 +97,7 @@ export function WeatherIcon({
     <MaskIcon
       src={resolveWeatherIconUrl(safeToken)}
       size={s}
+      {...(label !== undefined ? { label } : {})}
       className={fullClass}
     />
   );
