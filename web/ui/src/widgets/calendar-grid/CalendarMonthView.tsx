@@ -5,7 +5,7 @@ import { IconBadge } from '@azylman/aerial-ui/icon-badge';
 import { StatusDot } from '@azylman/aerial-ui/status-dot';
 import { Text } from '@azylman/aerial-ui/text';
 import { detectDaySpecialStatus } from './CalendarWeekBands';
-import { resolveConfiguredSpecialDayLabel, stripMealiePrefix } from './dateUtils';
+import { formatFullDateLabel, resolveConfiguredSpecialDayLabel, stripMealiePrefix } from './dateUtils';
 import type { FamilyEvent, FamilyMember, FamilyMonthViewModel, ViewMode } from './types';
 
 export interface CalendarMonthViewProps {
@@ -23,6 +23,26 @@ const SPECIAL_MONTH_CLASS = {
   birthday: ' cf-special-birthday bg-accent-soft',
   holiday: ' cf-special-holiday bg-warn-soft',
 } as const;
+
+function buildMonthDayAriaLabel(
+  day: { day_of_month: number; is_today: boolean; is_current_month: boolean; events?: FamilyEvent[] | undefined; events_count?: number },
+  fullDateLabel: string,
+  specialStatus: 'birthday' | 'holiday' | null,
+  bdayPillText: string,
+): string {
+  const specialAriaText =
+    specialStatus === 'birthday' ? bdayPillText : specialStatus === 'holiday' ? 'Holiday' : '';
+  const eventCount = day.events?.length ?? day.events_count ?? 0;
+  return [
+    fullDateLabel,
+    day.is_today ? 'Today' : '',
+    !day.is_current_month ? 'adjacent month' : '',
+    specialAriaText,
+    eventCount > 0 ? `${eventCount} ${eventCount === 1 ? 'event' : 'events'}` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
 
 function resolveMonthDaySpecial(
   day: { date: string; events?: FamilyEvent[] | undefined; event_title?: string | undefined; special_label?: string | undefined },
@@ -62,7 +82,9 @@ export function CalendarMonthView({
 }: CalendarMonthViewProps) {
   return (
     <div
-      className={`cf-view-panel cf-view-month relative flex-1 min-h-0 flex-col${
+      role="region"
+      aria-label={monthVM?.month_label || 'Month calendar'}
+      className={`cf-view-panel cf-view-month relative flex-1 min-w-0 min-h-0 flex-col${
         activeView === 'month' ? ' flex' : ' hidden'
       }`}
     >
@@ -87,6 +109,13 @@ export function CalendarMonthView({
               );
               const firstEvent = day.events?.[0];
               const isClickable = Boolean(firstEvent || day.event_title);
+              const fullDateLabel = formatFullDateLabel(day.date) || `Day ${day.day_of_month}`;
+              const dayHeaderAriaLabel = buildMonthDayAriaLabel(
+                day,
+                fullDateLabel,
+                specialStatus,
+                bdayPillText,
+              );
               const openDayEvent = () => {
                 if (firstEvent) {
                   onOpenModal(firstEvent, day.date);
@@ -101,7 +130,7 @@ export function CalendarMonthView({
                     !day.is_current_month ? ' cf-other-month' : ''
                   }${day.is_today ? ' cf-today z-[var(--ae-z-sticky)] border-accent-border' : ' border-border'}${
                     day.is_weekend ? ' cf-weekend' : ''
-                  }${!specialStatus ? (day.is_weekend ? ' bg-surface-muted' : ' bg-surface') : ''}${
+                  }${!specialStatus ? (day.is_weekend || !day.is_current_month ? ' bg-surface-muted' : ' bg-surface') : ''}${
                     day.events_count && day.events_count > 0 ? ' cf-has-events' : ''
                   }${specialClass}`}
                   data-date={day.date}
@@ -113,45 +142,54 @@ export function CalendarMonthView({
                     <Button
                       type="button"
                       variant="ghost"
+                      tabIndex={-1}
                       className="cf-month-day-trigger absolute inset-0 h-full w-full"
-                      aria-label={firstEvent?.title || day.event_title || day.date}
+                      aria-label={`Open ${stripMealiePrefix(firstEvent?.title || day.event_title) || 'event'} on ${fullDateLabel}`}
                       onClick={openDayEvent}
                     />
                   )}
-                  <div className={`relative flex flex-col min-w-0 min-h-0 px-1 py-1 pointer-events-none${!day.is_current_month ? ' opacity-40' : ''}`}>
+                  <div className="relative flex flex-col min-w-0 min-h-0 px-1 py-1 pointer-events-none">
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="cf-month-day-header pointer-events-auto w-full justify-between"
+                      aria-label={dayHeaderAriaLabel}
+                      aria-current={day.is_today ? 'date' : undefined}
+                      className="cf-month-day-header pointer-events-auto min-w-0 w-full justify-between overflow-hidden"
                       onClick={(e) => {
                         e.stopPropagation();
                         if (day.date) onSelectDay?.(day.date);
                       }}
                     >
                       {day.is_today ? (
-                        <Badge tone="accent" className="cf-day-num cf-today-num">
+                        <Badge tone="accent" className="cf-day-num cf-today-num shrink-0">
                           {day.day_of_month}
                         </Badge>
                       ) : (
-                        <Text as="span" size="xs" weight="bold" className="cf-day-num">
+                        <Text
+                          as="span"
+                          size="xs"
+                          weight="bold"
+                          tone={day.is_current_month ? 'default' : 'muted'}
+                          className="cf-day-num shrink-0"
+                        >
                           {day.day_of_month}
                         </Text>
                       )}
                       {specialStatus === 'birthday' && (
                         <Badge
                           tone="accent"
-                          className="cf-special-pill cf-pill-birthday pointer-events-none"
+                          className="cf-special-pill cf-pill-birthday pointer-events-none min-w-0 overflow-hidden"
                         >
-                          {bdayPillText}
+                          <span className="truncate">{bdayPillText}</span>
                         </Badge>
                       )}
                       {specialStatus === 'holiday' && (
                         <Badge
                           tone="warn"
-                          className="cf-special-pill cf-pill-holiday pointer-events-none"
+                          className="cf-special-pill cf-pill-holiday pointer-events-none min-w-0 overflow-hidden"
                         >
-                          ✨ Holiday
+                          <span className="truncate">✨ Holiday</span>
                         </Badge>
                       )}
                     </Button>
@@ -166,6 +204,7 @@ export function CalendarMonthView({
                             <StatusDot
                               key={dot.pattern === 'outline' ? undefined : dIdx}
                               tone={dot.is_shared ? 'accent' : 'danger'}
+                              aria-label={dot.name}
                               {...(dotColor ? { color: dotColor } : {})}
                               className={`cf-month-dot cf-pattern-${dot.pattern || 'solid'} ${
                                 dot.is_shared ? 'cf-dot-shared' : `cf-member-${dot.member_index}`
@@ -197,7 +236,8 @@ export function CalendarMonthView({
                               type="button"
                               variant="ghost"
                               size="sm"
-                              className="cf-month-event-title cf-event-clickable pointer-events-auto w-full justify-start overflow-hidden"
+                              aria-label={`${stripMealiePrefix(ev.title)}, ${fullDateLabel}`}
+                              className="cf-month-event-title cf-event-clickable pointer-events-auto min-w-0 max-w-full w-full justify-start overflow-hidden"
                               data-event-id={ev.id}
                               title={ev.title}
                               onClick={(e) => {
@@ -215,7 +255,8 @@ export function CalendarMonthView({
                               type="button"
                               variant="ghost"
                               size="sm"
-                              className="cf-month-more pointer-events-auto w-full justify-start"
+                              aria-label={`View ${day.events.length - 2} more events on ${fullDateLabel}`}
+                              className="cf-month-more pointer-events-auto min-w-0 max-w-full w-full justify-start"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (day.date) onSelectDay?.(day.date);
@@ -232,7 +273,8 @@ export function CalendarMonthView({
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="cf-month-event-title cf-event-clickable pointer-events-auto w-full justify-start overflow-hidden"
+                          aria-label={`${stripMealiePrefix(day.event_title)}, ${fullDateLabel}`}
+                          className="cf-month-event-title cf-event-clickable pointer-events-auto min-w-0 max-w-full w-full justify-start overflow-hidden"
                           title={day.event_title}
                           onClick={(e) => {
                             e.stopPropagation();
