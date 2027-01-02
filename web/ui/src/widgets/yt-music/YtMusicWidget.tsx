@@ -101,13 +101,14 @@ function YtMusicSpeakerBar({ speakers, activeSpeaker, onSelectSpeaker }: {
       variant="segmented"
       size="sm"
       touchTarget
+      scrollable
       value={[activeSpeaker]}
       onValueChange={(next) => {
         const selected = next[0];
         if (selected !== undefined) onSelectSpeaker(selected);
       }}
       aria-label="Output speakers"
-      className="speaker-bar min-w-0 shrink-0 touch-pan-x overflow-x-auto"
+      className="speaker-bar min-w-0 shrink-0"
       data-prevent-screen-swipe=""
       id="speaker-bar"
     >
