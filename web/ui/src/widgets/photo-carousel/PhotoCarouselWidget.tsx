@@ -399,7 +399,7 @@ function shouldClearVideoPlayback({
   );
 }
 
-export const PHOTO_PRELOAD_DELAY_MS = 4000;
+const PHOTO_PRELOAD_DELAY_MS = 4000;
 
 export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
   const entry = useWidget(id);
