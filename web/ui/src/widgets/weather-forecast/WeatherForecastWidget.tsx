@@ -4,6 +4,7 @@ import { Card } from '@azylman/aerial-ui/card';
 import { Heading } from '@azylman/aerial-ui/heading';
 import { Icon, MaskIcon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
+import { Spinner } from '@azylman/aerial-ui/spinner';
 import { Text } from '@azylman/aerial-ui/text';
 import dropletUrl from '../../assets/icons/droplet.svg';
 import windUrl from '../../assets/icons/wind.svg';
@@ -264,9 +265,9 @@ interface WeatherCurrentHeaderProps {
 function renderCurrentHeader(props: WeatherCurrentHeaderProps) {
   const { locationName, hasCurrent, conditionText, iconName, roundedTemp, tempUnit, hasDaily, maxTemp, minTemp } = props;
   return (
-    <div className="weather-header flex items-center justify-between pb-3 border-b border-border mb-1.5 shrink-0 group-has-[.weather-school-day-strip]/weather:hidden">
+    <div className="weather-header flex items-center justify-between gap-2 min-w-0 pb-3 border-b border-border mb-1.5 shrink-0 group-has-[.weather-school-day-strip]/weather:hidden">
       <div className="weather-header-left flex items-center gap-3 min-w-0">
-        <IconBadge tone="warn" size="md" className="weather-icon-badge" title={conditionText}>
+        <IconBadge tone="warn" size="md" className="weather-icon-badge shrink-0" title={conditionText} aria-hidden="true">
           <WeatherIcon name={iconName} size={20} />
         </IconBadge>
         <div className="weather-header-titles flex flex-col min-w-0">
@@ -296,24 +297,24 @@ function renderSchoolDayStrip(slots: SchoolDaySlotItem[], shadowOpacity?: number
   const stripStyle = shadowOpacity !== undefined ? ({ '--weather-scrim-opacity': String(shadowOpacity) } as CSSProperties) : undefined;
   const activeStyleLabel = slots.find((s) => s.styleLabel)?.styleLabel;
   return (
-    <div className="weather-school-day-strip grid grid-cols-3 gap-2 w-full h-full items-stretch p-1.5" data-day={isTomorrow ? 'tomorrow' : 'today'} style={stripStyle}>
+    <div className="weather-school-day-strip grid grid-cols-3 gap-2 w-full h-full min-w-0 items-stretch p-1.5" data-day={isTomorrow ? 'tomorrow' : 'today'} style={stripStyle}>
       {slots.map((item) => (
         <Card
-          key={item.slot} variant="recessed" padding="none" render={<article />}
+          key={item.slot} variant="recessed" padding="none" render={<article aria-label={`${item.displayLabel} forecast`} />}
           className={`weather-school-day-slot weather-school-day-slot-${item.slot} contain-layout contain-paint`}
           data-slot={item.slot} data-day={item.isTomorrow ? 'tomorrow' : 'today'} data-birthday={item.birthdayBanner ? 'true' : undefined}
         >
-          <div className={`relative flex size-full flex-col justify-between items-start px-4 py-3.5 bg-media-scrim${item.birthdayBanner ? ' ring-2 ring-inset ring-warn' : ''}`}>
-            <img className="weather-school-day-sprite absolute inset-0 w-full h-full object-cover object-right rounded-none" src={item.spriteUrl} alt={item.state} />
+          <div className={`relative flex size-full min-w-0 flex-col justify-between items-start px-4 py-3.5 bg-media-scrim${item.birthdayBanner ? ' ring-2 ring-inset ring-warn' : ''}`}>
+            <img className="weather-school-day-sprite absolute inset-0 w-full h-full object-cover object-right rounded-none" src={item.spriteUrl} alt="" />
             <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-media-scrim to-transparent" style={shadowOpacity !== undefined ? { opacity: shadowOpacity } : undefined} aria-hidden="true" />
-            <Text as="span" size="sm" weight="bold" tone="media" uppercase className={`weather-school-day-name weather-school-day-slot-name relative ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</Text>
-            {item.birthdayBanner && <Badge tone="warn" className="weather-school-day-birthday-badge relative mt-0.5">{item.birthdayBanner}</Badge>}
-            {activeStyleLabel && item.slot === 'evening' && <Badge tone="media" className="weather-school-day-style-badge absolute top-2.5 right-3 pointer-events-none">{activeStyleLabel}</Badge>}
+            <Text as="span" size="sm" weight="bold" tone="media" uppercase className={`weather-school-day-name weather-school-day-slot-name relative max-w-full truncate ${SLOT_TIME_AFTER_CLASS[item.slot]}`}>{item.displayLabel}</Text>
+            {item.birthdayBanner && <Badge tone="media" className="weather-school-day-birthday-badge relative mt-0.5 max-w-full truncate">{item.birthdayBanner}</Badge>}
+            {activeStyleLabel && item.slot === 'evening' && <Badge tone="media" className="weather-school-day-style-badge absolute top-2.5 right-3 pointer-events-none max-w-[calc(100%-1.5rem)] truncate">{activeStyleLabel}</Badge>}
             <Heading as="span" size="3xl" tone="media" className="weather-school-day-temp relative mb-auto tabular-nums">{item.temp}°</Heading>
             <span className="weather-school-day-state weather-school-day-condition hidden">{item.state}</span>
-            <div className="weather-school-day-copy relative flex flex-col justify-end self-start max-w-[58%] gap-0.5 mt-auto">
-              <Text as="span" size="base" weight="bold" tone="media" className="weather-school-day-outfit">{item.outfitLabel}</Text>
-              <Text as="span" size="sm" weight="bold" tone="media" className="weather-school-day-forecast">{item.forecastSummary}</Text>
+            <div className="weather-school-day-copy relative flex flex-col justify-end self-start min-w-0 max-w-[58%] gap-0.5 mt-auto">
+              <Text as="span" size="base" weight="bold" tone="media" className="weather-school-day-outfit break-words">{item.outfitLabel}</Text>
+              <Text as="span" size="sm" weight="bold" tone="media" className="weather-school-day-forecast break-words">{item.forecastSummary}</Text>
             </div>
           </div>
         </Card>
@@ -334,7 +335,7 @@ function renderHourlySection({ hourly, widgetId }: WeatherHourlySectionProps) {
         </div>
       ) : (
         <div className="weather-empty flex flex-col items-center justify-center flex-1 gap-1.5">
-          <IconBadge tone="neutral" size="sm" className="empty-icon mb-1">
+          <IconBadge tone="neutral" size="sm" className="empty-icon mb-1" aria-hidden="true">
             <Icon name="sun" size={16} />
           </IconBadge>
           <Text as="span" size="base" weight="bold" className="empty-title">No hourly forecast available</Text>
@@ -348,17 +349,17 @@ interface WeatherMicroStatsProps { humidity: string; windSpeed: number; windUnit
 
 function renderMicroStats({ humidity, windSpeed, windUnit, precipProb }: WeatherMicroStatsProps) {
   return (
-    <div className="weather-micro-stats flex items-center justify-between pt-2.5 border-t border-border mt-auto shrink-0 group-has-[.weather-school-day-strip]/weather:hidden">
-      <Text as="span" size="sm" weight="bold" tone="muted" className="weather-meta-stat weather-meta-humidity inline-flex items-center gap-1.5" title={`Humidity: ${humidity}`}>
-        <span className="inline-flex shrink-0 opacity-85"><MaskIcon src={dropletUrl} size={16} className="weather-meta-icon" /></span>
+    <div className="weather-micro-stats flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-w-0 pt-2.5 border-t border-border mt-auto shrink-0 group-has-[.weather-school-day-strip]/weather:hidden">
+      <Text as="span" size="sm" weight="bold" tone="muted" className="weather-meta-stat weather-meta-humidity inline-flex items-center gap-1.5" title={`Humidity: ${humidity}`} aria-label={`Humidity: ${humidity}`}>
+        <span className="inline-flex shrink-0 opacity-85" aria-hidden="true"><MaskIcon src={dropletUrl} size={16} className="weather-meta-icon" /></span>
         <span>{humidity}</span>
       </Text>
-      <Text as="span" size="sm" weight="bold" tone="muted" className="weather-meta-stat weather-meta-wind inline-flex items-center gap-1.5" title={`Wind: ${windSpeed} ${windUnit}`}>
-        <span className="inline-flex shrink-0 opacity-85"><MaskIcon src={windUrl} size={16} className="weather-meta-icon" /></span>
+      <Text as="span" size="sm" weight="bold" tone="muted" className="weather-meta-stat weather-meta-wind inline-flex items-center gap-1.5" title={`Wind: ${windSpeed} ${windUnit}`} aria-label={`Wind: ${windSpeed} ${windUnit}`}>
+        <span className="inline-flex shrink-0 opacity-85" aria-hidden="true"><MaskIcon src={windUrl} size={16} className="weather-meta-icon" /></span>
         <span>{windSpeed} {windUnit}</span>
       </Text>
-      <Text as="span" size="sm" weight="bold" tone="info" className="weather-meta-stat weather-meta-precip inline-flex items-center gap-1.5" title={`Precipitation: ${precipProb}%`}>
-        <span className="inline-flex shrink-0 opacity-85"><Icon name="umbrella" size={16} className="weather-meta-icon" /></span>
+      <Text as="span" size="sm" weight="bold" tone="info" className="weather-meta-stat weather-meta-precip inline-flex items-center gap-1.5" title={`Precipitation: ${precipProb}%`} aria-label={`Precipitation: ${precipProb}%`}>
+        <span className="inline-flex shrink-0 opacity-85" aria-hidden="true"><Icon name="umbrella" size={16} className="weather-meta-icon" /></span>
         <span>{precipProb}%</span>
       </Text>
     </div>
@@ -450,9 +451,9 @@ export function WeatherForecastWidget({ id }: WidgetComponentProps) {
     : [];
 
   return (
-    <div className="widget-weather group/weather flex flex-col flex-1 justify-between min-h-0 w-full h-full overflow-hidden has-[.weather-school-day-strip]:block has-[.weather-school-day-strip]:p-0">
+    <div className="widget-weather group/weather flex flex-col flex-1 justify-between min-h-0 min-w-0 w-full h-full overflow-hidden has-[.weather-school-day-strip]:block has-[.weather-school-day-strip]:p-0">
       {isError && (
-        <Banner tone="danger" icon={<Icon name="warning" size={16} className="error-icon" />} className="widget-error-banner mb-1.5 shrink-0">
+        <Banner tone="danger" role="alert" icon={<Icon name="warning" size={16} className="error-icon" />} className="widget-error-banner mb-1.5 shrink-0">
           Widget Error
         </Banner>
       )}
@@ -468,7 +469,8 @@ export function WeatherForecastWidget({ id }: WidgetComponentProps) {
           {renderMicroStats({ humidity, windSpeed, windUnit, precipProb })}
         </>
       ) : (
-        <div className="weather-loading flex flex-col items-center justify-center flex-1 gap-1.5">
+        <div role="status" className="weather-loading flex items-center justify-center flex-1 gap-2">
+          <Spinner size="sm" aria-hidden="true" />
           <Text as="span" size="sm" tone="muted">Loading weather forecast...</Text>
         </div>
       )}

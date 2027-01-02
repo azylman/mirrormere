@@ -97,7 +97,11 @@ export const WidgetHost = memo(function WidgetHost({ id, origin, dimensions }: W
   // No meta yet means no type to pick a component for; the cell stays empty until the detail arrives.
   const componentFn = type === undefined ? undefined : (widgetComponentFor(type) ?? LEGACY_WIDGET_FALLBACK);
   const placeholder = (
-    <div className="widget-card-placeholder flex h-full w-full flex-col justify-center gap-2 p-4">
+    <div
+      role="status"
+      aria-label={type ? `Loading ${type} widget` : 'Loading widget'}
+      className="widget-card-placeholder flex h-full w-full min-w-0 flex-col justify-center gap-2 p-4"
+    >
       <Skeleton variant="line" count={2} />
       <Text as="span" size="xs" tone="muted" truncate>
         {type ?? ''}
@@ -105,8 +109,8 @@ export const WidgetHost = memo(function WidgetHost({ id, origin, dimensions }: W
     </div>
   );
   const errorFallback = (
-    <div className="widget-card-placeholder flex h-full w-full items-center p-4">
-      <Banner tone="danger">
+    <div className="widget-card-placeholder flex h-full w-full min-w-0 items-center p-4">
+      <Banner tone="danger" role="alert" className="w-full min-w-0">
         <Text as="span" size="xs" tone="danger" truncate>
           {type ?? ''}
         </Text>
@@ -124,7 +128,8 @@ export const WidgetHost = memo(function WidgetHost({ id, origin, dimensions }: W
   if (isBare) {
     return (
       <div
-        className={`widget-card flex flex-col overflow-hidden${type === 'spacer' ? ' pointer-events-none' : ''}`}
+        className={`widget-card flex min-w-0 min-h-0 flex-col overflow-hidden${type === 'spacer' ? ' pointer-events-none' : ''}`}
+        aria-hidden={type === 'spacer' ? true : undefined}
         data-widget-id={id}
         data-widget-type={type}
         style={cellStyle(origin, dimensions)}
@@ -142,7 +147,7 @@ export const WidgetHost = memo(function WidgetHost({ id, origin, dimensions }: W
     // @azylman/aerial-ui Card base classes already apply flex, flex-col, and overflow-hidden.
     <Card
       padding={padding}
-      className="widget-card"
+      className="widget-card min-h-0"
       data-widget-id={id}
       data-widget-type={type}
       style={cellStyle(origin, dimensions)}

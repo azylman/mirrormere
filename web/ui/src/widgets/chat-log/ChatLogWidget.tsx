@@ -48,22 +48,22 @@ export function ChatLogWidget({ id }: WidgetComponentProps) {
       : [];
 
   return (
-    <div className="widget-chat-log flex flex-col flex-1 min-h-0 w-full h-full overflow-hidden text-ink">
+    <div className="widget-chat-log flex flex-col flex-1 min-h-0 min-w-0 w-full h-full overflow-hidden text-ink">
       {isError && (
-        <Banner tone="danger" icon={<Icon name="warning" size={16} className="error-icon" />} className="widget-error-banner mb-1.5 shrink-0">
+        <Banner tone="danger" role="alert" icon={<Icon name="warning" size={16} className="error-icon" />} className="widget-error-banner mb-1.5 shrink-0">
           Widget Error
         </Banner>
       )}
 
       {rawMessages.length > 0 ? (
         <>
-          <div className="chat-log-header flex items-baseline justify-between pb-1 border-b-2 border-ink mb-1.5 shrink-0">
-            <Text as="span" size="lg" weight="bold" className="chat-log-session">{sessionDisplay}</Text>
+          <div className="chat-log-header flex items-baseline justify-between gap-2 min-w-0 pb-1 border-b-2 border-ink mb-1.5 shrink-0">
+            <Text as="span" size="lg" weight="bold" truncate className="chat-log-session">{sessionDisplay}</Text>
             {formattedUpdated ? (
-              <Text as="span" size="base" mono tabular className="chat-log-updated">{formattedUpdated}</Text>
+              <Text as="span" size="base" mono tabular className="chat-log-updated shrink-0">{formattedUpdated}</Text>
             ) : null}
           </div>
-          <div className="chat-log-messages flex flex-col justify-end gap-2 flex-1 min-h-0 overflow-hidden overscroll-contain">
+          <div role="log" aria-label={sessionDisplay} className="chat-log-messages flex flex-col justify-end gap-2 flex-1 min-h-0 min-w-0 overflow-hidden overscroll-contain">
             {rawMessages.map((item, i) => {
               if (!item || typeof item !== 'object') return null;
               const m = item as Record<string, unknown>;
@@ -91,12 +91,12 @@ export function ChatLogWidget({ id }: WidgetComponentProps) {
               return (
                 <div
                   key={itemKey}
-                  className={`chat-log-message shrink-0 pl-2 ${isHuman ? 'chat-log-human border-l-4 border-solid border-ink' : 'chat-log-agent border-l-2 border-dotted border-ink'}`}
+                  className={`chat-log-message shrink-0 min-w-0 pl-2 ${isHuman ? 'chat-log-human border-l-4 border-solid border-ink' : 'chat-log-agent border-l-2 border-dotted border-ink'}`}
                 >
-                  <div className="chat-log-meta">
-                    <Text as="span" size="base" weight="bold" className="chat-log-author">{authorDisplay}</Text>
+                  <div className="chat-log-meta flex flex-wrap items-baseline gap-x-1 min-w-0">
+                    <Text as="span" size="base" weight="bold" truncate className="chat-log-author max-w-full">{authorDisplay}</Text>
                     {formattedTs ? (
-                      <Text as="span" size="base" weight="normal" mono tabular className="chat-log-ts"> {formattedTs}</Text>
+                      <Text as="span" size="base" weight="normal" mono tabular className="chat-log-ts shrink-0"> {formattedTs}</Text>
                     ) : null}
                   </div>
                   <Text as="div" size="lg" weight={isHuman ? 'semibold' : 'normal'} className="chat-log-text break-words">{text}</Text>
@@ -107,7 +107,7 @@ export function ChatLogWidget({ id }: WidgetComponentProps) {
         </>
       ) : (
         <div className="chat-log-empty flex flex-col items-center justify-center h-full gap-2">
-          <IconBadge tone="neutral" size="sm">
+          <IconBadge tone="neutral" size="sm" aria-hidden="true">
             <Icon name="chat" size={16} />
           </IconBadge>
           <Text as="span" size="lg" tone="muted">No messages yet</Text>

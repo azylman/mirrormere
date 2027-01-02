@@ -4,6 +4,7 @@ import { Card } from '@azylman/aerial-ui/card';
 import { Heading } from '@azylman/aerial-ui/heading';
 import { Icon } from '@azylman/aerial-ui/icon';
 import { IconBadge } from '@azylman/aerial-ui/icon-badge';
+import { Spinner } from '@azylman/aerial-ui/spinner';
 import { Text } from '@azylman/aerial-ui/text';
 import { useEffect, useRef, useState } from 'react';
 import { useWidget } from '../../store/hooks';
@@ -92,12 +93,12 @@ function buildEffectiveItems(
 
 function renderTasksHeader(title: string, stats?: { remaining: number; total: number }) {
   return (
-    <div className="tasks-header flex items-center justify-between pb-3 border-b border-border mb-3.5">
+    <div className="tasks-header flex items-center justify-between gap-2 min-w-0 pb-3 border-b border-border mb-3.5">
       <div className="tasks-header-left flex items-center gap-2.5 min-w-0">
         <div className="tasks-icon-box flex items-center justify-center shrink-0 bg-transparent text-ok" aria-hidden="true">
           <Icon name="check" size={15} />
         </div>
-        <Heading as="span" size="lg" className="tasks-title">{title}</Heading>
+        <Heading as="span" size="lg" truncate className="tasks-title">{title}</Heading>
       </div>
       {stats && (
         <Badge tone="neutral" className="tasks-progress tasks-summary shrink-0">
@@ -127,6 +128,13 @@ interface TaskRowProps {
   onItemClick: (itemId: string, listId: string, currentDone: boolean) => void;
 }
 
+function formatTaskAriaLabel(title: string, isDone: boolean, isPendingUndo: boolean): string {
+  const statusSuffix = isPendingUndo ? ', Tap to undo' : isDone ? ', Completed' : '';
+  if (title) return `${title}${statusSuffix}`;
+  if (isPendingUndo) return 'Tap to undo';
+  return isDone ? 'Completed task' : 'Task';
+}
+
 function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
   const itemId = item.itemId;
   const listId = String(
@@ -144,43 +152,43 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
   const dueDate = item.due_date ?? item.DueDate ?? item.due ?? item.Due;
   const hasTags = Boolean(section || assignee || dueDate);
 
-  const opacityClass = isPendingUndo
-    ? ' opacity-80'
-    : isCompleting
-      ? ' opacity-50'
-      : isDone
-        ? ' opacity-60'
-        : '';
+  const isNonUndoCompleting = isCompleting && !isPendingUndo;
+  const isDisabled = !isPendingUndo && (isCompleting || isDone);
+
+  const opacityClass = isPendingUndo ? ' opacity-80' : '';
   const stateClass = isDone
     ? 'task-item-done'
     : 'task-item-active';
   const completingClass = isPendingUndo
     ? ' completing pending-undo pointer-events-auto'
-    : isCompleting
-      ? ' completing pointer-events-none'
+    : isNonUndoCompleting
+      ? ' completing'
       : '';
+  const ariaLabel = formatTaskAriaLabel(title, isDone, isPendingUndo);
 
   return (
     <Card
       key={itemId}
       variant={isDone ? 'recessed' : 'default'}
       padding="none"
-      interactive
+      interactive={!isDisabled}
       render={
         <button
           type="button"
+          disabled={isDisabled}
+          aria-busy={isNonUndoCompleting || undefined}
           onClick={() => { onItemClick(itemId, listId, isDone); }}
         />
       }
       className={`task-item w-full select-none ${stateClass}${completingClass}`}
-      aria-label={`${title}${isPendingUndo ? ', Tap to undo' : isDone ? ', Completed' : ''}`}
+      aria-label={ariaLabel}
       data-item-id={itemId}
       data-task-id={itemId}
       data-list-id={listId}
       data-completing={isCompleting ? 'true' : undefined}
       data-pending-undo={isPendingUndo ? 'true' : undefined}
     >
-      <div className={`flex w-full min-w-0 items-center gap-2.5 px-2.5 py-2${opacityClass}`}>
+      <div className={`flex w-full min-w-0 min-h-11 items-center gap-2.5 px-2.5 py-2${opacityClass}`}>
         <div className="task-check-glyph flex items-center justify-center shrink-0">
           {isDone ? (
             <IconBadge tone="ok" size="sm" className="task-checkbox-done" aria-hidden="true">
@@ -197,15 +205,15 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
             </Text>
           </span>
           {hasTags && (
-            <div className="task-tags flex flex-wrap gap-1.5 items-center mt-0.5">
+            <div className="task-tags flex flex-wrap gap-1.5 items-center mt-0.5 min-w-0">
               {section ? (
-                <Text as="span" size="xs" weight="bold" tone="accent" className="task-tag-section">#{section}</Text>
+                <Text as="span" size="xs" weight="bold" tone="accent" truncate className="task-tag-section max-w-full">#{section}</Text>
               ) : null}
               {assignee ? (
-                <Text as="span" size="xs" weight="bold" tone="muted" className="task-tag-assignee">@{assignee}</Text>
+                <Text as="span" size="xs" weight="bold" tone="muted" truncate className="task-tag-assignee max-w-full">@{assignee}</Text>
               ) : null}
               {dueDate ? (
-                <Badge tone="danger" className="task-tag-due">
+                <Badge tone="danger" className="task-tag-due max-w-full truncate">
                   {dueDate}
                 </Badge>
               ) : null}
@@ -213,7 +221,7 @@ function TaskRow({ item, defaultListId, onItemClick }: TaskRowProps) {
           )}
         </div>
         {isPendingUndo && (
-          <Badge tone="accent" className="task-undo-badge ml-auto shrink-0" aria-label="Tap to undo">
+          <Badge tone="accent" className="task-undo-badge ml-auto shrink-0" aria-hidden="true">
             Undo
           </Badge>
         )}
@@ -372,9 +380,9 @@ export function TasksWidget({ id }: WidgetComponentProps) {
   };
 
   return (
-    <div className="widget-tasks flex flex-col flex-1 min-h-0 w-full h-full">
+    <div className="widget-tasks flex flex-col flex-1 min-h-0 min-w-0 w-full h-full">
       {isError && (
-        <Banner tone="danger" icon={<Icon name="warning" size={16} className="error-icon" />} className="widget-error-banner mb-1.5 shrink-0">
+        <Banner tone="danger" role="alert" icon={<Icon name="warning" size={16} className="error-icon" />} className="widget-error-banner mb-1.5 shrink-0">
           Widget Error
         </Banner>
       )}
@@ -382,7 +390,8 @@ export function TasksWidget({ id }: WidgetComponentProps) {
       {!isHydrated ? (
         <>
           {customTitle ? renderTasksHeader(customTitle) : null}
-          <div className="tasks-loading flex items-center justify-center h-full">
+          <div role="status" className="tasks-loading flex items-center justify-center gap-2 h-full">
+            <Spinner size="sm" aria-hidden="true" />
             <Text as="span" size="sm" weight="semibold" tone="muted">Loading checklist...</Text>
           </div>
         </>
