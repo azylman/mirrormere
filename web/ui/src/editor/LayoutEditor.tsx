@@ -1,5 +1,6 @@
 import { AppHeader } from '@azylman/aerial-ui/app-header';
 import { Badge } from '@azylman/aerial-ui/badge';
+import { Banner } from '@azylman/aerial-ui/banner';
 import { Button } from '@azylman/aerial-ui/button';
 import { Card } from '@azylman/aerial-ui/card';
 import { Dialog } from '@azylman/aerial-ui/dialog';
@@ -16,6 +17,7 @@ import {
   useState,
   ViewTransition,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { LayoutEditorWidget, LayoutEditorWidgetPlacement } from '../sse/types';
@@ -161,6 +163,26 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
   const handleResize = (widgetId: string, newDimensions: [number, number]) => {
     setWidgets((prev) => resizeWidget(prev, widgetId, newDimensions, gridCols, gridRows));
+  };
+
+  const handleCardKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>, widget: LayoutEditorWidget) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    let dx = 0;
+    let dy = 0;
+    if (e.key === 'ArrowLeft') dx = -1;
+    else if (e.key === 'ArrowRight') dx = 1;
+    else if (e.key === 'ArrowUp') dy = -1;
+    else if (e.key === 'ArrowDown') dy = 1;
+    else return;
+    e.preventDefault();
+    const [col, row] = widget.origin;
+    const [wCols, wRows] = widget.dimensions;
+    const nextCol = Math.max(0, Math.min(col + dx, gridCols - wCols));
+    const nextRow = Math.max(0, Math.min(row + dy, gridRows - wRows));
+    if (nextCol === col && nextRow === row) return;
+    setWidgets((prev) =>
+      moveOrSwapWidget(prev, widget.widget_id, activeScreen, [nextCol, nextRow], gridCols, gridRows),
+    );
   };
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>, widget: LayoutEditorWidget) => {
@@ -319,10 +341,10 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
           <div className="flex min-h-0 flex-1 flex-col select-none">
           <AppHeader sticky={false} className="header-zone layout-editor-toolbar">
             <div className="flex w-full items-center justify-between gap-2">
-              <Text as="div" size="base" weight="bold" className="layout-editor-status flex items-center gap-2" data-testid="layout-editor-status">
+              <Text as="div" size="base" weight="bold" role="status" aria-live="polite" className="layout-editor-status flex items-center gap-2" data-testid="layout-editor-status">
                 {occupied}/{totalCells} cells • Auto-spacer padded
               </Text>
-              {error && <Badge tone="danger" className="layout-editor-error">{error}</Badge>}
+              {error && <Banner tone="danger" className="layout-editor-error">{error}</Banner>}
               <div className="layout-editor-actions flex gap-2.5">
                 <Button variant="danger" size="md" className="layout-editor-btn layout-editor-btn-reset" type="button" aria-label="Reset to Default" onClick={() => void handleReset()} disabled={saving || loading}>
                   Reset to Default
@@ -350,7 +372,7 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
 
             {dragGhost && draggingId && (
               <div
-                className="layout-editor-ghost pointer-events-none z-0 rounded-lg border-2 border-dashed border-accent bg-accent-soft opacity-75 transition-opacity ease-out motion-reduce:transition-none"
+                className="layout-editor-ghost pointer-events-none z-0 rounded-lg border-2 border-dashed border-accent bg-accent-soft opacity-75 transition-opacity ease-out motion-reduce:transition-none [[data-motion=reduced]_&]:transition-none"
                 data-testid="layout-editor-ghost"
                 style={{ gridColumn: `${dragGhost.origin[0] + 1} / span ${dragGhost.dimensions[0]}`, gridRow: `${dragGhost.origin[1] + 1} / span ${dragGhost.dimensions[1]}` }}
               />
@@ -363,7 +385,11 @@ function LayoutEditorModal({ fetchImpl }: LayoutEditorProps = {}) {
                   key={w.widget_id} padding="none"
                   className={`widget-card layout-editor-card relative z-[var(--ae-z-sticky)] flex cursor-grab flex-col touch-none ${w.pinned ? 'pinned' : ''} ${isDragging ? 'dragging cursor-grabbing' : ''}`}
                   data-widget-id={w.widget_id} data-widget-type={w.type}
+                  tabIndex={0}
+                  role="group"
+                  aria-label={`${w.widget_id} widget, use arrow keys to move`}
                   style={{ gridColumn: `${w.origin[0] + 1} / span ${w.dimensions[0]}`, gridRow: `${w.origin[1] + 1} / span ${w.dimensions[1]}` }}
+                  onKeyDown={(e) => { handleCardKeyDown(e, w); }}
                   onPointerDown={(e) => { handlePointerDown(e, w); }} onPointerMove={handlePointerMove} onPointerUp={handlePointerEnd} onPointerCancel={handlePointerEnd}
                 >
                   <div className={isDragging ? 'flex min-h-0 flex-1 flex-col opacity-55' : 'flex min-h-0 flex-1 flex-col'}>

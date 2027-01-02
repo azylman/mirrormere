@@ -144,9 +144,14 @@ export class TrackAnimator {
     const towardSpeed =
       velocity !== 0 && Math.sign(velocity) === Math.sign(delta) ? Math.abs(velocity) : 0;
     const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      (typeof document !== 'undefined' &&
+        (document.documentElement.dataset.motion === 'reduced' ||
+          document.body.dataset.motion === 'reduced' ||
+          (typeof this.track.closest === 'function' &&
+            this.track.closest('[data-motion="reduced"]') !== null))) ||
+      (typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const duration = prefersReducedMotion ? 0 : settleDurationMs(delta, width, towardSpeed);
     const fromTransform = `translate3d(${fromPx}px, 0px, 0px)`;
     const toTransform = `translate3d(${toPx}px, 0px, 0px)`;
