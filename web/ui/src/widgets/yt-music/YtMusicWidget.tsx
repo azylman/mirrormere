@@ -50,14 +50,14 @@ function MediaTile({
         />
       }
     >
-      <span className="flex w-full flex-row items-center gap-3 px-2.5 py-2">
+      <span className="flex w-full min-w-0 flex-row items-center gap-3 px-2.5 py-2">
         <img className={`tile-img size-14 shrink-0 bg-surface-muted object-cover ${isArtist ? 'rounded-full' : 'rounded-lg'}`} src={imgSrc} loading="lazy" alt="" />
         <div className="tile-meta min-w-0 flex-1">
-          <Text as="div" size="base" weight="bold" truncate className="tile-title">
+          <Text as="div" size="base" weight="bold" truncate className="tile-title min-w-0">
             {isPlaying && <span aria-hidden="true" className="mr-1 inline-flex align-middle"><YtMusicPlayIcon /></span>}
             {title}
           </Text>
-          {sub && <Text as="div" size="xs" weight="semibold" tone="muted" truncate className="tile-sub">{sub}</Text>}
+          {sub && <Text as="div" size="xs" weight="semibold" tone="muted" truncate className="tile-sub min-w-0">{sub}</Text>}
           {badge && <Badge tone="neutral" className="tile-badge mt-1">{badge.toUpperCase()}</Badge>}
         </div>
       </span>
@@ -75,16 +75,16 @@ function YtMusicHeader({ accounts, activeAccountId, isLocalSpeaker, onSelectAcco
     label: `${acc.name}${acc.handle ? ` (${acc.handle})` : ''}`,
   }));
   return (
-    <div className="ytm-header flex shrink-0 items-center justify-between gap-3">
+    <div className="ytm-header flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
       <div className="ytm-account-wrap flex min-w-0 items-center gap-2">
         <Select.Root size="sm" items={accountItems} value={activeAccountId ?? accounts[0]?.id ?? ''} onValueChange={(v) => { if (v) onSelectAccount(v); }}>
-          <Select.Trigger id="account-picker" className="ytm-account-select account-pill w-auto max-w-60" aria-label="Select Account"><Select.Value /></Select.Trigger>
+          <Select.Trigger id="account-picker" className="ytm-account-select account-pill w-auto min-w-0 max-w-full sm:max-w-60" aria-label="Select Account"><Select.Value /></Select.Trigger>
           <Select.Portal><Select.Positioner><Select.Popup data-motion="reduced">
             {accounts.map((acc) => <Select.Item key={acc.id} value={acc.id}>{acc.name}{acc.handle ? ` (${acc.handle})` : ''}</Select.Item>)}
           </Select.Popup></Select.Positioner></Select.Portal>
         </Select.Root>
       </div>
-      <Button type="button" variant="secondary" size="sm" id="speaker-toggle-btn" className="mode-btn speaker-toggle-btn shrink-0" aria-label="Toggle Speaker" onClick={onToggleSpeaker}>
+      <Button type="button" variant="secondary" size="sm" touchTarget id="speaker-toggle-btn" className="mode-btn speaker-toggle-btn shrink-0" onClick={onToggleSpeaker}>
         <YtMusicSpeakerIcon />
         {isLocalSpeaker ? 'Cast to Speakers' : 'Play on This Device'}
       </Button>
@@ -100,13 +100,14 @@ function YtMusicSpeakerBar({ speakers, activeSpeaker, onSelectSpeaker }: {
     <ToggleGroup
       variant="segmented"
       size="sm"
+      touchTarget
       value={[activeSpeaker]}
       onValueChange={(next) => {
         const selected = next[0];
         if (selected !== undefined) onSelectSpeaker(selected);
       }}
       aria-label="Output speakers"
-      className="speaker-bar shrink-0 touch-pan-x overflow-x-auto"
+      className="speaker-bar min-w-0 shrink-0 touch-pan-x overflow-x-auto"
       data-prevent-screen-swipe=""
       id="speaker-bar"
     >
@@ -139,7 +140,7 @@ function YtMusicMiniPlayer({
   'use no memo';
   const artSrc = np.thumb || DEFAULT_ART;
   return (
-    <Card variant="recessed" padding="default" className="player-deck shrink-0 flex-row items-center gap-4">
+    <Card variant="recessed" padding="default" className="player-deck shrink-0 flex-wrap items-center gap-3 sm:gap-4">
       <img className="art-thumb size-16 shrink-0 rounded-lg bg-surface-elevated object-cover" id="np-art" src={artSrc} alt={np.title || 'Now Playing'} />
       <Button
         type="button"
@@ -147,7 +148,7 @@ function YtMusicMiniPlayer({
         size="md"
         touchTarget
         className="np-meta min-w-0 flex-1 flex-col items-start justify-center gap-0.5 overflow-hidden"
-        aria-label="Open now playing"
+        aria-label={np.title ? `Open now playing: ${np.title}` : 'Open now playing'}
         onClick={onOpenNowPlaying}
       >
         <Text as="span" size="lg" weight="bold" align="left" truncate className="np-title block w-full" id="np-title">{startingPlayback ? 'Starting playback...' : np.title || 'YouTube Music'}</Text>
@@ -196,7 +197,7 @@ function YtMusicMediaGrid({
   if (activeTab === 'search') {
     if (searching) {
       return (
-        <div className="flex items-center gap-2">
+        <div role="status" aria-live="polite" className="flex items-center gap-2">
           <Spinner size="sm" />
           <Text as="span" size="xs" tone="muted">Searching YouTube Music...</Text>
         </div>
@@ -457,8 +458,8 @@ export const YtMusicWidget = memo(function YtMusicWidget({ id }: WidgetComponent
   useYtMusicLocalAudio(audioRef, prematureEndRetryRef, shouldPlayLocal, isPrimaryInstance, isLocalSpeaker, np, activeVideoId, apiBase);
 
   return (
-    <div className="widget-yt-music box-border h-full min-h-0 w-full flex-1 overflow-hidden [container-type:size]">
-      <div className="flex h-full min-h-0 w-full flex-1 select-none flex-col gap-3 px-4 py-3 font-sans text-ink">
+    <div className="widget-yt-music box-border h-full min-h-0 min-w-0 w-full flex-1 overflow-hidden [container-type:size]">
+      <div className="flex h-full min-h-0 min-w-0 w-full flex-1 select-none flex-col gap-3 px-4 py-3 font-sans text-ink">
       <audio ref={audioRef} id="ytm-local-audio" preload="none" className="hidden" onEnded={(e) => { handleLocalAudioEnded(e.currentTarget, prematureEndRetryRef, playbackSessionRef, shouldPlayLocal, activeVideoId, apiBase, stateData.queue?.length ?? 0, postControl); }} />
       {showNowPlaying ? (
         <YtMusicNowPlaying nowPlaying={stateData.now_playing} queue={stateData.queue} activeSpeaker={currentActiveSpeaker} speakers={speakers} startingPlayback={startingPlayback} onShuffle={handleShuffle} onPrev={() => void postControl('prev')} onPlayPause={() => void handlePlayPause()} onNext={() => void postControl('next')} onStop={() => void handleStop()} onVolumeChange={handleVolumeChange} onPlayQueueIndex={(idx) => { setUserBrowsing(false); void postControl('play_index', { index: idx }); }} onBrowseLibrary={() => { setUserBrowsing(true); }} />
@@ -467,24 +468,14 @@ export const YtMusicWidget = memo(function YtMusicWidget({ id }: WidgetComponent
           <YtMusicHeader accounts={accounts} activeAccountId={activeAccountId} isLocalSpeaker={isLocalSpeaker} onSelectAccount={(accId) => void handleSelectAccount(accId)} onToggleSpeaker={handleToggleSpeaker} />
           <YtMusicSpeakerBar speakers={speakers} activeSpeaker={currentActiveSpeaker} onSelectSpeaker={(spkId) => void handleSelectSpeaker(spkId)} />
           <YtMusicMiniPlayer np={np} startingPlayback={startingPlayback} onShuffle={handleShuffle} onPrev={() => void postControl('prev')} onPlayPause={() => void handlePlayPause()} onNext={() => void postControl('next')} onStop={() => void handleStop()} onVolumeChange={handleVolumeChange} onOpenNowPlaying={() => { if (np.title) setUserBrowsing(false); }} />
-          <div className="sub-toolbar flex shrink-0 items-center gap-3">
-            <ToggleGroup
-              variant="segmented"
-              size="sm"
-              value={[activeTab === 'queue' ? 'queue' : activeTab === 'search' ? '' : 'playlists'].filter(Boolean)}
-              onValueChange={(next) => {
-                const tab = next[0];
-                if (tab === 'playlists' || tab === 'queue') setActiveTab(tab);
-              }}
-              aria-label="Library view"
-              className="shrink-0"
-            >
+          <div className="sub-toolbar flex min-w-0 shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
+            <ToggleGroup variant="segmented" size="sm" touchTarget value={[activeTab === 'queue' ? 'queue' : activeTab === 'search' ? '' : 'playlists'].filter(Boolean)} onValueChange={(next) => { const tab = next[0]; if (tab === 'playlists' || tab === 'queue') setActiveTab(tab); }} aria-label="Library view" className="shrink-0">
               <Toggle type="button" value="playlists" className="mode-btn shrink-0" data-tab="playlists" aria-label="Playlists">Playlists</Toggle>
               <Toggle type="button" value="queue" className="mode-btn shrink-0" data-tab="queue" aria-label="Queue">Queue</Toggle>
             </ToggleGroup>
-            <form className="search-form flex flex-1 gap-2" id="search-form" onSubmit={(e) => void handleSearchSubmit(e)}>
-              <SearchInput size="sm" className="flex-1" inputClassName="search-input" data-prevent-screen-swipe="" id="search-input" aria-label="Search YouTube Music" placeholder="Search YouTube Music songs or artists..." autoComplete="off" value={searchQuery} onValueChange={setSearchQuery} />
-              <Button type="submit" variant={activeTab === 'search' ? 'primary' : 'secondary'} size="sm" className="mode-btn shrink-0" aria-label="Search">Search</Button>
+            <form className="search-form flex min-w-0 flex-1 gap-2" id="search-form" onSubmit={(e) => void handleSearchSubmit(e)}>
+              <SearchInput size="sm" className="min-w-0 flex-1" inputClassName="search-input" data-prevent-screen-swipe="" id="search-input" aria-label="Search YouTube Music" placeholder="Search YouTube Music songs or artists..." autoComplete="off" value={searchQuery} onValueChange={setSearchQuery} />
+              <Button type="submit" variant={activeTab === 'search' ? 'primary' : 'secondary'} size="sm" touchTarget className="mode-btn shrink-0" aria-label="Search">Search</Button>
             </form>
           </div>
           {activeTab === 'playlists' || activeTab === 'discovery' ? (

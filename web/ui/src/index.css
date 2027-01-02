@@ -50,14 +50,41 @@
   /* Calendar dynamic CSS variable surfaces (rendered inside semantic containers, never overriding @azylman/aerial-ui utility classes). */
   .cf-owner-dot-fill {
     background-color: var(--cf-owner-color, var(--ae-accent));
+    color: var(--ae-accent-fg);
+    font-weight: 700;
+    line-height: 1;
+
+    &[data-contrast="dark"] {
+      color: var(--ae-media-scrim);
+    }
+
+    &[data-contrast="light"] {
+      color: var(--ae-media-ink);
+    }
   }
 
   .cf-event-solid-bg {
     background-color: var(--cf-event-color);
+
+    &[data-contrast="dark"] {
+      color: var(--ae-media-scrim);
+    }
+
+    &[data-contrast="light"] {
+      color: var(--ae-media-ink);
+    }
   }
 
   .cf-event-edge-bg {
     background-color: var(--cf-event-bg);
+
+    &[data-contrast="dark"] {
+      color: var(--ae-media-scrim);
+    }
+
+    &[data-contrast="light"] {
+      color: var(--ae-media-ink);
+    }
   }
 
   .cf-event-fg {

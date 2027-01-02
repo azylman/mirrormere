@@ -1502,10 +1502,12 @@ describe('PhotoCarouselWidget component', () => {
       expect(playBtn?.getAttribute('aria-label')).toBe('Play video');
       fireEvent.click(playBtn!);
       const videoEl = container.querySelector('video.photo-layer.photo-current.photo-video-player') as HTMLVideoElement;
-      expect(videoEl.classList.contains('pointer-events-auto')).toBe(true);
+      expect(videoEl.classList.contains('pointer-events-none')).toBe(true);
       expect(videoEl.getAttribute('src')).toBe('https://example.com/video1=m22');
       expect(videoEl.getAttribute('poster')).toContain('-no');
       expect(container.querySelector('button.photo-video-play-btn')).toBeNull();
+      const stopBtn = container.querySelector('button.photo-video-stop-btn');
+      expect(stopBtn?.getAttribute('aria-label')).toBe('Stop video');
       act(() => { vi.advanceTimersByTime(15000); });
       expect(container.querySelector('video.photo-video-player')).not.toBeNull();
       fireEvent.ended(videoEl);
@@ -1517,7 +1519,7 @@ describe('PhotoCarouselWidget component', () => {
       fireEvent.click(container.querySelector('button.photo-video-play-btn')!);
       const replayVideo = container.querySelector('video.photo-video-player') as HTMLVideoElement;
       expect(replayVideo).not.toBeNull();
-      fireEvent.click(replayVideo);
+      fireEvent.click(container.querySelector('button.photo-video-stop-btn')!);
       expect(container.querySelector('video.photo-video-player')).toBeNull();
       expect(container.querySelector('button.photo-video-play-btn')).not.toBeNull();
     });
@@ -1682,7 +1684,9 @@ describe('PhotoCarouselWidget component', () => {
       expect(container.querySelector('button.photo-video-play-btn')).toBeNull();
       act(() => { vi.advanceTimersByTime(15000); });
       expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768-p');
-      fireEvent.click(fgImg);
+      const stopGifBtn = container.querySelector('button.photo-video-stop-btn');
+      expect(stopGifBtn?.getAttribute('aria-label')).toBe('Stop video');
+      fireEvent.click(stopGifBtn!);
       expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768-p-k');
       expect(container.querySelector('button.photo-video-play-btn')).not.toBeNull();
     });

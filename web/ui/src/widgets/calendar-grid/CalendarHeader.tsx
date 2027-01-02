@@ -51,20 +51,20 @@ export function CalendarHeader({
   onViewSwitch,
 }: CalendarHeaderProps) {
   return (
-    <div className="cf-header flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1.5 w-full pb-1.5 mb-1.5 border-b border-border">
+    <div className="cf-header flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1.5 min-w-0 w-full pb-1.5 mb-1.5 border-b border-border">
       <div className="cf-header-left flex flex-wrap items-center gap-1 min-w-0">
         <Text as="span" tone="accent" className="cf-title-badge inline-flex items-center justify-center shrink-0">
           <Icon name="calendar" size={18} />
         </Text>
 
-        <Heading level={2} size="md" className="cf-title shrink-0">
+        <Heading level={2} size="md" truncate className="cf-title min-w-0">
           {customTitle}
         </Heading>
 
         <Card
           variant="recessed"
           padding="none"
-          className="cf-date-row cf-date-pill inline-flex flex-row items-center gap-0.5 shrink-0 overflow-visible"
+          className="cf-date-row cf-date-pill inline-flex flex-row items-center gap-0.5 min-w-0 max-w-full shrink-0 overflow-visible"
         >
           <Button
             type="button"
@@ -139,6 +139,7 @@ export function CalendarHeader({
             variant="primary"
             size="sm"
             touchTarget
+            aria-label="Return to today"
             className={`cf-today-badge ml-1${pageOffset !== 0 ? '' : ' hidden'}`}
             title="Return to today"
             onClick={onResetDate}
@@ -159,9 +160,9 @@ export function CalendarHeader({
         )}
       </div>
 
-      <div className="cf-header-right flex flex-wrap items-center gap-1 ml-auto shrink-0">
+      <div className="cf-header-right flex flex-wrap items-center gap-1 ml-auto min-w-0 max-w-full">
         {members.length > 0 && (
-          <div className="cf-legend flex items-center gap-0.5 flex-wrap">
+          <div role="group" aria-label="Filter by family member" className="cf-legend flex items-center gap-0.5 flex-wrap min-w-0">
             {members.map((m, i) => {
               const isSelected = selectedMember === m.name;
               const isDimmed = Boolean(selectedMember && selectedMember !== m.name);
@@ -173,8 +174,9 @@ export function CalendarHeader({
                   size="sm"
                   touchTarget
                   data-member={m.name}
+                  aria-label={m.name ? `Filter by ${m.name}` : 'Filter by family member'}
                   pressed={isSelected}
-                  onClick={() => onSelectMember?.(m.name)}
+                  onPressedChange={() => onSelectMember?.(m.name)}
                   className={`cf-member-chip cf-pattern-${m.pattern || 'solid'}${
                     isSelected ? ' active' : ''
                   }${isDimmed ? ' dimmed' : ''}`}
