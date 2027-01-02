@@ -13,7 +13,6 @@ import type { ThemeMode } from './theme';
 export interface HeaderSettingsPopoverProps {
   anchorRef: RefObject<HTMLButtonElement | null>;
   open: boolean;
-  openedByKeyboard: boolean;
   onOpenChange: (open: boolean) => void;
   override: ThemeMode | null;
   themeStatusText: string;
@@ -28,7 +27,7 @@ const MOON_ICON = <Icon name="moon" size={17} className="settings-option-icon" /
 const AUTO_ICON = <MaskIcon src={themeAutoUrl} size={17} className="settings-option-icon" />;
 const GRID_ICON = <Icon name="grid" size={20} className="settings-action-icon" />;
 const CHEVRON_ICON = (
-  <Text as="span" tone="muted" className="inline-flex shrink-0">
+  <Text as="span" tone="muted" aria-hidden="true" className="inline-flex shrink-0">
     <Icon name="chevron-right" size={18} className="settings-action-chevron" />
   </Text>
 );
@@ -42,7 +41,6 @@ const POPOVER_COLLISION_AVOIDANCE = {
 export function HeaderSettingsPopover({
   anchorRef,
   open,
-  openedByKeyboard,
   onOpenChange,
   override,
   themeStatusText,
@@ -85,8 +83,7 @@ export function HeaderSettingsPopover({
             className="header-settings-popover flex flex-col"
             aria-label="Display Settings"
             data-prevent-screen-swipe="true"
-            initialFocus={openedByKeyboard}
-            finalFocus={openedByKeyboard ? anchorRef : false}
+            finalFocus={anchorRef}
           >
             <div className="flex w-72 max-w-full flex-col gap-3 p-3.5 contain-layout contain-style">
               <div className="settings-section flex flex-col gap-2.5">
@@ -103,16 +100,20 @@ export function HeaderSettingsPopover({
                   className="settings-theme-segment grid w-full grid-cols-3"
                   aria-label="Color Theme"
                   value={[override ?? 'auto']}
+                  onValueChange={(nextValues) => {
+                    const next = nextValues[nextValues.length - 1];
+                    if (next === 'day' || next === 'night') {
+                      onSelectTheme(next);
+                    } else if (next === 'auto') {
+                      onResetAuto();
+                    }
+                  }}
                 >
                   <Toggle
                     id="settings-theme-day"
                     type="button"
                     value="day"
-                    pressed={override === 'day'}
                     className="settings-theme-option"
-                    onClick={() => {
-                      onSelectTheme('day');
-                    }}
                   >
                     {SUN_ICON}
                     <span>Day</span>
@@ -121,11 +122,7 @@ export function HeaderSettingsPopover({
                     id="settings-theme-night"
                     type="button"
                     value="night"
-                    pressed={override === 'night'}
                     className="settings-theme-option"
-                    onClick={() => {
-                      onSelectTheme('night');
-                    }}
                   >
                     {MOON_ICON}
                     <span>Night</span>
@@ -134,9 +131,7 @@ export function HeaderSettingsPopover({
                     id="settings-theme-auto"
                     type="button"
                     value="auto"
-                    pressed={override === null}
                     className="settings-theme-option"
-                    onClick={onResetAuto}
                   >
                     {AUTO_ICON}
                     <span>Auto</span>
@@ -157,15 +152,16 @@ export function HeaderSettingsPopover({
                       <button
                         type="button"
                         aria-label="Edit Layout"
+                        aria-describedby="header-layout-btn-subtitle"
                         onClick={onOpenLayoutEditor}
                       />
                     }
                   >
                     <span className="flex w-full flex-row items-center justify-start gap-3 px-3 py-2.5">
-                      <IconBadge tone="accent" size="md" className="settings-action-badge">{GRID_ICON}</IconBadge>
+                      <IconBadge tone="accent" size="md" aria-hidden="true" className="settings-action-badge">{GRID_ICON}</IconBadge>
                       <span className="settings-action-copy flex min-w-0 flex-1 flex-col">
-                        <Text as="span" size="sm" weight="bold" className="settings-action-title">Edit Layout</Text>
-                        <Text as="span" size="xs" weight="semibold" tone="muted" className="settings-action-subtitle">Rearrange &amp; resize widgets</Text>
+                        <Text as="span" size="sm" weight="bold" truncate className="settings-action-title">Edit Layout</Text>
+                        <Text as="span" id="header-layout-btn-subtitle" size="xs" weight="semibold" tone="muted" truncate className="settings-action-subtitle">Rearrange &amp; resize widgets</Text>
                       </span>
                       {CHEVRON_ICON}
                     </span>

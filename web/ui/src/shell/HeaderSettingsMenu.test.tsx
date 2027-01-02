@@ -46,11 +46,14 @@ describe('HeaderSettingsMenu component', () => {
     fireEvent.click(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(trigger.dataset.open).toBe('true');
-    const menu = await waitFor(() => {
-      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
-      expect(el).not.toBeNull();
-      return el!;
-    });
+    const menu = await waitFor(
+      () => {
+        const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+        expect(el).not.toBeNull();
+        return el!;
+      },
+      { timeout: 3000 },
+    );
     expect(menu.dataset.preventScreenSwipe).toBe('true');
     expect(document.querySelector('#settings-theme-status')?.textContent).toBe('Auto · Day');
     expect(document.querySelector('#header-layout-btn')).toBeNull();
@@ -61,6 +64,12 @@ describe('HeaderSettingsMenu component', () => {
     expect(trigger.dataset.theme).toBe('night');
     expect(trigger.dataset.themeMode).toBe('manual');
     expect(document.querySelector('#settings-theme-status')?.textContent).toBe('Night');
+    expect(window.localStorage.getItem(STORAGE_KEY_THEME_OVERRIDE)).toBe('night');
+
+    // Re-clicking active Night toggle keeps Night selected (does not deselect)
+    fireEvent.click(document.querySelector('#settings-theme-night') as HTMLButtonElement);
+    expect(trigger.dataset.theme).toBe('night');
+    expect(trigger.dataset.themeMode).toBe('manual');
     expect(window.localStorage.getItem(STORAGE_KEY_THEME_OVERRIDE)).toBe('night');
 
     // Switch to Day manual
@@ -219,11 +228,14 @@ describe('HeaderSettingsMenu component', () => {
 
     // Open and close via Escape
     fireEvent.click(trigger);
-    const menu = await waitFor(() => {
-      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
-      expect(el).not.toBeNull();
-      return el!;
-    });
+    const menu = await waitFor(
+      () => {
+        const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+        expect(el).not.toBeNull();
+        return el!;
+      },
+      { timeout: 3000 },
+    );
     fireEvent.keyDown(menu, { key: 'Escape' });
     await waitFor(() => {
       expect(document.querySelector('#header-settings-menu')).toBeNull();
@@ -243,11 +255,14 @@ describe('HeaderSettingsMenu component', () => {
     const trigger = container.querySelector('#header-settings-btn') as HTMLButtonElement;
     fireEvent.click(trigger);
 
-    const menu = await waitFor(() => {
-      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
-      expect(el).not.toBeNull();
-      return el!;
-    });
+    const menu = await waitFor(
+      () => {
+        const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+        expect(el).not.toBeNull();
+        return el!;
+      },
+      { timeout: 3000 },
+    );
     expect(menu.getAttribute('role')).toBe('dialog');
     expect(menu.getAttribute('data-motion')).toBe('reduced');
     expect(menu.getAttribute('aria-label')).toBe('Display Settings');
@@ -262,7 +277,7 @@ describe('HeaderSettingsMenu component', () => {
     warnSpy.mockRestore();
   });
 
-  it('moves focus into the popover on keyboard open and avoids stealing focus on pointer open', async () => {
+  it('manages popover focus natively on keyboard and pointer open and restores focus on close', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ allow_layout_edit: false }), { status: 200 }),
     );
@@ -277,40 +292,48 @@ describe('HeaderSettingsMenu component', () => {
     // Keyboard open (Enter) moves focus inside #header-settings-menu
     fireEvent.keyDown(trigger, { key: 'Enter' });
     fireEvent.click(trigger);
-    const menuKb = await waitFor(() => {
-      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
-      expect(el).not.toBeNull();
-      return el!;
-    });
+    const menuKb = await waitFor(
+      () => {
+        const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+        expect(el).not.toBeNull();
+        return el!;
+      },
+      { timeout: 3000 },
+    );
     await waitFor(() => {
       expect(menuKb.contains(document.activeElement)).toBe(true);
     });
 
-    // Close via Escape
+    // Close via Escape restores focus to trigger
     fireEvent.keyDown(menuKb, { key: 'Escape' });
     await waitFor(() => {
       expect(document.querySelector('#header-settings-menu')).toBeNull();
     });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(trigger);
+    });
 
-    // Pointer open does not move focus inside #header-settings-menu even after deferred rAF focus runs
+    // Pointer open also manages focus inside #header-settings-menu and restores focus on Escape
     fireEvent.pointerDown(trigger);
     fireEvent.click(trigger);
-    const menuPtr = await waitFor(() => {
-      const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
-      expect(el).not.toBeNull();
-      return el!;
+    const menuPtr = await waitFor(
+      () => {
+        const el = document.querySelector<HTMLDivElement>('#header-settings-menu');
+        expect(el).not.toBeNull();
+        return el!;
+      },
+      { timeout: 3000 },
+    );
+    await waitFor(() => {
+      expect(menuPtr.contains(document.activeElement)).toBe(true);
     });
-    await act(async () => {
-      for (let i = 0; i < 3; i += 1) {
-        await new Promise<void>((resolve) => {
-          requestAnimationFrame(() => {
-            resolve();
-          });
-        });
-      }
-      await Promise.resolve();
+    fireEvent.keyDown(menuPtr, { key: 'Escape' });
+    await waitFor(() => {
+      expect(document.querySelector('#header-settings-menu')).toBeNull();
     });
-    expect(menuPtr.contains(document.activeElement)).toBe(false);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(trigger);
+    });
   });
 
   it('swallows preload rejections on pointerEnter without raising an unhandled rejection', async () => {

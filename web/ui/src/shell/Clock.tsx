@@ -168,15 +168,15 @@ export function Clock({ timezone: propTimezone, locale: propLocale }: ClockProps
   }, [visible, activeTz, propLocale]);
 
   return (
-    <div className="header-time-block flex shrink-0 flex-col items-start justify-center gap-1">
-      <Heading as="div" size="3xl" className="header-clock inline-flex items-baseline gap-0.5 tabular-nums" id="header-clock" data-timezone={activeTz}>
+    <div className="header-time-block flex min-w-0 shrink-0 flex-col items-start justify-center gap-1">
+      <Heading as="div" size="3xl" className="header-clock inline-flex items-baseline gap-0.5 whitespace-nowrap tabular-nums" id="header-clock" data-timezone={activeTz}>
         {parts.time}
-        <Text as="span" size="base" weight="medium" tone="danger" uppercase className={`header-clock-ampm ml-0.5${parts.ampm ? '' : ' hidden'}`}>
+        <Text as="span" size="base" weight="medium" tone="danger" uppercase className={`header-clock-ampm${parts.ampm ? '' : ' hidden'}`}>
           {parts.ampm}
         </Text>
       </Heading>
-      <div className="header-date-stack flex flex-row items-baseline gap-1.5" id="header-date-stack">
-        <div className="header-date flex flex-row items-baseline gap-1.5" id="header-date">
+      <div className="header-date-stack flex min-w-0 flex-row items-baseline gap-1.5" id="header-date-stack">
+        <div className="header-date flex min-w-0 flex-row items-baseline gap-1.5 whitespace-nowrap" id="header-date">
           <Text as="span" size="sm" weight="semibold" className="header-date-weekday">{parts.weekday}</Text>
           <Text as="span" size="sm" weight="medium" tone="muted" className="header-date-full">{parts.fullDate}</Text>
         </div>
