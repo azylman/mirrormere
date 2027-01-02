@@ -634,6 +634,55 @@ describe('NextUp component', () => {
     });
   }
 
+  it('uses auto scroll behavior under data-motion="reduced" or prefers-reduced-motion', () => {
+    const scrollSpy = vi.fn();
+    const targetEl = document.createElement('div');
+    targetEl.className = 'widget-calendar-grid';
+    targetEl.scrollIntoView = scrollSpy;
+    document.body.appendChild(targetEl);
+
+    document.documentElement.dataset.motion = 'reduced';
+    try {
+      const { container } = render(
+        <NextUp
+          now={new Date('2026-10-31T10:00:00Z')}
+          timezone="UTC"
+          events={[{ id: 'nav-rm', title: 'Reduced Motion Event', start: '2026-10-31T14:00:00Z' }]}
+        />,
+      );
+      fireEvent.click(container.querySelector('#next-event-pill') as HTMLButtonElement);
+      expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'auto', block: 'nearest' });
+    } finally {
+      delete document.documentElement.dataset.motion;
+      targetEl.remove();
+    }
+  });
+
+  it('uses auto scroll behavior when prefers-reduced-motion matches', () => {
+    const scrollSpy = vi.fn();
+    const targetEl = document.createElement('div');
+    targetEl.className = 'widget-calendar-grid';
+    targetEl.scrollIntoView = scrollSpy;
+    document.body.appendChild(targetEl);
+
+    const origMatchMedia = window.matchMedia;
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
+    try {
+      const { container } = render(
+        <NextUp
+          now={new Date('2026-10-31T10:00:00Z')}
+          timezone="UTC"
+          events={[{ id: 'nav-prm', title: 'Reduced Motion Pref Event', start: '2026-10-31T14:00:00Z' }]}
+        />,
+      );
+      fireEvent.click(container.querySelector('#next-event-pill') as HTMLButtonElement);
+      expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'auto', block: 'nearest' });
+    } finally {
+      vi.stubGlobal('matchMedia', origMatchMedia);
+      targetEl.remove();
+    }
+  });
+
   it('renders the pill when the timezone is invalid', () => {
     const { container } = render(
       <NextUp

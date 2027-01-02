@@ -18,6 +18,7 @@ describe('WeatherPill component', () => {
     expect(container.querySelector('#weather-location')).toBeNull();
     expect(container.querySelector('#weather-desc')?.textContent).toBe('Sunny & Mild');
     expect(container.querySelector('#weather-condition [data-slot="mask-icon"]')).not.toBeNull();
+    expect(container.querySelector('#weather-condition')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('renders weather details from header store', () => {
@@ -166,6 +167,8 @@ describe('SystemStatusDot component', () => {
     const { container } = render(<SystemStatusDot />);
     const headerStatus = container.querySelector('#header-status') as HTMLDivElement;
     expect(headerStatus.classList.contains('hidden')).toBe(false);
+    expect(headerStatus.getAttribute('role')).toBe('status');
+    expect(headerStatus.getAttribute('aria-label')).toBe('Configuration Degraded: Parse failed');
 
     const dot = container.querySelector('#system-status-dot');
     expect(dot?.classList.contains('status-degraded')).toBe(true);
@@ -188,6 +191,8 @@ describe('SystemStatusDot component', () => {
     const { container } = render(<SystemStatusDot />);
     const headerStatus = container.querySelector('#header-status') as HTMLDivElement;
     expect(headerStatus.classList.contains('hidden')).toBe(false);
+    expect(headerStatus.getAttribute('role')).toBe('status');
+    expect(headerStatus.getAttribute('aria-label')).toBe('System Status: Offline');
 
     const dot = container.querySelector('#system-status-dot');
     expect(dot?.classList.contains('status-error')).toBe(true);
@@ -283,6 +288,7 @@ describe('HeaderVideoButton component', () => {
 
     const { container } = render(<HeaderVideoButton fetchFn={fetchMock as unknown as typeof fetch} />);
     const btn = container.querySelector('#header-video-btn') as HTMLButtonElement;
+    expect(btn.getAttribute('aria-label')).toBe('Open Fullscreen Video');
 
     await act(async () => {
       fireEvent.click(btn);
@@ -327,6 +333,13 @@ describe('HeaderVideoButton component', () => {
       fireEvent.pointerUp(btn, { clientX: 30, clientY: 10 });
     });
     expect(fetchMock).toHaveBeenCalledTimes(2); // no new fetch calls
+
+    // Non-primary mouse button pointerUp is ignored
+    fireEvent.pointerDown(btn, { clientX: 10, clientY: 10, pointerType: 'mouse', button: 2 });
+    await act(async () => {
+      fireEvent.pointerUp(btn, { clientX: 10, clientY: 10, pointerType: 'mouse', button: 2 });
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('handles non-ok HTTP response by setting error state and clearing loading', async () => {
@@ -364,6 +377,7 @@ describe('HeaderVideoButton component', () => {
 
     const { container } = render(<HeaderVideoButton fetchFn={fetchMock as unknown as typeof fetch} />);
     const btn = container.querySelector('#header-video-btn') as HTMLButtonElement;
+    expect(btn.getAttribute('aria-label')).toBe('Show Video Controls');
 
     await act(async () => {
       fireEvent.click(btn);

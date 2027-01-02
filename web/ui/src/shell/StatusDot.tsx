@@ -23,7 +23,13 @@ export function SystemStatusDot() {
   }
 
   return (
-    <div className={`header-status items-center${visible ? ' flex' : ' hidden'}`} id="header-status">
+    <div
+      className={`header-status items-center${visible ? ' flex' : ' hidden'}`}
+      id="header-status"
+      role="status"
+      aria-live="polite"
+      aria-label={title}
+    >
       <Badge
         tone={tone}
         className="status-jewel"

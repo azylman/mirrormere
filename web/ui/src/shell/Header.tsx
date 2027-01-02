@@ -45,10 +45,12 @@ export function HeaderVoice() {
 
   return (
     <div
-      className={`header-voice absolute inset-0 z-[var(--ae-z-sticky)] transition-[opacity,visibility] motion-reduce:transition-none${isActive ? ' visible pointer-events-auto opacity-100' : ' pointer-events-none invisible opacity-0'}`}
+      className={`header-voice absolute inset-0 z-[var(--ae-z-sticky)] transition-[opacity,visibility] motion-reduce:transition-none [[data-motion=reduced]_&]:transition-none${isActive ? ' visible pointer-events-auto opacity-100' : ' pointer-events-none invisible opacity-0'}`}
       id="header-voice"
+      aria-hidden={!isActive}
+      inert={!isActive ? true : undefined}
     >
-      <div className="flex h-full w-full items-center justify-between bg-surface px-4 sm:px-5">
+      <div className="flex h-full w-full min-w-0 items-center justify-between gap-3 bg-surface px-4 sm:px-5">
       <IconBadge
         id="voice-indicator"
         tone={voiceTone}
@@ -56,7 +58,8 @@ export function HeaderVoice() {
         className={`voice-indicator relative${stateClass ? ` ${stateClass}` : ''}`}
       >
         <span
-          className={`voice-pulse-ring pointer-events-none absolute inset-0 rounded-full opacity-0 [html[data-visible="false"]_&]:[animation-play-state:paused] motion-reduce:animate-none${stateClass === 'listening' ? ' animate-ping bg-danger-soft' : stateClass === 'thinking' || stateClass === 'transcribing' ? ' animate-ping bg-warn-soft' : stateClass === 'speaking' ? ' animate-ping bg-ok-soft' : ''}`}
+          aria-hidden="true"
+          className={`voice-pulse-ring pointer-events-none absolute inset-0 rounded-full opacity-0 [html[data-visible="false"]_&]:[animation-play-state:paused] motion-reduce:animate-none [[data-motion=reduced]_&]:animate-none${stateClass === 'listening' ? ' animate-ping bg-danger-soft' : stateClass === 'thinking' || stateClass === 'transcribing' ? ' animate-ping bg-warn-soft' : stateClass === 'speaking' ? ' animate-ping bg-ok-soft' : ''}`}
           id="voice-pulse-ring"
         />
         <StatusDot
@@ -80,7 +83,9 @@ export function HeaderVoice() {
         size="xs"
         weight="medium"
         tone="muted"
-        className={statusText ? 'voice-status' : 'voice-status hidden'}
+        role="status"
+        aria-live="polite"
+        className={statusText ? 'voice-status shrink-0' : 'voice-status hidden'}
         id="voice-status"
       >
         {statusText || null}
@@ -90,17 +95,19 @@ export function HeaderVoice() {
         size="xl"
         align="left"
         truncate
-        className={`voice-transcript mx-6 min-w-0 flex-1${transcriptText ? '' : ' hidden'}`}
+        aria-live="polite"
+        className={`voice-transcript mx-2 min-w-0 flex-1 sm:mx-6${transcriptText ? '' : ' hidden'}`}
         id="voice-transcript"
       >
         {transcriptText || null}
       </Heading>
       <Button
         id="header-voice-dismiss-btn"
-        className="header-voice-dismiss"
+        className="header-voice-dismiss shrink-0"
         variant="secondary"
         size="md"
         iconOnly
+        touchTarget
         type="button"
         aria-label="Dismiss Voice"
         title="Dismiss Voice"
@@ -154,10 +161,10 @@ export function Header({ timezone: propTimezone }: HeaderProps = {}) {
       maxWidth="full"
       className="header-zone relative mb-4"
     >
-      <div className="flex min-h-20 w-full items-center justify-between py-2.5">
+      <div className="flex min-h-20 w-full min-w-0 items-center justify-between gap-3 py-2.5">
         <Clock timezone={propTimezone} />
         <NextUp timezone={propTimezone} />
-        <div className="header-right-cluster flex shrink-0 items-center gap-5">
+        <div className="header-right-cluster flex shrink-0 items-center gap-3 sm:gap-5">
           <HeaderVideoButton />
           <WeatherPill />
           <HeaderSettingsMenu />

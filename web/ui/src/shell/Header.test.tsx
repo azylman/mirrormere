@@ -72,9 +72,14 @@ describe('Header component', () => {
     expect(container.querySelector('#header-status')).not.toBeNull();
 
     // Voice HUD region
-    expect(container.querySelector('#header-voice')).not.toBeNull();
+    const headerVoice = container.querySelector('#header-voice');
+    expect(headerVoice).not.toBeNull();
+    expect(headerVoice?.getAttribute('aria-hidden')).toBe('true');
+    expect(headerVoice?.hasAttribute('inert')).toBe(true);
     expect(container.querySelector('#voice-indicator')).not.toBeNull();
-    expect(container.querySelector('#header-voice-dismiss-btn')).not.toBeNull();
+    const dismissBtn = container.querySelector('#header-voice-dismiss-btn');
+    expect(dismissBtn).not.toBeNull();
+    expect(dismissBtn?.getAttribute('data-touch-target')).toBe('true');
   });
 
   it('reflects status dot transitions from system store', () => {

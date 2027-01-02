@@ -79,17 +79,22 @@ export function WeatherPill() {
         id="weather-pill"
         padding="none"
       >
-        <div className="flex flex-row items-center gap-3.5 px-3.5 py-2">
-          <span className="weather-condition inline-flex shrink-0 items-center justify-center" id="weather-condition" title={conditionToken || undefined}>
+        <div className="flex min-w-0 flex-row items-center gap-3.5 px-3.5 py-2">
+          <span
+            className="weather-condition inline-flex shrink-0 items-center justify-center"
+            id="weather-condition"
+            aria-hidden="true"
+            title={conditionToken || undefined}
+          >
             <WeatherIcon name={iconKey} size={26} />
           </span>
-          <div className="weather-details flex flex-col justify-center" id="weather-details">
+          <div className="weather-details flex min-w-0 flex-col justify-center" id="weather-details">
             <div className="weather-primary-row flex items-baseline gap-2">
-              <Text as="span" size="lg" weight="semibold" tabular className="weather-temp" id="weather-temp">
+              <Text as="span" size="lg" weight="semibold" tabular className="weather-temp whitespace-nowrap" id="weather-temp">
                 {tempText}
               </Text>
             </div>
-            <Text as="span" size="xs" weight="bold" tone="ok" className="weather-desc" id="weather-desc">
+            <Text as="span" size="xs" weight="bold" tone="ok" truncate className="weather-desc" id="weather-desc">
               {descText}
             </Text>
           </div>

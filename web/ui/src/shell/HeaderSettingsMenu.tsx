@@ -21,7 +21,7 @@ export interface HeaderSettingsMenuProps {
 }
 
 const GEAR_ICON = (
-  <span className="inline-flex transition-transform ease-in-out group-data-[open=true]:rotate-30 motion-reduce:transition-none">
+  <span className="inline-flex transition-transform ease-in-out group-data-[open=true]:rotate-30 motion-reduce:transition-none [[data-motion=reduced]_&]:transition-none">
     <Icon
       name="settings"
       size={22}
@@ -34,13 +34,11 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
   const { activeTheme, serverTheme, override, setManualTheme, resetToAuto } = useTheme();
   const isLayoutEditorOpen = useLayoutEditorOpen();
   const [open, setOpen] = useState(false);
-  const [openedByKeyboard, setOpenedByKeyboard] = useState(false);
   const [popoverLoaded, setPopoverLoaded] = useState(false);
   const [retryAttempt, setRetryAttempt] = useState(0);
   const [PopoverComponent, setPopoverComponent] = useState(() => createLazyPopover());
   const [allowLayoutEdit, setAllowLayoutEdit] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const lastInputWasKeyboardRef = useRef(false);
 
   const [prevLayoutEditorOpen, setPrevLayoutEditorOpen] = useState(isLayoutEditorOpen);
   if (isLayoutEditorOpen !== prevLayoutEditorOpen) {
@@ -85,7 +83,7 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
-    if (!nextOpen && !openedByKeyboard) {
+    if (!nextOpen) {
       setPopoverLoaded(false);
     }
   };
@@ -122,24 +120,13 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
         data-theme={activeTheme}
         data-theme-mode={themeMode}
         onPointerEnter={preloadPopover}
-        onPointerDown={() => {
-          lastInputWasKeyboardRef.current = false;
-          preloadPopover();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            lastInputWasKeyboardRef.current = true;
-          }
-        }}
+        onPointerDown={preloadPopover}
         onFocus={preloadPopover}
         onClick={(e) => {
           e.stopPropagation();
-          const byKeyboard = lastInputWasKeyboardRef.current;
-          lastInputWasKeyboardRef.current = false;
           const nextOpen = !menuOpen;
-          setOpenedByKeyboard(byKeyboard);
           setOpen(nextOpen);
-          setPopoverLoaded(nextOpen || byKeyboard);
+          setPopoverLoaded(nextOpen);
         }}
       >
         {GEAR_ICON}
@@ -161,7 +148,6 @@ export function HeaderSettingsMenu({ fetchImpl }: HeaderSettingsMenuProps = {}) 
             <PopoverComponent
               anchorRef={triggerRef}
               open={menuOpen}
-              openedByKeyboard={openedByKeyboard}
               onOpenChange={handleOpenChange}
               override={override}
               themeStatusText={themeStatusText}

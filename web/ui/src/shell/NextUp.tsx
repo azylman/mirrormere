@@ -79,6 +79,13 @@ type ActiveIslandItem =
 
 type LiveIslandKind = ActiveIslandItem['kind'];
 
+function getScrollBehavior(): ScrollBehavior {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return 'auto';
+  if (document.documentElement.dataset.motion === 'reduced') return 'auto';
+  if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'auto';
+  return 'smooth';
+}
+
 function navigateToScreenOrWidget(widgetType: string, selector: string, onPillClick?: () => void): void {
   if (onPillClick) {
     onPillClick();
@@ -104,7 +111,7 @@ function navigateToScreenOrWidget(widgetType: string, selector: string, onPillCl
   if (typeof document !== 'undefined') {
     const target = document.querySelector(selector);
     if (target && typeof target.scrollIntoView === 'function') {
-      target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      target.scrollIntoView({ behavior: getScrollBehavior(), block: 'nearest' });
     }
   }
 }
@@ -157,8 +164,10 @@ async function executeHaQuickAction(ha: HaLiveIslandActivity): Promise<void> {
   }
 }
 
-const ISLAND_PILL_CLS = 'pill-badge next-event-pill live-island-pill flex-row items-center gap-2.5';
-const ISLAND_TRIGGER_CLS = 'flex min-w-0 max-w-56 flex-1 flex-row items-center gap-2.5';
+const ISLAND_WRAPPER_CLS = 'header-next-event flex min-w-0 flex-1 items-center justify-center overflow-hidden px-4';
+const ISLAND_PILL_CLS = 'pill-badge next-event-pill live-island-pill max-w-full';
+const ISLAND_TRIGGER_CLS = 'min-w-0 max-w-56 flex-1';
+const ISLAND_TRIGGER_INNER_CLS = 'flex min-h-11 min-w-0 flex-row items-center gap-2.5';
 const ISLAND_ART_CLS = 'live-island-art size-9 shrink-0 rounded-full bg-surface-elevated object-cover';
 const ISLAND_META_CLS = 'live-island-meta flex min-w-0 flex-1 flex-col justify-center';
 const ISLAND_CTRLS_CLS = 'live-island-controls inline-flex shrink-0 items-center gap-1.5';
@@ -175,7 +184,7 @@ function renderYtMusicIsland(
   const mediaTitle = `${trackTitle}${np.artist ? ` — ${np.artist}` : ''}`;
 
   return (
-    <div className="header-next-event" id="header-next-event">
+    <div className={ISLAND_WRAPPER_CLS} id="header-next-event">
       <Card
         className={`${ISLAND_PILL_CLS}${isPlaying ? ' is-playing' : ' is-paused'}`}
         id="next-event-pill"
@@ -183,7 +192,7 @@ function renderYtMusicIsland(
         data-live-island="yt-music"
         title={mediaTitle}
       >
-        <div className="flex flex-row items-center gap-2.5 px-3 py-1.5">
+        <div className="flex min-w-0 flex-row items-center gap-2.5 px-3 py-1.5">
         <Card
           variant="recessed"
           padding="none"
@@ -191,11 +200,13 @@ function renderYtMusicIsland(
           className={ISLAND_TRIGGER_CLS}
           render={<button type="button" onClick={onClick} />}
         >
-          <img className={ISLAND_ART_CLS} id="live-island-art" src={np.thumb || DEFAULT_ART} alt="" />
-          <div className={ISLAND_META_CLS} id="live-island-meta">
-            <Text as="span" size="sm" weight="bold" truncate className="live-island-title" id="live-island-title">{trackTitle}</Text>
-            <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="live-island-artist" id="live-island-artist">{trackArtist}</Text>
-          </div>
+          <span className={ISLAND_TRIGGER_INNER_CLS}>
+            <img className={ISLAND_ART_CLS} id="live-island-art" src={np.thumb || DEFAULT_ART} alt="" />
+            <span className={ISLAND_META_CLS} id="live-island-meta">
+              <Text as="span" size="sm" weight="bold" truncate className="live-island-title" id="live-island-title">{trackTitle}</Text>
+              <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="live-island-artist" id="live-island-artist">{trackArtist}</Text>
+            </span>
+          </span>
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
           <Button type="button" variant="danger" size="sm" iconOnly touchTarget className="live-island-btn play-pause" id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchYtMusicControl('play_pause', ytmState); }}>
@@ -218,7 +229,7 @@ function renderHaIsland(
   cycleButton: ReactNode,
 ) {
   return (
-    <div className="header-next-event" id="header-next-event">
+    <div className={ISLAND_WRAPPER_CLS} id="header-next-event">
       <Card
         className={`${ISLAND_PILL_CLS} is-playing`}
         id="next-event-pill"
@@ -226,7 +237,7 @@ function renderHaIsland(
         data-live-island={ha.kind}
         title={`${ha.title} — ${ha.subtitle}`}
       >
-        <div className="flex flex-row items-center gap-2.5 px-3 py-1.5">
+        <div className="flex min-w-0 flex-row items-center gap-2.5 px-3 py-1.5">
         <Card
           variant="recessed"
           padding="none"
@@ -234,19 +245,21 @@ function renderHaIsland(
           className={ISLAND_TRIGGER_CLS}
           render={<button type="button" onClick={onClick} />}
         >
-          <IconBadge
-            id="live-island-icon"
-            tone={ha.kind === 'ha-timer' ? 'warn' : 'danger'}
-            size="md"
-            className="live-island-icon-badge"
-            aria-hidden="true"
-          >
-            {ha.icon}
-          </IconBadge>
-          <div className={ISLAND_META_CLS} id="live-island-meta">
-            <Text as="span" size="sm" weight="bold" truncate className="live-island-title" id="live-island-title">{ha.title}</Text>
-            <Text as="span" size="xs" weight="semibold" tone="muted" truncate tabular={ha.kind === 'ha-timer'} className="live-island-artist" id="live-island-artist">{ha.subtitle}</Text>
-          </div>
+          <span className={ISLAND_TRIGGER_INNER_CLS}>
+            <IconBadge
+              id="live-island-icon"
+              tone={ha.kind === 'ha-timer' ? 'warn' : 'danger'}
+              size="md"
+              className="live-island-icon-badge"
+              aria-hidden="true"
+            >
+              {ha.icon}
+            </IconBadge>
+            <span className={ISLAND_META_CLS} id="live-island-meta">
+              <Text as="span" size="sm" weight="bold" truncate className="live-island-title" id="live-island-title">{ha.title}</Text>
+              <Text as="span" size="xs" weight="semibold" tone="muted" truncate tabular={ha.kind === 'ha-timer'} className="live-island-artist" id="live-island-artist">{ha.subtitle}</Text>
+            </span>
+          </span>
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
           <Button type="button" variant="danger" size="sm" touchTarget className="live-island-action-pill" id="live-island-action" aria-label={`${ha.actionLabel} ${ha.title}`} title={`${ha.actionLabel} ${ha.title}`} onClick={(e) => { e.stopPropagation(); void executeHaQuickAction(ha); }}>
@@ -288,7 +301,7 @@ function renderPlexIsland(
   const isPlaying = plex.state !== 'paused';
   const subtitle = plex.subtitle || (isPlaying ? 'Now Playing on TV' : 'Paused on TV');
   return (
-    <div className="header-next-event" id="header-next-event">
+    <div className={ISLAND_WRAPPER_CLS} id="header-next-event">
       <Card
         className={`${ISLAND_PILL_CLS}${isPlaying ? ' is-playing' : ' is-paused'}`}
         id="next-event-pill"
@@ -296,7 +309,7 @@ function renderPlexIsland(
         data-live-island="plex"
         title={`${plex.title} — ${subtitle}`}
       >
-        <div className="flex flex-row items-center gap-2.5 px-3 py-1.5">
+        <div className="flex min-w-0 flex-row items-center gap-2.5 px-3 py-1.5">
         <Card
           variant="recessed"
           padding="none"
@@ -304,11 +317,13 @@ function renderPlexIsland(
           className={ISLAND_TRIGGER_CLS}
           render={<button type="button" onClick={onClick} />}
         >
-          <img className={ISLAND_ART_CLS} id="live-island-art" src={plex.thumb || DEFAULT_ART} alt="" />
-          <div className={ISLAND_META_CLS} id="live-island-meta">
-            <Text as="span" size="sm" weight="bold" truncate className="live-island-title" id="live-island-title">{plex.title}</Text>
-            <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="live-island-artist" id="live-island-artist">{subtitle}</Text>
-          </div>
+          <span className={ISLAND_TRIGGER_INNER_CLS}>
+            <img className={ISLAND_ART_CLS} id="live-island-art" src={plex.thumb || DEFAULT_ART} alt="" />
+            <span className={ISLAND_META_CLS} id="live-island-meta">
+              <Text as="span" size="sm" weight="bold" truncate className="live-island-title" id="live-island-title">{plex.title}</Text>
+              <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="live-island-artist" id="live-island-artist">{subtitle}</Text>
+            </span>
+          </span>
         </Card>
         <div className={ISLAND_CTRLS_CLS} id="live-island-controls">
           <Button type="button" variant="danger" size="sm" iconOnly touchTarget className="live-island-btn play-pause" id="live-island-play-pause" aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} onClick={(e) => { e.stopPropagation(); void dispatchPlexControl('play_pause', plex); }}>
@@ -341,7 +356,7 @@ function renderUpcomingPill(
         interactive
         render={<button type="button" title={pillTitle} onClick={onClick} />}
       >
-        <span className="flex min-w-0 flex-row items-center gap-3 px-3 py-2">
+        <span className="flex min-h-11 min-w-0 flex-row items-center gap-3 px-3 py-2">
           <Text as="span" size="xs" weight="bold" tone={resolved?.isNow ? 'danger' : 'accent'} uppercase className="next-event-label shrink-0" id="next-event-label">{resolved?.label ?? 'NEXT'}</Text>
           <Text as="span" size="sm" weight="bold" tone="muted" mono tabular className="next-event-time shrink-0 whitespace-nowrap" id="next-event-time">{resolved?.timeStr ?? '--:--'}</Text>
           <Text as="span" size="sm" weight="bold" truncate className="next-event-title min-w-0 max-w-56 flex-1" id="next-event-title" title={resolved?.title ?? undefined}>
@@ -424,7 +439,7 @@ export function NextUp(props: NextUpProps = {}) {
         '.widget-calendar-feed, .widget-calendar-grid, .calendar-event-item, .cf-day',
       );
       if (target && typeof target.scrollIntoView === 'function') {
-        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        target.scrollIntoView({ behavior: getScrollBehavior(), block: 'nearest' });
       }
     }
   };

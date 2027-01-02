@@ -26,7 +26,9 @@ function resolveRemoteUrl(propsRemoteUrl?: string, datasetRemoteUrl?: string): s
 }
 
 function buildVideoIconWrapClass(hasError: boolean): string {
-  return hasError ? 'inline-flex animate-pulse motion-reduce:animate-none' : 'inline-flex';
+  return hasError
+    ? 'inline-flex animate-pulse motion-reduce:animate-none [[data-motion=reduced]_&]:animate-none'
+    : 'inline-flex';
 }
 
 export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
@@ -174,6 +176,7 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
   };
 
   const handlePointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     void triggerVideo(e);
   };
 
@@ -194,6 +197,7 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
     .filter(Boolean)
     .join(' ');
   const iconWrapClass = buildVideoIconWrapClass(hasError);
+  const actionLabel = video.mode === 'video' ? 'Show Video Controls' : 'Open Fullscreen Video';
 
   return (
     <div className="header-video flex items-center" id="header-video">
@@ -206,8 +210,8 @@ export function HeaderVideoButton(props: HeaderVideoButtonProps = {}) {
         loading={isLoading}
         className={btnClass}
         type="button"
-        aria-label="Open Fullscreen Video"
-        title="Open Fullscreen Video"
+        aria-label={actionLabel}
+        title={actionLabel}
         data-stream-id={streamId || undefined}
         data-stream-url={streamUrl || undefined}
         data-control-url={controlUrl || undefined}
