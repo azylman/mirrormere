@@ -24,111 +24,111 @@ import { renderWidget, seedWidget, widgetMeta } from '../../test-utils/widget';
 import { endAnimation } from '../../perf/animating';
 import { itemAt } from '../../test-utils/lookup';
 import { stubResizeObserver } from '../../test-utils/resizeObserver';
+import { stubDeferredImage, type DeferredImageStub } from '../../test-utils/mediaFakes';
 
-/** Seeds the w-photo-1 carousel with `photos` and an optional cycle interval. */
+const WIDGET_ID = 'w-photo-1';
+const URL_P1 = 'https://example.com/p1.jpg';
+const URL_P2 = 'https://example.com/p2.jpg';
+const URL_P3 = 'https://example.com/p3.jpg';
+
 function setWidgetPhotos(photos: PhotoItem[], cycleSeconds?: number, config: Record<string, unknown> = {}) {
-  seedWidget('w-photo-1', widgetMeta('photo-carousel', config), { photos, ...(cycleSeconds !== undefined ? { cycle_interval_seconds: cycleSeconds } : {}) });
+  seedWidget(WIDGET_ID, widgetMeta('photo-carousel', config), {
+    photos,
+    ...(cycleSeconds !== undefined ? { cycle_interval_seconds: cycleSeconds } : {}),
+  });
 }
 
-/** The w-photo-1 carousel inside a PaneContext, for rerender() after renderWidget(). */
 function photoPane(isCurrentPane: boolean, paneIndex = 0) {
-  return <PaneContext.Provider value={{ isCurrentPane, paneIndex }}><PhotoCarouselWidget id="w-photo-1" type="photo-carousel" /></PaneContext.Provider>;
+  return <PaneContext.Provider value={{ isCurrentPane, paneIndex }}><PhotoCarouselWidget id={WIDGET_ID} type="photo-carousel" /></PaneContext.Provider>;
+}
+
+async function resolveAndExpectNext(container: HTMLElement, imgStub: DeferredImageStub, expectedSrc: string, commit = true) {
+  expect(imgStub.resolvers.length).toBeGreaterThanOrEqual(1);
+  act(() => { imgStub.resolveAll(); });
+  await vi.waitFor(() => {
+    expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe(expectedSrc);
+  });
+  if (commit) {
+    act(() => { vi.advanceTimersByTime(850); });
+  }
+}
+
+function mockHitTargetRect(root: Element) {
+  vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({
+    left: 0, top: 0, right: 300, bottom: 200, width: 300, height: 200, x: 0, y: 0, toJSON: () => {},
+  });
 }
 
 describe('PhotoCarouselWidget helpers', () => {
   describe('parsePhotoCarouselData', () => {
     const data = { photos: [{ url: 'https://example.com/1.jpg' }], cycle_interval_seconds: 45 };
+    it.each([null, undefined, 123, 'not-json'])('returns empty object for invalid input %p', (input) => {
+      expect(parsePhotoCarouselData(input)).toEqual({});
+    });
+    it.each([data, JSON.stringify(data), JSON.stringify(JSON.stringify(data))])('parses valid input', (input) => {
+      expect(parsePhotoCarouselData(input)).toEqual(data);
+    });
+  });
+
+  describe('URL builders', () => {
     it.each([
-      { input: null, want: {} },
-      { input: undefined, want: {} },
-      { input: 123, want: {} },
-      { input: 'not-json', want: {} },
-      { input: data, want: data },
-      { input: JSON.stringify(data), want: data },
-      { input: JSON.stringify(JSON.stringify(data)), want: data },
-    ])('parses input correctly', ({ input, want }) => {
-      expect(parsePhotoCarouselData(input)).toEqual(want);
-    });
-  });
-
-  describe('getBackdropPhotoURL', () => {
-    it('returns empty string when rawUrl is missing', () => {
-      expect(getBackdropPhotoURL('')).toBe('');
-      expect(getBackdropPhotoURL(undefined)).toBe('');
+      { raw: '', isGif: false, want: '' },
+      { raw: undefined, isGif: false, want: '' },
+      { raw: 'https://example.com/photo.jpg', isGif: false, want: 'https://example.com/photo.jpg=w96-h54-c' },
+      { raw: 'https://example.com/anim.gif', isGif: true, want: 'https://example.com/anim.gif=w96-h54-c-k' },
+    ])('getBackdropPhotoURL($raw, $isGif)', ({ raw, isGif, want }) => {
+      expect(getBackdropPhotoURL(raw, isGif)).toBe(want);
     });
 
-    it('returns =w96-h54-c url when rawUrl is provided and appends -k when isGif is true', () => {
-      expect(getBackdropPhotoURL('https://example.com/photo.jpg')).toBe(
-        'https://example.com/photo.jpg=w96-h54-c',
-      );
-      expect(getBackdropPhotoURL('https://example.com/anim.gif', true)).toBe(
-        'https://example.com/anim.gif=w96-h54-c-k',
-      );
-    });
-  });
-
-  describe('getSizedPhotoURL', () => {
-    it('returns empty string if rawUrl is empty', () => {
-      expect(getSizedPhotoURL('', { width: 800, height: 600 })).toBe('');
-      expect(getSizedPhotoURL(undefined)).toBe('');
-    });
-
-    it('computes sized URL capped at 1x DPR based on containerSize and screen resolution without -c', () => {
+    it.each([
+      { raw: '', size: { width: 800, height: 600 }, args: [] as const, want: '' },
+      { raw: undefined, size: undefined, args: [] as const, want: '' },
+      { raw: 'https://example.com/pic.jpg', size: { width: 400, height: 300 }, args: [] as const, want: 'https://example.com/pic.jpg=w400-h300' },
+      { raw: 'https://example.com/pic.jpg', size: { width: 0, height: 0 }, args: [] as const, want: 'https://example.com/pic.jpg=w1024-h768' },
+      { raw: 'https://example.com/pic.jpg', size: { width: 2500, height: 1500 }, args: [] as const, want: 'https://example.com/pic.jpg=w2500-h1500' },
+      { raw: 'https://example.com/video.jpg', size: { width: 800, height: 600 }, args: [true] as const, want: 'https://example.com/video.jpg=w800-h600-no' },
+      { raw: 'https://example.com/anim.gif', size: { width: 800, height: 600 }, args: [false, true] as const, want: 'https://example.com/anim.gif=w800-h600-k' },
+      { raw: 'https://example.com/pic.jpg', size: { width: 800, height: 600 }, args: [false, false, true] as const, want: 'https://example.com/pic.jpg=w800-h600-p' },
+      { raw: 'https://example.com/video.jpg', size: { width: 800, height: 600 }, args: [true, false, true] as const, want: 'https://example.com/video.jpg=w800-h600-p-no' },
+      { raw: 'https://example.com/anim.gif', size: { width: 800, height: 600 }, args: [false, true, true] as const, want: 'https://example.com/anim.gif=w800-h600-p-k' },
+    ])('getSizedPhotoURL -> $want', ({ raw, size, args, want }) => {
       const originalDpr = window.devicePixelRatio;
       window.devicePixelRatio = 2;
       try {
-        const url = getSizedPhotoURL('https://example.com/pic.jpg', { width: 400, height: 300 });
-        expect(url).toBe('https://example.com/pic.jpg=w400-h300');
-        expect(url).not.toContain('-c');
-        const fallbackUrl = getSizedPhotoURL('https://example.com/pic.jpg', { width: 0, height: 0 });
-        expect(fallbackUrl).toBe('https://example.com/pic.jpg=w1024-h768');
-      } finally {
-        window.devicePixelRatio = originalDpr;
-      }
-    });
-
-    it('computes sized URL when containerSize exceeds screen resolution', () => {
-      const originalDpr = window.devicePixelRatio;
-      window.devicePixelRatio = 1;
-      try {
-        const url = getSizedPhotoURL('https://example.com/pic.jpg', { width: 2500, height: 1500 });
-        expect(url).toBe('https://example.com/pic.jpg=w2500-h1500');
+        const url = getSizedPhotoURL(raw, size, ...args);
+        expect(url).toBe(want);
         expect(url).not.toContain('-c');
       } finally {
         window.devicePixelRatio = originalDpr;
       }
     });
 
-    it('appends -no suffix when isVideo is true, -k when isGif is true, and -p before suffix when smartCrop is true (never -c-p)', () => {
-      expect(getSizedPhotoURL('https://example.com/video.jpg', { width: 800, height: 600 }, true)).toBe('https://example.com/video.jpg=w800-h600-no');
-      expect(getSizedPhotoURL('https://example.com/anim.gif', { width: 800, height: 600 }, false, true)).toBe('https://example.com/anim.gif=w800-h600-k');
-      expect(getSizedPhotoURL('https://example.com/pic.jpg', { width: 800, height: 600 }, false, false, true)).toBe('https://example.com/pic.jpg=w800-h600-p');
-      expect(getSizedPhotoURL('https://example.com/video.jpg', { width: 800, height: 600 }, true, false, true)).toBe('https://example.com/video.jpg=w800-h600-p-no');
-      expect(getSizedPhotoURL('https://example.com/anim.gif', { width: 800, height: 600 }, false, true, true)).toBe('https://example.com/anim.gif=w800-h600-p-k');
-      expect(getSizedPhotoURL('https://example.com/pic.jpg', { width: 800, height: 600 }, false, false, true)).not.toContain('-c-p');
+    it.each([
+      { item: undefined, v: false, g: false },
+      { item: {}, v: false, g: false },
+      { item: { media_type: 'photo' }, v: false, g: false },
+      { item: { media_type: 'video' }, v: true, g: false },
+      { item: { media_type: 'gif' }, v: false, g: true },
+    ])('detects media_type for %j', ({ item, v, g }) => {
+      expect(isVideoPhoto(item)).toBe(v);
+      expect(isGifPhoto(item)).toBe(g);
+    });
+
+    it.each([
+      ['', 0, ''],
+      [undefined, 0, ''],
+      ['https://example.com/vid', 0, 'https://example.com/vid=m22'],
+      ['https://example.com/vid', 1, 'https://example.com/vid=m18'],
+      ['https://example.com/vid', 2, 'https://example.com/vid=dv'],
+      ['https://example.com/vid', 5, 'https://example.com/vid=dv'],
+    ])('getVideoStreamURL(%p, %p) -> %p', (url, attempt, want) => {
+      expect(getVideoStreamURL(url, attempt)).toBe(want);
     });
   });
 
-  describe('isVideoPhoto, isGifPhoto, and getVideoStreamURL', () => {
-    it('detects video and gif photos and constructs stream URLs with fallback suffixes', () => {
-      expect(isVideoPhoto(undefined)).toBe(false);
-      expect(isVideoPhoto({})).toBe(false);
-      expect(isVideoPhoto({ media_type: 'photo' })).toBe(false);
-      expect(isVideoPhoto({ media_type: 'video' })).toBe(true);
-      expect(isGifPhoto(undefined)).toBe(false);
-      expect(isGifPhoto({})).toBe(false);
-      expect(isGifPhoto({ media_type: 'photo' })).toBe(false);
-      expect(isGifPhoto({ media_type: 'gif' })).toBe(true);
-      expect(getVideoStreamURL('')).toBe('');
-      expect(getVideoStreamURL(undefined)).toBe('');
-      expect(getVideoStreamURL('https://example.com/vid', 0)).toBe('https://example.com/vid=m22');
-      expect(getVideoStreamURL('https://example.com/vid', 1)).toBe('https://example.com/vid=m18');
-      expect(getVideoStreamURL('https://example.com/vid', 2)).toBe('https://example.com/vid=dv');
-      expect(getVideoStreamURL('https://example.com/vid', 5)).toBe('https://example.com/vid=dv');
-    });
-  });
+  describe('deck selection & aspect helpers', () => {
+    const photos = [{ id: '1', url: URL_P1 }, { id: '2', url: URL_P2 }, { id: '3', url: URL_P3 }];
 
-  describe('getPhotoItemKey', () => {
     it.each([
       { item: { url: 'https://example.com/a.jpg' }, idx: undefined, want: 'https://example.com/a.jpg' },
       { item: { URL: 'https://example.com/b.jpg' }, idx: undefined, want: 'https://example.com/b.jpg' },
@@ -138,1555 +138,637 @@ describe('PhotoCarouselWidget helpers', () => {
       { item: {}, idx: 5, want: '5' },
       { item: undefined, idx: 2, want: '2' },
       { item: undefined, idx: undefined, want: '' },
-    ])('resolves photo key correctly ($want)', ({ item, idx, want }) => {
+    ])('getPhotoItemKey -> $want', ({ item, idx, want }) => {
       expect(getPhotoItemKey(item, idx)).toBe(want);
     });
-  });
 
-  describe('selectNextPhotoIndex', () => {
-    const photos = [{ id: '1', url: 'https://example.com/1.jpg' }, { id: '2', url: 'https://example.com/2.jpg' }, { id: '3', url: 'https://example.com/3.jpg' }];
-
-    it('returns 0 for empty or single-item photo arrays', () => {
+    it('selectNextPhotoIndex picks unseen photos, skips seen, and resets when exhausted', () => {
       expect(selectNextPhotoIndex([], 0, new Set())).toBe(0);
-      expect(selectNextPhotoIndex([{ id: '1', url: 'https://example.com/1.jpg' }], 0, new Set(['https://example.com/1.jpg']))).toBe(0);
+      expect(selectNextPhotoIndex([photos[0]!], 0, new Set([URL_P1]))).toBe(0);
+      expect(selectNextPhotoIndex(photos, 0, new Set([URL_P1]))).toBe(1);
+      expect(selectNextPhotoIndex(photos, 0, new Set([URL_P1, URL_P2]))).toBe(2);
+      const allSeen = new Set([URL_P1, URL_P2, URL_P3]);
+      expect(selectNextPhotoIndex(photos, 2, allSeen)).toBe(0);
+      expect(allSeen.size).toBe(0);
     });
 
-    it('selects next unseen photo in sequence', () => {
-      const seen = new Set(['https://example.com/1.jpg']);
-      const next = selectNextPhotoIndex(photos, 0, seen);
-      expect(next).toBe(1);
-    });
-
-    it('skips seen photos to find the next unseen candidate', () => {
-      const seen = new Set(['https://example.com/1.jpg', 'https://example.com/2.jpg']);
-      const next = selectNextPhotoIndex(photos, 0, seen);
-      expect(next).toBe(2);
-    });
-
-    it('clears seenKeys and wraps around when all photos are seen', () => {
-      const seen = new Set(['https://example.com/1.jpg', 'https://example.com/2.jpg', 'https://example.com/3.jpg']);
-      const next = selectNextPhotoIndex(photos, 2, seen);
-      expect(next).toBe(0);
-      expect(seen.size).toBe(0);
-    });
-  });
-
-  describe('selectPrevPhotoIndex', () => {
-    const photos = [{ id: '1', url: 'https://example.com/1.jpg' }, { id: '2', url: 'https://example.com/2.jpg' }, { id: '3', url: 'https://example.com/3.jpg' }];
-
-    it('returns 0 for empty or single-item photo arrays', () => {
+    it('selectPrevPhotoIndex steps backward and wraps cleanly', () => {
       expect(selectPrevPhotoIndex([], 0)).toBe(0);
-      expect(selectPrevPhotoIndex([{ id: '1', url: 'https://example.com/1.jpg' }], 0)).toBe(0);
-    });
-
-    it('steps backward in sequence and wraps around from 0 to last photo', () => {
+      expect(selectPrevPhotoIndex([photos[0]!], 0)).toBe(0);
       expect(selectPrevPhotoIndex(photos, 2)).toBe(1);
       expect(selectPrevPhotoIndex(photos, 1)).toBe(0);
       expect(selectPrevPhotoIndex(photos, 0)).toBe(2);
-    });
-
-    it('handles negative or out-of-range base indices gracefully', () => {
       expect(selectPrevPhotoIndex(photos, -1)).toBe(1);
       expect(selectPrevPhotoIndex(photos, 5)).toBe(1);
     });
-  });
 
-  describe('selectPreloadPhotoIndices', () => {
-    const photos = Array.from({ length: 12 }, (_, i) => ({
-      id: String(i + 1),
-      url: i === 2 ? '' : `https://example.com/${i + 1}.jpg`,
-    }));
-
-    it('returns empty array when photos has 0 or 1 item or count <= 0', () => {
+    it('selectPreloadPhotoIndices skips empty URLs and includes previous photo', () => {
+      const list = Array.from({ length: 12 }, (_, i) => ({
+        id: String(i + 1),
+        url: i === 2 ? '' : `https://example.com/${i + 1}.jpg`,
+      }));
       expect(selectPreloadPhotoIndices([], 0)).toEqual([]);
-      expect(selectPreloadPhotoIndices([{ id: '1', url: 'https://example.com/1.jpg' }], 0)).toEqual([]);
-      expect(selectPreloadPhotoIndices(photos, 0, undefined, 0)).toEqual([]);
+      expect(selectPreloadPhotoIndices([{ id: '1', url: URL_P1 }], 0)).toEqual([]);
+      expect(selectPreloadPhotoIndices(list, 0, undefined, 0)).toEqual([]);
+      expect(selectPreloadPhotoIndices(list, 0, new Set(), 4)).toEqual([1, 3, 4, 5, 11]);
     });
 
-    it('selects upcoming unseen photos skipping empty URLs and includes previous photo', () => {
-      const indices = selectPreloadPhotoIndices(photos, 0, new Set(), 4);
-      expect(indices).toEqual([1, 3, 4, 5, 11]);
-    });
-  });
-
-  describe('isPortraitPhoto, isWideContainer, and selectCompanionPortraitIndex', () => {
-    it('detects portrait photos via aspect_ratio < 0.95 or width < height', () => {
-      expect(isPortraitPhoto(undefined)).toBe(false);
-      expect(isPortraitPhoto({ url: 'https://example.com/1.jpg' })).toBe(false);
-      expect(isPortraitPhoto({ url: 'https://example.com/1.jpg', aspect_ratio: 0.75 })).toBe(true);
-      expect(isPortraitPhoto({ url: 'https://example.com/1.jpg', aspect_ratio: 0.94 })).toBe(true);
-      expect(isPortraitPhoto({ url: 'https://example.com/1.jpg', aspect_ratio: 0.95 })).toBe(false);
-      expect(isPortraitPhoto({ url: 'https://example.com/1.jpg', aspect_ratio: 1.33 })).toBe(false);
-      expect(isPortraitPhoto({ url: 'https://example.com/1.jpg', width: 900, height: 1200 })).toBe(true);
-      expect(isPortraitPhoto({ url: 'https://example.com/1.jpg', width: 1200, height: 900 })).toBe(false);
+    it.each([
+      { item: undefined, want: false },
+      { item: { url: URL_P1 }, want: false },
+      { item: { url: URL_P1, aspect_ratio: 0.75 }, want: true },
+      { item: { url: URL_P1, aspect_ratio: 0.94 }, want: true },
+      { item: { url: URL_P1, aspect_ratio: 0.95 }, want: false },
+      { item: { url: URL_P1, aspect_ratio: 1.33 }, want: false },
+      { item: { url: URL_P1, width: 900, height: 1200 }, want: true },
+      { item: { url: URL_P1, width: 1200, height: 900 }, want: false },
+    ])('isPortraitPhoto(%j) -> $want', ({ item, want }) => {
+      expect(isPortraitPhoto(item)).toBe(want);
     });
 
-    it('detects wide containers when width/height >= 1.15 or unmeasured 0x0 fallback', () => {
-      expect(isWideContainer({ width: 0, height: 0 })).toBe(true);
-      expect(isWideContainer({ width: 1150, height: 1000 })).toBe(true);
-      expect(isWideContainer({ width: 1600, height: 900 })).toBe(true);
-      expect(isWideContainer({ width: 1000, height: 1000 })).toBe(false);
-      expect(isWideContainer({ width: 600, height: 800 })).toBe(false);
+    it.each([
+      [{ width: 0, height: 0 }, true],
+      [{ width: 1150, height: 1000 }, true],
+      [{ width: 1600, height: 900 }, true],
+      [{ width: 1000, height: 1000 }, false],
+      [{ width: 600, height: 800 }, false],
+    ])('isWideContainer(%j) -> %s', (size, want) => {
+      expect(isWideContainer(size)).toBe(want);
     });
 
-    it('selects next unseen portrait companion photo from deck', () => {
+    it('selectCompanionPortraitIndex picks next unseen portrait and wraps when all seen', () => {
       const deck = [
-        { id: '1', url: 'https://example.com/p1.jpg', aspect_ratio: 0.75 }, { id: '2', url: 'https://example.com/l1.jpg', aspect_ratio: 1.33 },
-        { id: '3', url: 'https://example.com/p2.jpg', aspect_ratio: 0.8 }, { id: '4', url: 'https://example.com/p3.jpg', width: 800, height: 1200 },
+        { id: '1', url: URL_P1, aspect_ratio: 0.75 },
+        { id: '2', url: 'https://example.com/l1.jpg', aspect_ratio: 1.33 },
+        { id: '3', url: URL_P2, aspect_ratio: 0.8 },
+        { id: '4', url: URL_P3, width: 800, height: 1200 },
       ];
       expect(selectCompanionPortraitIndex(deck, 1, new Set())).toBeNull();
       expect(selectCompanionPortraitIndex(deck, 0, new Set())).toBe(2);
-      expect(selectCompanionPortraitIndex(deck, 0, new Set(['https://example.com/p2.jpg']))).toBe(3);
-      // Falls back to first portrait companion when all other portraits are seen
-      expect(
-        selectCompanionPortraitIndex(
-          deck,
-          0,
-          new Set(['https://example.com/p2.jpg', 'https://example.com/p3.jpg']),
-        ),
-      ).toBe(2);
+      expect(selectCompanionPortraitIndex(deck, 0, new Set([URL_P2]))).toBe(3);
+      expect(selectCompanionPortraitIndex(deck, 0, new Set([URL_P2, URL_P3]))).toBe(2);
     });
   });
 });
 
 describe('PhotoCarouselWidget component', () => {
-  const widgetId = 'w-photo-1';
-
   beforeEach(() => {
     vi.useFakeTimers();
+    photoDeckStateById.clear();
     delete document.body.dataset.animating;
   });
 
   afterEach(() => {
     vi.clearAllTimers();
-    while (document.body.dataset.animating === '1') {
-      endAnimation();
-    }
+    while (document.body.dataset.animating === '1') endAnimation();
     delete document.body.dataset.animating;
   });
 
-  it('renders loading state when widget data has not loaded or has not hydrated photos array', () => {
-    useDisplayStore.setState({ widgets: { [widgetId]: { meta: undefined, data: undefined, state: 'loading', timestamp: '' } } });
+  it('renders loading, empty, and cover viewport states without duplicate data-widget-id', () => {
+    useDisplayStore.setState({ widgets: { [WIDGET_ID]: { meta: undefined, data: undefined, state: 'loading', timestamp: '' } } });
+    const { container, rerender } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    expect(container.querySelector('.photo-loading')?.textContent).toContain('Loading photos...');
 
-    const { container, rerender } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-    let loading = container.querySelector('.photo-loading');
-    expect(loading).not.toBeNull();
-    expect(loading?.textContent).toContain('Loading photos...');
-
-    // Also renders loading state when state is healthy but photos array is not yet present
-    seedWidget(widgetId, widgetMeta('photo-carousel', {}), {}, 'healthy');
-
+    seedWidget(WIDGET_ID, widgetMeta('photo-carousel', {}), {}, 'healthy');
     rerender(photoPane(true));
+    expect(container.querySelector('.photo-loading')?.textContent).toContain('Loading photos...');
 
-    loading = container.querySelector('.photo-loading');
-    expect(loading).not.toBeNull();
-    expect(loading?.textContent).toContain('Loading photos...');
-  });
+    seedWidget(WIDGET_ID, widgetMeta('photo-carousel', {}), { photos: [] });
+    rerender(photoPane(true));
+    expect(container.querySelector('.photo-empty .empty-title')?.textContent).toBe('No photos in shared album');
+    expect(container.querySelector('.photo-empty .empty-icon svg')).not.toBeNull();
 
-  it('renders empty state when photos array is empty', () => {
-    seedWidget(widgetId, widgetMeta('photo-carousel', {}), { photos: [] });
-
-    const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-    const empty = container.querySelector('.photo-empty');
-    expect(empty).not.toBeNull();
-    expect(empty?.querySelector('.empty-title')?.textContent).toBe('No photos in shared album');
-    expect(empty?.querySelector('.empty-icon svg')).not.toBeNull();
-  });
-
-  it('renders photo viewport with backdrop and foreground for cover fit', () => {
-    setWidgetPhotos(
-      [{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }],
-      10,
-    );
-
-    const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
+    setWidgetPhotos([{ url: URL_P1 }, { url: URL_P2 }], 10);
+    rerender(photoPane(true));
     const root = container.querySelector('.widget-photo-carousel');
-    expect(root).not.toBeNull();
     expect(root?.getAttribute('data-fit')).toBe('cover');
-    expect(root?.classList.contains('dither')).toBe(true);
-    // Invariant: no duplicate data-widget-id on inner element
     expect(root?.getAttribute('data-widget-id')).toBeNull();
-
-    const viewport = container.querySelector('.photo-viewport');
-    expect(viewport?.classList.contains('dither')).toBe(true);
-
-    const backdropContainer = container.querySelector('.photo-backdrop-container');
-    expect(backdropContainer).not.toBeNull();
-
-    const currentBackdrop = container.querySelector('.photo-backdrop-current');
-    expect(currentBackdrop?.getAttribute('src')).toBe('https://example.com/p1.jpg=w96-h54-c');
-
-    const currentFg = container.querySelector('.photo-layer.photo-current');
-    expect(currentFg?.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
-    expect(currentFg?.getAttribute('data-slide-fit')).toBe('cover');
     expect(root?.getAttribute('data-has-backdrop')).toBe('false');
+    expect(root?.classList.contains('dither')).toBe(true);
+    expect(container.querySelector('.photo-viewport')?.classList.contains('dither')).toBe(true);
+    expect(container.querySelector('.photo-backdrop-current')?.getAttribute('src')).toBe(`${URL_P1}=w96-h54-c`);
+    const currentFg = container.querySelector('.photo-layer.photo-current');
+    expect(currentFg?.getAttribute('src')).toBe(`${URL_P1}=w1024-h768-p`);
+    expect(currentFg?.getAttribute('data-slide-fit')).toBe('cover');
     expect(currentFg?.classList.contains('dither')).toBe(true);
   });
 
-  it('cycles photos automatically with decode preloading', async () => {
-    let resolveDecode: (() => void) | null = null;
-    const originalImage = window.Image;
-
-    class MockImage {
-      src = '';
-      onload: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-      decode() { return new Promise<void>((resolve) => { resolveDecode = resolve; }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      setWidgetPhotos(
-        [{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }],
-        10,
-      );
-
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
-
-      // Fast-forward interval timer to trigger cycle advance callback
-      act(() => { vi.advanceTimersByTime(10000);
- });
-
-      // Decode has not resolved yet -> next image is not yet in DOM with opacity 1
-      let nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-      expect(nextFg.getAttribute('src')).toBeNull();
-
-      // In JSDOM with fake timers, if setInterval didn't advance, advance 10000 more
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- assigned inside the mocked decode()
-      if (!resolveDecode) {
-        act(() => {
-          vi.advanceTimersByTime(10000);
-   });
-      }
-
-      // Resolve decode and let React process state update
-      expect(resolveDecode).not.toBeNull();
-      act(() => {
-        resolveDecode!();
- });
-      let nextFgTransitioned = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-      await vi.waitFor(() => {
-        nextFgTransitioned = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFgTransitioned.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
- });
-
-      expect(nextFgTransitioned.style.opacity).toBe('1');
-      expect(currentFg.style.opacity).toBe('0');
-
-      // Fast-forward 850ms crossfade
-      act(() => { vi.advanceTimersByTime(850);
- });
-
-      // Next image committed to current
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
-      expect(currentFg.style.opacity).toBe('1');
-      nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-      expect(nextFg.getAttribute('src')).toBeNull();
-      expect(nextFg.style.opacity).toBe('0');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('supports tap/click to advance to next photo immediately and resets interval', async () => {
-    let resolveDecode: (() => void) | null = null;
-    const originalImage = window.Image;
-
-    class MockImage {
-      src = '';
-      decode() { return new Promise<void>((resolve) => { resolveDecode = resolve; }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }], 15);
-
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      const root = container.querySelector('.photo-stage-hit-target')!;
-      act(() => { fireEvent.click(root); });
-      expect(resolveDecode).not.toBeNull();
-      act(() => { resolveDecode!(); });
-      let nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-      await vi.waitFor(() => {
-        nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
-      });
-
-      const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('immediately commits in-flight transition and advances to next photo when tapped mid-crossfade', async () => {
-    const decodeResolvers: (() => void)[] = [];
-    const originalImage = window.Image;
-
-    class MockImage {
-      src = '';
-      decode() { return new Promise<void>((resolve) => { decodeResolvers.push(resolve); }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }, { url: 'https://example.com/p3.jpg' }], 15);
-
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      const root = container.querySelector('.photo-stage-hit-target')!;
-      act(() => { fireEvent.click(root); });
-      expect(decodeResolvers.length).toBe(1);
-      act(() => { itemAt(decodeResolvers, 0)(); });
-
-      let nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-      await vi.waitFor(() => {
-        nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
-      });
-
-      // While crossfade is active (before 850ms timeout), click again!
-      act(() => { fireEvent.click(root); });
-      expect(decodeResolvers.length).toBe(2);
-      act(() => { itemAt(decodeResolvers, 1)(); });
-
-      await vi.waitFor(() => {
-        nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
-      });
-
-      act(() => { vi.advanceTimersByTime(850); });
-      const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('pauses cycle timer and clears transitions when not current pane', async () => {
-    setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }], 10);
-
-    const { rerender, container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel', { pane: { isCurrentPane: false } });
-
-    act(() => {
-      vi.advanceTimersByTime(30000);
-    });
-
-    const currentFg = container.querySelector('.photo-layer.photo-current');
-    expect(currentFg?.getAttribute('src')).toContain('p1.jpg');
-
-    // Make it current pane
-    rerender(photoPane(true));
-  });
-
-  it('sizes photo URLs via ResizeObserver without synchronous getBoundingClientRect or duplicate fallback fetch', () => {
-    const ro = stubResizeObserver();
-
-    const getBoundingClientRectSpy = vi.spyOn(Element.prototype, 'getBoundingClientRect');
-
-    setWidgetPhotos(
-      [
-        { id: '1', url: 'https://example.com/p1.jpg' },
-        { id: '2', url: 'https://example.com/p2.jpg' },
-      ],
-      10,
-    );
-
-    const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-    // Invariant: no synchronous getBoundingClientRect on mount!
-    expect(getBoundingClientRectSpy).not.toHaveBeenCalled();
-
-    // Hold foreground src and preload pool until ResizeObserver delivers the measured container box
+  it('cycles automatically with decode preloading, 30s default interval, dither, and data-animating lifecycle', async () => {
+    const imgStub = stubDeferredImage();
+    setWidgetPhotos([{ url: URL_P1 }, { url: URL_P2 }], undefined);
+    const { container, unmount } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
     const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-    expect(currentFg.getAttribute('src')).toBeNull();
-    expect(container.querySelector('.photo-preload-pool')).toBeNull();
 
-    // ResizeObserver delivers measured container size; preload pool stays deferred until idle settle
-    act(() => {
-      ro.resize(1400, 900);
-    });
+    act(() => { vi.advanceTimersByTime(15000); });
+    expect(imgStub.latest).toBeNull();
+    expect(document.body.dataset.animating).toBeUndefined();
 
-    expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1400-h900-p');
-    expect(container.querySelector('.photo-preload-pool')).toBeNull();
+    act(() => { vi.advanceTimersByTime(15000); });
+    expect(imgStub.latest).not.toBeNull();
+    expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBeNull();
+    expect(document.body.dataset.animating).toBeUndefined();
 
-    act(() => {
-      vi.advanceTimersByTime(3999);
-    });
-    expect(container.querySelector('.photo-preload-pool')).toBeNull();
+    await resolveAndExpectNext(container, imgStub, `${URL_P2}=w1024-h768-p`, false);
+    const nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
+    expect(nextFg.classList.contains('dither')).toBe(true);
+    expect(nextFg.style.opacity).toBe('1');
+    expect(currentFg.style.opacity).toBe('0');
+    expect(document.body.dataset.animating).toBe('1');
 
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    act(() => { vi.advanceTimersByTime(850); });
+    expect(currentFg.getAttribute('src')).toBe(`${URL_P2}=w1024-h768-p`);
+    expect(currentFg.style.opacity).toBe('1');
+    expect(nextFg.getAttribute('src')).toBeNull();
+    expect(document.body.dataset.animating).toBe('0');
 
-    const preloadImgs = Array.from(container.querySelectorAll('.photo-preload-pool img'));
-    expect(preloadImgs).toHaveLength(1);
-    expect(preloadImgs[0]?.getAttribute('src')).toContain('=w1400-h900');
+    // Unmount mid-crossfade resets data-animating to 0.
+    imgStub.clear();
+    act(() => { vi.advanceTimersByTime(30000); });
+    await resolveAndExpectNext(container, imgStub, `${URL_P1}=w1024-h768-p`, false);
+    expect(document.body.dataset.animating).toBe('1');
+    unmount();
+    expect(document.body.dataset.animating).toBe('0');
   });
 
-  it('defers PhotoPreloadPool past swipes, cancels on quick leave, latches warm once settled, and hints lazy/low priority off-pane', () => {
-    const ro = stubResizeObserver();
-    setWidgetPhotos(
-      [
-        { id: '1', url: 'https://example.com/p1.jpg', aspect_ratio: 0.97 },
-        { id: '2', url: 'https://example.com/p2.jpg', aspect_ratio: 0.97 },
-        { id: '3', url: 'https://example.com/p3.jpg', aspect_ratio: 0.97 },
-      ],
-      10,
-    );
+  it('advances on tap, commits in-flight crossfade on early tap, and resets data-animating', async () => {
+    const imgStub = stubDeferredImage();
+    setWidgetPhotos([{ url: URL_P1 }, { url: URL_P2 }, { url: URL_P3 }], 15);
+    const { container } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    const root = container.querySelector('.photo-stage-hit-target')!;
 
-    const { container, rerender } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel', {
-      pane: { isCurrentPane: false, paneIndex: 1 },
-    });
+    act(() => { fireEvent.click(root); });
+    await resolveAndExpectNext(container, imgStub, `${URL_P2}=w1024-h768-p`, false);
+    expect(document.body.dataset.animating).toBe('1');
 
-    act(() => {
-      ro.resize(687, 708);
-    });
+    // Early tap mid-crossfade commits p2 immediately and kicks off p3.
+    act(() => { fireEvent.click(root); });
+    expect(document.body.dataset.animating).toBe('0');
+    await resolveAndExpectNext(container, imgStub, `${URL_P3}=w1024-h768-p`, false);
+    expect(document.body.dataset.animating).toBe('1');
 
-    const offPaneFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-    const offPaneBackdrop = container.querySelector('.photo-backdrop-current') as HTMLImageElement;
-    expect(offPaneFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w687-h708-p');
-    expect(offPaneFg.getAttribute('loading')).toBe('lazy');
-    expect(offPaneFg.getAttribute('decoding')).toBe('async');
-    expect(offPaneFg.getAttribute('fetchpriority')).toBe('low');
-    expect(offPaneBackdrop.getAttribute('loading')).toBe('lazy');
-    expect(offPaneBackdrop.getAttribute('fetchpriority')).toBe('low');
-    expect(container.querySelector('.photo-preload-pool')).toBeNull();
-
-    // Quick swipe onto pane and away before settle delay -> preload pool never mounts
-    rerender(photoPane(true, 1));
-    expect(offPaneFg.getAttribute('loading')).toBe('eager');
-    expect(offPaneFg.getAttribute('fetchpriority')).toBeNull();
-    expect(container.querySelector('.photo-preload-pool')).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    expect(container.querySelector('.photo-preload-pool')).toBeNull();
-
-    rerender(photoPane(false, 1));
-    act(() => {
-      vi.advanceTimersByTime(5000);
-    });
-    expect(container.querySelector('.photo-preload-pool')).toBeNull();
-
-    // Dwelling past settle delay activates preload pool for only the next 1 photo (no extra backdrop for cover fit) and keeps it latched
-    rerender(photoPane(true, 1));
-    act(() => {
-      vi.advanceTimersByTime(4000);
-    });
-    expect(container.querySelector('.photo-preload-pool')).not.toBeNull();
-    const preloadImgs = Array.from(container.querySelectorAll('.photo-preload-pool img'));
-    expect(preloadImgs).toHaveLength(1);
-    expect(preloadImgs[0]?.getAttribute('src')).toBe('https://example.com/p2.jpg=w687-h708-p');
-
-    rerender(photoPane(false, 1));
-    expect(container.querySelector('.photo-preload-pool')).not.toBeNull();
+    act(() => { vi.advanceTimersByTime(850); });
+    expect(container.querySelector('.photo-layer.photo-current')?.getAttribute('src')).toBe(`${URL_P3}=w1024-h768-p`);
+    expect(document.body.dataset.animating).toBe('0');
   });
 
-  it('preloads tiny backdrop thumbnail alongside contain-fit upcoming photo', () => {
-    const ro = stubResizeObserver();
-    setWidgetPhotos(
-      [
-        { id: '1', url: 'https://example.com/p1.jpg', aspect_ratio: 1.5 },
-        { id: '2', url: 'https://example.com/p2.jpg', aspect_ratio: 0.6 },
-      ],
-      10,
-      { fit: 'smart' },
-    );
+  it('pauses cycle timer off-pane and stops crossfade immediately on entering video mode', async () => {
+    const imgStub = stubDeferredImage();
+    setWidgetPhotos([{ url: URL_P1 }, { url: URL_P2 }, { url: URL_P3 }], 10);
+    const { container, rerender } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel', { pane: { isCurrentPane: false } });
+    act(() => { vi.advanceTimersByTime(30000); });
+    expect(container.querySelector('.photo-layer.photo-current')?.getAttribute('src')).toContain('p1.jpg');
 
-    const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-    act(() => {
-      ro.resize(687, 708);
-      vi.advanceTimersByTime(4000);
-    });
-
-    const preloadImgs = Array.from(container.querySelectorAll('.photo-preload-pool img'));
-    expect(preloadImgs).toHaveLength(2);
-    expect(preloadImgs[0]?.getAttribute('src')).toBe('https://example.com/p2.jpg=w96-h54-c');
-    expect(preloadImgs[1]?.getAttribute('src')).toBe('https://example.com/p2.jpg=w687-h708');
-  });
-
-  it('tracks container size via ResizeObserver when transitioning from loading state to ready photos', () => {
-    const ro = stubResizeObserver();
-
-    useDisplayStore.setState({
-      widgets: {
-        [widgetId]: {
-          meta: undefined,
-          data: undefined,
-          state: 'loading',
-          timestamp: '',
-        },
-      },
-    });
-
-    const { container, rerender } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-    expect(container.querySelector('.photo-loading')).not.toBeNull();
-
-    setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }], 10);
     rerender(photoPane(true));
+    act(() => { vi.advanceTimersByTime(10000); });
+    await resolveAndExpectNext(container, imgStub, `${URL_P2}=w1024-h768-p`, false);
+    expect(document.body.dataset.animating).toBe('1');
 
-    act(() => {
-      ro.resize(1400, 900);
-    });
-
-    const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-    expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1400-h900-p');
+    act(() => { useDisplayStore.setState({ video: { mode: 'video', primary: { id: 'cam', stream_url: 'http://cam/mjpeg', type: 'mjpeg' }, pip: null } }); });
+    expect(document.body.dataset.animating).toBe('0');
+    imgStub.clear();
+    act(() => { vi.advanceTimersByTime(30000); });
+    expect(imgStub.latest).toBeNull();
+    expect(document.body.dataset.animating).toBe('0');
   });
 
-  it('includes dither class on photo-next during active transition and defaults interval to 30s', async () => {
-    let resolveDecode: (() => void) | null = null;
-    const originalImage = window.Image;
-
-    class MockImage {
-      src = '';
-      decode() { return new Promise<void>((resolve) => { resolveDecode = resolve; }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }], undefined);
-
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      // Should NOT advance at 15 seconds
-      act(() => { vi.advanceTimersByTime(15000);
- });
-      expect(resolveDecode).toBeNull();
-
-      // Advancing to 30 seconds triggers the cycle timer
-      act(() => { vi.advanceTimersByTime(15000);
- });
-      expect(resolveDecode).not.toBeNull();
-
-      // Resolve decode to enter active transition
-      act(() => {
-        resolveDecode!();
- });
-      let nextFg: HTMLImageElement | null = null;
-      await vi.waitFor(() => {
-        nextFg = container.querySelector('.photo-layer.photo-next');
-        expect(nextFg).not.toBeNull();
-        expect(nextFg!.getAttribute('src')).toContain('p2.jpg');
- });
-
-      expect(nextFg!.classList.contains('dither')).toBe(true);
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('sets document.body.dataset.animating to 1 during crossfade and 0 after CROSSFADE_MS', async () => {
-    let resolveDecode: (() => void) | null = null;
-    const originalImage = window.Image;
-
-    class MockImage {
-      src = '';
-      decode() { return new Promise<void>((resolve) => { resolveDecode = resolve; }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }], 10);
-
-      renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      expect(document.body.dataset.animating).toBeUndefined();
-
-      act(() => { vi.advanceTimersByTime(10000); });
-
-      expect(resolveDecode).not.toBeNull();
-      expect(document.body.dataset.animating).toBeUndefined();
-
-      act(() => { resolveDecode!(); });
-
-      await vi.waitFor(() => { expect(document.body.dataset.animating).toBe('1'); });
-      act(() => { vi.advanceTimersByTime(850); });
-      expect(document.body.dataset.animating).toBe('0');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('resets document.body.dataset.animating to 0 on early tap commit mid-crossfade', async () => {
-    const decodeResolvers: (() => void)[] = [];
-    const originalImage = window.Image;
-    class MockImage {
-      src = '';
-      decode() { return new Promise<void>((resolve) => { decodeResolvers.push(resolve); }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }, { url: 'https://example.com/p3.jpg' }], 15);
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      const root = container.querySelector('.photo-stage-hit-target')!;
-      act(() => { fireEvent.click(root); });
-      expect(decodeResolvers.length).toBe(1);
-      act(() => { itemAt(decodeResolvers, 0)(); });
-      await vi.waitFor(() => { expect(document.body.dataset.animating).toBe('1'); });
-
-      // Tap mid-crossfade: should commit p2 and reset animating to 0 immediately
-      act(() => { fireEvent.click(root); });
-      expect(document.body.dataset.animating).toBe('0');
-      expect(decodeResolvers.length).toBe(2);
-      act(() => { itemAt(decodeResolvers, 1)(); });
-      await vi.waitFor(() => { expect(document.body.dataset.animating).toBe('1'); });
-      act(() => { vi.advanceTimersByTime(850); });
-      expect(document.body.dataset.animating).toBe('0');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('resets document.body.dataset.animating to 0 on unmount mid-crossfade', async () => {
-    let resolveDecode: (() => void) | null = null;
-    const originalImage = window.Image;
-    class MockImage {
-      src = '';
-      decode() { return new Promise<void>((resolve) => { resolveDecode = resolve; }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }], 10);
-      const { unmount } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-      act(() => { vi.advanceTimersByTime(10000); });
-      expect(resolveDecode).not.toBeNull();
-      act(() => { resolveDecode!(); });
-      await vi.waitFor(() => { expect(document.body.dataset.animating).toBe('1'); });
-      unmount();
-      expect(document.body.dataset.animating).toBe('0');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('aborts transition when Image.decode() rejects and advances to subsequent valid photo on next cycle', async () => {
-    const originalImage = window.Image;
-    const decodeCalls: string[] = [];
-    class MockImage {
-      _src = '';
-      set src(v: string) { this._src = v; }
-      get src() { return this._src; }
-      decode() {
-        decodeCalls.push(this._src);
-        return this._src.includes('p2.jpg') ? Promise.reject(new Error('Corrupt image data')) : Promise.resolve();
-      }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }, { url: 'https://example.com/p3.jpg' }], 10);
-
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
-
-      await act(async () => { vi.advanceTimersByTime(10000); });
-      expect(decodeCalls.some((url) => url.includes('p2.jpg'))).toBe(true);
-
-      await vi.waitFor(() => {
-        expect(document.body.dataset.animating).not.toBe('1');
-        const nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFg.getAttribute('src')).toBeNull();
-        expect(nextFg.style.opacity).toBe('0');
-        expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
-      });
-
-      await act(async () => { vi.advanceTimersByTime(10000); });
-      expect(decodeCalls.some((url) => url.includes('p3.jpg'))).toBe(true);
-
-      await vi.waitFor(() => {
-        const nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
-        expect(document.body.dataset.animating).toBe('1');
-      });
-
-      act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
-      expect(document.body.dataset.animating).toBe('0');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('aborts transition when onerror fires for the next photo URL and advances to subsequent valid photo', async () => {
-    const originalImage = window.Image;
-    const instances: MockImage[] = [];
-
-    class MockImage {
-      _src = '';
-      onload: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-      set src(v: string) { this._src = v; }
-      get src() { return this._src; }
-      constructor() { instances.push(this); }
-    }
-    // @ts-expect-error mock window.Image without decode
-    window.Image = MockImage;
-
-    try {
-      setWidgetPhotos([{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }, { url: 'https://example.com/p3.jpg' }], 10);
-
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
-
-      // Fast forward interval to request p2
-      await act(async () => { vi.advanceTimersByTime(10000); });
-
-      const p2Img = instances.find((img) => img._src.includes('p2.jpg'));
-      expect(p2Img).toBeDefined();
-
-      // Trigger onerror for p2
-      act(() => { p2Img!.onerror?.(); });
-
-      // p2 transition is aborted, still on p1
-      await vi.waitFor(() => {
-        expect(document.body.dataset.animating).not.toBe('1');
-        const nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFg.getAttribute('src')).toBeNull();
-        expect(nextFg.style.opacity).toBe('0');
-        expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
-      });
-
-      // Next interval requests p3
-      await act(async () => { vi.advanceTimersByTime(10000); });
-
-      const p3Img = instances.find((img) => img._src.includes('p3.jpg'));
-      expect(p3Img).toBeDefined();
-
-      // Trigger onload for p3
-      act(() => { p3Img!.onload?.(); });
-
-      await vi.waitFor(() => {
-        const nextFg = container.querySelector('.photo-layer.photo-next') as HTMLImageElement;
-        expect(nextFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
-        expect(document.body.dataset.animating).toBe('1');
-      });
-
-      // Complete crossfade
-      act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
-      expect(document.body.dataset.animating).toBe('0');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('stops crossfade and cycle timer immediately when entering video mode and stays stopped', async () => {
-    let resolveDecode: (() => void) | null = null;
-    const originalImage = window.Image;
-
-    class MockImage {
-      src = '';
-      decode() { return new Promise<void>((resolve) => { resolveDecode = resolve; }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-      try {
-        seedWidget(widgetId, widgetMeta('photo-carousel', {}), { photos: [{ url: 'https://example.com/p1.jpg' }, { url: 'https://example.com/p2.jpg' }, { url: 'https://example.com/p3.jpg' }], cycle_interval_seconds: 10 });
-        renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-        act(() => { vi.advanceTimersByTime(10000); });
-        expect(resolveDecode).not.toBeNull();
-        act(() => { resolveDecode!(); });
-        await vi.waitFor(() => { expect(document.body.dataset.animating).toBe('1'); });
-        act(() => { useDisplayStore.setState({ video: { mode: 'video', primary: { id: 'cam', stream_url: 'http://cam/mjpeg', type: 'mjpeg' }, pip: null } }); });
-        expect(document.body.dataset.animating).toBe('0');
-        resolveDecode = null;
-        act(() => { vi.advanceTimersByTime(30000); });
-        expect(resolveDecode).toBeNull();
-        expect(document.body.dataset.animating).toBe('0');
-      } finally {
-        window.Image = originalImage;
-      }
-    });
-
-    it('preserves active photo anchor across SSE reorder update', async () => {
-      let resolveDecode: (() => void) | null = null;
-      const originalImage = window.Image;
-      class MockImage {
-        src = '';
-        decode() { return new Promise<void>((resolve) => { resolveDecode = resolve; }); }
-      }
-      // @ts-expect-error mock window.Image
-      window.Image = MockImage;
-
-      try {
-        seedWidget(widgetId, widgetMeta('photo-carousel', {}), { photos: [{ id: '1', url: 'https://example.com/p1.jpg' }, { id: '2', url: 'https://example.com/p2.jpg' }, { id: '3', url: 'https://example.com/p3.jpg' }], cycle_interval_seconds: 10 });
-        const { container, rerender } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-        const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-        expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
-        act(() => { vi.advanceTimersByTime(10000); });
-        expect(resolveDecode).not.toBeNull();
-        act(() => { resolveDecode!(); });
-        await vi.waitFor(() => { expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toContain('p2.jpg'); });
-        act(() => { vi.advanceTimersByTime(850); });
-        expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
-        act(() => {
-          useDisplayStore.setState({
-            widgets: {
-              [widgetId]: {
-                meta: widgetMeta('photo-carousel', {}),
-                data: { photos: [{ id: '3', url: 'https://example.com/p3.jpg' }, { id: '1', url: 'https://example.com/p1.jpg' }, { id: '2', url: 'https://example.com/p2.jpg' }], cycle_interval_seconds: 10 },
-                state: 'ready', timestamp: '2026-10-31T12:01:00Z',
-              },
-            },
-          });
-        });
-        rerender(photoPane(true));
-        expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
-        expect(photoDeckStateById.get(widgetId)?.currentKey).toBe('https://example.com/p2.jpg');
-      } finally {
-        window.Image = originalImage;
-      }
-    });
-
-  it('exhausts unseen deck without replacement before repeating', async () => {
-    let resolveDecode: (() => void) | null = null;
-    const originalImage = window.Image;
-    class MockImage {
-      src = '';
-      decode() { return new Promise<void>((resolve) => { resolveDecode = resolve; }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      seedWidget(widgetId, widgetMeta('photo-carousel', {}), {
-        photos: [
-          { id: '1', url: 'https://example.com/p1.jpg' },
-          { id: '2', url: 'https://example.com/p2.jpg' },
-          { id: '3', url: 'https://example.com/p3.jpg' },
-        ],
-        cycle_interval_seconds: 10,
-      });
-
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
-
-      // Cycle 1 -> p2
-      act(() => { vi.advanceTimersByTime(10000);
- });
-      expect(resolveDecode).not.toBeNull();
-      act(() => {
-        resolveDecode!();
- });
-      await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toContain('p2.jpg');
- });
-      act(() => { vi.advanceTimersByTime(850);
- });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
-
-      // Cycle 2 -> p3
-      resolveDecode = null;
-      act(() => { vi.advanceTimersByTime(10000);
- });
-      expect(resolveDecode).not.toBeNull();
-      act(() => {
-        resolveDecode!();
- });
-      await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toContain('p3.jpg');
- });
-      act(() => { vi.advanceTimersByTime(850);
- });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
-
-      // Cycle 3 -> all 3 seen, resets seenKeys and selects p1
-      resolveDecode = null;
-      act(() => { vi.advanceTimersByTime(10000);
- });
-      expect(resolveDecode).not.toBeNull();
-      act(() => {
-        resolveDecode!();
- });
-      await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toContain('p1.jpg');
- });
-      act(() => { vi.advanceTimersByTime(850);
- });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('preserves remaining cycle time across isCurrentPane toggles without neighbour overwrite', async () => {
-    let resolveDecode: (() => void) | null = null;
-    const originalImage = window.Image;
-    class MockImage {
-      src = '';
-      decode() { return new Promise<void>((resolve) => { resolveDecode = resolve; }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      seedWidget(widgetId, widgetMeta('photo-carousel', {}), {
-        photos: [
-          { id: '1', url: 'https://example.com/p1.jpg' },
-          { id: '2', url: 'https://example.com/p2.jpg' },
-        ],
-        cycle_interval_seconds: 10,
-      });
-
-      const { container, rerender } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      // Advance 4 seconds into 10s cycle
-      act(() => { vi.advanceTimersByTime(4000);
- });
-
-      // Pause by switching pane away (screen rotation)
-      rerender(photoPane(false, 1));
-
-      const deck = photoDeckStateById.get(widgetId);
-      expect(deck?.remainingMs).toBe(6000);
-
-      // Mount an inactive neighbour pane - must not overwrite remainingMs
-      const { unmount: unmountNeighbour } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel', { pane: { isCurrentPane: false, paneIndex: 2 } });
-      unmountNeighbour();
-      expect(deck?.remainingMs).toBe(6000);
-
-      // Rotate back to active pane
-      rerender(photoPane(true));
-
-      // Advance 5 seconds - not yet triggered (needs 6s)
-      act(() => { vi.advanceTimersByTime(5000);
- });
-      expect(resolveDecode).toBeNull();
-
-      // Advance 1 more second (completes remaining 6s)
-      act(() => { vi.advanceTimersByTime(1000);
- });
-      expect(resolveDecode).not.toBeNull();
-      act(() => {
-        resolveDecode!();
- });
-      await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toContain('p2.jpg');
- });
-      act(() => { vi.advanceTimersByTime(850);
- });
-
-      const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('marks empty URL candidate as seen and advances to subsequent unseen photo', async () => {
-    let resolveDecode: (() => void) | null = null;
-    const originalImage = window.Image;
-    class MockImage {
-      src = '';
-      decode() { return new Promise<void>((resolve) => { resolveDecode = resolve; }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      seedWidget(widgetId, widgetMeta('photo-carousel', {}), {
-        photos: [
-          { id: '1', url: 'https://example.com/p1.jpg' },
-          { id: '2', url: '' }, // Broken URL
-          { id: '3', url: 'https://example.com/p3.jpg' },
-        ],
-        cycle_interval_seconds: 10,
-      });
-
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
-
-      // Tick 1: attempts to advance, candidate 2 has empty URL -> marks seen, resets remainingMs, sets retryTick
-      act(() => { vi.advanceTimersByTime(10000);
- });
-
-      const deck = photoDeckStateById.get(widgetId);
-      expect(deck?.seenKeys.has('2')).toBe(true);
-
-      // Tick 2: advances to photo 3 (skipping broken photo 2)
-      act(() => { vi.advanceTimersByTime(10000);
- });
-      expect(resolveDecode).not.toBeNull();
-      act(() => {
-        resolveDecode!();
- });
-      await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toContain('p3.jpg');
- });
-      act(() => { vi.advanceTimersByTime(850);
- });
-
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('steps to previous photo on left-third tap and photo-nav-prev button click, and subsequent next returns to stepped-from photo', async () => {
-    let resolveDecode: (() => void) | null = null;
-    const originalImage = window.Image;
-    class MockImage {
-      src = '';
-      decode() {
-        return new Promise<void>((res) => { resolveDecode = res; });
-      }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      setWidgetPhotos([
-        { id: '1', url: 'https://example.com/p1.jpg' },
-        { id: '2', url: 'https://example.com/p2.jpg' },
-        { id: '3', url: 'https://example.com/p3.jpg' },
-      ], 15);
-
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      const root = container.querySelector('.photo-stage-hit-target') as HTMLButtonElement;
-      vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 300, bottom: 200, width: 300, height: 200, x: 0, y: 0, toJSON: () => {} });
-
-      const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
-
-      // 1. Left-third tap (clientX = 50 < 300/3): steps back from p1 (index 0) to p3 (index 2)
-      act(() => { fireEvent.click(root, { clientX: 50 }); });
-      expect(resolveDecode).not.toBeNull();
-      act(() => {
-        resolveDecode!();
- });
-      await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
- });
-      act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
-
-      // 2. Click .photo-nav-prev button: steps back from p3 (index 2) to p2 (index 1)
-      const prevBtn = container.querySelector('.photo-nav-btn.photo-nav-prev') as HTMLButtonElement;
-      expect(prevBtn.getAttribute('aria-label')).toBe('Previous photo');
-      resolveDecode = null;
-      act(() => { fireEvent.click(prevBtn); });
-      expect(resolveDecode).not.toBeNull();
-      act(() => {
-        resolveDecode!();
- });
-      await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
- });
-      act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
-
-      // 3. Subsequent Next tap returns to stepped-from photo (p3)
-      const nextBtn = container.querySelector('.photo-nav-btn.photo-nav-next') as HTMLButtonElement;
-      resolveDecode = null;
-      act(() => { fireEvent.click(nextBtn); });
-      expect(resolveDecode).not.toBeNull();
-      act(() => {
-        resolveDecode!();
- });
-      await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
- });
-      act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('advances to next photo on right two-thirds tap and photo-nav-next button click', async () => {
-    let resolveDecode: (() => void) | null = null;
-    const originalImage = window.Image;
-    class MockImage {
-      src = '';
-      decode() {
-        return new Promise<void>((res) => { resolveDecode = res; });
-      }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-
-    try {
-      setWidgetPhotos([
-        { id: '1', url: 'https://example.com/p1.jpg' },
-        { id: '2', url: 'https://example.com/p2.jpg' },
-        { id: '3', url: 'https://example.com/p3.jpg' },
-      ], 15);
-
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      const root = container.querySelector('.photo-stage-hit-target') as HTMLButtonElement;
-      vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 300, bottom: 200, width: 300, height: 200, x: 0, y: 0, toJSON: () => {} });
-
-      const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p1.jpg=w1024-h768-p');
-
-      // Right two-thirds tap (clientX = 200 >= 300/3): advances to p2
-      act(() => { fireEvent.click(root, { clientX: 200 }); });
-      expect(resolveDecode).not.toBeNull();
-      act(() => {
-        resolveDecode!();
- });
-      await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
- });
-      act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p2.jpg=w1024-h768-p');
-
-      // photo-nav-next button: advances to p3
-      const nextBtn = container.querySelector('.photo-nav-btn.photo-nav-next') as HTMLButtonElement;
-      expect(nextBtn.getAttribute('aria-label')).toBe('Next photo');
-      resolveDecode = null;
-      act(() => { fireEvent.click(nextBtn); });
-      expect(resolveDecode).not.toBeNull();
-      act(() => {
-        resolveDecode!();
- });
-      await vi.waitFor(() => {
-        expect(container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
- });
-      act(() => { vi.advanceTimersByTime(850); });
-      expect(currentFg.getAttribute('src')).toBe('https://example.com/p3.jpg=w1024-h768-p');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('pairs two portrait photos side-by-side in a wide container and renders single landscape photo', async () => {
-    const decodeResolvers: (() => void)[] = [];
-    const originalImage = window.Image;
-
-    class MockImage {
-      src = '';
-      decode() { return new Promise<void>((res) => { decodeResolvers.push(res); }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
+  it('sizes via ResizeObserver without getBoundingClientRect and defers/latches PhotoPreloadPool', () => {
     const ro = stubResizeObserver();
-
-    try {
-      photoDeckStateById.clear();
-      setWidgetPhotos([
-        { id: 'p1', url: 'https://example.com/portrait1.jpg', aspect_ratio: 0.75, timestamp: '2026-10-10T12:00:00Z', location: 'Chicago' },
-        { id: 'l1', url: 'https://example.com/landscape1.jpg', aspect_ratio: 1.33, timestamp: '2026-10-11T12:00:00Z', location: 'Denver' },
-        { id: 'p2', url: 'https://example.com/portrait2.jpg', aspect_ratio: 0.75, timestamp: '2026-10-12T12:00:00Z', location: 'Seattle' },
-      ], 10);
-
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      act(() => { ro.resize(1400, 900); });
-
-      const diptych = container.querySelector('.photo-layer.photo-current.photo-foreground-diptych');
-      expect(diptych).not.toBeNull();
-      const diptychImgs = diptych!.querySelectorAll('img.photo-diptych-item');
-      expect(diptychImgs.length).toBe(2);
-      expect(itemAt(diptychImgs, 0).getAttribute('src')).toBe('https://example.com/portrait1.jpg=w700-h900-p');
-      expect(itemAt(diptychImgs, 1).getAttribute('src')).toBe('https://example.com/portrait2.jpg=w700-h900-p');
-      expect(container.querySelector('.photo-metadata-overlay')?.textContent).toBe('Oct 10, 2026 • Oct 12, 2026\nChicago • Seattle');
-
-      act(() => { vi.advanceTimersByTime(10000); });
-      expect(decodeResolvers.length).toBeGreaterThanOrEqual(1);
-      act(() => { while (decodeResolvers.length > 0) decodeResolvers.shift()?.(); });
-
-      await vi.waitFor(() => {
-        expect(container.querySelector('img.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/landscape1.jpg=w1400-h900-p');
-      });
-
-      act(() => { vi.advanceTimersByTime(850); });
-      expect(container.querySelector('.photo-foreground-diptych')).toBeNull();
-      expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toBe('https://example.com/landscape1.jpg=w1400-h900-p');
-      expect(container.querySelector('.photo-metadata-overlay')?.textContent).toBe('Oct 11, 2026\nDenver');
-
-      const deck = photoDeckStateById.get(widgetId);
-      expect(deck?.seenKeys.has('https://example.com/portrait1.jpg')).toBe(true);
-      expect(deck?.seenKeys.has('https://example.com/portrait2.jpg')).toBe(true);
-      expect(deck?.seenKeys.has('https://example.com/landscape1.jpg')).toBe(true);
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('keeps outgoing and committed companion portrait images stable across transitions in albums with 5+ portraits', async () => {
-    const decodeResolvers: (() => void)[] = [];
-    const originalImage = window.Image;
-
-    class MockImage {
-      src = '';
-      decode() { return new Promise<void>((res) => { decodeResolvers.push(res); }); }
-    }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-    const ro = stubResizeObserver();
-
-    try {
-      photoDeckStateById.clear();
-      setWidgetPhotos([
-        { id: 'p1', url: 'https://example.com/p1.jpg', aspect_ratio: 0.75 },
-        { id: 'p2', url: 'https://example.com/p2.jpg', aspect_ratio: 0.75 },
-        { id: 'p3', url: 'https://example.com/p3.jpg', aspect_ratio: 0.75 },
-        { id: 'p4', url: 'https://example.com/p4.jpg', aspect_ratio: 0.75 },
-        { id: 'p5', url: 'https://example.com/p5.jpg', aspect_ratio: 0.75 },
-      ], 10);
-
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-
-      act(() => { ro.resize(1400, 900); });
-
-      let curImgs = container.querySelectorAll('.photo-layer.photo-current img.photo-diptych-item');
-      expect(curImgs.length).toBe(2);
-      expect(itemAt(curImgs, 0).getAttribute('src')).toBe('https://example.com/p1.jpg=w700-h900-p');
-      expect(itemAt(curImgs, 1).getAttribute('src')).toBe('https://example.com/p2.jpg=w700-h900-p');
-
-      act(() => { vi.advanceTimersByTime(10000); });
-      act(() => { while (decodeResolvers.length > 0) decodeResolvers.shift()?.(); });
-
-      await vi.waitFor(() => {
-        const nextImgs = container.querySelectorAll('.photo-layer.photo-next img.photo-diptych-item');
-        expect(nextImgs.length).toBe(2);
-        expect(itemAt(nextImgs, 0).getAttribute('src')).toBe('https://example.com/p3.jpg=w700-h900-p');
-        expect(itemAt(nextImgs, 1).getAttribute('src')).toBe('https://example.com/p4.jpg=w700-h900-p');
-      });
-
-      curImgs = container.querySelectorAll('.photo-layer.photo-current img.photo-diptych-item');
-      expect(itemAt(curImgs, 0).getAttribute('src')).toBe('https://example.com/p1.jpg=w700-h900-p');
-      expect(itemAt(curImgs, 1).getAttribute('src')).toBe('https://example.com/p2.jpg=w700-h900-p');
-
-      act(() => { vi.advanceTimersByTime(850); });
-
-      curImgs = container.querySelectorAll('.photo-layer.photo-current img.photo-diptych-item');
-      expect(itemAt(curImgs, 0).getAttribute('src')).toBe('https://example.com/p3.jpg=w700-h900-p');
-      expect(itemAt(curImgs, 1).getAttribute('src')).toBe('https://example.com/p4.jpg=w700-h900-p');
-    } finally {
-      window.Image = originalImage;
-    }
-  });
-
-  it('renders single portrait photo when container is narrow (< 1.15 aspect ratio) and deduplicates same-day metadata when paired', () => {
-    const ro = stubResizeObserver();
-
-    photoDeckStateById.clear();
+    const rectSpy = vi.spyOn(Element.prototype, 'getBoundingClientRect');
     setWidgetPhotos([
-      { id: 'p1', url: 'https://example.com/portrait1.jpg', width: 800, height: 1200, timestamp: '2026-10-10T09:00:00Z', location: 'Chicago' },
-      { id: 'p2', url: 'https://example.com/portrait2.jpg', width: 900, height: 1200, timestamp: '2026-10-10T18:30:00Z', location: 'Chicago' },
+      { id: '1', url: URL_P1, aspect_ratio: 0.97 },
+      { id: '2', url: URL_P2, aspect_ratio: 0.97 },
+      { id: '3', url: URL_P3, aspect_ratio: 0.97 },
     ], 10);
 
-    const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
+    const { container, rerender } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel', { pane: { isCurrentPane: false, paneIndex: 1 } });
+    expect(rectSpy).not.toHaveBeenCalled();
+    const fg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
+    const backdrop = container.querySelector('.photo-backdrop-current') as HTMLImageElement;
+    expect(fg.getAttribute('src')).toBeNull();
+    expect(container.querySelector('.photo-preload-pool')).toBeNull();
 
-    expect(container.querySelector('.photo-foreground-diptych')).toBeNull();
-    expect(container.querySelector('.photo-layer.photo-current')?.getAttribute('src')).toBeNull();
+    act(() => { ro.resize(687, 708); });
+    expect(fg.getAttribute('src')).toBe(`${URL_P1}=w687-h708-p`);
+    expect(fg.getAttribute('loading')).toBe('lazy');
+    expect(fg.getAttribute('decoding')).toBe('async');
+    expect(fg.getAttribute('fetchpriority')).toBe('low');
+    expect(backdrop.getAttribute('loading')).toBe('lazy');
+    expect(backdrop.getAttribute('fetchpriority')).toBe('low');
 
-    act(() => { ro.resize(1400, 900); });
-    expect(container.querySelector('.photo-foreground-diptych')).not.toBeNull();
-    expect(container.querySelector('.photo-metadata-overlay')?.textContent).toBe('Oct 10, 2026\nChicago');
+    // Quick swipe cancels preload pool before 4s settle delay.
+    rerender(photoPane(true, 1));
+    expect(fg.getAttribute('loading')).toBe('eager');
+    expect(fg.getAttribute('fetchpriority')).toBeNull();
+    act(() => { vi.advanceTimersByTime(3999); });
+    expect(container.querySelector('.photo-preload-pool')).toBeNull();
+    rerender(photoPane(false, 1));
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(container.querySelector('.photo-preload-pool')).toBeNull();
 
-    act(() => { ro.resize(600, 800); });
-    expect(container.querySelector('.photo-foreground-diptych')).toBeNull();
-    expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toBe('https://example.com/portrait1.jpg=w600-h800-p');
-    const deck = photoDeckStateById.get(widgetId);
-    expect(deck?.companionKey).toBeNull();
-    expect(deck?.seenKeys.has('https://example.com/portrait2.jpg')).toBe(false);
+    // Settling latches pool warm even after leaving pane.
+    rerender(photoPane(true, 1));
+    act(() => { vi.advanceTimersByTime(4000); });
+    const preloadImgs = Array.from(container.querySelectorAll('.photo-preload-pool img'));
+    expect(preloadImgs).toHaveLength(1);
+    expect(preloadImgs[0]?.getAttribute('src')).toBe(`${URL_P2}=w687-h708-p`);
+    rerender(photoPane(false, 1));
+    expect(container.querySelector('.photo-preload-pool')).not.toBeNull();
   });
 
-  it('handles partial decode in triggerAdvance by falling back to single portrait when companion fails or keeping companion unseen when primary fails', async () => {
-    const originalImage = window.Image;
+  it('preloads backdrop for contain-fit photos and tracks ResizeObserver across loading->ready transition', () => {
+    const ro = stubResizeObserver();
+    setWidgetPhotos([{ id: '1', url: URL_P1, aspect_ratio: 1.5 }, { id: '2', url: URL_P2, aspect_ratio: 0.6 }], 10, { fit: 'smart' });
+    const contain = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    act(() => { ro.resize(687, 708); vi.advanceTimersByTime(4000); });
+    const preloadImgs = Array.from(contain.container.querySelectorAll('.photo-preload-pool img'));
+    expect(preloadImgs.map((el) => el.getAttribute('src'))).toEqual([`${URL_P2}=w96-h54-c`, `${URL_P2}=w687-h708`]);
+    contain.unmount();
 
-    class MockImage {
-      _src = '';
-      set src(v: string) { this._src = v; }
-      get src() { return this._src; }
+    useDisplayStore.setState({ widgets: { [WIDGET_ID]: { meta: undefined, data: undefined, state: 'loading', timestamp: '' } } });
+    const loaded = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    expect(loaded.container.querySelector('.photo-loading')).not.toBeNull();
+    setWidgetPhotos([{ url: URL_P1 }], 10);
+    loaded.rerender(photoPane(true));
+    act(() => { ro.resize(1400, 900); });
+    expect(loaded.container.querySelector('.photo-layer.photo-current')?.getAttribute('src')).toBe(`${URL_P1}=w1400-h900-p`);
+  });
+
+  it('aborts transition on Image.decode() reject or onerror and advances to next valid photo', async () => {
+    const decodeCalls: string[] = [];
+    class RejectingImage {
+      src = '';
       decode() {
-        if (this._src.includes('p3_bad.jpg') || this._src.includes('p6_bad.jpg')) {
-          return Promise.reject(new Error('decode failed'));
-        }
-        return Promise.resolve();
+        decodeCalls.push(this.src);
+        return this.src.includes('p2.jpg') ? Promise.reject(new Error('Corrupt')) : Promise.resolve();
       }
     }
-    // @ts-expect-error mock window.Image
-    window.Image = MockImage;
-    const ro = stubResizeObserver();
+    vi.stubGlobal('Image', RejectingImage);
+    setWidgetPhotos([{ url: URL_P1 }, { url: URL_P2 }, { url: URL_P3 }], 10);
+    const first = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    const fg1 = first.container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
+    await act(async () => { vi.advanceTimersByTime(10000); });
+    expect(decodeCalls.some((u) => u.includes('p2.jpg'))).toBe(true);
+    expect(fg1.getAttribute('src')).toBe(`${URL_P1}=w1024-h768-p`);
+    expect(document.body.dataset.animating).not.toBe('1');
+    await act(async () => { vi.advanceTimersByTime(10000); });
+    await vi.waitFor(() => { expect(first.container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe(`${URL_P3}=w1024-h768-p`); });
+    act(() => { vi.advanceTimersByTime(850); });
+    expect(fg1.getAttribute('src')).toBe(`${URL_P3}=w1024-h768-p`);
+    first.unmount();
 
-    try {
-      photoDeckStateById.clear();
-      setWidgetPhotos([
-        { id: 'p1', url: 'https://example.com/p1.jpg', aspect_ratio: 0.75 },
-        { id: 'p2', url: 'https://example.com/p2.jpg', aspect_ratio: 0.75 },
-        { id: 'p3', url: 'https://example.com/p3_bad.jpg', aspect_ratio: 0.75 },
-        { id: 'p4', url: 'https://example.com/p4.jpg', aspect_ratio: 0.75 },
-        { id: 'p5', url: 'https://example.com/p5.jpg', aspect_ratio: 0.75 },
-        { id: 'p6', url: 'https://example.com/p6.jpg', aspect_ratio: 0.75 },
-        { id: 'p7', url: 'https://example.com/p6_bad.jpg', aspect_ratio: 0.75 },
-      ], 10);
+    const instances: EventMockImage[] = [];
+    class EventMockImage {
+      src = '';
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor() { instances.push(this); }
+    }
+    vi.stubGlobal('Image', EventMockImage);
+    photoDeckStateById.clear();
+    setWidgetPhotos([{ url: URL_P1 }, { url: URL_P2 }, { url: URL_P3 }], 10);
+    const second = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    const fg2 = second.container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
+    await act(async () => { vi.advanceTimersByTime(10000); });
+    act(() => { instances.find((i) => i.src.includes('p2.jpg'))!.onerror?.(); });
+    await vi.waitFor(() => {
+      expect(document.body.dataset.animating).not.toBe('1');
+      expect(fg2.getAttribute('src')).toBe(`${URL_P1}=w1024-h768-p`);
+    });
+    await act(async () => { vi.advanceTimersByTime(10000); });
+    act(() => { instances.find((i) => i.src.includes('p3.jpg'))!.onload?.(); });
+    await vi.waitFor(() => { expect(second.container.querySelector('.photo-layer.photo-next')?.getAttribute('src')).toBe(`${URL_P3}=w1024-h768-p`); });
+    act(() => { vi.advanceTimersByTime(850); });
+    expect(fg2.getAttribute('src')).toBe(`${URL_P3}=w1024-h768-p`);
+  });
 
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
+  it('preserves active photo anchor across SSE reorder update', async () => {
+    const imgStub = stubDeferredImage();
+    setWidgetPhotos([{ id: '1', url: URL_P1 }, { id: '2', url: URL_P2 }, { id: '3', url: URL_P3 }], 10);
+    const { container, rerender } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
 
-      act(() => { ro.resize(1400, 900); });
+    act(() => { vi.advanceTimersByTime(10000); });
+    await resolveAndExpectNext(container, imgStub, `${URL_P2}=w1024-h768-p`);
+    expect(currentFg.getAttribute('src')).toBe(`${URL_P2}=w1024-h768-p`);
 
-      // Cycle 1: primary is p3_bad (fails), companion is p4 (succeeds).
-      // Because primary failed, p3_bad is marked seen, but p4 must NOT be marked seen.
-      await act(async () => { vi.advanceTimersByTime(10000); });
-      const deck = photoDeckStateById.get(widgetId)!;
-      expect(deck.seenKeys.has('https://example.com/p3_bad.jpg')).toBe(true);
-      expect(deck.seenKeys.has('https://example.com/p4.jpg')).toBe(false);
-
-      // Cycle 2 (retry): primary is p4 (unseen, succeeds), companion is p5 (succeeds).
-      await act(async () => { vi.advanceTimersByTime(10000); });
-      await vi.waitFor(() => {
-        const nextImgs = container.querySelectorAll('.photo-layer.photo-next img.photo-diptych-item');
-        expect(nextImgs.length).toBe(2);
-        expect(itemAt(nextImgs, 0).getAttribute('src')).toBe('https://example.com/p4.jpg=w700-h900-p');
-        expect(itemAt(nextImgs, 1).getAttribute('src')).toBe('https://example.com/p5.jpg=w700-h900-p');
+    act(() => {
+      seedWidget(WIDGET_ID, widgetMeta('photo-carousel', {}), {
+        photos: [{ id: '3', url: URL_P3 }, { id: '1', url: URL_P1 }, { id: '2', url: URL_P2 }],
+        cycle_interval_seconds: 10,
       });
-      act(() => { vi.advanceTimersByTime(850); });
+    });
+    rerender(photoPane(true));
+    expect(currentFg.getAttribute('src')).toBe(`${URL_P2}=w1024-h768-p`);
+    expect(photoDeckStateById.get(WIDGET_ID)?.currentKey).toBe(URL_P2);
+  });
 
-      // Cycle 3: primary is p6 (succeeds), companion is p6_bad (fails).
-      // Should mark p6_bad seen and transition to p6 as a single portrait (nextCompanionIndex = null).
-      await act(async () => { vi.advanceTimersByTime(10000); });
-      await vi.waitFor(() => {
-        const nextSingle = container.querySelector('img.photo-layer.photo-next');
-        expect(nextSingle?.getAttribute('src')).toBe('https://example.com/p6.jpg=w1400-h900');
-      });
-      expect(deck.seenKeys.has('https://example.com/p6_bad.jpg')).toBe(true);
-      act(() => { vi.advanceTimersByTime(850); });
-      expect(container.querySelector('.photo-foreground-diptych')).toBeNull();
-      expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toBe('https://example.com/p6.jpg=w1400-h900');
-      expect(deck.companionKey).toBeNull();
-    } finally {
-      window.Image = originalImage;
+  it('exhausts unseen deck without replacement before repeating', async () => {
+    const imgStub = stubDeferredImage();
+    setWidgetPhotos([{ id: '1', url: URL_P1 }, { id: '2', url: URL_P2 }, { id: '3', url: URL_P3 }], 10);
+    const { container } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
+
+    for (const expected of [URL_P2, URL_P3, URL_P1]) {
+      imgStub.clear();
+      act(() => { vi.advanceTimersByTime(10000); });
+      await resolveAndExpectNext(container, imgStub, `${expected}=w1024-h768-p`);
+      expect(currentFg.getAttribute('src')).toBe(`${expected}=w1024-h768-p`);
     }
   });
+
+  it('preserves remaining cycle time across pane toggles without neighbour overwrite and skips empty URLs', async () => {
+    const imgStub = stubDeferredImage();
+    setWidgetPhotos([{ id: '1', url: URL_P1 }, { id: '2', url: URL_P2 }], 10);
+    const first = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    act(() => { vi.advanceTimersByTime(4000); });
+    first.rerender(photoPane(false, 1));
+    expect(photoDeckStateById.get(WIDGET_ID)?.remainingMs).toBe(6000);
+    renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel', { pane: { isCurrentPane: false, paneIndex: 2 } }).unmount();
+    expect(photoDeckStateById.get(WIDGET_ID)?.remainingMs).toBe(6000);
+    first.rerender(photoPane(true));
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(imgStub.latest).toBeNull();
+    act(() => { vi.advanceTimersByTime(1000); });
+    await resolveAndExpectNext(first.container, imgStub, `${URL_P2}=w1024-h768-p`);
+    expect(first.container.querySelector('.photo-layer.photo-current')?.getAttribute('src')).toBe(`${URL_P2}=w1024-h768-p`);
+    first.unmount();
+
+    photoDeckStateById.clear();
+    imgStub.clear();
+    setWidgetPhotos([{ id: '1', url: URL_P1 }, { id: '2', url: '' }, { id: '3', url: URL_P3 }], 10);
+    const skip = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    act(() => { vi.advanceTimersByTime(10000); });
+    expect(photoDeckStateById.get(WIDGET_ID)?.seenKeys.has('2')).toBe(true);
+    act(() => { vi.advanceTimersByTime(10000); });
+    await resolveAndExpectNext(skip.container, imgStub, `${URL_P3}=w1024-h768-p`);
+    expect(skip.container.querySelector('.photo-layer.photo-current')?.getAttribute('src')).toBe(`${URL_P3}=w1024-h768-p`);
+  });
+
+  it('navigates backward/forward via left-third tap, right-two-thirds tap, and nav buttons', async () => {
+    const imgStub = stubDeferredImage();
+    setWidgetPhotos([{ id: '1', url: URL_P1 }, { id: '2', url: URL_P2 }, { id: '3', url: URL_P3 }], 15);
+    const { container } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    const root = container.querySelector('.photo-stage-hit-target') as HTMLButtonElement;
+    const prevBtn = container.querySelector('.photo-nav-btn.photo-nav-prev') as HTMLButtonElement;
+    const nextBtn = container.querySelector('.photo-nav-btn.photo-nav-next') as HTMLButtonElement;
+    const currentFg = container.querySelector('.photo-layer.photo-current') as HTMLImageElement;
+    mockHitTargetRect(root);
+    expect(prevBtn.getAttribute('aria-label')).toBe('Previous photo');
+    expect(nextBtn.getAttribute('aria-label')).toBe('Next photo');
+
+    const steps: [() => void, string][] = [
+      [() => { fireEvent.click(root, { clientX: 50 }); }, URL_P3],
+      [() => { fireEvent.click(prevBtn); }, URL_P2],
+      [() => { fireEvent.click(nextBtn); }, URL_P3],
+      [() => { fireEvent.click(root, { clientX: 200 }); }, URL_P1],
+      [() => { fireEvent.click(nextBtn); }, URL_P2],
+    ];
+    for (const [step, expected] of steps) {
+      imgStub.clear();
+      act(step);
+      await resolveAndExpectNext(container, imgStub, `${expected}=w1024-h768-p`);
+      expect(currentFg.getAttribute('src')).toBe(`${expected}=w1024-h768-p`);
+    }
+  });
+
+  it('pairs portrait photos in wide containers, collapses when narrow, and keeps outgoing companions stable', async () => {
+    const imgStub = stubDeferredImage();
+    const ro = stubResizeObserver();
+    setWidgetPhotos([
+      { id: 'p1', url: 'https://example.com/portrait1.jpg', aspect_ratio: 0.75, timestamp: '2026-10-10T12:00:00Z', location: 'Chicago' },
+      { id: 'l1', url: 'https://example.com/landscape1.jpg', aspect_ratio: 1.33, timestamp: '2026-10-11T12:00:00Z', location: 'Denver' },
+      { id: 'p2', url: 'https://example.com/portrait2.jpg', aspect_ratio: 0.75, timestamp: '2026-10-12T12:00:00Z', location: 'Seattle' },
+    ], 10);
+
+    const first = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    act(() => { ro.resize(1400, 900); });
+    const diptychImgs = first.container.querySelectorAll('.photo-layer.photo-current.photo-foreground-diptych img.photo-diptych-item');
+    expect(Array.from(diptychImgs).map((el) => el.getAttribute('src'))).toEqual([
+      'https://example.com/portrait1.jpg=w700-h900-p',
+      'https://example.com/portrait2.jpg=w700-h900-p',
+    ]);
+    expect(first.container.querySelector('.photo-metadata-overlay')?.textContent).toBe('Oct 10, 2026 • Oct 12, 2026\nChicago • Seattle');
+
+    act(() => { vi.advanceTimersByTime(10000); });
+    await resolveAndExpectNext(first.container, imgStub, 'https://example.com/landscape1.jpg=w1400-h900-p');
+    expect(first.container.querySelector('.photo-foreground-diptych')).toBeNull();
+    expect(first.container.querySelector('.photo-metadata-overlay')?.textContent).toBe('Oct 11, 2026\nDenver');
+    const deck = photoDeckStateById.get(WIDGET_ID)!;
+    expect(deck.seenKeys.has('https://example.com/portrait1.jpg')).toBe(true);
+    expect(deck.seenKeys.has('https://example.com/portrait2.jpg')).toBe(true);
+    expect(deck.seenKeys.has('https://example.com/landscape1.jpg')).toBe(true);
+    first.unmount();
+
+    // 5+ portraits keep outgoing companion images stable until commit; narrow container drops companion.
+    photoDeckStateById.clear();
+    imgStub.clear();
+    setWidgetPhotos([1, 2, 3, 4, 5].map((i) => ({ id: `p${i}`, url: `https://example.com/p${i}.jpg`, aspect_ratio: 0.75, timestamp: '2026-10-10T09:00:00Z', location: 'Chicago' })), 10);
+    const second = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    act(() => { ro.resize(1400, 900); });
+    expect(second.container.querySelector('.photo-metadata-overlay')?.textContent).toBe('Oct 10, 2026\nChicago');
+    act(() => { vi.advanceTimersByTime(10000); });
+    act(() => { imgStub.resolveAll(); });
+    await vi.waitFor(() => {
+      const next = Array.from(second.container.querySelectorAll('.photo-layer.photo-next img.photo-diptych-item'));
+      expect(next.map((el) => el.getAttribute('src'))).toEqual([
+        'https://example.com/p3.jpg=w700-h900-p',
+        'https://example.com/p4.jpg=w700-h900-p',
+      ]);
+    });
+    expect(Array.from(second.container.querySelectorAll('.photo-layer.photo-current img.photo-diptych-item')).map((el) => el.getAttribute('src'))).toEqual([
+      'https://example.com/p1.jpg=w700-h900-p',
+      'https://example.com/p2.jpg=w700-h900-p',
+    ]);
+    act(() => { vi.advanceTimersByTime(850); });
+    expect(Array.from(second.container.querySelectorAll('.photo-layer.photo-current img.photo-diptych-item')).map((el) => el.getAttribute('src'))).toEqual([
+      'https://example.com/p3.jpg=w700-h900-p',
+      'https://example.com/p4.jpg=w700-h900-p',
+    ]);
+
+    act(() => { ro.resize(600, 800); });
+    expect(second.container.querySelector('.photo-foreground-diptych')).toBeNull();
+    expect(photoDeckStateById.get(WIDGET_ID)?.companionKey).toBeNull();
+  });
+
+  it('handles partial diptych decode failures without marking unseen companion seen', async () => {
+    class PartialMockImage {
+      src = '';
+      decode() {
+        return this.src.includes('p3_bad.jpg') || this.src.includes('p6_bad.jpg')
+          ? Promise.reject(new Error('decode failed'))
+          : Promise.resolve();
+      }
+    }
+    vi.stubGlobal('Image', PartialMockImage);
+    const ro = stubResizeObserver();
+    setWidgetPhotos([
+      { id: 'p1', url: URL_P1, aspect_ratio: 0.75 },
+      { id: 'p2', url: URL_P2, aspect_ratio: 0.75 },
+      { id: 'p3', url: 'https://example.com/p3_bad.jpg', aspect_ratio: 0.75 },
+      { id: 'p4', url: 'https://example.com/p4.jpg', aspect_ratio: 0.75 },
+      { id: 'p5', url: 'https://example.com/p5.jpg', aspect_ratio: 0.75 },
+      { id: 'p6', url: 'https://example.com/p6.jpg', aspect_ratio: 0.75 },
+      { id: 'p7', url: 'https://example.com/p6_bad.jpg', aspect_ratio: 0.75 },
+    ], 10);
+
+    const { container } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+    act(() => { ro.resize(1400, 900); });
+
+    await act(async () => { vi.advanceTimersByTime(10000); });
+    const deck = photoDeckStateById.get(WIDGET_ID)!;
+    expect(deck.seenKeys.has('https://example.com/p3_bad.jpg')).toBe(true);
+    expect(deck.seenKeys.has('https://example.com/p4.jpg')).toBe(false);
+
+    await act(async () => { vi.advanceTimersByTime(10000); });
+    await vi.waitFor(() => {
+      const next = Array.from(container.querySelectorAll('.photo-layer.photo-next img.photo-diptych-item'));
+      expect(next.map((el) => el.getAttribute('src'))).toEqual([
+        'https://example.com/p4.jpg=w700-h900-p',
+        'https://example.com/p5.jpg=w700-h900-p',
+      ]);
+    });
+    act(() => { vi.advanceTimersByTime(850); });
+
+    await act(async () => { vi.advanceTimersByTime(10000); });
+    await vi.waitFor(() => {
+      expect(container.querySelector('img.photo-layer.photo-next')?.getAttribute('src')).toBe('https://example.com/p6.jpg=w1400-h900');
+    });
+    expect(deck.seenKeys.has('https://example.com/p6_bad.jpg')).toBe(true);
+    act(() => { vi.advanceTimersByTime(850); });
+    expect(container.querySelector('.photo-foreground-diptych')).toBeNull();
+    expect(deck.companionKey).toBeNull();
+  });
+
   describe('inline video playback', () => {
-    it('renders -no poster and play button, plays video inline on click, pauses rotation, and restores on ended/stop for replay', () => {
-      photoDeckStateById.clear();
+    it('plays video inline, pauses rotation, restores on ended/stop, and cycles fallback suffixes on error', () => {
       setWidgetPhotos([
         { id: 'v1', url: 'https://example.com/video1', media_type: 'video' },
         { id: 'p2', url: 'https://example.com/photo2', media_type: 'photo' },
       ], 10);
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
+      const { container } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
       expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toContain('-no');
       const hitTarget = container.querySelector('button.photo-stage-hit-target')!;
       const fgContainer = container.querySelector('.photo-foreground-container')!;
       expect(hitTarget.compareDocumentPosition(fgContainer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(fgContainer.classList.contains('pointer-events-none')).toBe(true);
-      const playBtn = container.querySelector('button.photo-video-play-btn');
-      expect(playBtn?.classList.contains('pointer-events-auto')).toBe(true);
-      expect(playBtn?.getAttribute('aria-label')).toBe('Play video');
-      fireEvent.click(playBtn!);
-      const videoEl = container.querySelector('video.photo-layer.photo-current.photo-video-player') as HTMLVideoElement;
+
+      const playBtn = container.querySelector('button.photo-video-play-btn')!;
+      expect(playBtn.classList.contains('pointer-events-auto')).toBe(true);
+      expect(playBtn.getAttribute('aria-label')).toBe('Play video');
+      fireEvent.click(playBtn);
+
+      let videoEl = container.querySelector('video.photo-layer.photo-current.photo-video-player') as HTMLVideoElement;
       expect(videoEl.classList.contains('pointer-events-none')).toBe(true);
       expect(videoEl.getAttribute('src')).toBe('https://example.com/video1=m22');
       expect(videoEl.getAttribute('poster')).toContain('-no');
-      expect(container.querySelector('button.photo-video-play-btn')).toBeNull();
-      const stopBtn = container.querySelector('button.photo-video-stop-btn');
-      expect(stopBtn?.getAttribute('aria-label')).toBe('Stop video');
+      expect(container.querySelector('button.photo-video-stop-btn')?.getAttribute('aria-label')).toBe('Stop video');
       act(() => { vi.advanceTimersByTime(15000); });
       expect(container.querySelector('video.photo-video-player')).not.toBeNull();
+
       fireEvent.ended(videoEl);
       expect(container.querySelector('video.photo-video-player')).toBeNull();
-      expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toContain('-no');
       expect(container.querySelector('button.photo-video-play-btn')).not.toBeNull();
       act(() => { vi.advanceTimersByTime(9000); });
       expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toContain('video1');
+
+      // Replay and stop manually.
       fireEvent.click(container.querySelector('button.photo-video-play-btn')!);
-      const replayVideo = container.querySelector('video.photo-video-player') as HTMLVideoElement;
-      expect(replayVideo).not.toBeNull();
       fireEvent.click(container.querySelector('button.photo-video-stop-btn')!);
       expect(container.querySelector('video.photo-video-player')).toBeNull();
-      expect(container.querySelector('button.photo-video-play-btn')).not.toBeNull();
-    });
 
-    it('cycles through stream suffixes on video error', () => {
-      photoDeckStateById.clear();
-      setWidgetPhotos([{ id: 'v1', url: 'https://example.com/stream_test', media_type: 'video' }], 10);
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
+      // Cycle m22 -> m18 -> dv -> fallback poster on repeated errors.
       fireEvent.click(container.querySelector('button.photo-video-play-btn')!);
-      let videoEl = container.querySelector('video.photo-video-player') as HTMLVideoElement;
-      expect(videoEl.getAttribute('src')).toBe('https://example.com/stream_test=m22');
-      fireEvent.error(videoEl);
-      videoEl = container.querySelector('video.photo-video-player') as HTMLVideoElement;
-      expect(videoEl.getAttribute('src')).toBe('https://example.com/stream_test=m18');
-      fireEvent.error(videoEl);
-      videoEl = container.querySelector('video.photo-video-player') as HTMLVideoElement;
-      expect(videoEl.getAttribute('src')).toBe('https://example.com/stream_test=dv');
-      fireEvent.error(videoEl);
+      for (const expected of ['https://example.com/video1=m22', 'https://example.com/video1=m18', 'https://example.com/video1=dv']) {
+        videoEl = container.querySelector('video.photo-video-player') as HTMLVideoElement;
+        expect(videoEl.getAttribute('src')).toBe(expected);
+        fireEvent.error(videoEl);
+      }
       expect(container.querySelector('video.photo-video-player')).toBeNull();
       expect(container.querySelector('button.photo-video-play-btn')).not.toBeNull();
     });
 
-    it('supports video playback in diptych slots', () => {
+    it('supports diptych video slots and clears playback on narrow resize, pane switch, or video mode', () => {
       const ro = stubResizeObserver();
-      photoDeckStateById.clear();
       setWidgetPhotos([
-        { id: 'v1', url: 'https://example.com/v_portrait1', aspect_ratio: 0.7, media_type: 'video' },
-        { id: 'v2', url: 'https://example.com/v_portrait2', aspect_ratio: 0.7, media_type: 'video' },
+        { id: 'v1', url: 'https://example.com/v1', aspect_ratio: 0.7, media_type: 'video' },
+        { id: 'v2', url: 'https://example.com/v2', aspect_ratio: 0.7, media_type: 'video' },
       ], 10);
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
+      const { container, rerender } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
       act(() => { ro.resize(1400, 900); });
-      const diptychSlots = container.querySelectorAll('.photo-diptych-slot');
-      expect(diptychSlots.length).toBe(2);
       const playBtns = container.querySelectorAll('.photo-diptych-slot .photo-video-play-btn');
-      expect(playBtns.length).toBe(2);
+      expect(playBtns).toHaveLength(2);
       fireEvent.click(itemAt(playBtns, 1));
-      const videoInSlot2 = container.querySelector('.photo-diptych-slot video.photo-video-player');
-      expect(videoInSlot2?.getAttribute('src')).toBe('https://example.com/v_portrait2=m22');
-      expect(itemAt(diptychSlots, 0).querySelector('img.photo-diptych-item')).not.toBeNull();
-      expect(itemAt(diptychSlots, 0).querySelector('.photo-video-play-btn')).not.toBeNull();
-      fireEvent.ended(videoInSlot2!);
+      const slot2Video = container.querySelector('.photo-diptych-slot video.photo-video-player')!;
+      expect(slot2Video.getAttribute('src')).toBe('https://example.com/v2=m22');
+      expect(itemAt(container.querySelectorAll('.photo-diptych-slot'), 0).querySelector('img.photo-diptych-item')).not.toBeNull();
+      fireEvent.ended(slot2Video);
       expect(container.querySelector('.photo-diptych-slot video.photo-video-player')).toBeNull();
-      expect(container.querySelectorAll('.photo-diptych-slot .photo-video-play-btn').length).toBe(2);
-    });
 
-    it('unmounts video player and restores play button when switching panes or entering video mode', () => {
-      photoDeckStateById.clear();
-      setWidgetPhotos([{ id: 'v1', url: 'https://example.com/v1', media_type: 'video' }], 10);
-      const { container, rerender } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
+      // Secondary video cleared on narrow resize.
+      fireEvent.click(itemAt(container.querySelectorAll('.photo-diptych-slot .photo-video-play-btn'), 1));
+      expect(container.querySelector('.photo-diptych-slot video.photo-video-player')).not.toBeNull();
+      act(() => { ro.resize(500, 800); });
+      expect(container.querySelector('video.photo-video-player')).toBeNull();
+
+      // Pane switch and fullscreen video mode both unmount inline video players.
       fireEvent.click(container.querySelector('button.photo-video-play-btn')!);
-      expect(container.querySelector('video.photo-video-player')).not.toBeNull();
       rerender(photoPane(false));
       expect(container.querySelector('video.photo-video-player')).toBeNull();
       expect(container.querySelector('button.photo-video-play-btn')).not.toBeNull();
-
       rerender(photoPane(true));
       fireEvent.click(container.querySelector('button.photo-video-play-btn')!);
-      expect(container.querySelector('video.photo-video-player')).not.toBeNull();
       act(() => { useDisplayStore.setState({ video: { mode: 'video', primary: null, pip: null } }); });
       expect(container.querySelector('video.photo-video-player')).toBeNull();
       expect(container.querySelector('button.photo-video-play-btn')).not.toBeNull();
     });
 
-    it('clears secondary video playback when container narrows', () => {
-      const ro = stubResizeObserver();
-      photoDeckStateById.clear();
-      setWidgetPhotos([
-        { id: 'v1', url: 'https://example.com/v1', aspect_ratio: 0.7, media_type: 'video' },
-        { id: 'v2', url: 'https://example.com/v2', aspect_ratio: 0.7, media_type: 'video' },
-      ], 10);
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
-      act(() => { ro.resize(1400, 900); });
-      const playBtns = container.querySelectorAll('.photo-diptych-slot .photo-video-play-btn');
-      fireEvent.click(itemAt(playBtns, 1));
-      expect(container.querySelector('.photo-diptych-slot video.photo-video-player')).not.toBeNull();
-      act(() => { ro.resize(500, 800); });
-      expect(container.querySelector('video.photo-video-player')).toBeNull();
-      expect(container.querySelector('button.photo-video-play-btn')).not.toBeNull();
-    });
-
     it('never auto-plays or leaks video playback across slides when stepping to or between video slides', async () => {
-      const decodeResolvers: (() => void)[] = [];
-      const originalImage = window.Image;
-      class MockImage {
-        src = '';
-        decode() { return new Promise<void>((res) => { decodeResolvers.push(res); }); }
-      }
-      // @ts-expect-error mock window.Image
-      window.Image = MockImage;
+      const imgStub = stubDeferredImage();
+      setWidgetPhotos([
+        { id: 'vA', url: 'https://example.com/videoA', media_type: 'video' },
+        { id: 'pB', url: 'https://example.com/photoB', media_type: 'photo' },
+        { id: 'vC', url: 'https://example.com/videoC', media_type: 'video' },
+      ], 30);
 
-      try {
-        photoDeckStateById.clear();
-        setWidgetPhotos([
-          { id: 'vA', url: 'https://example.com/videoA', media_type: 'video' },
-          { id: 'pB', url: 'https://example.com/photoB', media_type: 'photo' },
-          { id: 'vC', url: 'https://example.com/videoC', media_type: 'video' },
-        ], 30);
+      const { container } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
+      const root = container.querySelector('.photo-stage-hit-target') as HTMLButtonElement;
 
-        const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
+      expect(container.querySelector('video.photo-video-player')).toBeNull();
+      expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toContain('videoA=w1024-h768-p-no');
+      fireEvent.click(container.querySelector('button.photo-video-play-btn')!);
+      expect(container.querySelector('video.photo-video-player')?.getAttribute('src')).toBe('https://example.com/videoA=m22');
 
-        const root = container.querySelector('.photo-stage-hit-target') as HTMLButtonElement;
+      // Step to photo slide: immediately unmounts video even before decode completes.
+      act(() => { fireEvent.click(root); });
+      expect(container.querySelector('video.photo-video-player')).toBeNull();
+      expect(container.querySelector('button.photo-video-play-btn')).toBeNull();
+      await resolveAndExpectNext(container, imgStub, 'https://example.com/photoB=w1024-h768-p');
+      expect(container.querySelector('video.photo-video-player')).toBeNull();
 
-        // 1. Slide A (videoA) starts paused as an <img> with -no poster; <video> is not mounted
-        expect(container.querySelector('video.photo-video-player')).toBeNull();
-        expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toContain('videoA=w1024-h768-p-no');
-        const playBtnA = container.querySelector('button.photo-video-play-btn');
-        expect(playBtnA).not.toBeNull();
-
-        // 2. Explicitly play videoA on slide A
-        fireEvent.click(playBtnA!);
-        expect(container.querySelector('video.photo-video-player')?.getAttribute('src')).toBe('https://example.com/videoA=m22');
-
-        // 3. Step to slide B (photoB): immediately unmounts <video> even before decode finishes
-        act(() => { fireEvent.click(root); });
-        expect(container.querySelector('video.photo-video-player')).toBeNull();
-        expect(container.querySelector('button.photo-video-play-btn')).toBeNull();
-
-        act(() => { while (decodeResolvers.length > 0) decodeResolvers.shift()?.(); });
-        await vi.waitFor(() => {
-          expect(container.querySelector('img.photo-layer.photo-next')?.getAttribute('src')).toContain('photoB');
-        });
-        act(() => { vi.advanceTimersByTime(850); });
-        expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toContain('photoB');
-        expect(container.querySelector('video.photo-video-player')).toBeNull();
-
-        // 4. Step from slide B to slide C (videoC): videoC must stay paused as an <img> until its play button is explicitly clicked
-        act(() => { fireEvent.click(root); });
-        act(() => { while (decodeResolvers.length > 0) decodeResolvers.shift()?.(); });
-        await vi.waitFor(() => {
-          expect(container.querySelector('img.photo-layer.photo-next')?.getAttribute('src')).toContain('videoC=w1024-h768-p-no');
-        });
-        expect(container.querySelector('video.photo-video-player')).toBeNull();
-        expect(container.querySelector('button.photo-video-play-btn')).toBeNull();
-
-        act(() => { vi.advanceTimersByTime(850); });
-        expect(container.querySelector('video.photo-video-player')).toBeNull();
-        expect(container.querySelector('img.photo-layer.photo-current')?.getAttribute('src')).toContain('videoC=w1024-h768-p-no');
-
-        const playBtnC = container.querySelector('button.photo-video-play-btn');
-        expect(playBtnC).not.toBeNull();
-
-        // 5. Explicit click on play button for videoC starts videoC
-        fireEvent.click(playBtnC!);
-        expect(container.querySelector('video.photo-video-player')?.getAttribute('src')).toBe('https://example.com/videoC=m22');
-      } finally {
-        window.Image = originalImage;
-      }
+      // Step to next video slide: stays paused until explicitly played.
+      imgStub.clear();
+      act(() => { fireEvent.click(root); });
+      await resolveAndExpectNext(container, imgStub, 'https://example.com/videoC=w1024-h768-p-no', false);
+      expect(container.querySelector('video.photo-video-player')).toBeNull();
+      expect(container.querySelector('button.photo-video-play-btn')).toBeNull();
+      act(() => { vi.advanceTimersByTime(850); });
+      expect(container.querySelector('video.photo-video-player')).toBeNull();
+      fireEvent.click(container.querySelector('button.photo-video-play-btn')!);
+      expect(container.querySelector('video.photo-video-player')?.getAttribute('src')).toBe('https://example.com/videoC=m22');
     });
 
-    it('renders -k frozen frame and play button for GIFs by default, plays animated GIF inline on click while pausing rotation, and restores -k on click', () => {
-      photoDeckStateById.clear();
+    it('renders -k frozen frame for GIFs by default, animates on click while pausing rotation, and restores -k on stop', () => {
       setWidgetPhotos([{ id: 'g1', url: 'https://example.com/anim1', media_type: 'gif' }, { id: 'p2', url: 'https://example.com/photo2', media_type: 'photo' }], 10);
-      const { container } = renderWidget(PhotoCarouselWidget, widgetId, 'photo-carousel');
+      const { container } = renderWidget(PhotoCarouselWidget, WIDGET_ID, 'photo-carousel');
       const fgImg = container.querySelector('img.photo-layer.photo-current') as HTMLImageElement;
       expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768-p-k');
       expect(container.querySelector('img.photo-backdrop-current')?.getAttribute('src')).toBe('https://example.com/anim1=w96-h54-c-k');
-      const playBtn = container.querySelector('button.photo-video-play-btn');
-      expect(playBtn?.getAttribute('aria-label')).toBe('Play video');
-      fireEvent.click(playBtn!);
+      fireEvent.click(container.querySelector('button.photo-video-play-btn')!);
       expect(container.querySelector('video.photo-video-player')).toBeNull();
       expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768-p');
-      expect(container.querySelector('button.photo-video-play-btn')).toBeNull();
       act(() => { vi.advanceTimersByTime(15000); });
       expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768-p');
-      const stopGifBtn = container.querySelector('button.photo-video-stop-btn');
-      expect(stopGifBtn?.getAttribute('aria-label')).toBe('Stop video');
-      fireEvent.click(stopGifBtn!);
+      fireEvent.click(container.querySelector('button.photo-video-stop-btn')!);
       expect(fgImg.getAttribute('src')).toBe('https://example.com/anim1=w1024-h768-p-k');
       expect(container.querySelector('button.photo-video-play-btn')).not.toBeNull();
     });

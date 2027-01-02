@@ -49,58 +49,12 @@ func TestHTTPProvider_Init(t *testing.T) {
 	}
 }
 
-type httpFetchTestCase struct {
-	name           string
-	method         string
-	status         int
-	respBody       string
-	token          string
-	secrets        map[string]string
-	dims           []int
-	cfg            map[string]any
-	cancelCtx      bool
-	badURL         bool
-	wantVal        float64
-	wantMethod     string
-	wantDims       string
-	wantAuth       string
-	wantBodySub    string
-	wantErrSub     string
-	wantStatusCode int
-}
-
 type httpCapturedRequest struct{ method, dims, auth, body string }
 
-func assertHTTPFetchError(t *testing.T, err error, tc httpFetchTestCase) {
+func startHTTPFetchServer(t *testing.T, status int, respBody string, blockOnCtx bool, got *httpCapturedRequest) *httptest.Server {
 	t.Helper()
-	if err == nil || !strings.Contains(err.Error(), tc.wantErrSub) {
-		t.Fatalf("Fetch() error = %v, want substring %q", err, tc.wantErrSub)
-	}
-	if tc.wantStatusCode != 0 {
-		var sc provider.HTTPStatusCoder
-		if !errors.As(err, &sc) || sc.StatusCode() != tc.wantStatusCode {
-			t.Fatalf("want status code %d, got %v", tc.wantStatusCode, err)
-		}
-	}
-}
-
-func assertHTTPFetchSuccess(t *testing.T, data any, tc httpFetchTestCase, got httpCapturedRequest) {
-	t.Helper()
-	resMap, ok := data.(map[string]any)
-	if !ok || resMap["temperature"] != tc.wantVal {
-		t.Fatalf("unexpected data: %+v", data)
-	}
-	if got.method != tc.wantMethod || got.dims != tc.wantDims || got.auth != tc.wantAuth || !strings.Contains(got.body, tc.wantBodySub) {
-		t.Fatalf("request method=%q dims=%q auth=%q body=%q; want method=%q dims=%q auth=%q body containing %q",
-			got.method, got.dims, got.auth, got.body, tc.wantMethod, tc.wantDims, tc.wantAuth, tc.wantBodySub)
-	}
-}
-
-func runHTTPFetchCase(t *testing.T, tc httpFetchTestCase) {
-	t.Helper()
-	var got httpCapturedRequest
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if tc.cancelCtx {
+		if blockOnCtx {
 			<-r.Context().Done()
 			return
 		}
@@ -108,56 +62,84 @@ func runHTTPFetchCase(t *testing.T, tc httpFetchTestCase) {
 		if err != nil {
 			t.Errorf("io.ReadAll: %v", err)
 		}
-		got = httpCapturedRequest{method: r.Method, dims: r.Header.Get("X-Widget-Dimensions"), auth: r.Header.Get("Authorization"), body: string(b)}
+		*got = httpCapturedRequest{method: r.Method, dims: r.Header.Get("X-Widget-Dimensions"), auth: r.Header.Get("Authorization"), body: string(b)}
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(tc.status)
-		_, _ = w.Write([]byte(tc.respBody))
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(respBody))
 	}))
-	defer srv.Close()
-
-	endpoint := srv.URL
-	if tc.badURL {
-		endpoint = "://invalid-url"
-	}
-	p := provider.NewHTTPProviderWithClient(srv.Client(), nil)
-	if err := p.Init(context.Background(), tc.cfg, httpOpts(endpoint, tc.method, tc.token, tc.dims, tc.secrets, sampleResponseSchema())); err != nil {
-		t.Fatalf("Init failed: %v", err)
-	}
-
-	ctx := context.Background()
-	if tc.cancelCtx {
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithCancel(ctx)
-		cancel()
-	}
-
-	data, err := p.Fetch(ctx)
-	if tc.wantErrSub != "" {
-		assertHTTPFetchError(t, err, tc)
-		return
-	}
-	if err != nil {
-		t.Fatalf("Fetch() unexpected error: %v", err)
-	}
-	assertHTTPFetchSuccess(t, data, tc, got)
+	t.Cleanup(srv.Close)
+	return srv
 }
 
-func TestHTTPProvider_Fetch(t *testing.T) {
+func TestHTTPProvider_FetchSuccess(t *testing.T) {
 	t.Parallel()
-	tests := []httpFetchTestCase{
+	tests := []struct {
+		name        string
+		method      string
+		respBody    string
+		token       string
+		secrets     map[string]string
+		dims        []int
+		cfg         map[string]any
+		wantVal     float64
+		wantMethod  string
+		wantDims    string
+		wantAuth    string
+		wantBodySub string
+	}{
 		{
-			name: "fetch_post_ok", method: "POST", status: 200, respBody: `{"temperature":72.5,"humidity":45.0,"status":"good"}`, token: "secret-token-123",
+			name: "fetch_post_ok", method: "POST", respBody: `{"temperature":72.5,"humidity":45.0,"status":"good"}`, token: "secret-token-123",
 			dims: []int{2, 1}, cfg: map[string]any{"entity_id": "sensor.lr", "unit": "F"},
 			wantVal: 72.5, wantMethod: "POST", wantDims: "2x1", wantAuth: "Bearer secret-token-123", wantBodySub: `"entity_id":"sensor.lr"`,
 		},
 		{
-			name: "fetch_get_ok", method: "GET", status: 200, respBody: `{"temperature":68.0,"humidity":50.0}`, secrets: map[string]string{"token_env": "env-token-456"},
+			name: "fetch_get_ok", method: "GET", respBody: `{"temperature":68.0,"humidity":50.0}`, secrets: map[string]string{"token_env": "env-token-456"},
 			wantVal: 68.0, wantMethod: "GET", wantAuth: "Bearer env-token-456",
 		},
 		{
-			name: "token_env_dims", method: "POST", status: 200, respBody: `{"temperature":70.0,"humidity":40.0}`, secrets: map[string]string{"token_env": "secret-from-env"},
+			name: "token_env_dims", method: "POST", respBody: `{"temperature":70.0,"humidity":40.0}`, secrets: map[string]string{"token_env": "secret-from-env"},
 			dims: []int{3, 2}, wantVal: 70.0, wantMethod: "POST", wantDims: "3x2", wantAuth: "Bearer secret-from-env",
 		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var got httpCapturedRequest
+			srv := startHTTPFetchServer(t, http.StatusOK, tc.respBody, false, &got)
+			p := provider.NewHTTPProviderWithClient(srv.Client(), nil)
+			if err := p.Init(t.Context(), tc.cfg, httpOpts(srv.URL, tc.method, tc.token, tc.dims, tc.secrets, sampleResponseSchema())); err != nil {
+				t.Fatalf("Init failed: %v", err)
+			}
+			data, err := p.Fetch(t.Context())
+			if err != nil {
+				t.Fatalf("Fetch() unexpected error: %v", err)
+			}
+			resMap, ok := data.(map[string]any)
+			if !ok || resMap["temperature"] != tc.wantVal {
+				t.Fatalf("unexpected data: %+v", data)
+			}
+			if got.method != tc.wantMethod || got.dims != tc.wantDims || got.auth != tc.wantAuth || !strings.Contains(got.body, tc.wantBodySub) {
+				t.Fatalf("request method=%q dims=%q auth=%q body=%q; want method=%q dims=%q auth=%q body containing %q",
+					got.method, got.dims, got.auth, got.body, tc.wantMethod, tc.wantDims, tc.wantAuth, tc.wantBodySub)
+			}
+		})
+	}
+}
+
+func TestHTTPProvider_FetchErrors(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name           string
+		method         string
+		status         int
+		respBody       string
+		cfg            map[string]any
+		cancelCtx      bool
+		badURL         bool
+		wantErrSub     string
+		wantStatusCode int
+	}{
 		{name: "status_503", method: "GET", status: 503, respBody: "upstream unavailable", wantErrSub: "upstream returned http status 503: upstream unavailable", wantStatusCode: 503},
 		{name: "status_400", method: "GET", status: 400, respBody: "bad request", wantErrSub: "upstream returned http status 400: bad request", wantStatusCode: 400},
 		{name: "invalid_json", method: "GET", status: 200, respBody: "not valid json", wantErrSub: "invalid response JSON"},
@@ -171,7 +153,32 @@ func TestHTTPProvider_Fetch(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			runHTTPFetchCase(t, tc)
+			var got httpCapturedRequest
+			srv := startHTTPFetchServer(t, tc.status, tc.respBody, tc.cancelCtx, &got)
+			endpoint := srv.URL
+			if tc.badURL {
+				endpoint = "://invalid-url"
+			}
+			p := provider.NewHTTPProviderWithClient(srv.Client(), nil)
+			if err := p.Init(t.Context(), tc.cfg, httpOpts(endpoint, tc.method, "", nil, nil, sampleResponseSchema())); err != nil {
+				t.Fatalf("Init failed: %v", err)
+			}
+			ctx := t.Context()
+			if tc.cancelCtx {
+				var cancel context.CancelFunc
+				ctx, cancel = context.WithCancel(ctx)
+				cancel()
+			}
+			_, err := p.Fetch(ctx)
+			if err == nil || !strings.Contains(err.Error(), tc.wantErrSub) {
+				t.Fatalf("Fetch() error = %v, want substring %q", err, tc.wantErrSub)
+			}
+			if tc.wantStatusCode != 0 {
+				var sc provider.HTTPStatusCoder
+				if !errors.As(err, &sc) || sc.StatusCode() != tc.wantStatusCode {
+					t.Fatalf("want status code %d, got %v", tc.wantStatusCode, err)
+				}
+			}
 		})
 	}
 }

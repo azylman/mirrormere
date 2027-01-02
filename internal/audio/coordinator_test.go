@@ -11,20 +11,10 @@ import (
 
 	"github.com/azylman/mirrormere/internal/audio"
 	"github.com/azylman/mirrormere/internal/events"
+	"github.com/azylman/mirrormere/internal/testutil/eventstest"
 )
 
-type mockSink struct {
-	mu    sync.Mutex
-	state *events.AudioStateData
-}
-
-func (m *mockSink) SetAudioState(s *events.AudioStateData) {
-	m.mu.Lock()
-	m.state = &events.AudioStateData{Volume: s.Volume, Muted: s.Muted}
-	m.mu.Unlock()
-}
-
-func assertAudioState(t *testing.T, sub <-chan *events.Event, sink *mockSink, wantVol int, wantMuted bool) {
+func assertAudioState(t *testing.T, sub <-chan *events.Event, sink *eventstest.StateSink, wantVol int, wantMuted bool) {
 	t.Helper()
 	select {
 	case evt, ok := <-sub:
@@ -35,28 +25,14 @@ func assertAudioState(t *testing.T, sub <-chan *events.Event, sink *mockSink, wa
 	case <-time.After(time.Second):
 		t.Fatal("timed out waiting for audio.state event")
 	}
-	sink.mu.Lock()
-	last := sink.state
-	sink.mu.Unlock()
+	last := sink.AudioState()
 	if last == nil || last.Volume != wantVol || last.Muted != wantMuted {
 		t.Fatalf("sink mismatch: got %+v, want vol=%d muted=%v", last, wantVol, wantMuted)
 	}
 }
 
-func TestCoordinator_VolumeAndMute(t *testing.T) {
-	t.Parallel()
-	sink := &mockSink{}
-	if v, m := audio.NewCoordinator(nil, sink).GetState(); v != audio.DefaultVolume || m != audio.DefaultMuted || sink.state == nil || sink.state.Volume != audio.DefaultVolume {
-		t.Fatalf("defaults mismatch: got vol %d, muted %v, sink %+v", v, m, sink.state)
-	}
-
-	hub := events.NewHub(events.HubConfig{RingCapacity: 10, RingTTL: time.Minute}, nil, nil)
-	t.Cleanup(hub.Close)
-	subCtx := t.Context()
-	sub, unsub := hub.Subscribe(subCtx)
-	defer unsub()
-
-	coord := audio.NewCoordinator(hub, sink)
+func assertVolumeCases(t *testing.T, coord *audio.Coordinator, sub <-chan *events.Event, sink *eventstest.StateSink) {
+	t.Helper()
 	for _, v := range []int{0, 50, 80, 100} {
 		if vol, muted, err := coord.SetVolume(v); err != nil || vol != v || muted {
 			t.Fatalf("SetVolume(%d): got (%d, %v, %v)", v, vol, muted, err)
@@ -68,7 +44,10 @@ func TestCoordinator_VolumeAndMute(t *testing.T) {
 			t.Fatalf("SetVolume(%d) error = %v, want ErrInvalidVolume", iv, err)
 		}
 	}
+}
 
+func assertMuteCases(t *testing.T, coord *audio.Coordinator, sub <-chan *events.Event, sink *eventstest.StateSink) {
+	t.Helper()
 	tVal, fVal := true, false
 	for _, tc := range []struct {
 		arg  *bool
@@ -81,11 +60,29 @@ func TestCoordinator_VolumeAndMute(t *testing.T) {
 	}
 }
 
+func TestCoordinator_VolumeAndMute(t *testing.T) {
+	t.Parallel()
+	sink := &eventstest.StateSink{}
+	if v, m := audio.NewCoordinator(nil, sink).GetState(); v != audio.DefaultVolume || m != audio.DefaultMuted || sink.AudioState() == nil || sink.AudioState().Volume != audio.DefaultVolume {
+		t.Fatalf("defaults mismatch: got vol %d, muted %v, sink %+v", v, m, sink.AudioState())
+	}
+
+	hub := events.NewHub(events.HubConfig{RingCapacity: 10, RingTTL: time.Minute}, nil, nil)
+	t.Cleanup(hub.Close)
+	subCtx := t.Context()
+	sub, unsub := hub.Subscribe(subCtx)
+	defer unsub()
+
+	coord := audio.NewCoordinator(hub, sink)
+	assertVolumeCases(t, coord, sub, sink)
+	assertMuteCases(t, coord, sub, sink)
+}
+
 func TestCoordinator_Concurrent(t *testing.T) {
 	t.Parallel()
 	hub := events.NewHub(events.HubConfig{RingCapacity: 100, RingTTL: time.Minute}, nil, nil)
 	t.Cleanup(hub.Close)
-	coord := audio.NewCoordinator(hub, &mockSink{})
+	coord := audio.NewCoordinator(hub, &eventstest.StateSink{})
 
 	var wg sync.WaitGroup
 	for i := range 4 {

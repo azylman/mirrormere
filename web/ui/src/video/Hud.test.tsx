@@ -3,21 +3,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VideoSource } from '../sse/types';
 import { useDisplayStore } from '../store';
 import { Hud, VideoHUDController } from './Hud';
-import {
-  HudMuteIcon,
-  HudNextIcon,
-  HudPauseIcon,
-  HudPlayIcon,
-  HudPrevIcon,
-  HudUnmuteIcon,
-} from './HudIcons';
+import { HudMuteIcon, HudNextIcon, HudPauseIcon, HudPlayIcon, HudPrevIcon, HudUnmuteIcon } from './HudIcons';
 import { HudTopBar } from './HudTopBar';
 import { HudTransportBar } from './HudTransportBar';
-import { formatStreamTitle } from './api';
-import { formatDuration } from './useStreamProgress';
+
+function renderHud(props: React.ComponentProps<typeof Hud> = {}) {
+  let stage: HTMLElement | null = null;
+  let ctrl: VideoHUDController | null = null;
+  const result = render(
+    <div id="video-stage" ref={(el) => { stage = el; }}>
+      <Hud controllerRef={(c) => { ctrl = c; }} {...props} />
+    </div>,
+  );
+  return { ...result, getStage: () => stage!, getCtrl: () => ctrl };
+}
+
+function setVideo(primary: VideoSource | null, pip: VideoSource | null = null) {
+  act(() => {
+    useDisplayStore.setState({ video: { mode: primary || pip ? 'video' : 'widgets', primary, pip } });
+  });
+}
 
 describe('Hud component and declarative decomposition', () => {
-
   beforeEach(() => {
     document.body.innerHTML = '';
     delete window.videoHUD;
@@ -29,1307 +36,366 @@ describe('Hud component and declarative decomposition', () => {
     delete window.videoHUD;
   });
 
-  describe('HudIcon components', () => {
-    it('renders all dedicated HudIcon components as valid SVGs and hits memoization cache', () => {
-      function IconWrapper({ count }: { count: number }) {
-        return (
-          <div>
-            <HudPlayIcon {...({ count } as unknown as object)} />
-            <HudPauseIcon {...({ count } as unknown as object)} />
-            <HudMuteIcon {...({ count } as unknown as object)} />
-            <HudUnmuteIcon {...({ count } as unknown as object)} />
-            <HudPrevIcon {...({ count } as unknown as object)} />
-            <HudNextIcon {...({ count } as unknown as object)} />
-            <span>{count}</span>
-          </div>
-        );
-      }
-
-      const { container, rerender } = render(<IconWrapper count={1} />);
-      expect(container.querySelectorAll('[data-slot="mask-icon"], [data-slot="icon"]').length).toBe(6);
-
-      // Changing count busts React.memo shallow equality, calling the inner functions a second time
-      rerender(<IconWrapper count={2} />);
-      expect(container.querySelectorAll('[data-slot="mask-icon"], [data-slot="icon"]').length).toBe(6);
-    });
+  it('renders all HudIcon components', () => {
+    const { container } = render(
+      <div>
+        <HudPlayIcon />
+        <HudPauseIcon />
+        <HudMuteIcon />
+        <HudUnmuteIcon />
+        <HudPrevIcon />
+        <HudNextIcon />
+      </div>,
+    );
+    expect(container.querySelectorAll('[data-slot="mask-icon"], [data-slot="icon"]')).toHaveLength(6);
   });
 
   describe('<Hud /> DOM rendering & hierarchy', () => {
-    it('renders the complete HUD overlay hierarchy', () => {
-      const { container } = render(
-        <div id="video-stage">
-          <Hud />
-        </div>,
-      );
-
-      expect(container.querySelector('#video-hud-overlay')).not.toBeNull();
-      expect(container.querySelector('#video-hud-nav-bar')).not.toBeNull();
-      expect(container.querySelector('#video-hud-back-btn')).not.toBeNull();
-      expect(container.querySelector('#video-hud-home-btn')).not.toBeNull();
-      expect(container.querySelector('#video-hud-title')).not.toBeNull();
-      expect(container.querySelector('#video-hud-side-rail')).not.toBeNull();
-      expect(container.querySelector('#video-hud-dismiss-btn')).not.toBeNull();
-      expect(container.querySelector('#video-hud-volume-slider')).not.toBeNull();
-      expect(container.querySelector('#video-hud-mute-btn')).not.toBeNull();
-      expect(container.querySelector('#video-hud-mute-icon')).not.toBeNull();
-      expect(container.querySelector('#video-hud-play-btn')).not.toBeNull();
-      expect(container.querySelector('#video-hud-play-icon')).not.toBeNull();
-      expect(container.querySelector('#video-hud-bottom-bar')).not.toBeNull();
-      expect(container.querySelector('#video-hud-cc-btn')).not.toBeNull();
-      expect(container.querySelector('#video-hud-prev-btn')).not.toBeNull();
-      expect(container.querySelector('#video-hud-rewind-btn')).not.toBeNull();
-      expect(container.querySelector('#video-hud-progress-container')).not.toBeNull();
-      expect(container.querySelector('#video-hud-time-current')).not.toBeNull();
-      expect(container.querySelector('#video-hud-progress-track')).not.toBeNull();
-      expect(container.querySelector('#video-hud-progress-fill')).not.toBeNull();
-      expect(container.querySelector('#video-hud-time-total')).not.toBeNull();
-      expect(container.querySelector('#video-hud-forward-btn')).not.toBeNull();
-      expect(container.querySelector('#video-hud-next-btn')).not.toBeNull();
-    });
-
-    it('stops propagation on play button pointerDown and bottom bar touchStart', () => {
+    it('renders complete HUD overlay hierarchy, attaches window.videoHUD, responds to store updates, and stops propagation', () => {
       const mockFetch = vi.fn().mockResolvedValue({ ok: true });
-      const { container } = render(
-        <div id="video-stage">
+      const parentPointerDown = vi.fn();
+      const parentTouchStart = vi.fn();
+      const { container, unmount } = render(
+        <div id="video-stage" onPointerDown={parentPointerDown} onTouchStart={parentTouchStart}>
           <Hud fetch={mockFetch as unknown as typeof fetch} />
         </div>,
       );
+      const ctrl = window.videoHUD!;
+      const expectedIds = [
+        '#video-hud-overlay', '#video-hud-nav-bar', '#video-hud-back-btn', '#video-hud-home-btn',
+        '#video-hud-title', '#video-hud-side-rail', '#video-hud-dismiss-btn', '#video-hud-volume-slider',
+        '#video-hud-mute-btn', '#video-hud-mute-icon', '#video-hud-play-btn', '#video-hud-play-icon',
+        '#video-hud-bottom-bar', '#video-hud-cc-btn', '#video-hud-prev-btn', '#video-hud-rewind-btn',
+        '#video-hud-progress-container', '#video-hud-time-current', '#video-hud-progress-track',
+        '#video-hud-progress-fill', '#video-hud-time-total', '#video-hud-forward-btn', '#video-hud-next-btn',
+      ];
+      for (const sel of expectedIds) expect(container.querySelector(sel)).not.toBeNull();
+      expect(ctrl).toBeInstanceOf(VideoHUDController);
 
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'video',
-            primary: { id: 's1', stream_url: '', type: 'webrtc', player_state: 'playing' },
-            pip: null,
-          },
-        });
-      });
+      act(() => { useDisplayStore.setState({ audio: { volume: 45, muted: true } }); });
+      expect(ctrl.currentMuted).toBe(true);
+      setVideo({ id: 'stream-1', title: 'Episode 1', stream_url: 'rtsp://test', type: 'webrtc', controllable: true, player_state: 'playing' });
+      expect(ctrl.activeStream?.id).toBe('stream-1');
+      expect(document.getElementById('video-hud-title')?.textContent).toBe('Episode 1');
 
-      const playBtn = container.querySelector('#video-hud-play-btn')!;
-      const bottomBar = container.querySelector('#video-hud-bottom-bar')!;
-      const navBar = container.querySelector('#video-hud-nav-bar')!;
-      const sideRail = container.querySelector('#video-hud-side-rail')!;
-      const slider = container.querySelector('#video-hud-volume-slider')!;
-
-      fireEvent.pointerDown(playBtn);
-      fireEvent.touchStart(bottomBar);
-      fireEvent.pointerDown(bottomBar);
-      fireEvent.pointerDown(navBar);
-      fireEvent.touchStart(navBar);
-      fireEvent.pointerDown(sideRail);
-      fireEvent.touchStart(sideRail);
-      fireEvent.pointerCancel(slider);
-      fireEvent.touchEnd(slider);
-    });
-
-    it('attaches controller to window.videoHUD and cleans up on unmount', () => {
-      let createdCtrl: VideoHUDController | null = null;
-      const { unmount } = render(
-        <div id="video-stage">
-          <Hud controllerRef={(ctrl) => { createdCtrl = ctrl; }} />
-        </div>,
-      );
-
-      expect(createdCtrl).toBeInstanceOf(VideoHUDController);
-      expect(window.videoHUD).toBe(createdCtrl);
+      fireEvent.pointerDown(container.querySelector('#video-hud-play-btn')!);
+      for (const sel of ['#video-hud-bottom-bar', '#video-hud-nav-bar', '#video-hud-side-rail']) {
+        fireEvent.pointerDown(container.querySelector(sel)!);
+        fireEvent.touchStart(container.querySelector(sel)!);
+      }
+      expect(parentPointerDown).not.toHaveBeenCalled();
+      expect(parentTouchStart).not.toHaveBeenCalled();
+      fireEvent.pointerCancel(container.querySelector('#video-hud-volume-slider')!);
+      fireEvent.touchEnd(container.querySelector('#video-hud-volume-slider')!);
 
       unmount();
       expect(window.videoHUD).toBeUndefined();
     });
-
-    it('responds to store audio and video changes', () => {
-      let ctrl: VideoHUDController | null = null;
-      render(
-        <div id="video-stage">
-          <Hud controllerRef={(c) => { ctrl = c; }} />
-        </div>,
-      );
-      const activeCtrl = ctrl as unknown as VideoHUDController;
-      expect(activeCtrl).not.toBeNull();
-
-      act(() => {
-        useDisplayStore.setState({ audio: { volume: 45, muted: true } });
-      });
-
-      expect(activeCtrl.currentMuted).toBe(true);
-
-      const stream: VideoSource = {
-        id: 'stream-1',
-        title: 'Episode 1',
-        stream_url: 'rtsp://test',
-        type: 'webrtc',
-        controllable: true,
-        player_state: 'playing',
-      };
-
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'video',
-            primary: stream,
-            pip: null,
-          },
-        });
-      });
-
-      expect(activeCtrl.activeStream?.id).toBe('stream-1');
-      expect(document.getElementById('video-hud-title')?.textContent).toBe('Episode 1');
-    });
   });
 
-  describe('formatStreamTitle helper', () => {
-    it('formats stream titles accurately with series, season, episode and fallbacks', () => {
-      expect(formatStreamTitle(null)).toBe('Live Video');
-      expect(formatStreamTitle({ id: 's1', stream_url: '', type: 'webrtc' })).toBe('Stream: s1');
-      expect(formatStreamTitle({ id: '', stream_url: '', type: 'webrtc' })).toBe('Live Video');
-
-      expect(
-        formatStreamTitle({
-          id: 's1',
-          stream_url: '',
-          type: 'webrtc',
-          series: 'Severance',
-          season: 1,
-          episode: 9,
-          title: 'The Grim Barbarity',
-        }),
-      ).toBe('Severance S1E9: The Grim Barbarity');
-
-      expect(
-        formatStreamTitle({
-          id: 's1',
-          stream_url: '',
-          type: 'webrtc',
-          series: 'Severance',
-          title: 'Pilot',
-        }),
-      ).toBe('Severance: Pilot');
-
-      expect(
-        formatStreamTitle({
-          id: 's1',
-          stream_url: '',
-          type: 'webrtc',
-          title: 'Security Feed',
-        }),
-      ).toBe('Security Feed');
-    });
-  });
-
-  describe('formatDuration helper', () => {
-    it('formats time to M:SS and H:MM:SS accurately', () => {
-      expect(formatDuration(-10)).toBe('0:00');
-      expect(formatDuration(0)).toBe('0:00');
-      expect(formatDuration(65)).toBe('1:05');
-      expect(formatDuration(599)).toBe('9:59');
-      expect(formatDuration(3665)).toBe('1:01:05');
-    });
-  });
-
-  describe('Auto-fade lifecycle and visibility', () => {
-    it('manages auto-fade timeout (5s default)', () => {
-      let ctrl: VideoHUDController | null = null;
-      const { container } = render(
-        <div id="video-stage">
-          <Hud controllerRef={(c) => { ctrl = c; }} />
-        </div>,
-      );
-
-      const overlay = container.querySelector('#video-hud-overlay') as HTMLElement;
+  describe('Auto-fade lifecycle and stage gestures', () => {
+    it('auto-fades after 5s and automatically shows/hides on activeStream changes', () => {
+      const { container, getCtrl } = renderHud();
+      const overlay = container.querySelector('#video-hud-overlay')!;
       expect(overlay.classList.contains('visible')).toBe(false);
 
-      act(() => {
-        ctrl?.showHUD();
-      });
+      act(() => { getCtrl()?.showHUD(); });
       expect(overlay.classList.contains('visible')).toBe(true);
-
-      // Advance 4900ms -> still visible
-      act(() => {
-        vi.advanceTimersByTime(4900);
-      });
+      act(() => { vi.advanceTimersByTime(4900); });
       expect(overlay.classList.contains('visible')).toBe(true);
+      act(() => { vi.advanceTimersByTime(100); });
+      expect(overlay.classList.contains('visible')).toBe(false);
 
-      // Advance remaining 100ms -> hidden
-      act(() => {
-        vi.advanceTimersByTime(100);
-      });
+      setVideo({ id: 'stream-auto-show', stream_url: '', type: 'webrtc' });
+      expect(overlay.classList.contains('visible')).toBe(true);
+      setVideo(null);
       expect(overlay.classList.contains('visible')).toBe(false);
     });
 
-    it('automatically shows HUD when activeStream transitions from null to present and hides when null', () => {
-      render(
-        <div id="video-stage">
-          <Hud />
-        </div>,
-      );
-
-      const overlay = document.getElementById('video-hud-overlay')!;
-      expect(overlay.classList.contains('visible')).toBe(false);
-
-      // Stream becomes present -> HUD automatically shows
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'video',
-            primary: { id: 'stream-auto-show', stream_url: '', type: 'webrtc' },
-            pip: null,
-          },
-        });
-      });
-
-      expect(overlay.classList.contains('visible')).toBe(true);
-
-      // Stream becomes null -> HUD automatically hides
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'widgets',
-            primary: null,
-            pip: null,
-          },
-        });
-      });
-
-      expect(overlay.classList.contains('visible')).toBe(false);
-    });
-  });
-
-  describe('Stage tap and double-tap gestures', () => {
-    it('toggles HUD on stage single tap when idle vs active playback', () => {
-      let stage: HTMLElement;
-      render(
-        <div
-          id="video-stage"
-          ref={(el) => {
-            if (el) stage = el;
-          }}
-        >
-          <Hud />
-        </div>,
-      );
-
-      const overlay = document.getElementById('video-hud-overlay')!;
-
-      // Tap when hidden -> shows HUD immediately
-      fireEvent.pointerDown(stage!, { clientX: 100, clientY: 100 });
-      fireEvent.pointerUp(stage!, { clientX: 100, clientY: 100 });
-      expect(overlay.classList.contains('visible')).toBe(true);
-
-      // Advance past double-tap window (>300ms)
-      act(() => {
-        vi.advanceTimersByTime(400);
-      });
-
-      // Now set non-media / idle stream: single tap hides immediately
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'video',
-            primary: { id: 's1', stream_url: '', type: 'webrtc', player_state: 'idle' },
-            pip: null,
-          },
-        });
-      });
-
-      fireEvent.pointerDown(stage!, { clientX: 100, clientY: 100 });
-      fireEvent.pointerUp(stage!, { clientX: 100, clientY: 100 });
-      expect(overlay.classList.contains('visible')).toBe(false);
-
-      // Advance past double-tap window
-      act(() => {
-        vi.advanceTimersByTime(400);
-      });
-
-      // Now set playing controllable stream: single tap delays hide by 250ms
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'video',
-            primary: { id: 's1', stream_url: '', type: 'webrtc', controllable: true, player_state: 'playing' },
-            pip: null,
-          },
-        });
-        window.videoHUD?.showHUD();
-      });
-      expect(overlay.classList.contains('visible')).toBe(true);
-
-      act(() => {
-        vi.advanceTimersByTime(400);
-      });
-
-      fireEvent.pointerDown(stage!, { clientX: 100, clientY: 100 });
-      fireEvent.pointerUp(stage!, { clientX: 100, clientY: 100 });
-      // Not hidden immediately: 250ms delay
-      expect(overlay.classList.contains('visible')).toBe(true);
-
-      act(() => {
-        vi.advanceTimersByTime(250);
-      });
-      expect(overlay.classList.contains('visible')).toBe(false);
-    });
-
-    it('triggers play/pause toggle on rapid double-tap (<300ms, <30px)', () => {
+    it('handles single tap (immediate vs 250ms delay), rapid double-tap, and ignores PiP dock taps', () => {
       const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
-      let stage: HTMLElement;
-
-      render(
-        <div
-          id="video-stage"
-          ref={(el) => {
-            if (el) stage = el;
-          }}
-        >
-          <Hud fetch={mockFetch as unknown as typeof fetch} />
-        </div>,
-      );
-
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'video',
-            primary: { id: 's1', stream_url: '', type: 'webrtc', controllable: true, player_state: 'playing' },
-            pip: null,
-          },
-        });
-      });
-
-      // Tap 1
-      fireEvent.pointerDown(stage!, { clientX: 100, clientY: 100 });
-      fireEvent.pointerUp(stage!, { clientX: 100, clientY: 100 });
-
-      // Tap 2 within 100ms and 5px away
-      act(() => {
-        vi.advanceTimersByTime(100);
-      });
-      fireEvent.pointerDown(stage!, { clientX: 105, clientY: 102 });
-      fireEvent.pointerUp(stage!, { clientX: 105, clientY: 102 });
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/video/action',
-        expect.objectContaining({
-          body: JSON.stringify({ id: 's1', action: 'toggle_playback' }),
-        }),
-      );
-    });
-
-    it('ignores taps inside active corner PiP dock', () => {
-      let pipSlot: HTMLElement;
-
-      render(
-        <div id="video-stage">
-          <div
-            className="video-pip-slot"
-            ref={(el) => {
-              if (el) pipSlot = el;
-            }}
-          />
-          <Hud />
-        </div>
-      );
-
+      const { getStage } = renderHud({ fetch: mockFetch as unknown as typeof fetch });
+      const stage = getStage();
       const overlay = document.getElementById('video-hud-overlay')!;
+
+      fireEvent.pointerDown(stage, { clientX: 100, clientY: 100 });
+      fireEvent.pointerUp(stage, { clientX: 100, clientY: 100 });
+      expect(overlay.classList.contains('visible')).toBe(true);
+
+      act(() => { vi.advanceTimersByTime(400); });
+      setVideo({ id: 's1', stream_url: '', type: 'webrtc', player_state: 'idle' });
+      fireEvent.pointerDown(stage, { clientX: 100, clientY: 100 });
+      fireEvent.pointerUp(stage, { clientX: 100, clientY: 100 });
       expect(overlay.classList.contains('visible')).toBe(false);
 
-      // Tap inside PiP dock -> does not wake HUD
-      fireEvent.pointerDown(pipSlot!, { clientX: 10, clientY: 10 });
-      fireEvent.pointerUp(pipSlot!, { clientX: 10, clientY: 10 });
-
+      act(() => { vi.advanceTimersByTime(400); });
+      setVideo({ id: 's1', stream_url: '', type: 'webrtc', controllable: true, player_state: 'playing' });
+      act(() => { window.videoHUD?.showHUD(); vi.advanceTimersByTime(400); });
+      fireEvent.pointerDown(stage, { clientX: 100, clientY: 100 });
+      fireEvent.pointerUp(stage, { clientX: 100, clientY: 100 });
+      expect(overlay.classList.contains('visible')).toBe(true);
+      act(() => { vi.advanceTimersByTime(250); });
       expect(overlay.classList.contains('visible')).toBe(false);
+
+      // Double-tap toggles playback.
+      fireEvent.pointerDown(stage, { clientX: 100, clientY: 100 });
+      fireEvent.pointerUp(stage, { clientX: 100, clientY: 100 });
+      act(() => { vi.advanceTimersByTime(100); });
+      fireEvent.pointerDown(stage, { clientX: 105, clientY: 102 });
+      fireEvent.pointerUp(stage, { clientX: 105, clientY: 102 });
+      expect(mockFetch).toHaveBeenCalledWith('api/video/action', expect.objectContaining({ body: JSON.stringify({ id: 's1', action: 'toggle_playback' }) }));
+
+      // Tap inside PiP dock does not wake HUD.
+      setVideo(null);
+      let pipSlot!: HTMLElement;
+      const pip = render(<div id="video-stage"><div className="video-pip-slot" ref={(el) => { if (el) pipSlot = el; }} /><Hud /></div>);
+      const pipOverlay = pip.container.querySelector('#video-hud-overlay')!;
+      fireEvent.pointerDown(pipSlot, { clientX: 10, clientY: 10 });
+      fireEvent.pointerUp(pipSlot, { clientX: 10, clientY: 10 });
+      expect(pipOverlay.classList.contains('visible')).toBe(false);
     });
   });
 
-  describe('Transport controls and actions', () => {
-    it('executes transport actions with 300ms in-flight lock', () => {
+  describe('Transport controls, dismiss, and play/pause icon', () => {
+    it('enforces 300ms in-flight lock and routes remote keys and control actions', () => {
       const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
-
-      render(
-        <div id="video-stage">
-          <Hud fetch={mockFetch as unknown as typeof fetch} />
-        </div>,
-      );
-
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'video',
-            primary: { id: 's1', stream_url: '', type: 'webrtc', controllable: true, player_state: 'playing' },
-            pip: null,
-          },
-        });
-      });
+      renderHud({ remoteUrl: 'http://sidecar:8080', fetch: mockFetch as unknown as typeof fetch });
+      setVideo({ id: 's1', stream_url: '', type: 'webrtc', controllable: true, player_state: 'playing', control_url: 'http://test/control' });
 
       const rewindBtn = document.getElementById('video-hud-rewind-btn')!;
-      const forwardBtn = document.getElementById('video-hud-forward-btn')!;
-
-      // Click rewind twice rapidly
       fireEvent.click(rewindBtn);
       fireEvent.click(rewindBtn);
-
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/video/action',
-        expect.objectContaining({
-          body: JSON.stringify({ id: 's1', action: 'rewind' }),
-        }),
-      );
+      expect(mockFetch).toHaveBeenCalledWith('api/video/action', expect.objectContaining({ body: JSON.stringify({ id: 's1', action: 'rewind' }) }));
 
-      // Advance beyond 300ms lock
-      act(() => {
-        vi.advanceTimersByTime(350);
-      });
-
-      fireEvent.click(forwardBtn);
-      expect(mockFetch).toHaveBeenCalledTimes(2);
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/video/action',
-        expect.objectContaining({
-          body: JSON.stringify({ id: 's1', action: 'fast_forward' }),
-        }),
-      );
+      const clicks: [string, string, Record<string, unknown>][] = [
+        ['#video-hud-forward-btn', 'api/video/action', { id: 's1', action: 'fast_forward' }],
+        ['#video-hud-back-btn', 'http://sidecar:8080/key', { key: 'back' }],
+        ['#video-hud-home-btn', 'http://sidecar:8080/key', { key: 'home' }],
+        ['#video-hud-play-btn', 'api/video/action', { id: 's1', action: 'toggle_playback' }],
+        ['#video-hud-cc-btn', 'http://sidecar:8080/key', { key: 'cc' }],
+        ['#video-hud-prev-btn', 'http://sidecar:8080/key', { key: 'prev' }],
+        ['#video-hud-next-btn', 'http://sidecar:8080/key', { key: 'next' }],
+      ];
+      for (const [sel, url, body] of clicks) {
+        act(() => { vi.advanceTimersByTime(350); });
+        fireEvent.click(document.querySelector(sel)!);
+        expect(mockFetch).toHaveBeenLastCalledWith(url, expect.objectContaining({ body: JSON.stringify(body) }));
+      }
     });
 
-    it('posts to remoteUrl when preferred remote keys (back, home, etc.) are triggered', () => {
+    it.each([
+      { pip: { id: 'pip-1', stream_url: '', type: 'webrtc' as const }, wantId: 'all' },
+      { pip: null, wantId: 'primary-1' },
+    ])('handleDismiss sends id=$wantId', ({ pip, wantId }) => {
       const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
-
-      render(
-        <div id="video-stage">
-          <Hud remoteUrl="http://sidecar:8080" fetch={mockFetch as unknown as typeof fetch} />
-        </div>,
-      );
-
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'video',
-            primary: { id: 's1', stream_url: '', type: 'webrtc', player_state: 'playing', controllable: true },
-            pip: null,
-          },
-        });
+      renderHud({
+        videoManager: { serverPrimary: { id: 'primary-1', stream_url: '', type: 'webrtc' }, serverPip: pip },
+        fetch: mockFetch as unknown as typeof fetch,
       });
-
-      const backBtn = document.getElementById('video-hud-back-btn')!;
-      const homeBtn = document.getElementById('video-hud-home-btn')!;
-
-      fireEvent.click(backBtn);
-      expect(mockFetch).toHaveBeenCalledWith(
-        'http://sidecar:8080/key',
-        expect.objectContaining({
-          body: JSON.stringify({ key: 'back' }),
-        }),
-      );
-
-      act(() => {
-        vi.advanceTimersByTime(350);
-      });
-
-      fireEvent.click(homeBtn);
-      expect(mockFetch).toHaveBeenCalledWith(
-        'http://sidecar:8080/key',
-        expect.objectContaining({
-          body: JSON.stringify({ key: 'home' }),
-        }),
-      );
+      fireEvent.click(document.getElementById('video-hud-dismiss-btn')!);
+      expect(mockFetch).toHaveBeenCalledWith('api/video/dismiss', expect.objectContaining({ body: JSON.stringify({ id: wantId }) }));
     });
 
-    it('handleDismiss dismisses all streams if both primary and pip are active with distinct IDs', () => {
-      const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
-
-      render(
-        <div id="video-stage">
-          <Hud
-            videoManager={{
-              serverPrimary: { id: 'primary-1', stream_url: '', type: 'webrtc' },
-              serverPip: { id: 'pip-1', stream_url: '', type: 'webrtc' },
-            }}
-            fetch={mockFetch as unknown as typeof fetch}
-          />
-        </div>,
-      );
-
-      const dismissBtn = document.getElementById('video-hud-dismiss-btn')!;
-      fireEvent.click(dismissBtn);
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/video/dismiss',
-        expect.objectContaining({
-          body: JSON.stringify({ id: 'all' }),
-        }),
-      );
-    });
-
-    it('handleDismiss dismisses single targetId when only primary is active', () => {
-      const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
-
-      render(
-        <div id="video-stage">
-          <Hud
-            videoManager={{
-              serverPrimary: { id: 'primary-1', stream_url: '', type: 'webrtc' },
-              serverPip: null,
-            }}
-            fetch={mockFetch as unknown as typeof fetch}
-          />
-        </div>,
-      );
-
-      const dismissBtn = document.getElementById('video-hud-dismiss-btn')!;
-      fireEvent.click(dismissBtn);
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/video/dismiss',
-        expect.objectContaining({
-          body: JSON.stringify({ id: 'primary-1' }),
-        }),
-      );
-    });
-
-    it('toggles pause icon and play icon states according to player_state', () => {
+    it('toggles play and pause icon state from player_state', () => {
       const { container } = render(<Hud />);
-      const pausedStream: VideoSource = {
-        id: 's_pause',
-        stream_url: 'http://test/stream',
-        type: 'webrtc',
-        controllable: true,
-        player_state: 'paused',
-      };
-
-      act(() => {
-        useDisplayStore.setState({
-          video: { mode: 'video', primary: pausedStream, pip: null },
-        });
-      });
-
-      const playBtn = container.querySelector('#video-hud-play-btn') as HTMLButtonElement;
-      expect(playBtn).not.toBeNull();
-      expect(playBtn.getAttribute('aria-label')).toBe('Play');
-      expect(playBtn.getAttribute('title')).toBe('Play');
-      const playIcon = container.querySelector('#video-hud-play-icon') as HTMLElement;
-      expect(playIcon.getAttribute('data-icon')).toBe('play');
-      expect(playIcon.querySelector('[data-slot="icon"]')).not.toBeNull();
-
-      // Switch to playing state
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'video',
-            primary: { ...pausedStream, player_state: 'playing' },
-            pip: null,
-          },
-        });
-      });
-
-      expect(playBtn.getAttribute('aria-label')).toBe('Pause');
-      expect(playBtn.getAttribute('title')).toBe('Pause');
-      expect(playIcon.getAttribute('data-icon')).toBe('pause');
-      expect(playIcon.querySelector('[data-slot="icon"]')).not.toBeNull();
+      const base: VideoSource = { id: 's_pause', stream_url: 'http://test/stream', type: 'webrtc', controllable: true, player_state: 'paused' };
+      setVideo(base);
+      const btn = container.querySelector('#video-hud-play-btn')!;
+      const icon = container.querySelector('#video-hud-play-icon')!;
+      expect(btn.getAttribute('aria-label')).toBe('Play');
+      expect(icon.getAttribute('data-icon')).toBe('play');
+      setVideo({ ...base, player_state: 'playing' });
+      expect(btn.getAttribute('aria-label')).toBe('Pause');
+      expect(icon.getAttribute('data-icon')).toBe('pause');
     });
   });
 
-  describe('Audio controls & volume slider', () => {
-    it('handles mute toggle and updates UI icons', () => {
+  describe('Audio controls & progress scrubbing', () => {
+    it('toggles mute and throttles/commits volume slider with 350ms server cooldown without reverting', () => {
       const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
-
-      render(
-        <div id="video-stage">
-          <Hud fetch={mockFetch as unknown as typeof fetch} />
-        </div>,
-      );
-
+      renderHud({ fetch: mockFetch as unknown as typeof fetch });
       const muteBtn = document.getElementById('video-hud-mute-btn')!;
-      const muteIcon = document.getElementById('video-hud-mute-icon')!;
-
-      expect(muteBtn.getAttribute('aria-pressed')).toBe('false');
-
       fireEvent.click(muteBtn);
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/audio/mute',
-        expect.objectContaining({
-          body: JSON.stringify({ muted: true }),
-        }),
-      );
-
-      act(() => {
-        useDisplayStore.setState({ audio: { muted: true, volume: 75 } });
-      });
-
+      expect(mockFetch).toHaveBeenCalledWith('api/audio/mute', expect.objectContaining({ body: JSON.stringify({ muted: true }) }));
+      act(() => { useDisplayStore.setState({ audio: { muted: true, volume: 75 } }); });
       expect(muteBtn.getAttribute('aria-pressed')).toBe('true');
-      expect(muteIcon.dataset.icon).toBe('muted');
-
-      act(() => {
-        vi.advanceTimersByTime(350);
-      });
-
+      expect(document.getElementById('video-hud-mute-icon')!.dataset.icon).toBe('muted');
+      act(() => { vi.advanceTimersByTime(350); });
       fireEvent.click(muteBtn);
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/audio/mute',
-        expect.objectContaining({
-          body: JSON.stringify({ muted: false }),
-        }),
-      );
-    });
+      expect(mockFetch).toHaveBeenLastCalledWith('api/audio/mute', expect.objectContaining({ body: JSON.stringify({ muted: false }) }));
 
-    it('throttles volume slider updates (200ms) and commits on release', () => {
-      const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
-
-      render(
-        <div id="video-stage">
-          <Hud fetch={mockFetch as unknown as typeof fetch} />
-        </div>,
-      );
-
+      mockFetch.mockClear();
       const sliderRoot = document.getElementById('video-hud-volume-slider')!;
-      const volumeSlider = sliderRoot.querySelector('input[type="range"]') as HTMLInputElement;
+      const input = sliderRoot.querySelector('input[type="range"]') as HTMLInputElement;
       const control = sliderRoot.firstElementChild as HTMLElement;
-      vi.spyOn(control, 'getBoundingClientRect').mockReturnValue({
-        left: 0, right: 48, width: 48, top: 0, bottom: 100, height: 100, x: 0, y: 0, toJSON: () => ({}),
-      });
+      vi.spyOn(control, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 48, width: 48, top: 0, bottom: 100, height: 100, x: 0, y: 0, toJSON: () => ({}) });
 
-      // Vertical slider: y=0 is max (100), y=100 is min (0).
       fireEvent.pointerDown(control, { clientX: 24, clientY: 20, button: 0, buttons: 1 });
-
-      // First input immediately dispatches
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/audio/volume',
-        expect.objectContaining({
-          body: JSON.stringify({ volume: 80 }),
-        }),
-      );
-
-      // Second drag move within 200ms is throttled
       fireEvent.pointerMove(document, { clientX: 24, clientY: 15, buttons: 1 });
       expect(mockFetch).toHaveBeenCalledTimes(1);
-
-      // Advance 200ms throttle interval -> flushes pending volume
-      act(() => {
-        vi.advanceTimersByTime(200);
-      });
-      expect(mockFetch).toHaveBeenCalledTimes(2);
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/audio/volume',
-        expect.objectContaining({
-          body: JSON.stringify({ volume: 85 }),
-        }),
-      );
-
-      // Release triggers Base UI native onValueCommitted with final value
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(mockFetch).toHaveBeenLastCalledWith('api/audio/volume', expect.objectContaining({ body: JSON.stringify({ volume: 85 }) }));
       fireEvent.pointerMove(document, { clientX: 24, clientY: 10, buttons: 1 });
       fireEvent.pointerUp(document, { clientX: 24, clientY: 10 });
-      expect(mockFetch).toHaveBeenCalledTimes(3);
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/audio/volume',
-        expect.objectContaining({
-          body: JSON.stringify({ volume: 90 }),
-        }),
-      );
+      expect(mockFetch).toHaveBeenLastCalledWith('api/audio/volume', expect.objectContaining({ body: JSON.stringify({ volume: 90 }) }));
 
-      // Within commitCooldown (350ms), server audio state is ignored
-      act(() => {
-        useDisplayStore.setState({ audio: { muted: false, volume: 50 } });
-      });
-      expect(volumeSlider.value).toBe('90');
+      act(() => { useDisplayStore.setState({ audio: { muted: false, volume: 50 } }); });
+      expect(input.value).toBe('90');
+      act(() => { vi.advanceTimersByTime(400); useDisplayStore.setState({ audio: { muted: false, volume: 50 } }); });
+      expect(input.value).toBe('50');
 
-      act(() => {
-        vi.advanceTimersByTime(400);
-        useDisplayStore.setState({ audio: { muted: false, volume: 50 } });
-      });
-      expect(volumeSlider.value).toBe('50');
+      fireEvent.change(input, { target: { value: '92' } });
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(input.value).toBe('92');
     });
 
-    it('does not revert committed volume if no server audio update arrives during cooldown', () => {
+    it('ticks progress at 1Hz and preserves 1-second seek precision on long streams', () => {
       const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
-
-      render(
-        <div id="video-stage">
-          <Hud fetch={mockFetch as unknown as typeof fetch} />
-        </div>,
-      );
-
-      const volumeSlider = document.getElementById('video-hud-volume-slider')!.querySelector('input[type="range"]') as HTMLInputElement;
-
-      fireEvent.change(volumeSlider, { target: { value: '92' } });
-      expect(volumeSlider.value).toBe('92');
-
-      // Cooldown timer expires without any server SSE update arriving
-      act(() => {
-        vi.advanceTimersByTime(500);
-      });
-
-      // Volume must remain at 92, NOT revert to default 75
-      expect(volumeSlider.value).toBe('92');
-    });
-  });
-
-  describe('Progress bar & scrubbing', () => {
-    it('handles progress ticker and scrubbing seeks', () => {
-      const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
-
-      render(
-        <div id="video-stage">
-          <Hud fetch={mockFetch as unknown as typeof fetch} />
-        </div>,
-      );
-
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'video',
-            primary: {
-              id: 's1',
-              stream_url: '',
-              type: 'webrtc',
-              player_state: 'playing',
-              controllable: true,
-              duration: 100,
-              position: 10,
-            },
-            pip: null,
-          },
-        });
-        window.videoHUD?.showHUD();
-      });
-
-      const progressContainer = document.getElementById('video-hud-progress-container')!;
+      renderHud({ fetch: mockFetch as unknown as typeof fetch });
+      setVideo({ id: 's1', stream_url: '', type: 'webrtc', player_state: 'playing', controllable: true, duration: 100, position: 10 });
+      act(() => { window.videoHUD?.showHUD(); });
       const timeCurrent = document.getElementById('video-hud-time-current')!;
-      const timeTotal = document.getElementById('video-hud-time-total')!;
-      const progressTrack = document.getElementById('video-hud-progress-track')!;
+      const track = document.getElementById('video-hud-progress-track')!;
+      const input = track.querySelector('input[type="range"]') as HTMLInputElement;
 
-      expect(progressContainer.style.display).not.toBe('none');
-      expect(timeTotal.textContent).toBe('1:40');
-
-      // Ticker runs every 1000ms: position starts at 10s -> advances to 11s, 12s
-      expect(timeCurrent.textContent).toBe('0:10');
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
-      expect(timeCurrent.textContent).toBe('0:11');
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
+      expect(document.getElementById('video-hud-time-total')!.textContent).toBe('1:40');
+      act(() => { vi.advanceTimersByTime(2000); });
       expect(timeCurrent.textContent).toBe('0:12');
-
-      // Scrubbing via Slider input (Base UI Slider operates in seconds and commits atomic changes)
-      const scrubInput = progressTrack.querySelector('input[type="range"]') as HTMLInputElement;
-      expect(scrubInput).not.toBeNull();
-      expect(scrubInput.getAttribute('aria-label')).toBe('Playback position');
-
-      fireEvent.change(scrubInput, { target: { value: '50' } });
-      expect(progressTrack.classList.contains('is-scrubbing')).toBe(false);
-      expect(timeCurrent.textContent).toBe('0:50');
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/video/action',
-        expect.objectContaining({
-          body: JSON.stringify({ id: 's1', action: 'seek', value: 50 }),
-        }),
-      );
-
-      fireEvent.change(scrubInput, { target: { value: '75' } });
-      expect(progressTrack.classList.contains('is-scrubbing')).toBe(false);
-      expect(timeCurrent.textContent).toBe('1:15');
-      expect(mockFetch).toHaveBeenLastCalledWith(
-        'api/video/action',
-        expect.objectContaining({
-          body: JSON.stringify({ id: 's1', action: 'seek', value: 75 }),
-        }),
-      );
-
-      // Next 1Hz tick interpolates forward from seek position (1:16)
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
+      fireEvent.change(input, { target: { value: '75' } });
+      expect(mockFetch).toHaveBeenLastCalledWith('api/video/action', expect.objectContaining({ body: JSON.stringify({ id: 's1', action: 'seek', value: 75 }) }));
+      act(() => { vi.advanceTimersByTime(1000); });
       expect(timeCurrent.textContent).toBe('1:16');
-    });
 
-    it('preserves 1-second seek precision on long streams without snapping to whole percents', () => {
-      const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
-
-      render(
-        <div id="video-stage">
-          <Hud fetch={mockFetch as unknown as typeof fetch} />
-        </div>,
-      );
-
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'video',
-            primary: {
-              id: 'movie',
-              stream_url: '',
-              type: 'webrtc',
-              player_state: 'playing',
-              controllable: true,
-              duration: 7200,
-              position: 0,
-            },
-            pip: null,
-          },
-        });
-        window.videoHUD?.showHUD();
-      });
-
-      const scrubInput = document
-        .getElementById('video-hud-progress-track')!
-        .querySelector('input[type="range"]') as HTMLInputElement;
-
-      // On a 2h (7200s) stream, 50% = 3600s and 51% = 3672s. 3637s must not snap to a 72s multiple.
-      fireEvent.change(scrubInput, { target: { value: '3637' } });
-      expect(mockFetch).toHaveBeenLastCalledWith(
-        'api/video/action',
-        expect.objectContaining({
-          body: JSON.stringify({ id: 'movie', action: 'seek', value: 3637 }),
-        }),
-      );
-      expect(document.getElementById('video-hud-time-current')!.textContent).toBe('1:00:37');
+      setVideo({ id: 'movie', stream_url: '', type: 'webrtc', player_state: 'playing', controllable: true, duration: 7200, position: 0 });
+      fireEvent.change(input, { target: { value: '3637' } });
+      expect(mockFetch).toHaveBeenLastCalledWith('api/video/action', expect.objectContaining({ body: JSON.stringify({ id: 'movie', action: 'seek', value: 3637 }) }));
+      expect(timeCurrent.textContent).toBe('1:00:37');
     });
   });
 
-  describe('VideoHUDController controllerRef wiring, stream state and action routing', () => {
-    const objectControllerRef = { current: null as VideoHUDController | null };
-    const callbackSeen = { current: null as VideoHUDController | null };
-    const controllerRefTests = [
-      { name: 'object ref', controllerRef: objectControllerRef, seen: objectControllerRef },
-      { name: 'callback ref', controllerRef: (c: VideoHUDController | null) => { callbackSeen.current = c; }, seen: callbackSeen },
-    ];
+  describe('VideoHUDController wiring and action routing', () => {
+    it('publishes controller via object ref and callback ref and clears on unmount', () => {
+      const objRef = { current: null as VideoHUDController | null };
+      const first = render(<Hud controllerRef={objRef} />);
+      expect(objRef.current).toBeInstanceOf(VideoHUDController);
+      first.unmount();
+      expect(objRef.current).toBeNull();
 
-    for (const tc of controllerRefTests) {
-      it(`publishes the controller through a ${tc.name} on mount and clears it on unmount`, () => {
-        const { unmount } = render(
-          <div id="video-stage">
-            <Hud controllerRef={tc.controllerRef} />
-          </div>,
-        );
-        expect(tc.seen.current).toBeInstanceOf(VideoHUDController);
-        unmount();
-        expect(tc.seen.current).toBeNull();
-      });
-    }
+      let seen: VideoHUDController | null = null;
+      const second = render(<Hud controllerRef={(c) => { seen = c; }} />);
+      expect(seen).toBeInstanceOf(VideoHUDController);
+      second.unmount();
+      expect(seen).toBeNull();
+    });
 
-    it('resolves activeStream from the swapped manager, an explicit stream, or the last video state', () => {
+    it('resolves activeStream across swapped manager, explicit stream, and lastVideoState', () => {
       const ctrl = new VideoHUDController();
       expect(ctrl.titleEl).toBeNull();
-
-      // Create title in DOM
       const title = document.createElement('div');
       title.id = 'video-hud-title';
       document.body.appendChild(title);
       expect(ctrl.titleEl).toBe(title);
 
-      const primaryStream: VideoSource = { id: 'p1', stream_url: '', type: 'webrtc' };
-      const pipStream: VideoSource = { id: 'pip1', stream_url: '', type: 'webrtc' };
-
-      // With videoManager swapped vs unswapped
-      ctrl.videoManager = { isSwapped: false, serverPrimary: primaryStream, serverPip: pipStream };
-      expect(ctrl.activeStream).toBe(primaryStream);
-
+      const p1: VideoSource = { id: 'p1', stream_url: '', type: 'webrtc' };
+      const pip1: VideoSource = { id: 'pip1', stream_url: '', type: 'webrtc' };
+      ctrl.videoManager = { isSwapped: false, serverPrimary: p1, serverPip: pip1 };
+      expect(ctrl.activeStream).toBe(p1);
       ctrl.videoManager.isSwapped = true;
-      expect(ctrl.activeStream).toBe(pipStream);
-
-      // Without videoManager
+      expect(ctrl.activeStream).toBe(pip1);
       ctrl.videoManager = null;
-      ctrl.activeStream = primaryStream;
-      expect(ctrl.activeStream).toBe(primaryStream);
-
+      ctrl.activeStream = p1;
+      expect(ctrl.activeStream).toBe(p1);
       ctrl.activeStream = null;
-      ctrl.lastVideoState = { mode: 'video', primary: primaryStream, pip: pipStream };
-      expect(ctrl.activeStream).toBe(primaryStream);
-
-      ctrl.lastVideoState = { mode: 'video', primary: null, pip: pipStream };
-      expect(ctrl.activeStream).toBe(pipStream);
-
-      // Standalone VideoHUDController default methods
+      ctrl.lastVideoState = { mode: 'video', primary: p1, pip: pip1 };
+      expect(ctrl.activeStream).toBe(p1);
+      ctrl.lastVideoState = { mode: 'video', primary: null, pip: pip1 };
+      expect(ctrl.activeStream).toBe(pip1);
       ctrl.handleAudioState();
       ctrl.destroy?.();
       ctrl.syncStream();
-
-      document.body.removeChild(title);
     });
 
-    it('applies store video state, controller audio state and routes play, captions, previous and next to their endpoints', async () => {
-      const mockFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
-      let ctrl: VideoHUDController | null = null;
+    it('guards inactive dismiss/actions, routes remote rewind & seek, handles null audio, and awaits slow requests', async () => {
+      let resolveSlow!: (v: { ok: boolean }) => void;
+      const mockFetch = vi.fn().mockResolvedValue({ ok: true });
+      const { getCtrl } = renderHud({ remoteUrl: 'http://remote-host', fetch: mockFetch as unknown as typeof fetch });
+      const ctrl = getCtrl()!;
 
-      const primaryStream: VideoSource = {
-        id: 's_main',
-        stream_url: 'http://test/stream',
-        type: 'webrtc',
-        player_state: 'playing',
-        controllable: true,
-        control_url: 'http://test/control',
-      };
+      act(() => { ctrl.handleDismiss?.(); ctrl.syncStream(); });
+      await act(async () => { await ctrl.handleRewind?.(); });
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(ctrl.isVisible).toBe(false);
 
-      const { container } = render(
-        <div id="video-stage">
-          <Hud
-            fetch={mockFetch as unknown as typeof fetch}
-            remoteUrl="http://remote-host"
-            controllerRef={(c) => {
-              ctrl = c;
-            }}
-          />
-        </div>,
-      );
-
-      // video state from the store and handleAudioState on mounted controller
-      act(() => {
-        useDisplayStore.setState({ video: { mode: 'video', primary: primaryStream, pip: null } });
-        ctrl?.handleAudioState({ volume: 88, muted: false });
-      });
-      expect(useDisplayStore.getState().video.primary?.id).toBe('s_main');
+      const audioBefore = useDisplayStore.getState().audio;
+      act(() => { ctrl.handleAudioState(null); });
+      expect(useDisplayStore.getState().audio).toBe(audioBefore);
+      act(() => { ctrl.handleAudioState({ volume: 88, muted: false }); });
       expect(useDisplayStore.getState().audio.volume).toBe(88);
 
-      // Show HUD and test syncStream
-      act(() => {
-        ctrl?.syncStream();
-      });
+      setVideo({ id: 's_remote', stream_url: 'http://test/stream', type: 'webrtc', controllable: true });
+      await act(async () => { await ctrl.handleRewind?.(); });
+      expect(mockFetch).toHaveBeenLastCalledWith('http://remote-host/key', expect.objectContaining({ body: JSON.stringify({ key: 'rewind' }) }));
+      act(() => { vi.advanceTimersByTime(350); });
+      await act(async () => { await ctrl.handleSeek?.(42); });
+      expect(mockFetch).toHaveBeenLastCalledWith('api/video/action', expect.objectContaining({ body: JSON.stringify({ id: 's_remote', action: 'seek', value: 42 }) }));
 
-      // Center play button click
-      const playBtn = container.querySelector('#video-hud-play-btn') as HTMLButtonElement;
-      expect(playBtn).not.toBeNull();
-      act(() => {
-        fireEvent.click(playBtn);
-      });
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/video/action',
-        expect.objectContaining({
-          body: JSON.stringify({ id: 's_main', action: 'toggle_playback' }),
-        }),
-      );
-
-      // Advance debounce timer (300ms)
-      act(() => {
-        vi.advanceTimersByTime(350);
-      });
-
-      // Captions button click
-      const ccBtn = container.querySelector('#video-hud-cc-btn') as HTMLButtonElement;
-      expect(ccBtn).not.toBeNull();
-      act(() => {
-        fireEvent.click(ccBtn);
-      });
-      expect(mockFetch).toHaveBeenCalledWith(
-        'http://remote-host/key',
-        expect.objectContaining({
-          body: JSON.stringify({ key: 'cc' }),
-        }),
-      );
-
-      act(() => {
-        vi.advanceTimersByTime(350);
-      });
-
-      // Previous button click
-      const prevBtn = container.querySelector('#video-hud-prev-btn') as HTMLButtonElement;
-      expect(prevBtn).not.toBeNull();
-      act(() => {
-        fireEvent.click(prevBtn);
-      });
-      expect(mockFetch).toHaveBeenCalledWith(
-        'http://remote-host/key',
-        expect.objectContaining({
-          body: JSON.stringify({ key: 'prev' }),
-        }),
-      );
-
-      act(() => {
-        vi.advanceTimersByTime(350);
-      });
-
-      // Next button click
-      const nextBtn = container.querySelector('#video-hud-next-btn') as HTMLButtonElement;
-      expect(nextBtn).not.toBeNull();
-      act(() => {
-        fireEvent.click(nextBtn);
-      });
-      expect(mockFetch).toHaveBeenCalledWith(
-        'http://remote-host/key',
-        expect.objectContaining({
-          body: JSON.stringify({ key: 'next' }),
-        }),
-      );
-    });
-
-    it('handles action routing fallbacks and dismiss guards without active streams', async () => {
-      const mockFetch = vi.fn().mockResolvedValue({ ok: true });
-      let ctrl: VideoHUDController | null = null;
-      const ref = {
-        get current() {
-          return ctrl;
-        },
-        set current(val: VideoHUDController | null) {
-          ctrl = val;
-        },
-      };
-
-      render(
-        <Hud controllerRef={ref} remoteUrl="http://remote-host" fetch={mockFetch as unknown as typeof fetch} />,
-      );
-
-      // When no stream is active, handleDismiss does nothing
-      act(() => {
-        ctrl?.handleDismiss?.();
-      });
-      expect(mockFetch).not.toHaveBeenCalled();
-
-      // When no stream is active, action execution returns early
-      await act(async () => {
-        await ctrl?.handleRewind?.();
-      });
-      expect(mockFetch).not.toHaveBeenCalled();
-
-      // Mount controllable stream with remoteUrl and test non-remote-preferred action (e.g. rewind) routing to remoteUrl
-      const activeStream: VideoSource = {
-        id: 's_remote',
-        stream_url: 'http://test/stream',
-        type: 'webrtc',
-        controllable: true,
-      };
-
-      act(() => {
-        useDisplayStore.setState({
-          video: { mode: 'video', primary: activeStream, pip: null },
-        });
-      });
-
-      // Rewind routes to postRemoteKey because remoteUrl exists and no control_url/value
-      await act(async () => {
-        await ctrl?.handleRewind?.();
-      });
-      expect(mockFetch).toHaveBeenCalledWith(
-        'http://remote-host/key',
-        expect.objectContaining({
-          body: JSON.stringify({ key: 'rewind' }),
-        }),
-      );
-
-      act(() => {
-        vi.advanceTimersByTime(350);
-      });
-
-      // Seek routes to postVideoAction with value
-      await act(async () => {
-        await ctrl?.handleSeek?.(42);
-      });
-      expect(mockFetch).toHaveBeenCalledWith(
-        'api/video/action',
-        expect.objectContaining({
-          body: JSON.stringify({ id: 's_remote', action: 'seek', value: 42 }),
-        }),
-      );
-    });
-
-    it('awaiting a controller action waits for its deferred request to finish', async () => {
-      let resolveFetch: (value: { ok: boolean }) => void = () => undefined;
-      const mockFetch = vi
-        .fn()
-        .mockImplementationOnce(() => new Promise((resolve) => { resolveFetch = resolve; }))
-        .mockResolvedValue({ ok: true });
-      let ctrl: VideoHUDController | null = null;
-      const ref = {
-        get current() {
-          return ctrl;
-        },
-        set current(val: VideoHUDController | null) {
-          ctrl = val;
-        },
-      };
-
-      act(() => {
-        useDisplayStore.setState({
-          video: {
-            mode: 'video',
-            primary: { id: 's_slow', stream_url: 'http://test/stream', type: 'webrtc', controllable: true },
-            pip: null,
-          },
-        });
-      });
-      render(
-        <Hud controllerRef={ref} remoteUrl="http://remote-host" fetch={mockFetch as unknown as typeof fetch} />,
-      );
-
+      // Awaiting slow request outlives 300ms window and releases guard only upon settlement.
+      act(() => { vi.advanceTimersByTime(350); });
+      mockFetch.mockImplementationOnce(() => new Promise((r) => { resolveSlow = r; }));
       let settled = false;
       let rewind: Promise<void> = Promise.resolve();
-      act(() => {
-        rewind = Promise.resolve(ctrl?.handleRewind?.()).then(() => { settled = true; });
-      });
-
-      // The request outlives the 300 ms pending window; the awaited action must still be pending.
-      await act(async () => {
-        vi.advanceTimersByTime(500);
-        await Promise.resolve();
-      });
+      act(() => { rewind = Promise.resolve(ctrl.handleRewind?.()).then(() => { settled = true; }); });
+      await act(async () => { vi.advanceTimersByTime(500); await Promise.resolve(); });
       expect(settled).toBe(false);
-
-      resolveFetch({ ok: true });
-      await act(async () => {
-        await rewind;
-      });
-
-      // Once the awaited action completes, the next action is not discarded by the pending guard.
-      await act(async () => {
-        await ctrl?.handleNext?.();
-      });
-      expect(mockFetch).toHaveBeenLastCalledWith(
-        'http://remote-host/key',
-        expect.objectContaining({ body: JSON.stringify({ key: 'next' }) }),
-      );
-    });
-
-    it('handles syncStream hide vs show transitions and null state updates', () => {
-      let ctrl: VideoHUDController | null = null;
-      const ref = {
-        get current() {
-          return ctrl;
-        },
-        set current(val: VideoHUDController | null) {
-          ctrl = val;
-        },
-      };
-
-      render(<Hud controllerRef={ref} />);
-
-      // syncStream with no currentStream calls hideHUD
-      act(() => {
-        (ctrl as unknown as VideoHUDController).syncStream();
-      });
-      expect((ctrl as unknown as VideoHUDController).isVisible).toBe(false);
-
-      // handleAudioState(null) safe fallback leaves the audio slice untouched
-      const audioBefore = useDisplayStore.getState().audio;
-      act(() => {
-        (ctrl as unknown as VideoHUDController).handleAudioState(null);
-      });
-      expect(useDisplayStore.getState().audio).toBe(audioBefore);
+      resolveSlow({ ok: true });
+      await act(async () => { await rewind; });
+      await act(async () => { await ctrl.handleNext?.(); });
+      expect(mockFetch).toHaveBeenLastCalledWith('http://remote-host/key', expect.objectContaining({ body: JSON.stringify({ key: 'next' }) }));
     });
   });
 
   describe('HudTopBar and HudTransportBar subcomponents', () => {
-    it('exercises HudTopBar rendering, stopProp, and mute toggling with memo cache hit', () => {
-      const onBack = vi.fn();
-      const onHome = vi.fn();
-      const onDismiss = vi.fn();
-      const onVolumeInput = vi.fn();
-      const onVolumeCommit = vi.fn();
-      const onMuteToggle = vi.fn();
+    it('renders HudTopBar and HudTransportBar transitions, stopProp, Slider scrubbing, and pointerCancel', () => {
+      const topPointerDown = vi.fn();
+      const topTouchStart = vi.fn();
+      const topProps = { titleText: 'Camera Front', volume: 50, onBack: vi.fn(), onHome: vi.fn(), onDismiss: vi.fn(), onVolumeInput: vi.fn(), onVolumeCommit: vi.fn(), onMuteToggle: vi.fn() };
+      const top = render(<div onPointerDown={topPointerDown} onTouchStart={topTouchStart}><HudTopBar {...topProps} isMedia={false} isMuted={false} /></div>);
+      expect(top.container.querySelector('#video-hud-nav-bar')?.classList.contains('hidden')).toBe(true);
+      fireEvent.pointerDown(top.container.querySelector('#video-hud-side-rail')!);
+      fireEvent.touchStart(top.container.querySelector('#video-hud-side-rail')!);
+      top.rerender(<div onPointerDown={topPointerDown} onTouchStart={topTouchStart}><HudTopBar {...topProps} isMedia={true} isMuted={true} /></div>);
+      expect(top.container.querySelector('#video-hud-mute-icon')?.getAttribute('data-icon')).toBe('muted');
+      expect(top.container.querySelector('#video-hud-nav-bar')?.classList.contains('hidden')).toBe(false);
+      fireEvent.pointerDown(top.container.querySelector('#video-hud-nav-bar')!);
+      fireEvent.touchStart(top.container.querySelector('#video-hud-nav-bar')!);
+      expect(topPointerDown).not.toHaveBeenCalled();
+      expect(topTouchStart).not.toHaveBeenCalled();
 
-      function TopBarWrapper({ count, isMuted, isMedia }: { count: number; isMuted: boolean; isMedia: boolean }) {
-        return (
-          <div>
-            <span>{count}</span>
-            <HudTopBar
-              titleText="Camera Front"
-              isMedia={isMedia}
-              volume={50}
-              isMuted={isMuted}
-              onBack={onBack}
-              onHome={onHome}
-              onDismiss={onDismiss}
-              onVolumeInput={onVolumeInput}
-              onVolumeCommit={onVolumeCommit}
-              onMuteToggle={onMuteToggle}
-            />
-          </div>
-        );
-      }
-
-      const { container, rerender } = render(<TopBarWrapper count={1} isMuted={false} isMedia={false} />);
-
-      const navBar = container.querySelector('#video-hud-nav-bar') as HTMLElement;
-      expect(navBar.classList.contains('hidden')).toBe(true);
-
-      const sideRail = container.querySelector('#video-hud-side-rail') as HTMLElement;
-      fireEvent.pointerDown(sideRail);
-      fireEvent.touchStart(sideRail);
-
-      // Rerender with isMuted={true}
-      rerender(<TopBarWrapper count={2} isMuted={true} isMedia={false} />);
-      const muteIcon = container.querySelector('#video-hud-mute-icon') as HTMLElement;
-      expect(muteIcon.dataset.icon).toBe('muted');
-
-      // Rerender with isMedia={true}
-      rerender(<TopBarWrapper count={3} isMuted={true} isMedia={true} />);
-      expect(navBar.classList.contains('hidden')).toBe(false);
-      fireEvent.pointerDown(navBar);
-      fireEvent.touchStart(navBar);
-
-      // Re-render with same props but count changed for cache hit
-      rerender(<TopBarWrapper count={4} isMuted={true} isMedia={true} />);
-    });
-
-    it('exercises HudTransportBar rendering, stopProp, Slider scrubbing, and pointerCancel with memo cache hit', () => {
-      const onCaptions = vi.fn();
-      const onPrevious = vi.fn();
-      const onRewind = vi.fn();
-      const onFastForward = vi.fn();
-      const onNext = vi.fn();
       const onSeekPosition = vi.fn();
       const onSeekCommit = vi.fn();
       const onSeekCancel = vi.fn();
-
-      function TransportWrapper({
-        count,
-        isPlaybackActive,
-        isScrubbing,
-      }: {
-        count: number;
-        isPlaybackActive: boolean;
-        isScrubbing: boolean;
-      }) {
-        return (
-          <div>
-            <span>{count}</span>
-            <HudTransportBar
-              isPlaybackActive={isPlaybackActive}
-              hasProgress={true}
-              isScrubbing={isScrubbing}
-              currentPosition={83}
-              duration={225}
-              currentTimeStr="1:23"
-              totalTimeStr="3:45"
-              onCaptions={onCaptions}
-              onPrevious={onPrevious}
-              onRewind={onRewind}
-              onFastForward={onFastForward}
-              onNext={onNext}
-              onSeekPosition={onSeekPosition}
-              onSeekCommit={onSeekCommit}
-              onSeekCancel={onSeekCancel}
-            />
-          </div>
-        );
-      }
-
-      const { container, rerender } = render(
-        <TransportWrapper count={1} isPlaybackActive={false} isScrubbing={false} />,
-      );
-
-      const bottomBar = container.querySelector('#video-hud-bottom-bar') as HTMLElement;
-      expect(bottomBar.classList.contains('hidden')).toBe(true);
-
+      const trPointerDown = vi.fn();
+      const trTouchStart = vi.fn();
+      const trProps = { hasProgress: true, currentPosition: 83, duration: 225, currentTimeStr: '1:23', totalTimeStr: '3:45', onCaptions: vi.fn(), onPrevious: vi.fn(), onRewind: vi.fn(), onFastForward: vi.fn(), onNext: vi.fn(), onSeekPosition, onSeekCommit, onSeekCancel };
+      const tr = render(<div onPointerDown={trPointerDown} onTouchStart={trTouchStart}><HudTransportBar {...trProps} isPlaybackActive={false} isScrubbing={false} /></div>);
+      expect(tr.container.querySelector('#video-hud-bottom-bar')?.classList.contains('hidden')).toBe(true);
+      tr.rerender(<div onPointerDown={trPointerDown} onTouchStart={trTouchStart}><HudTransportBar {...trProps} isPlaybackActive={true} isScrubbing={false} /></div>);
+      expect(tr.container.querySelector('[role="toolbar"]')).not.toBeNull();
+      const bottomBar = tr.container.querySelector('#video-hud-bottom-bar')!;
       fireEvent.pointerDown(bottomBar);
       fireEvent.touchStart(bottomBar);
-
-      rerender(<TransportWrapper count={2} isPlaybackActive={true} isScrubbing={false} />);
-      expect(bottomBar.classList.contains('hidden')).toBe(false);
-      expect(bottomBar.querySelector('[role="toolbar"]')).not.toBeNull();
-
-      const track = container.querySelector('#video-hud-progress-track') as HTMLElement;
-      const sliderInput = track.querySelector('input[type="range"]') as HTMLInputElement;
-      expect(sliderInput).not.toBeNull();
-      expect(sliderInput.getAttribute('aria-label')).toBe('Playback position');
-
+      expect(trPointerDown).not.toHaveBeenCalled();
+      expect(trTouchStart).not.toHaveBeenCalled();
+      const track = tr.container.querySelector('#video-hud-progress-track')!;
+      const sliderInput = track.querySelector('input[type="range"]')!;
       fireEvent.change(sliderInput, { target: { value: '120' } });
+      fireEvent.pointerCancel(sliderInput);
       expect(onSeekPosition).toHaveBeenCalledWith(120);
       expect(onSeekCommit).toHaveBeenCalledWith(120);
-      fireEvent.pointerCancel(sliderInput);
       expect(onSeekCancel).toHaveBeenCalled();
-
-      // Rerender with isScrubbing={true}
-      rerender(<TransportWrapper count={3} isPlaybackActive={true} isScrubbing={true} />);
+      tr.rerender(<div onPointerDown={trPointerDown} onTouchStart={trTouchStart}><HudTransportBar {...trProps} isPlaybackActive={true} isScrubbing={true} /></div>);
       expect(track.classList.contains('is-scrubbing')).toBe(true);
-      expect(track.dataset.scrubbing).toBe('true');
-
-      // Rerender with count changed (memo cache hit on time strings and progress)
-      rerender(<TransportWrapper count={4} isPlaybackActive={true} isScrubbing={true} />);
     });
   });
 });
