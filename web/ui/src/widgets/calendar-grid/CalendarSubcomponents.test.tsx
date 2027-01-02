@@ -679,7 +679,6 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       const followupGap = Number(/([\d.]+)%/.exec((followupCard.parentElement as HTMLElement).style.minHeight)?.[1]);
       expect(singleGap).toBe(3.5);
       expect(followupGap).toBe(6.5);
-      expect(singleGap).toBeLessThan(followupGap);
       expect(singleCard.getAttribute('data-event-start')).toBe('09:00');
       expect(singleCard.getAttribute('data-event-end')).toBe('09:30');
       expect(singleCard.getAttribute('data-event-title')).toBe('Standup');
@@ -694,7 +693,7 @@ describe('CalendarMonthView & CalendarWeekView', () => {
       expect(segments.length).toBe(2);
       expect((itemAt(segments, 0) as HTMLElement).style.getPropertyValue('--cf-owner-color')).toBe('#ff6f59');
       expect((itemAt(segments, 1) as HTMLElement).style.getPropertyValue('--cf-owner-color')).toBe('#8b60ed');
-      expect((multiCard.parentElement as HTMLElement).style.minHeight).not.toContain('%');
+      expect((multiCard.parentElement as HTMLElement).style.minHeight).toBe('2.25rem');
       expect(multiCard.getAttribute('aria-label')).toContain('Family Dinner, 6:30pm to 8pm, Home');
       const fallbackCard = container.querySelector('[data-event-id="ev-initials-fallback"]')!;
       expect(fallbackCard.querySelector('.cf-event-min-badge')?.textContent).toBe(':15');
