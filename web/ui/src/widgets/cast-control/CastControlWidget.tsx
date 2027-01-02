@@ -6,7 +6,6 @@ import { Slider } from '@azylman/aerial-ui/slider';
 import { StatusDot, type StatusDotTone } from '@azylman/aerial-ui/status-dot';
 import { Text } from '@azylman/aerial-ui/text';
 import { Toggle, ToggleGroup } from '@azylman/aerial-ui/toggle';
-import { Toolbar } from '@azylman/aerial-ui/toolbar';
 import castUrl from '../../assets/icons/cast.svg';
 import skipNextUrl from '../../assets/icons/skip-next.svg';
 import skipPrevUrl from '../../assets/icons/skip-prev.svg';
@@ -388,50 +387,66 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
               mediaPositionUpdatedAt={activeDevice.media_position_updated_at}
             />
 
-            <Toolbar.Root
+            <div
+              role="group"
               aria-label="Playback controls"
               data-prevent-screen-swipe=""
-              className="cast-controls w-full shrink-0 flex-col justify-center gap-2.5 cast-xl:flex-row cast-xl:gap-5 cast-short-narrow:gap-y-1 cast-short-wide:gap-y-1"
+              className="cast-controls flex w-full min-w-0 shrink-0 flex-col items-center justify-center gap-2.5 cast-xl:flex-row cast-xl:gap-5 cast-short-narrow:gap-y-1 cast-short-wide:gap-y-1"
             >
-              <Toolbar.Group className="cast-transport flex-wrap justify-center gap-2">
-                <Toolbar.Button
+              <div className="cast-transport flex min-w-0 flex-wrap items-center justify-center gap-2">
+                <Button
                   type="button"
+                  className="cast-btn"
+                  variant="ghost"
+                  size="md"
+                  iconOnly
+                  touchTarget
                   aria-label="Previous track"
                   disabled={isBusy || !supportsPrev}
                   onClick={() => { void sendAction(activeDevice, 'media_previous_track'); }}
-                  render={({ className: _cls, ...props }) => <Button {...props} className="cast-btn" variant="ghost" size="md" iconOnly touchTarget />}
                 >
                   <CastPrevIcon />
-                </Toolbar.Button>
-                <Toolbar.Button
+                </Button>
+                <Button
                   type="button"
+                  className="cast-btn"
+                  variant="primary"
+                  size="md"
+                  iconOnly
+                  touchTarget
                   aria-label={isPlaying ? 'Pause' : 'Play'}
                   disabled={isBusy || !supportsPlayPause}
-                  focusableWhenDisabled={false}
                   onClick={() => { void sendAction(activeDevice, 'media_play_pause'); }}
-                  render={({ className: _cls, ...props }) => <Button {...props} className="cast-btn" variant="primary" size="md" iconOnly touchTarget />}
                 >
                   {isPlaying ? <CastPauseIcon /> : <CastPlayIcon />}
-                </Toolbar.Button>
-                <Toolbar.Button
+                </Button>
+                <Button
                   type="button"
+                  className="cast-btn"
+                  variant="ghost"
+                  size="md"
+                  iconOnly
+                  touchTarget
                   aria-label="Next track"
                   disabled={isBusy || !supportsNext}
                   onClick={() => { void sendAction(activeDevice, 'media_next_track'); }}
-                  render={({ className: _cls, ...props }) => <Button {...props} className="cast-btn" variant="ghost" size="md" iconOnly touchTarget />}
                 >
                   <CastNextIcon />
-                </Toolbar.Button>
-                <Toolbar.Button
+                </Button>
+                <Button
                   type="button"
+                  className="cast-btn"
+                  variant="ghost"
+                  size="md"
+                  iconOnly
+                  touchTarget
                   aria-label="Stop"
                   disabled={isBusy || !supportsStop}
                   onClick={() => { void sendAction(activeDevice, 'media_stop'); }}
-                  render={({ className: _cls, ...props }) => <Button {...props} className="cast-btn" variant="ghost" size="md" iconOnly touchTarget />}
                 >
                   <CastStopIcon />
-                </Toolbar.Button>
-              </Toolbar.Group>
+                </Button>
+              </div>
 
               {supportsVolumeSet || supportsVolumeMute ? (
                 <div className="cast-volume flex w-full min-w-0 items-center gap-2 cast-xl:w-auto cast-xl:max-w-60 cast-xl:flex-[1_1_160px]" data-prevent-screen-swipe="">
@@ -454,7 +469,7 @@ export const CastControlWidget = memo(function CastControlWidget({ id }: WidgetC
                   ) : null}
                 </div>
               ) : null}
-            </Toolbar.Root>
+            </div>
           </div>
         </div>
       </div>

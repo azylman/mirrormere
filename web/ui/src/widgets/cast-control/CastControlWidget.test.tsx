@@ -513,7 +513,7 @@ describe('CastControlWidget', () => {
       );
     });
     expect(container.querySelector('.cast-track-title')?.textContent).toBe('Podcast Ep 1');
-    expect(getByRole('toolbar', { name: 'Playback controls' }).hasAttribute('data-prevent-screen-swipe')).toBe(true);
+    expect(getByRole('group', { name: 'Playback controls' }).hasAttribute('data-prevent-screen-swipe')).toBe(true);
   });
 
   it('dispatches transport, mute, and debounced/committed volume actions with optimistic updates', async () => {
@@ -766,10 +766,10 @@ describe('CastControlWidget', () => {
 
     // Fixed-volume device (152499) hides .cast-volume completely while keeping supported transport enabled
     expect(container.querySelector('.cast-volume')).toBeNull();
-    expect(getByRole('button', { name: 'Previous track' }).getAttribute('aria-disabled')).toBe('false');
+    expect((getByRole('button', { name: 'Previous track' }) as HTMLButtonElement).disabled).toBe(false);
     expect((getByRole('button', { name: 'Pause' }) as HTMLButtonElement).disabled).toBe(false);
-    expect(getByRole('button', { name: 'Next track' }).getAttribute('aria-disabled')).toBe('false');
-    expect(getByRole('button', { name: 'Stop' }).getAttribute('aria-disabled')).toBe('false');
+    expect((getByRole('button', { name: 'Next track' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((getByRole('button', { name: 'Stop' }) as HTMLButtonElement).disabled).toBe(false);
 
     // Mute-only device renders only mute button and disables unsupported transport buttons
     fireEvent.click(container.querySelector('.cast-pill[data-entity-id="media_player.mute_only"]') as HTMLButtonElement);
@@ -778,9 +778,9 @@ describe('CastControlWidget', () => {
     expect(container.querySelector('.cast-volume-slider')).toBeNull();
     expect(container.querySelector('.cast-volume-unavailable')).toBeNull();
     expect((getByRole('button', { name: 'Play' }) as HTMLButtonElement).disabled).toBe(false);
-    expect(getByRole('button', { name: 'Previous track' }).getAttribute('aria-disabled')).toBe('true');
-    expect(getByRole('button', { name: 'Next track' }).getAttribute('aria-disabled')).toBe('true');
-    expect(getByRole('button', { name: 'Stop' }).getAttribute('aria-disabled')).toBe('true');
+    expect((getByRole('button', { name: 'Previous track' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((getByRole('button', { name: 'Next track' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((getByRole('button', { name: 'Stop' }) as HTMLButtonElement).disabled).toBe(true);
 
     // Slider-only device renders slider + percentage without mute button
     fireEvent.click(container.querySelector('.cast-pill[data-entity-id="media_player.slider_only"]') as HTMLButtonElement);
@@ -789,7 +789,7 @@ describe('CastControlWidget', () => {
     expect(container.querySelector('.cast-volume-slider')).not.toBeNull();
     expect(container.querySelector('.cast-volume-value')?.textContent).toBe('70%');
     expect((getByRole('button', { name: 'Pause' }) as HTMLButtonElement).disabled).toBe(false);
-    expect(getByRole('button', { name: 'Previous track' }).getAttribute('aria-disabled')).toBe('true');
+    expect((getByRole('button', { name: 'Previous track' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('isolates sibling widgets from cast-control updates and 1Hz progress ticks', () => {
