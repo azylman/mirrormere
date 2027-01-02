@@ -127,7 +127,11 @@ export function CalendarFeedWidget({
   };
 
   return (
-    <div className="widget-calendar widget-calendar-feed flex flex-col flex-1 min-h-0 w-full h-full relative overflow-hidden">
+    <div
+      role="region"
+      aria-label={customTitle || 'Upcoming'}
+      className="widget-calendar widget-calendar-feed flex flex-col flex-1 min-w-0 min-h-0 w-full h-full relative overflow-hidden"
+    >
       {isError && (
         <div className="mb-1.5 shrink-0">
           <Banner tone="danger" icon={<Icon name="warning" />} className="widget-error-banner">
@@ -136,22 +140,22 @@ export function CalendarFeedWidget({
         </div>
       )}
 
-      <div className="calendar-feed-header flex items-center justify-between pb-3 mb-3.5 border-b border-border shrink-0">
-        <div className="calendar-header-title-row flex items-center gap-2.5">
+      <div className="calendar-feed-header flex items-center justify-between gap-2 min-w-0 pb-3 mb-3.5 border-b border-border shrink-0">
+        <div className="calendar-header-title-row flex items-center gap-2.5 min-w-0">
           <Text as="span" tone="danger" className="calendar-header-icon-box inline-flex items-center justify-center shrink-0">
             <Icon name="calendar" size={18} className="calendar-header-icon" />
           </Text>
-          <Heading level={2} size="lg" className="calendar-header-title">
+          <Heading level={2} size="lg" truncate className="calendar-header-title min-w-0">
             {customTitle || 'Upcoming'}
           </Heading>
         </div>
 
         {activeCalendars.length > 0 && (
-          <Badge tone="neutral" className="calendar-header-chips">
+          <Badge tone="neutral" className="calendar-header-chips shrink-0">
             <span className="calendar-avatar-stack flex items-center mr-0.5">
               {activeCalendars.map((cal, idx) => (
                 <StatusDot
-                  key={idx}
+                  key={cal.name || idx}
                   tone="danger"
                   ring
                   {...(cal.color ? { color: cal.color } : {})}
@@ -170,15 +174,20 @@ export function CalendarFeedWidget({
       </div>
 
       {!isHydrated ? (
-        <div className="calendar-loading flex items-center gap-2 py-4">
+        <div role="status" aria-live="polite" className="calendar-loading flex items-center gap-2 py-4">
           <Spinner size="sm" />
           <Text as="span" size="sm" tone="muted">Loading calendar feed...</Text>
         </div>
       ) : groups.length > 0 ? (
-        <div className="calendar-feed-container calendar-agenda-container mask-b-from-90% mask-b-to-transparent flex flex-col flex-1 min-h-0 overflow-y-auto gap-2 pb-5 touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          role="region"
+          aria-label={`${customTitle || 'Upcoming'} events list`}
+          tabIndex={0}
+          className="calendar-feed-container calendar-agenda-container mask-b-from-90% mask-b-to-transparent flex flex-col flex-1 min-w-0 min-h-0 overflow-y-auto gap-2 pb-5 touch-pan-y overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {groups.map((group) => (
-            <div className="calendar-day-group flex flex-col gap-1.5" key={group.date}>
-              <div className="calendar-day-divider flex items-center gap-2.5 pt-1.5 pb-0.5 mt-1 first:mt-0 first:pt-0">
+            <div className="calendar-day-group flex flex-col gap-1.5 min-w-0" key={group.date}>
+              <div className="calendar-day-divider flex items-center gap-2.5 min-w-0 pt-1.5 pb-0.5 mt-1 first:mt-0 first:pt-0">
                 <Badge
                   tone={
                     group.rel === 'Today'
@@ -217,6 +226,7 @@ export function CalendarFeedWidget({
                       render={
                         <button
                           type="button"
+                          aria-label={`${ev.title}, ${isAllDay ? 'All Day' : formatTime('3:04 PM', ev.start, tz) || ev.start}${ev.location ? `, ${ev.location}` : ''}${calName ? `, ${calName}` : ''}`}
                           onClick={() => { handleActivateEvent(ev, evId, isAllDay, group.date); }}
                         />
                       }
@@ -226,68 +236,68 @@ export function CalendarFeedWidget({
                       data-event-end={ev.end ?? ''}
                       data-event-allday={isAllDay ? 'true' : 'false'}
                     >
-                      <span className="flex w-full flex-row items-center gap-3 px-2.5 py-2">
-                      <div className="w-13 shrink-0">
-                      <Card variant="recessed" padding="none" className="event-time-col w-full items-center justify-center">
-                        <div className="flex flex-col items-center justify-center px-1 py-1">
-                          {isAllDay ? (
-                            <Text as="span" size="xs" weight="bold" tone="danger" align="center" tabular className="event-time-chip event-time-allday">
-                              All Day
+                      <span className="flex min-h-11 w-full min-w-0 flex-row items-center gap-3 px-2.5 py-2">
+                        <span className="w-13 shrink-0">
+                          <Card render={<span />} variant="recessed" padding="none" className="event-time-col w-full items-center justify-center">
+                            <span className="flex flex-col items-center justify-center px-1 py-1">
+                              {isAllDay ? (
+                                <Text as="span" size="xs" weight="bold" tone="danger" align="center" tabular className="event-time-chip event-time-allday">
+                                  All Day
+                                </Text>
+                              ) : (
+                                <>
+                                  <Text as="span" size="xs" weight="bold" tone="danger" tabular className="event-time-val">
+                                    {formatTime('3:04', ev.start, tz)}
+                                  </Text>
+                                  <Text as="span" size="xs" weight="bold" tone="muted" uppercase className="event-time-ampm mt-px">
+                                    {formatTime('PM', ev.start, tz)}
+                                  </Text>
+                                </>
+                              )}
+                            </span>
+                          </Card>
+                        </span>
+                        <span className="event-details-col flex flex-col overflow-hidden flex-1 min-w-0">
+                          <span className="event-title-row flex items-center gap-2 min-w-0 overflow-hidden">
+                            <Text
+                              as="span"
+                              size="sm"
+                              weight="bold"
+                              truncate
+                              className="event-title flex-1 min-w-0"
+                              title={ev.title}
+                            >
+                              {ev.title}
                             </Text>
-                          ) : (
-                            <>
-                              <Text as="span" size="xs" weight="bold" tone="danger" tabular className="event-time-val">
-                                {formatTime('3:04', ev.start, tz)}
+                          </span>
+                          {ev.location && (
+                            <span
+                              className="event-location-row flex items-center gap-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis mt-0.5"
+                              title={ev.location}
+                            >
+                              <Text as="span" tone="danger" className="inline-flex shrink-0">
+                                <MaskIcon src={mapPinUrl} size={12} className="event-location-icon" />
                               </Text>
-                              <Text as="span" size="xs" weight="bold" tone="muted" uppercase className="event-time-ampm mt-px">
-                                {formatTime('PM', ev.start, tz)}
+                              <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="event-location-text min-w-0">
+                                {ev.location}
                               </Text>
-                            </>
+                            </span>
                           )}
-                        </div>
-                      </Card>
-                      </div>
-                      <div className="event-details-col flex flex-col overflow-hidden flex-1 min-w-0">
-                        <div className="event-title-row flex items-center gap-2 overflow-hidden">
-                          <Text
-                            as="span"
-                            size="sm"
-                            weight="bold"
-                            truncate
-                            className="event-title flex-1 min-w-0"
-                            title={ev.title}
+                        </span>
+                        {calName && (
+                          <Badge
+                            tone={ev.color ? 'neutral' : 'accent'}
+                            className="event-calendar-pill max-w-36 min-w-0 shrink-0 whitespace-nowrap"
                           >
-                            {ev.title}
-                          </Text>
-                        </div>
-                        {ev.location && (
-                          <div
-                            className="event-location-row flex items-center gap-1 whitespace-nowrap overflow-hidden text-ellipsis mt-0.5"
-                            title={ev.location}
-                          >
-                            <Text as="span" tone="danger" className="inline-flex shrink-0">
-                              <MaskIcon src={mapPinUrl} size={12} className="event-location-icon" />
-                            </Text>
-                            <Text as="span" size="xs" weight="semibold" tone="muted" truncate className="event-location-text">
-                              {ev.location}
-                            </Text>
-                          </div>
+                            {ev.color && <StatusDot color={ev.color} />}
+                            <span className="truncate">{calName}</span>
+                          </Badge>
                         )}
-                      </div>
-                      {calName && (
-                        <Badge
-                          tone={ev.color ? 'neutral' : 'accent'}
-                          className="event-calendar-pill shrink-0 whitespace-nowrap"
-                        >
-                          {ev.color && <StatusDot color={ev.color} />}
-                          {calName}
-                        </Badge>
-                      )}
-                      <StatusDot
-                        tone="danger"
-                        {...(ev.color ? { color: ev.color } : {})}
-                        className="event-accent-dot"
-                      />
+                        <StatusDot
+                          tone="danger"
+                          {...(ev.color ? { color: ev.color } : {})}
+                          className="event-accent-dot"
+                        />
                       </span>
                     </Card>
                   );
@@ -297,7 +307,7 @@ export function CalendarFeedWidget({
           ))}
         </div>
       ) : (
-        <div className="calendar-empty flex flex-col items-center justify-center h-full text-center p-6">
+        <div className="calendar-empty flex flex-col items-center justify-center flex-1 min-h-0 text-center p-6">
           <IconBadge tone="neutral" size="sm" className="empty-icon mb-2">
             <Icon name="calendar" size={16} />
           </IconBadge>

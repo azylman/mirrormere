@@ -265,6 +265,8 @@ describe('CalendarFeedWidget', () => {
     expect(timedEvent.classList.contains('cf-event-clickable')).toBe(true);
     expect(timedEvent.tagName).toBe('BUTTON');
     expect(timedEvent.getAttribute('type')).toBe('button');
+    expect(timedEvent.querySelector('div')).toBeNull();
+    expect(timedEvent.getAttribute('aria-label')).toContain('Team Sync');
 
     // 1. Open timed event modal via click
     fireEvent.click(timedEvent);

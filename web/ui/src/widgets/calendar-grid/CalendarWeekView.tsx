@@ -17,7 +17,7 @@ import {
   CalendarWeekMealRow,
   detectDaySpecialStatus,
 } from './CalendarWeekBands';
-import { computeNowIndicatorPct, resolveConfiguredSpecialDayLabel } from './dateUtils';
+import { computeNowIndicatorPct, formatFullDateLabel, resolveConfiguredSpecialDayLabel } from './dateUtils';
 import type {
   CollapsedHoursGap,
   FamilyDay,
@@ -122,36 +122,36 @@ function DayHeaderContent({
   return (
     <>
       <Text
-        as="div"
+        as="span"
         size="xs"
         weight="bold"
         uppercase
-        tone={day.is_today ? 'accent' : 'muted'}
-        className="cf-day-weekday"
+        tone={day.is_today ? 'default' : 'muted'}
+        className="cf-day-weekday block"
       >
         {day.is_today ? 'Today' : day.weekday_abbr || ''}
       </Text>
       <Heading
-        as="div"
+        as="span"
         size="lg"
-        tone={day.is_today ? 'accent' : 'default'}
-        className="cf-day-num"
+        tone="default"
+        className="cf-day-num block"
       >
         {day.day_of_month}
       </Heading>
       {specialStatus === 'birthday' && (
-        <div className="mt-0.5 pointer-events-none">
+        <span className="block max-w-full overflow-hidden mt-0.5 pointer-events-none">
           <Badge tone="accent" className="cf-special-pill cf-pill-birthday">
             {bdayPillText}
           </Badge>
-        </div>
+        </span>
       )}
       {specialStatus === 'holiday' && (
-        <div className="mt-0.5 pointer-events-none">
+        <span className="block max-w-full overflow-hidden mt-0.5 pointer-events-none">
           <Badge tone="warn" className="cf-special-pill cf-pill-holiday">
             ✨ Holiday
           </Badge>
-        </div>
+        </span>
       )}
     </>
   );
@@ -195,7 +195,9 @@ export function CalendarWeekView({
 
   return (
     <div
-      className={`cf-view-panel cf-view-week relative flex-1 min-h-0 flex-col${
+      role="region"
+      aria-label={weekVM?.range_label || 'Week calendar'}
+      className={`cf-view-panel cf-view-week relative flex-1 min-w-0 min-h-0 flex-col${
         activeView !== 'month' ? ' flex' : ' hidden'
       }`}
     >
@@ -252,10 +254,19 @@ export function CalendarWeekView({
                   : configuredBdayLabel || '🎂 Family Bday';
                 const specialClass = specialStatus ? SPECIAL_WASH_CLASS[specialStatus] : '';
                 const daySurfaceClass = resolveWeekDaySurfaceClass(day.is_today, specialStatus);
+                const fullDateLabel = formatFullDateLabel(day.date) || `Day ${day.day_of_month}`;
+                const dayAriaLabel = [
+                  fullDateLabel,
+                  day.is_today ? 'Today' : '',
+                  specialStatus === 'birthday' ? bdayPillText : specialStatus === 'holiday' ? 'Holiday' : '',
+                ]
+                  .filter(Boolean)
+                  .join(', ');
 
                 return (
                   <section
                     key={day.date}
+                    aria-label={fullDateLabel}
                     className={`cf-day row-start-1 row-span-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid min-w-0 min-h-0 px-0.5 py-0.5 border-0 shadow-none overflow-hidden relative ${daySurfaceClass}${
                       day.is_weekend ? ' cf-weekend' : ''
                     }${specialClass}`}
@@ -273,16 +284,19 @@ export function CalendarWeekView({
                         render={
                           <button
                             type="button"
+                            aria-label={`View ${dayAriaLabel}`}
+                            aria-current={day.is_today ? 'date' : undefined}
                             onClick={() => { if (day.date) onSelectDay?.(day.date); }}
                           />
                         }
                       >
-                        <div className="flex min-h-10 w-full flex-col items-center py-0.5 text-center">
+                        <span className="flex min-h-11 w-full flex-col items-center justify-center py-0.5 text-center">
                           <DayHeaderContent day={day} specialStatus={specialStatus} bdayPillText={bdayPillText} />
-                        </div>
+                        </span>
                       </Card>
                     ) : (
                       <div
+                        aria-current={day.is_today ? 'date' : undefined}
                         className={`cf-day-header min-h-11 h-auto relative z-[var(--ae-z-sticky)] box-border text-center pb-1.5 shrink-0 bg-transparent border-b${
                           day.is_today
                             ? ' border-accent-border rounded-none'
