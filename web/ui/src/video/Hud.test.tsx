@@ -677,9 +677,15 @@ describe('Hud component and declarative decomposition', () => {
         </div>,
       );
 
-      const volumeSlider = document.getElementById('video-hud-volume-slider')!.querySelector('input[type="range"]') as HTMLInputElement;
+      const sliderRoot = document.getElementById('video-hud-volume-slider')!;
+      const volumeSlider = sliderRoot.querySelector('input[type="range"]') as HTMLInputElement;
+      const control = sliderRoot.firstElementChild as HTMLElement;
+      vi.spyOn(control, 'getBoundingClientRect').mockReturnValue({
+        left: 0, right: 48, width: 48, top: 0, bottom: 100, height: 100, x: 0, y: 0, toJSON: () => ({}),
+      });
 
-      fireEvent.change(volumeSlider, { target: { value: '80' } });
+      // Vertical slider: y=0 is max (100), y=100 is min (0).
+      fireEvent.pointerDown(control, { clientX: 24, clientY: 20, button: 0, buttons: 1 });
 
       // First input immediately dispatches
       expect(mockFetch).toHaveBeenCalledWith(
@@ -689,8 +695,8 @@ describe('Hud component and declarative decomposition', () => {
         }),
       );
 
-      // Second input within 50ms is throttled
-      fireEvent.change(volumeSlider, { target: { value: '85' } });
+      // Second drag move within 200ms is throttled
+      fireEvent.pointerMove(document, { clientX: 24, clientY: 15, buttons: 1 });
       expect(mockFetch).toHaveBeenCalledTimes(1);
 
       // Advance 200ms throttle interval -> flushes pending volume
@@ -705,9 +711,9 @@ describe('Hud component and declarative decomposition', () => {
         }),
       );
 
-      // Commit event commits final
-      volumeSlider.value = '90';
-      fireEvent.pointerUp(volumeSlider);
+      // Release triggers Base UI native onValueCommitted with final value
+      fireEvent.pointerMove(document, { clientX: 24, clientY: 10, buttons: 1 });
+      fireEvent.pointerUp(document, { clientX: 24, clientY: 10 });
       expect(mockFetch).toHaveBeenCalledTimes(3);
       expect(mockFetch).toHaveBeenCalledWith(
         'api/audio/volume',
@@ -741,7 +747,6 @@ describe('Hud component and declarative decomposition', () => {
       const volumeSlider = document.getElementById('video-hud-volume-slider')!.querySelector('input[type="range"]') as HTMLInputElement;
 
       fireEvent.change(volumeSlider, { target: { value: '92' } });
-      fireEvent.pointerUp(volumeSlider);
       expect(volumeSlider.value).toBe('92');
 
       // Cooldown timer expires without any server SSE update arriving

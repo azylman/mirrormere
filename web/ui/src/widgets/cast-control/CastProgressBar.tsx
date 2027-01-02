@@ -81,7 +81,7 @@ export const CastProgressBar = memo(function CastProgressBar({
       <Progress.Root
         size="sm"
         tone="accent"
-        active={state === 'playing'}
+        active={state === 'playing' && isVisible && isCurrentPane}
         value={Math.round(elapsed)}
         min={0}
         max={Math.round(mediaDuration)}
@@ -91,9 +91,9 @@ export const CastProgressBar = memo(function CastProgressBar({
           <Progress.Indicator />
         </Progress.Track>
       </Progress.Root>
-      <div className="cast-progress-times flex justify-between">
-        <Text as="span" size="xs" weight="semibold" tone="muted" tabular className="cast-progress-time">{formatSeconds(elapsed)}</Text>
-        <Text as="span" size="xs" weight="semibold" tone="muted" tabular className="cast-progress-time">{formatSeconds(mediaDuration)}</Text>
+      <div className="cast-progress-times flex min-w-0 justify-between gap-2">
+        <Text as="span" size="xs" weight="semibold" tone="muted" tabular className="cast-progress-time shrink-0">{formatSeconds(elapsed)}</Text>
+        <Text as="span" size="xs" weight="semibold" tone="muted" tabular className="cast-progress-time shrink-0">{formatSeconds(mediaDuration)}</Text>
       </div>
     </div>
   );

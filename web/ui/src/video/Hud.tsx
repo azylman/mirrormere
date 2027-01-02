@@ -69,7 +69,7 @@ export function Hud(props: HudProps = {}) {
   return (
     <div
       id="video-hud-overlay"
-      className={`video-hud-overlay pointer-events-none absolute inset-0 z-[var(--ae-z-drawer)] box-border flex flex-col justify-between p-6 transition-[opacity,visibility] ease-out motion-reduce:transition-none${isVisible ? ' visible opacity-100' : ' invisible opacity-0'}`}
+      className={`video-hud-overlay pointer-events-none absolute inset-0 z-[var(--ae-z-drawer)] box-border flex flex-col justify-between p-4 sm:p-6 transition-[opacity,visibility] ease-out motion-reduce:transition-none [[data-motion=reduced]_&]:transition-none${isVisible ? ' visible opacity-100' : ' invisible opacity-0'}`}
       ref={overlayRef}
       data-player-state={playerState}
     >
@@ -87,7 +87,7 @@ export function Hud(props: HudProps = {}) {
       />
 
       <div
-        className={`video-hud-play-center pointer-events-none absolute top-1/2 left-1/2 z-[var(--ae-z-sticky)] -translate-x-1/2 -translate-y-1/2${isPlaybackActive ? ' block' : ' hidden'}`}
+        className={`video-hud-play-center absolute top-1/2 left-1/2 z-[var(--ae-z-sticky)] -translate-x-1/2 -translate-y-1/2${isPlaybackActive ? ' block pointer-events-auto' : ' hidden pointer-events-none'}`}
       >
         <Button
           type="button"
@@ -96,7 +96,6 @@ export function Hud(props: HudProps = {}) {
           iconOnly
           touchTarget
           id="video-hud-play-btn"
-          className={isPlaybackActive ? 'pointer-events-auto' : 'pointer-events-none'}
           aria-label={isPaused ? 'Play' : 'Pause'}
           title={isPaused ? 'Play' : 'Pause'}
           onPointerDown={(e) => { e.stopPropagation(); }}

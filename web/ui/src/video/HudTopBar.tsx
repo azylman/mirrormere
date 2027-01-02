@@ -37,11 +37,16 @@ export function HudTopBar({
     e.stopPropagation();
   };
 
+  const resolveNumericValue = (value: number | readonly number[]): number | null => {
+    const next: unknown = typeof value === 'number' ? value : value[0];
+    return typeof next === 'number' && Number.isFinite(next) ? next : null;
+  };
+
   return (
     <div className="video-hud-header pointer-events-auto flex w-full items-start justify-between">
       {/* Unified horizontal capsule in upper left: Back + Home */}
       <div
-        className={`pointer-events-auto absolute top-6 left-6 z-[var(--ae-z-sticky)]${isMedia ? ' block' : ' hidden'}`}
+        className={`pointer-events-auto absolute top-3 left-3 sm:top-6 sm:left-6 z-[var(--ae-z-sticky)]${isMedia ? ' block' : ' hidden'}`}
         id="video-hud-nav-bar"
         onPointerDown={stopProp}
         onTouchStart={stopProp}
@@ -78,19 +83,19 @@ export function HudTopBar({
         </Card>
       </div>
 
-      <div className="pointer-events-auto absolute top-6 left-1/2 z-[var(--ae-z-sticky)] max-w-md -translate-x-1/2">
+      <div className="pointer-events-auto absolute top-3 left-1/2 z-[var(--ae-z-sticky)] max-w-[calc(100%-12rem)] min-w-0 -translate-x-1/2 sm:top-6 sm:max-w-md">
         <Badge
           tone="neutral"
           id="video-hud-title"
           className="max-w-full overflow-hidden"
         >
-          <span className="truncate">{titleText}</span>
+          <span className="min-w-0 truncate">{titleText}</span>
         </Badge>
       </div>
 
       {/* Unified vertical frosted pill in upper right: Dismiss + Volume + Mute */}
       <div
-        className="video-hud-side-rail pointer-events-auto absolute top-6 right-6 z-[var(--ae-z-sticky)]"
+        className="video-hud-side-rail pointer-events-auto absolute top-3 right-3 sm:top-6 sm:right-6 z-[var(--ae-z-sticky)]"
         id="video-hud-side-rail"
         onPointerDown={stopProp}
         onTouchStart={stopProp}
@@ -110,7 +115,7 @@ export function HudTopBar({
             >
               <Icon name="x" size={16} />
             </Button>
-            <div className={`my-1 flex items-center justify-center transition-opacity ease-out motion-reduce:transition-none${isMuted ? ' opacity-40' : ''}`}>
+            <div className={`my-1 flex items-center justify-center transition-opacity ease-out motion-reduce:transition-none [[data-motion=reduced]_&]:transition-none${isMuted ? ' opacity-40' : ''}`}>
               <Slider.Root
                 id="video-hud-volume-slider"
                 size="md"
@@ -120,11 +125,17 @@ export function HudTopBar({
                 max={100}
                 value={volume}
                 onValueChange={(v) => {
-                  onVolumeInput({ target: { value: String(v) } });
+                  const next = resolveNumericValue(v);
+                  if (next !== null) onVolumeInput({ target: { value: String(next) } });
                 }}
-                onPointerUp={onVolumeCommit}
-                onTouchEnd={onVolumeCommit}
-                onPointerCancel={onVolumeCommit}
+                onValueCommitted={(v) => {
+                  const next = resolveNumericValue(v);
+                  if (next !== null) {
+                    const event = new Event('change');
+                    Object.defineProperty(event, 'target', { value: { value: String(next) } });
+                    onVolumeCommit(event);
+                  }
+                }}
                 data-prevent-screen-swipe=""
               >
                 <Slider.Control>

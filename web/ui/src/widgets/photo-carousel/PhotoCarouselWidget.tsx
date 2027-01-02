@@ -48,11 +48,10 @@ const LAYER_CONTAIN = `${LAYER_BASE} max-w-[95%] max-h-[95%] w-auto h-auto objec
 const LAYER_COVER = `${LAYER_BASE} max-w-full max-h-full w-full h-full object-cover object-top rounded-none shadow-none`;
 const BACKDROP_LAYER = 'absolute inset-0 w-full h-full object-cover blur-2xl saturate-125 brightness-75 scale-110 backface-hidden will-change-[opacity]';
 // aerial-ui-lint-ignore: scoped 700ms slideshow photo crossfade exception (non-UI media transition)
-const FADE_CLS = (active: boolean) => (active ? 'transition-opacity ease-in-out motion-reduce:transition-none' : 'transition-none');
+const FADE_CLS = (active: boolean) => (active ? 'transition-opacity ease-in-out motion-reduce:transition-none [[data-motion=reduced]_&]:transition-none' : 'transition-none');
+const isMotionReduced = () => typeof document !== 'undefined' && document.documentElement.dataset.motion === 'reduced' || (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 const FADE_STYLE = (active: boolean): React.CSSProperties | undefined =>
-  active && (typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    ? { transition: 'opacity 700ms ease-in-out' }
-    : undefined;
+  active && !isMotionReduced() ? { transition: 'opacity 700ms ease-in-out' } : undefined;
 const DIPTYCH_MEDIA = 'w-full h-full max-w-full max-h-full min-w-0 min-h-0 object-cover';
 
 function PhotoCarouselLoading() {
@@ -113,19 +112,11 @@ function PhotoMediaSlot({
   return (
     <>
       {isPlaying && isVideo ? (
-        <video key={rawUrl} className={`${videoClass} pointer-events-auto`} data-slide-fit={slideFit} src={getVideoStreamURL(rawUrl, streamSuffixIndex)} poster={url || undefined} autoPlay playsInline onClick={(e) => { e.stopPropagation(); onStopVideo(); }} onEnded={onVideoEnded} onError={onVideoError} />
+        <video key={rawUrl} className={`${videoClass} pointer-events-none`} aria-label="Photo video" data-slide-fit={slideFit} src={getVideoStreamURL(rawUrl, streamSuffixIndex)} poster={url || undefined} autoPlay playsInline onEnded={onVideoEnded} onError={onVideoError} />
       ) : (
-        <img
-          className={`${imgClass}${isPlaying && isGif ? ' pointer-events-auto cursor-pointer' : ' pointer-events-none'}`}
-          data-slide-fit={slideFit}
-          src={activeImgUrl || undefined}
-          alt="Photo"
-          decoding="async"
-          {...imgPriorityProps(isCurrentPane)}
-          style={style}
-          onClick={isPlaying && isGif ? (e) => { e.stopPropagation(); onStopVideo(); } : undefined}
-        />
+        <img className={`${imgClass} pointer-events-none`} data-slide-fit={slideFit} src={activeImgUrl || undefined} alt="Photo" decoding="async" {...imgPriorityProps(isCurrentPane)} style={style} />
       )}
+      {isPlaying && <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="photo-video-stop-btn pointer-events-auto absolute right-3.5 top-3.5 z-[var(--ae-z-sticky)]" aria-label="Stop video" onClick={(e) => { e.stopPropagation(); onStopVideo(); }}><Icon name="x" size={16} /></Button>}
       {canPlay && isPlayable && Boolean(rawUrl) && !isPlaying && <Button type="button" variant="secondary" size="md" iconOnly touchTarget className="photo-video-play-btn pointer-events-auto absolute right-3.5 top-3.5 z-[var(--ae-z-sticky)]" aria-label="Play video" onClick={(e) => { e.stopPropagation(); onPlayVideo(rawUrl); }}><HudPlayIcon /></Button>}
     </>
   );
@@ -154,8 +145,8 @@ function PhotoForeground({
   const priority = imgPriorityProps(isCurrentPane);
   const curFitCls = currentFit === 'contain' ? LAYER_CONTAIN : LAYER_COVER;
   const nextFitCls = nextFit === 'contain' ? LAYER_CONTAIN : LAYER_COVER;
-  const vidCls = 'photo-video-player absolute top-0 left-0 w-full h-full object-cover object-center cursor-pointer';
-  const singleVidCls = currentFit === 'contain' ? `photo-layer photo-current photo-video-player ${LAYER_CONTAIN} cursor-pointer dither` : `photo-layer photo-current ${vidCls} dither`;
+  const vidCls = 'photo-video-player absolute top-0 left-0 w-full h-full object-cover object-center';
+  const singleVidCls = currentFit === 'contain' ? `photo-layer photo-current photo-video-player ${LAYER_CONTAIN} dither` : `photo-layer photo-current ${vidCls} dither`;
   return (
     <div className="photo-foreground-container pointer-events-none absolute inset-0 flex h-full w-full items-center justify-center p-0 box-border">
       {currentSecondaryUrl ? (
@@ -181,7 +172,7 @@ function PhotoForeground({
 function PhotoMetadataOverlay({ photo, secondaryPhoto, showAlbumName }: { photo?: PhotoItem | undefined; secondaryPhoto?: PhotoItem | undefined; showAlbumName: boolean }) {
   const meta = formatPhotoMetadataLabel(photo, showAlbumName, secondaryPhoto);
   return meta ? (
-    <div className="photo-metadata-overlay pointer-events-none absolute inset-x-0 bottom-0 select-none overflow-hidden text-ellipsis whitespace-pre bg-linear-to-t from-media-scrim to-transparent px-4 pb-3 pt-5 text-right drop-shadow-sm" aria-label={meta.text}>
+    <div role="group" className="photo-metadata-overlay pointer-events-none absolute inset-x-0 bottom-0 select-none overflow-hidden text-ellipsis whitespace-pre bg-linear-to-t from-media-scrim to-transparent px-4 pb-3 pt-5 text-right drop-shadow-sm" aria-label={meta.text}>
       <Text as="span" size="xs" weight="medium" tone="media">{meta.text}</Text>
     </div>
   ) : null;
@@ -226,11 +217,11 @@ interface PhotoTransportControlsProps {
 }
 function PhotoTransportControls({ visible, isPaused, onPrev, onNext, onTogglePause }: PhotoTransportControlsProps) {
   return (
-    <div className={`photo-transport-controls pointer-events-none absolute bottom-3.5 left-1/2 z-[var(--ae-z-sticky)] inline-flex -translate-x-1/2 transition-opacity motion-reduce:transition-none${visible ? ' visible pointer-events-auto opacity-100' : ' opacity-0'}`}>
+    <div className={`photo-transport-controls pointer-events-none absolute bottom-3.5 left-1/2 z-[var(--ae-z-sticky)] inline-flex -translate-x-1/2 transition-opacity motion-reduce:transition-none [[data-motion=reduced]_&]:transition-none${visible ? ' visible pointer-events-auto opacity-100' : ' opacity-0'}`}>
       <Toolbar.Root aria-label="Photo controls" className="gap-2">
-        <Toolbar.Button type="button" className="photo-nav-btn photo-nav-prev" aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); onPrev(); }}><HudPrevIcon /></Toolbar.Button>
-        <Toolbar.Button type="button" className="photo-nav-btn photo-pause-pill" aria-pressed={isPaused} aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'} data-paused={isPaused ? 'true' : 'false'} onClick={(e) => { e.stopPropagation(); onTogglePause(); }}>{isPaused ? <HudPlayIcon /> : <HudPauseIcon />}</Toolbar.Button>
-        <Toolbar.Button type="button" className="photo-nav-btn photo-nav-next" aria-label="Next photo" onClick={(e) => { e.stopPropagation(); onNext(); }}><HudNextIcon /></Toolbar.Button>
+        <Toolbar.Button type="button" aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); onPrev(); }} render={({ className: _cls, ...props }) => <Button {...props} className="photo-nav-btn photo-nav-prev" variant="ghost" size="md" iconOnly touchTarget />}><HudPrevIcon /></Toolbar.Button>
+        <Toolbar.Button type="button" aria-pressed={isPaused} aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'} data-paused={isPaused ? 'true' : 'false'} onClick={(e) => { e.stopPropagation(); onTogglePause(); }} render={({ className: _cls, ...props }) => <Button {...props} className="photo-nav-btn photo-pause-pill" variant="ghost" size="md" iconOnly touchTarget />}>{isPaused ? <HudPlayIcon /> : <HudPauseIcon />}</Toolbar.Button>
+        <Toolbar.Button type="button" aria-label="Next photo" onClick={(e) => { e.stopPropagation(); onNext(); }} render={({ className: _cls, ...props }) => <Button {...props} className="photo-nav-btn photo-nav-next" variant="ghost" size="md" iconOnly touchTarget />}><HudNextIcon /></Toolbar.Button>
       </Toolbar.Root>
     </div>
   );
@@ -469,7 +460,7 @@ export function PhotoCarouselWidget({ id }: WidgetComponentProps) {
   const showAlbumName = (Array.isArray(config?.albums) && config.albums.length > 1) || hasMultiplePhotoAlbums(photos);
 
   return (
-    <div ref={rootRef} className="widget-photo-carousel dither relative flex-1 w-full h-full min-h-0 overflow-hidden p-0 bg-surface border-0 rounded-lg shadow-none box-border select-none" data-fit={active.renderFit} data-has-backdrop={hasBackdrop ? 'true' : 'false'}>
+    <div ref={rootRef} className="widget-photo-carousel dither relative flex-1 w-full h-full min-h-0 min-w-0 overflow-hidden p-0 bg-surface border-0 rounded-lg shadow-none box-border select-none" data-fit={active.renderFit} data-has-backdrop={hasBackdrop ? 'true' : 'false'}>
       {!hasLoaded ? (
         <PhotoCarouselLoading />
       ) : photos.length === 0 ? (
