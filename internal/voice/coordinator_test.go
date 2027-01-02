@@ -8,20 +8,10 @@ import (
 	"time"
 
 	"github.com/azylman/mirrormere/internal/events"
+	"github.com/azylman/mirrormere/internal/testutil/eventstest"
 )
 
-type mockSink struct {
-	mu   sync.Mutex
-	last *events.VoiceStateData
-}
-
-func (m *mockSink) SetVoiceState(state *events.VoiceStateData) {
-	m.mu.Lock()
-	m.last = state
-	m.mu.Unlock()
-}
-
-func runValidStateTransitions(t *testing.T, c *Coordinator, sink *mockSink, sub <-chan *events.Event) {
+func runValidStateTransitions(t *testing.T, c *Coordinator, sink *eventstest.StateSink, sub <-chan *events.Event) {
 	t.Helper()
 	for _, tc := range []struct {
 		state                             string
@@ -36,7 +26,8 @@ func runValidStateTransitions(t *testing.T, c *Coordinator, sink *mockSink, sub 
 		{StateError, nil, nil, nil, new("network error")},
 	} {
 		st, err := c.SetFullState(tc.state, tc.transcript, tc.reply, tc.engine, tc.status)
-		if !IsValidState(tc.state) || err != nil || st.State != tc.state || sink.last == nil || sink.last.State != tc.state {
+		last := sink.VoiceState()
+		if !IsValidState(tc.state) || err != nil || st.State != tc.state || last == nil || last.State != tc.state {
 			t.Fatalf("SetFullState(%s): err=%v state=%s", tc.state, err, st.State)
 		}
 		select {
@@ -84,12 +75,12 @@ func assertIdleResetFromActiveStates(t *testing.T) {
 
 func TestCoordinator_StateAndStatusTransitions(t *testing.T) {
 	t.Parallel()
-	sinkInit := &mockSink{}
-	if st := NewCoordinator(nil, sinkInit).GetState(); st.State != StateIdle || st.Transcript != nil || sinkInit.last == nil || sinkInit.last.State != StateIdle {
-		t.Fatalf("expected initial idle state, got %+v sink=%+v", st, sinkInit.last)
+	sinkInit := &eventstest.StateSink{}
+	if st := NewCoordinator(nil, sinkInit).GetState(); st.State != StateIdle || st.Transcript != nil || sinkInit.VoiceState() == nil || sinkInit.VoiceState().State != StateIdle {
+		t.Fatalf("expected initial idle state, got %+v sink=%+v", st, sinkInit.VoiceState())
 	}
 
-	sink := &mockSink{}
+	sink := &eventstest.StateSink{}
 	hub := events.NewHub(events.HubConfig{RingCapacity: 10, RingTTL: time.Minute}, nil, nil)
 	t.Cleanup(hub.Close)
 	subCtx := t.Context()

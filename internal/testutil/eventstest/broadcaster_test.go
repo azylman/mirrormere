@@ -63,3 +63,31 @@ func TestBroadcaster(t *testing.T) {
 		})
 	}
 }
+
+func TestStateSink(t *testing.T) {
+	t.Parallel()
+	var sink eventstest.StateSink
+	if sink.AudioState() != nil || sink.VoiceState() != nil || sink.VideoState() != nil {
+		t.Fatal("expected zero StateSink to return nil snapshots")
+	}
+
+	sink.SetAudioState(&events.AudioStateData{Volume: 40, Muted: true})
+	sink.SetVoiceState(&events.VoiceStateData{State: "listening"})
+	sink.SetVideoState(&events.VideoStateData{Mode: "video"})
+
+	a, v, vid := sink.AudioState(), sink.VoiceState(), sink.VideoState()
+	if a == nil || a.Volume != 40 || !a.Muted || v == nil || v.State != "listening" || vid == nil || vid.Mode != "video" {
+		t.Fatalf("unexpected snapshots: audio=%+v voice=%+v video=%+v", a, v, vid)
+	}
+	a.Volume = 99
+	if sink.AudioState().Volume != 40 {
+		t.Fatal("AudioState must return a defensive copy")
+	}
+
+	sink.SetAudioState(nil)
+	sink.SetVoiceState(nil)
+	sink.SetVideoState(nil)
+	if sink.AudioState() != nil || sink.VoiceState() != nil || sink.VideoState() != nil {
+		t.Fatal("expected nil snapshots after clearing StateSink")
+	}
+}

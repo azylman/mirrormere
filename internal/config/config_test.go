@@ -211,101 +211,106 @@ func TestParseConfig_ValidationErrors(t *testing.T) {
 	}
 }
 
-type validConfigCase struct {
-	name, yaml                                                                  string
-	wantWeatherUnits, wantMethod, wantRemoteURL, wantVideoStream                string
-	wantLocName, wantThemeMode, wantForecastLoc                                 string
-	wantWeatherInterval, wantChatMax                                            int
-	wantHideCursor, wantVoiceHub, wantSpeakerID, wantFastPath, wantVideoEnabled bool
-	wantChatTTL                                                                 time.Duration
-	wantLat                                                                     float64
-}
-
-func assertValidConfigResult(t *testing.T, cfg *config.Config, tc validConfigCase) {
-	t.Helper()
-	assertConfigDisplayProps(t, cfg, tc)
-	assertConfigVoiceAndChatProps(t, cfg, tc)
-	assertConfigLocationAndThemeProps(t, cfg, tc)
-}
-
-func assertConfigDisplayProps(t *testing.T, cfg *config.Config, tc validConfigCase) {
-	t.Helper()
-	if tc.wantWeatherUnits != "" && cfg.Display.Header.Weather != nil {
-		assertEq(t, "weather units", cfg.Display.Header.Weather.Units, tc.wantWeatherUnits)
-	}
-	if tc.wantWeatherInterval != 0 && cfg.Display.Header.Weather != nil {
-		assertEq(t, "weather interval", cfg.Display.Header.Weather.GetRefreshIntervalSeconds(), tc.wantWeatherInterval)
-	}
-	if tc.wantMethod != "" && len(cfg.Display.Widgets) > 0 {
-		assertEq(t, "widget method", cfg.Display.Widgets[0].Method, tc.wantMethod)
-	}
-	if tc.wantHideCursor {
-		assertEq(t, "hide cursor", cfg.Display.HideCursor, true)
-	}
-	if tc.wantRemoteURL != "" {
-		assertEq(t, "remote url", cfg.Display.RemoteURL, tc.wantRemoteURL)
-	}
-}
-
-func assertConfigVoiceAndChatProps(t *testing.T, cfg *config.Config, tc validConfigCase) {
-	t.Helper()
-	if tc.wantVoiceHub {
-		assertEq(t, "voice hub", cfg.VoiceHub.IsEnabled(), true)
-	}
-	if tc.wantFastPath {
-		assertEq(t, "fast path", cfg.VoiceHub != nil && cfg.VoiceHub.FastPath.IsEnabled(), true)
-	}
-	if tc.wantSpeakerID {
-		assertEq(t, "speaker id", cfg.VoiceHub != nil && cfg.VoiceHub.SpeakerID.IsEnabled(), true)
-	}
-	if tc.wantVideoEnabled {
-		assertEq(t, "video enabled", cfg.Display.Header.Video != nil && cfg.Display.Header.Video.IsEnabled(), true)
-	}
-	if tc.wantVideoStream != "" && cfg.Display.Header.Video != nil {
-		assertEq(t, "video stream", cfg.Display.Header.Video.GetStreamID(), tc.wantVideoStream)
-	}
-	if tc.wantChatTTL != 0 {
-		assertEq(t, "chat ttl", cfg.ChatLog.GetTTL(), tc.wantChatTTL)
-	}
-	if tc.wantChatMax != 0 {
-		assertEq(t, "chat max", cfg.ChatLog.GetMaxMessagesPerNode(), tc.wantChatMax)
-	}
-}
-
-func assertConfigLocationAndThemeProps(t *testing.T, cfg *config.Config, tc validConfigCase) {
-	t.Helper()
-	if tc.wantLocName != "" && cfg.GetLocationConfig() != nil {
-		assertEq(t, "loc name", cfg.GetLocationConfig().Name, tc.wantLocName)
-	}
-	if tc.wantLat != 0 && cfg.GetLocationConfig() != nil {
-		assertEq(t, "latitude", cfg.GetLocationConfig().GetLatitude(), tc.wantLat)
-	}
-	if tc.wantThemeMode != "" && cfg.Display.Theme != nil {
-		assertEq(t, "theme mode", cfg.Display.Theme.GetMode(), tc.wantThemeMode)
-	}
-	if tc.wantForecastLoc != "" {
-		for _, w := range cfg.Display.Widgets {
-			if w.Type == "weather-forecast" && w.Config != nil {
-				assertEq(t, "forecast loc", testutil.As[string](t, w.Config["location_name"]), tc.wantForecastLoc)
-			}
-		}
-	}
-}
-
-func TestParseConfig_ValidConfigsAndDefaults(t *testing.T) {
+func TestParseConfig_ValidDisplayConfigs(t *testing.T) {
 	t.Parallel()
 
-	tests := []validConfigCase{
+	tests := []struct {
+		name, yaml                   string
+		wantWeatherUnits, wantMethod string
+		wantRemoteURL                string
+		wantWeatherInterval          int
+		wantHideCursor               bool
+	}{
 		{name: "comment interpolation allowed", yaml: "# ${VAR} in comment is allowed\n" + withBaseYAML("")},
 		{name: "portrait 3x6 grid valid", yaml: "timezone: UTC\ndisplay:\n  grid:\n    columns: 3\n    rows: 6\n  widgets:\n    - id: w1\n      type: spacer\n      dimensions: [3, 6]\n"},
 		{name: "header weather metric and omitted refresh interval", yaml: withBaseYAML("  header:\n    weather:\n      units: metric\n"), wantWeatherUnits: "metric", wantWeatherInterval: 900},
 		{name: "widget http method get normalization", yaml: "timezone: UTC\ndisplay:\n  widgets:\n    - id: w1\n      type: spacer\n      method: get\n", wantMethod: "GET"},
 		{name: "widget default method POST with endpoint", yaml: "timezone: UTC\ndisplay:\n  widgets:\n    - id: w1\n      type: spacer\n      endpoint: http://example.com/api\n", wantMethod: "POST"},
 		{name: "hide_cursor and remote_url", yaml: withBaseYAML("  hide_cursor: true\n  remote_url: http://localhost:8080/display\n"), wantHideCursor: true, wantRemoteURL: "http://localhost:8080/display"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			cfg, err := parseConfig(tc.yaml, mockGetenv(nil))
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tc.wantWeatherUnits != "" && cfg.Display.Header.Weather != nil {
+				assertEq(t, "weather units", cfg.Display.Header.Weather.Units, tc.wantWeatherUnits)
+			}
+			if tc.wantWeatherInterval != 0 && cfg.Display.Header.Weather != nil {
+				assertEq(t, "weather interval", cfg.Display.Header.Weather.GetRefreshIntervalSeconds(), tc.wantWeatherInterval)
+			}
+			if tc.wantMethod != "" && len(cfg.Display.Widgets) > 0 {
+				assertEq(t, "widget method", cfg.Display.Widgets[0].Method, tc.wantMethod)
+			}
+			if tc.wantHideCursor {
+				assertEq(t, "hide cursor", cfg.Display.HideCursor, true)
+			}
+			if tc.wantRemoteURL != "" {
+				assertEq(t, "remote url", cfg.Display.RemoteURL, tc.wantRemoteURL)
+			}
+		})
+	}
+}
+
+func TestParseConfig_ValidVoiceVideoAndChatConfigs(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, yaml                                                  string
+		wantVideoStream                                             string
+		wantChatMax                                                 int
+		wantVoiceHub, wantSpeakerID, wantFastPath, wantVideoEnabled bool
+		wantChatTTL                                                 time.Duration
+	}{
 		{name: "voice hub speaker id and fast path valid", yaml: withBaseYAML("voice_hub:\n  enabled: true\n  fast_path:\n    url: http://127.0.0.1:8000/intent\n  speaker_id:\n    embed_url: http://127.0.0.1:8080/embed\n    model: ecapa\n    speakers:\n      - id: mike\n        embedding: [1.0, 0.0]\n"), wantVoiceHub: true, wantFastPath: true, wantSpeakerID: true},
 		{name: "header video valid config", yaml: withBaseYAML("  header:\n    video:\n      enabled: true\n      stream_id: frontdoor\n      type: webrtc\n"), wantVideoEnabled: true, wantVideoStream: "frontdoor"},
 		{name: "chat log defaults when omitted", yaml: withBaseYAML(""), wantChatTTL: 20 * time.Minute, wantChatMax: 50},
 		{name: "chat log custom values", yaml: withBaseYAML("chat_log:\n  ttl_minutes: 5\n  max_messages_per_node: 12\n"), wantChatTTL: 5 * time.Minute, wantChatMax: 12},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			cfg, err := parseConfig(tc.yaml, mockGetenv(nil))
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tc.wantVoiceHub {
+				assertEq(t, "voice hub", cfg.VoiceHub.IsEnabled(), true)
+			}
+			if tc.wantFastPath {
+				assertEq(t, "fast path", cfg.VoiceHub != nil && cfg.VoiceHub.FastPath.IsEnabled(), true)
+			}
+			if tc.wantSpeakerID {
+				assertEq(t, "speaker id", cfg.VoiceHub != nil && cfg.VoiceHub.SpeakerID.IsEnabled(), true)
+			}
+			if tc.wantVideoEnabled {
+				assertEq(t, "video enabled", cfg.Display.Header.Video != nil && cfg.Display.Header.Video.IsEnabled(), true)
+			}
+			if tc.wantVideoStream != "" && cfg.Display.Header.Video != nil {
+				assertEq(t, "video stream", cfg.Display.Header.Video.GetStreamID(), tc.wantVideoStream)
+			}
+			if tc.wantChatTTL != 0 {
+				assertEq(t, "chat ttl", cfg.ChatLog.GetTTL(), tc.wantChatTTL)
+			}
+			if tc.wantChatMax != 0 {
+				assertEq(t, "chat max", cfg.ChatLog.GetMaxMessagesPerNode(), tc.wantChatMax)
+			}
+		})
+	}
+}
+
+func TestParseConfig_ValidLocationAndThemeConfigs(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, yaml                                  string
+		wantLocName, wantThemeMode, wantForecastLoc string
+		wantLat                                     float64
+	}{
 		{name: "location and theme propagation", yaml: locationPropagateYAML, wantLocName: "Alpha Hills", wantLat: 45.5051, wantThemeMode: "auto", wantForecastLoc: "Alpha Hills"},
 		{name: "empty theme mode defaults to day", yaml: withBaseYAML("  theme:\n    mode: \"\"\n"), wantThemeMode: "day"},
 	}
@@ -317,7 +322,22 @@ func TestParseConfig_ValidConfigsAndDefaults(t *testing.T) {
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
-			assertValidConfigResult(t, cfg, tc)
+			if tc.wantLocName != "" && cfg.GetLocationConfig() != nil {
+				assertEq(t, "loc name", cfg.GetLocationConfig().Name, tc.wantLocName)
+			}
+			if tc.wantLat != 0 && cfg.GetLocationConfig() != nil {
+				assertEq(t, "latitude", cfg.GetLocationConfig().GetLatitude(), tc.wantLat)
+			}
+			if tc.wantThemeMode != "" && cfg.Display.Theme != nil {
+				assertEq(t, "theme mode", cfg.Display.Theme.GetMode(), tc.wantThemeMode)
+			}
+			if tc.wantForecastLoc != "" {
+				for _, w := range cfg.Display.Widgets {
+					if w.Type == "weather-forecast" && w.Config != nil {
+						assertEq(t, "forecast loc", testutil.As[string](t, w.Config["location_name"]), tc.wantForecastLoc)
+					}
+				}
+			}
 		})
 	}
 }

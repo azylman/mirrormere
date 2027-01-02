@@ -12,6 +12,7 @@ import (
 
 	"github.com/azylman/mirrormere/internal/events"
 	"github.com/azylman/mirrormere/internal/testutil"
+	"github.com/azylman/mirrormere/internal/testutil/eventstest"
 )
 
 func WithHTTPClient(client *http.Client) CoordinatorOption {
@@ -87,17 +88,6 @@ func (f *mockTimerFactory) fireDuration(d time.Duration) {
 	}
 }
 
-type mockSink struct {
-	mu    sync.Mutex
-	state *events.VideoStateData
-}
-
-func (s *mockSink) SetVideoState(st *events.VideoStateData) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.state = st
-}
-
 func mkStream(id, url, sType, prio string, timeout int) VideoStream {
 	return VideoStream{ID: id, StreamURL: url, Type: sType, Priority: prio, TimeoutSeconds: timeout}
 }
@@ -131,7 +121,7 @@ func mustUpdatePlayerState(t *testing.T, coord *Coordinator, id string, update V
 
 func TestCoordinator_InitAndClose(t *testing.T) {
 	t.Parallel()
-	sink := &mockSink{}
+	sink := &eventstest.StateSink{}
 	hub := events.NewHub(events.HubConfig{}, nil, nil)
 	t.Cleanup(hub.Close)
 	coord := NewCoordinator(hub, WithSink(sink))
@@ -140,8 +130,8 @@ func TestCoordinator_InitAndClose(t *testing.T) {
 	if st := coord.GetState(); st.Mode != ModeWidgets || st.Primary != nil || st.Pip != nil {
 		t.Fatalf("unexpected init state: %+v", st)
 	}
-	if sink.state == nil || sink.state.Mode != ModeWidgets {
-		t.Fatalf("unexpected seeded sink: %+v", sink.state)
+	if sink.VideoState() == nil || sink.VideoState().Mode != ModeWidgets {
+		t.Fatalf("unexpected seeded sink: %+v", sink.VideoState())
 	}
 	coord.Close()
 	if _, err := coord.UpdatePlayerState("c", VideoStream{PlayerState: PlayerStatePlaying}); !errors.Is(err, ErrStreamNotFound) {
@@ -321,7 +311,7 @@ func assertMovieMetadataTransitions(t *testing.T, coord *Coordinator) {
 func TestCoordinator_PriorityStackAndTimers(t *testing.T) {
 	t.Parallel()
 	tf := &mockTimerFactory{}
-	sink := &mockSink{}
+	sink := &eventstest.StateSink{}
 	hub := events.NewHub(events.HubConfig{}, nil, nil)
 	defer hub.Close()
 	subCtx, subCancel := context.WithCancel(context.Background())
@@ -654,7 +644,7 @@ func assertStackIDsAndMute(t *testing.T, st VideoState, wantIDs ...string) {
 func TestCoordinator_TempStreamStackingAndEviction(t *testing.T) {
 	t.Parallel()
 	tf := &mockTimerFactory{}
-	sink := &mockSink{}
+	sink := &eventstest.StateSink{}
 	coord := NewCoordinator(nil, WithSink(sink), WithTimerFunc(tf.TimerFunc))
 	t.Cleanup(coord.Close)
 
@@ -790,7 +780,7 @@ func assertTimerStoppedState(t *testing.T, tf *mockTimerFactory, d time.Duration
 func TestCoordinator_PersistentArrivalDuringTempStack(t *testing.T) {
 	t.Parallel()
 	tf := &mockTimerFactory{}
-	sink := &mockSink{}
+	sink := &eventstest.StateSink{}
 	coord := NewCoordinator(nil, WithSink(sink), WithTimerFunc(tf.TimerFunc))
 	t.Cleanup(coord.Close)
 
@@ -806,10 +796,7 @@ func TestCoordinator_PersistentArrivalDuringTempStack(t *testing.T) {
 	if _, hasStreams := decodeVideoStateMap(t, st)["streams"]; hasStreams {
 		t.Fatal("expected streams omitted in JSON when persistent primary is active")
 	}
-	sink.mu.Lock()
-	sinkStreams := sink.state.Streams
-	sink.mu.Unlock()
-	if sinkStreams != nil {
+	if sinkStreams := sink.VideoState().Streams; sinkStreams != nil {
 		t.Fatalf("expected sink VideoStateData.Streams == nil in persistent mode, got: %+v", sinkStreams)
 	}
 	assertTimerStoppedState(t, tf, 11*time.Second, true)
