@@ -599,7 +599,7 @@ describe('LiveViewWidget component', () => {
     expect(pcCapture.last).toBeNull();
   });
 
-  it.each(['ice', 'sdp-fetch', 'sdp-text', 'set-remote'] as const)('closes RTCPeerConnection and aborts continuation if unmounted during %s', async (stage) => {
+  it.each(['ice', 'sdp-fetch', 'sdp-text', 'set-remote'] as const)('closes RTCPeerConnection and aborts continuation if stopped during %s', async (stage) => {
     if (stage === 'ice') {
       pcCapture = stubPeerConnection((pc) => { pc.iceGatheringState = 'gathering'; });
     }
@@ -615,7 +615,7 @@ describe('LiveViewWidget component', () => {
     }
 
     seedLiveView({ stream_url: WEBRTC_URL, stream_type: 'webrtc' });
-    const { container, unmount } = renderWidget(LiveViewWidget, WIDGET_ID, 'live-view');
+    const { container, rerender, unmount } = renderWidget(LiveViewWidget, WIDGET_ID, 'live-view');
     const video = container.querySelector('video.live-view-media') as HTMLVideoElement;
     const playSpy = vi.spyOn(video, 'play').mockResolvedValue(undefined);
     await vi.waitFor(() => { expect(pcCapture.last).not.toBeNull(); });
@@ -630,7 +630,12 @@ describe('LiveViewWidget component', () => {
       await vi.waitFor(() => { expect(pending.resolve).not.toBeNull(); });
     }
 
-    unmount();
+    if (stage === 'set-remote') {
+      // Deactivate while keeping <video> mounted so videoRef.current stays live and only isStale() suppresses play().
+      rerender(liveViewPane(false));
+    } else {
+      unmount();
+    }
     expect(pc.closed).toBe(true);
     await act(async () => {
       pending.resolve?.();
@@ -642,6 +647,7 @@ describe('LiveViewWidget component', () => {
     } else if (stage === 'sdp-fetch' || stage === 'sdp-text') {
       expect(setRemoteSpy).not.toHaveBeenCalled();
     } else {
+      expect(container.querySelector('video.live-view-media')).toBe(video);
       expect(playSpy).not.toHaveBeenCalled();
     }
   });
