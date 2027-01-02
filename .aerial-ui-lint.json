@@ -9,7 +9,9 @@
     ".cf-event-solid-bg",
     ".cf-event-edge-bg",
     ".cf-event-fg",
-    ".cf-event-tinted"
+    ".cf-event-tinted",
+    "&.cf-event-multi-owner-surface",
+    ".cf-event-owner-segment"
   ],
   "allowedCssVars": [
     "--cf-owner-color",

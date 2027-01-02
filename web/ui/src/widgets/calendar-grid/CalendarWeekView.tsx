@@ -21,12 +21,28 @@ import { computeNowIndicatorPct, formatFullDateLabel, resolveConfiguredSpecialDa
 import type {
   CollapsedHoursGap,
   FamilyDay,
+  FamilyDayEvent,
   FamilyEvent,
   FamilyMember,
   FamilySpanEvent,
   FamilyViewModel,
   ViewMode,
 } from './types';
+
+// Returns % distance from ev.top_pct to the next horizontally overlapping event, or null if none.
+function nextSameLaneTopGapPct(ev: FamilyDayEvent, dayEvents: FamilyDayEvent[]): number | null {
+  const evRight = ev.left_pct + ev.width_pct;
+  const evBottom = ev.top_pct + ev.height_pct;
+  let minGap: number | null = null;
+  for (const other of dayEvents) {
+    if (other.id === ev.id) continue;
+    const overlapsX = other.left_pct < evRight && ev.left_pct < other.left_pct + other.width_pct;
+    if (!overlapsX || other.top_pct < evBottom - 0.01) continue;
+    const gap = Math.round((other.top_pct - ev.top_pct) * 100) / 100;
+    if (minGap === null || gap < minGap) minGap = gap;
+  }
+  return minGap;
+}
 
 function inferTimeFormat(weekVM?: FamilyViewModel): string | undefined {
   if (weekVM?.time_format) return weekVM.time_format;
@@ -188,7 +204,7 @@ export function CalendarWeekView({
     weekVM?.timeline_markers?.length || weekVM?.hour_markers?.length
   );
   const inferredTimeFormat = inferTimeFormat(weekVM);
-  const marginLeftClass = hasTimelineMarkers ? 'ml-9' : undefined;
+  const marginLeftClass = hasTimelineMarkers ? 'ml-7.5' : undefined;
   const weekGridColClass = hasTimelineMarkers ? 'col-start-2' : 'col-start-1';
   const collapsedGaps: CollapsedHoursGap[] = weekVM?.collapsed_gaps ?? [];
   const canSelectDay = activeView === 'week' || activeView === '5day';
@@ -213,15 +229,15 @@ export function CalendarWeekView({
             marginLeftClass={marginLeftClass} onOpenModal={onOpenModal}
           />
           <div
-            className="cf-week-body grid flex-1 min-h-0 gap-x-1 relative"
+            className="cf-week-body grid flex-1 min-h-0 gap-x-0.5 relative"
             style={{
-              gridTemplateColumns: hasTimelineMarkers ? '2rem minmax(0, 1fr)' : 'minmax(0, 1fr)',
+              gridTemplateColumns: hasTimelineMarkers ? '1.75rem minmax(0, 1fr)' : 'minmax(0, 1fr)',
               gridTemplateRows: 'auto minmax(0, 1fr)',
             }}
           >
             {hasTimelineMarkers ? <CalendarTimelineAxis weekVM={weekVM} timeFormat={inferredTimeFormat} /> : null}
             <div
-              className={`cf-week-grid row-start-1 row-span-2 ${weekGridColClass} grid grid-rows-subgrid gap-x-1 min-h-0`}
+              className={`cf-week-grid row-start-1 row-span-2 ${weekGridColClass} grid grid-rows-subgrid gap-x-0.5 min-h-0`}
               style={{ gridTemplateColumns: `repeat(${daysToRender.length}, minmax(0, 1fr))` }}
             >
               {daysToRender.map((day) => {
@@ -267,7 +283,7 @@ export function CalendarWeekView({
                   <section
                     key={day.date}
                     aria-label={fullDateLabel}
-                    className={`cf-day row-start-1 row-span-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid min-w-0 min-h-0 px-0.5 py-0.5 border-0 shadow-none overflow-hidden relative ${daySurfaceClass}${
+                    className={`cf-day row-start-1 row-span-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid min-w-0 min-h-0 px-0 py-0.5 border-0 shadow-none overflow-hidden relative ${daySurfaceClass}${
                       day.is_weekend ? ' cf-weekend' : ''
                     }${specialClass}`}
                     data-date={day.date}
@@ -321,11 +337,12 @@ export function CalendarWeekView({
                       {day.is_today && (
                         <CalendarNowIndicator activeView={activeView} weekVM={weekVM} />
                       )}
-                      {day.events?.map((ev) => (
+                      {day.events?.map((ev, _, dayEvents) => (
                         <CalendarDayEventCard
                           key={ev.id} ev={ev} dayDate={day.date} members={members}
                           inferredTimeFormat={inferredTimeFormat} onOpenModal={onOpenModal}
                           eventFlair={eventFlair}
+                          nextEventGapPct={nextSameLaneTopGapPct(ev, dayEvents)}
                         />
                       ))}
                     </div>
