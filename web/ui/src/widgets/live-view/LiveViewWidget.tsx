@@ -442,14 +442,14 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
 
   // Keep bg-media-stage on the viewport so fit: contain letterbox stays dark in both Card and div modes without overriding Card surface classes.
   const viewport = (
-    <div className="live-view-viewport absolute inset-0 isolate flex h-full w-full items-center justify-center overflow-hidden bg-media-stage">
+    <div className="live-view-viewport absolute inset-0 isolate flex h-full w-full min-w-0 items-center justify-center overflow-hidden bg-media-stage">
       <img ref={imgRef} className={`live-view-mjpeg absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`} alt={title} src={cachedSnapshotUrl ?? undefined} style={showImg ? undefined : { display: 'none' }} />
-      <video ref={videoRef} className={`live-view-media absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`} autoPlay playsInline muted poster={posterUrl || undefined} style={videoStyle} />
-      <Badge tone="media" className="live-view-badge pointer-events-none absolute left-2 top-2">
-        <StatusDot tone="ok" className="live-view-dot" />
-        <span className="live-view-title">{title}</span>
+      <video ref={videoRef} className={`live-view-media absolute inset-0 w-full h-full block ${fit === 'cover' ? 'object-cover' : 'object-contain'}`} aria-label={title || 'Live view'} autoPlay playsInline muted poster={posterUrl || undefined} style={videoStyle} />
+      <Badge tone="media" className="live-view-badge pointer-events-none absolute left-2 top-2 max-w-[calc(100%-1rem)] overflow-hidden">
+        <StatusDot tone="ok" className="live-view-dot shrink-0" />
+        <span className="live-view-title min-w-0 truncate">{title}</span>
       </Badge>
-      <div className={`live-view-spinner pointer-events-none absolute inset-0 z-[var(--ae-z-sticky)] items-center justify-center bg-media-scrim text-media-ink ${isLoading ? 'flex' : 'hidden'}`}>
+      <div role="status" aria-live="polite" aria-label="Opening live view" className={`live-view-spinner pointer-events-none absolute inset-0 z-[var(--ae-z-sticky)] items-center justify-center bg-media-scrim text-media-ink [html[data-visible='false']_&_svg]:[animation-play-state:paused] [html[data-motion='reduced']_&_svg]:[animation:none] ${isLoading ? 'flex' : 'hidden'}`}>
         <Spinner size="md" />
       </div>
     </div>
@@ -457,14 +457,14 @@ export function LiveViewWidget({ id }: WidgetComponentProps) {
 
   if (expandOnClick) {
     return (
-      <Card padding="none" variant="recessed" interactive className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden select-none${isLoading ? ' loading' : ''}`} render={<button ref={rootRef as React.RefObject<HTMLButtonElement | null>} type="button" aria-label={title ? `Expand ${title}` : 'Expand live view'} data-fit={fit} data-expand="true" onPointerDown={handlePointerDown} onPointerUp={handlePointerUp} onClick={handleClick} />}>
+      <Card padding="none" variant="recessed" interactive className={`widget-live-view relative flex-1 w-full h-full min-h-0 min-w-0 overflow-hidden select-none${isLoading ? ' loading' : ''}`} render={<button ref={rootRef as React.RefObject<HTMLButtonElement | null>} type="button" className="touch-manipulation" aria-label={title ? `Expand ${title}` : 'Expand live view'} data-fit={fit} data-expand="true" onPointerDown={handlePointerDown} onPointerUp={handlePointerUp} onClick={handleClick} />}>
         {viewport}
       </Card>
     );
   }
 
   return (
-    <Card ref={rootRef as React.RefObject<HTMLDivElement | null>} padding="none" variant="recessed" className={`widget-live-view relative flex-1 w-full h-full min-h-0 overflow-hidden select-none${isLoading ? ' loading' : ''}`} data-fit={fit} data-expand="false">
+    <Card ref={rootRef as React.RefObject<HTMLDivElement | null>} padding="none" variant="recessed" className={`widget-live-view relative flex-1 w-full h-full min-h-0 min-w-0 overflow-hidden select-none${isLoading ? ' loading' : ''}`} data-fit={fit} data-expand="false">
       {viewport}
     </Card>
   );

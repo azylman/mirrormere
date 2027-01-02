@@ -321,6 +321,7 @@ describe('PlexRecentWidget', () => {
     expect(seerrModal?.classList.contains('open')).toBe(true);
 
     const seerrInput = document.querySelector('#seerr-input') as HTMLInputElement;
+    expect(seerrInput.getAttribute('aria-label')).toBe('Search Seerr for a movie or TV show');
     fireEvent.change(seerrInput, { target: { value: 'Batman' } });
     expect(seerrInput.value).toBe('Batman');
 

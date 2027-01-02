@@ -189,8 +189,9 @@ describe('YtMusicWidget', () => {
     expect(itemAt(spkButtons, 0).textContent).toContain('This Device');
     expect(itemAt(spkButtons, 1).textContent).toContain('Living Room');
     expect(itemAt(spkButtons, 1).getAttribute('aria-pressed')).toBe('true');
-    // Speaker toggle button
+    // Speaker toggle button uses its dynamic visible label instead of a static aria-label
     const spkToggle = container.querySelector('#speaker-toggle-btn');
+    expect(spkToggle?.getAttribute('aria-label')).toBeNull();
     expect(spkToggle?.textContent).toContain('Play on This Device');
     // Mini player deck
     const npTitle = container.querySelector('#np-title');
