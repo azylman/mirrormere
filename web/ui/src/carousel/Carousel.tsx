@@ -185,7 +185,7 @@ export function Carousel({ hidden }: CarouselProps = {}) {
         className={isHidden ? 'carousel-viewport is-hidden relative hidden min-h-0 w-full flex-1 overflow-clip' : 'carousel-viewport relative min-h-0 w-full flex-1 overflow-clip'}
         style={isHidden ? { display: 'none' } : undefined}
       >
-        <div ref={trackRef} className="carousel-track absolute inset-0 touch-pan-y will-change-transform motion-reduce:animate-none motion-reduce:transition-none">
+        <div ref={trackRef} className="carousel-track absolute inset-0 touch-pan-y will-change-transform motion-reduce:animate-none motion-reduce:transition-none [[data-motion=reduced]_&]:animate-none [[data-motion=reduced]_&]:transition-none">
           {panes.map((pane) => (
             <Screen
               key={paneKey(pane)}
