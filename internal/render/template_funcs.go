@@ -321,7 +321,7 @@ func WeatherIcon(args ...any) template.HTML {
 	}
 
 	pathHTML := weatherIconPath(token)
-	return template.HTML(fmt.Sprintf(`<svg width="%d" height="%d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mm-weather-icon mm-icon-%s">%s</svg>`, size, size, template.HTMLEscapeString(token), pathHTML)) //nolint:gosec // G203: token is escaped and pathHTML comes from a fixed icon table
+	return template.HTML(fmt.Sprintf(`<svg width="%d" height="%d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="mm-weather-icon mm-icon-%s">%s</svg>`, size, size, template.HTMLEscapeString(token), pathHTML)) //nolint:gosec // G203: token is escaped and pathHTML comes from a fixed icon table
 }
 
 type hourlyPoint struct {
@@ -510,7 +510,7 @@ func WeatherHourlyGraph(args ...any) template.HTML {
 	var sb strings.Builder
 	sb.Grow(4096)
 
-	fmt.Fprintf(&sb, `<svg class="weather-hourly-graph" viewBox="0 0 %.1f %.1f" width="100%%" height="100%%" overflow="visible">`,
+	fmt.Fprintf(&sb, `<svg class="weather-hourly-graph" role="img" aria-label="Hourly weather forecast" viewBox="0 0 %.1f %.1f" width="100%%" height="100%%" overflow="visible">`,
 		totalWidth, svgHeight)
 
 	fmt.Fprintf(&sb, `<defs><linearGradient id="%s" x1="0" y1="0" x2="0" y2="1">`+
