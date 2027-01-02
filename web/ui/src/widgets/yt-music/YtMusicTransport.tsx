@@ -41,7 +41,7 @@ export function YtMusicTransport({
   const isPlaying = np.state === 'playing';
   return (
     <>
-      <div className="transport flex shrink-0 items-center gap-2">
+      <div className="transport flex min-w-0 shrink-0 flex-wrap items-center justify-center gap-2">
         <Toggle
           type="button"
           variant="segmented"
@@ -63,6 +63,7 @@ export function YtMusicTransport({
           type="button"
           variant="primary"
           size="md"
+          iconOnly
           touchTarget
           className="ctrl-btn"
           id="btn-play"
@@ -79,7 +80,7 @@ export function YtMusicTransport({
           <YtMusicStopIcon />
         </Button>
       </div>
-      <div className="vol-wrap flex w-36 shrink-0 items-center gap-1.5" data-prevent-screen-swipe="">
+      <div className="vol-wrap flex min-w-0 max-w-36 flex-1 items-center gap-1.5 sm:w-36 sm:flex-none" data-prevent-screen-swipe="">
         <Text as="span" tone="muted" className="inline-flex items-center" aria-hidden="true">
           <YtMusicSpeakerIcon />
         </Text>

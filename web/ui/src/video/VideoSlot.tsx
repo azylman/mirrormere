@@ -69,6 +69,11 @@ function getAccessibleTileName(tileLabel: string | undefined, stream: VideoSourc
   return tileLabel || stream?.id || id;
 }
 
+function getMediaLabel(stream: VideoSource): string {
+  const title = stream.title?.trim();
+  return title ? title : `Stream ${stream.id}`;
+}
+
 function useSlotAudioFocus(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   protocol: 'webrtc' | 'hls' | 'mjpeg',
@@ -121,6 +126,7 @@ function TileOverlay({
         <Button
           type="button"
           variant="ghost"
+          touchTarget
           className="video-pip-hit-target absolute inset-0 z-[var(--ae-z-sticky)] size-full touch-manipulation"
           aria-label={`Switch to ${accessibleTileName}`}
           onClick={(e) => {
@@ -133,6 +139,7 @@ function TileOverlay({
         <Button
           type="button"
           variant="ghost"
+          touchTarget
           className="video-multicam-hit-target absolute inset-0 z-[var(--ae-z-sticky)] size-full touch-manipulation"
           aria-label={focusLabel}
           aria-pressed={pressed}
@@ -144,14 +151,14 @@ function TileOverlay({
       ) : null}
       {tileLabel ? (
         <div
-          className="pointer-events-none absolute right-3 bottom-3 left-3 z-[var(--ae-z-header)] flex"
+          className="pointer-events-none absolute right-3 bottom-3 left-3 z-[var(--ae-z-header)] flex min-w-0"
           aria-hidden="true"
         >
           <Badge
             tone="media"
             className="video-tile-badge max-w-full overflow-hidden"
           >
-            <span className="truncate">{tileLabel}</span>
+            <span className="min-w-0 truncate">{tileLabel}</span>
           </Badge>
         </div>
       ) : null}
@@ -361,13 +368,15 @@ export function VideoSlot({
     >
       {showSpinner && isPresentationPrimary && (
         <div
-          className={`video-stream-spinner bg-media-scrim pointer-events-none absolute inset-0 z-[var(--ae-z-sticky)] flex flex-col items-center justify-center gap-4 transition-[opacity,visibility] ease-out motion-reduce:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
+          role="status"
+          aria-live="polite"
+          className={`video-stream-spinner bg-media-scrim pointer-events-none absolute inset-0 z-[var(--ae-z-sticky)] flex flex-col items-center justify-center gap-4 transition-[opacity,visibility] ease-out motion-reduce:transition-none [[data-motion=reduced]_&]:transition-none${isFadingOut ? ' fade-out invisible opacity-0' : ''}`}
           aria-label="Waking Stream"
         >
-          <span className="text-accent [html[data-visible='false']_&_svg]:[animation-play-state:paused]">
+          <span className="text-media-ink [html[data-visible='false']_&_svg]:[animation-play-state:paused] [html[data-motion='reduced']_&_svg]:[animation:none]">
             <Spinner size="md" />
           </span>
-          <Text as="span" size="sm" weight="medium" tone="accent">Waking Stream...</Text>
+          <Text as="span" size="sm" weight="medium" tone="media">Waking Stream...</Text>
         </div>
       )}
 
@@ -375,7 +384,7 @@ export function VideoSlot({
         <img
           ref={imgRef}
           className="video-stream-media block size-full bg-media-stage object-contain"
-          alt={`Stream ${stream.id}`}
+          alt={getMediaLabel(stream)}
           src={stream.stream_url}
           onLoad={(e) => {
             dismissSpinner();
@@ -405,6 +414,7 @@ export function VideoSlot({
         <video
           ref={videoRef}
           className={videoClassName}
+          aria-label={getMediaLabel(stream)}
           autoPlay
           playsInline
           muted={!isPresentationPrimary}

@@ -53,60 +53,50 @@ export function HudTransportBar({
 
   return (
     <div
-      className={`video-hud-controls video-hud-bottom-bar absolute inset-x-8 bottom-8 z-[var(--ae-z-sticky)] mx-auto max-w-5xl${isPlaybackActive ? ' block pointer-events-auto' : ' hidden pointer-events-none'}`}
+      className={`video-hud-controls video-hud-bottom-bar absolute inset-x-3 bottom-3 sm:inset-x-8 sm:bottom-8 z-[var(--ae-z-sticky)] mx-auto max-w-5xl${isPlaybackActive ? ' block pointer-events-auto' : ' hidden pointer-events-none'}`}
       id="video-hud-bottom-bar"
       onPointerDown={stopProp}
       onTouchStart={stopProp}
     >
       <Toolbar.Root
         aria-label="Video playback controls"
-        className="w-full justify-center gap-3"
+        className="w-full flex-wrap justify-center gap-2 sm:flex-nowrap sm:gap-3"
       >
-        <Button
+        <Toolbar.Button
           type="button"
-          variant="secondary"
-          size="md"
-          touchTarget
           id="video-hud-cc-btn"
-          className="shrink-0"
           aria-label="Closed Captions"
           title="Closed Captions"
           onClick={onCaptions}
+          render={({ className: _cls, ...props }) => <Button {...props} className="shrink-0" variant="secondary" size="md" touchTarget />}
         >
           CC
-        </Button>
+        </Toolbar.Button>
 
-        <Button
+        <Toolbar.Button
           type="button"
-          variant="secondary"
-          size="md"
-          iconOnly
-          touchTarget
           id="video-hud-prev-btn"
-          className="shrink-0"
           aria-label="Previous Episode"
           title="Previous Episode"
           onClick={onPrevious}
+          render={({ className: _cls, ...props }) => <Button {...props} className="shrink-0" variant="secondary" size="md" iconOnly touchTarget />}
         >
           <HudPrevIcon />
-        </Button>
+        </Toolbar.Button>
 
-        <Button
+        <Toolbar.Button
           type="button"
-          variant="secondary"
-          size="md"
-          touchTarget
           id="video-hud-rewind-btn"
-          className="shrink-0"
           aria-label="Rewind 10 Seconds"
           title="Rewind 10 Seconds"
           onClick={onRewind}
+          render={({ className: _cls, ...props }) => <Button {...props} className="shrink-0" variant="secondary" size="md" touchTarget />}
         >
           <HudRewindIcon /> 10s
-        </Button>
+        </Toolbar.Button>
 
         <div
-          className={`min-w-56 flex-1 items-center justify-between gap-3 px-2${hasProgress ? ' flex' : ' hidden'}`}
+          className={`min-w-0 basis-full sm:basis-auto sm:min-w-56 flex-1 items-center justify-between gap-3 px-2${hasProgress ? ' flex' : ' hidden'}`}
           id="video-hud-progress-container"
         >
           <Text
@@ -118,7 +108,7 @@ export function HudTransportBar({
             mono
             tabular
             id="video-hud-time-current"
-            className="min-w-11"
+            className="min-w-11 shrink-0"
           >
             {currentTimeStr}
           </Text>
@@ -163,40 +153,33 @@ export function HudTransportBar({
             mono
             tabular
             id="video-hud-time-total"
-            className="min-w-11"
+            className="min-w-11 shrink-0"
           >
             {totalTimeStr}
           </Text>
         </div>
 
-        <Button
+        <Toolbar.Button
           type="button"
-          variant="secondary"
-          size="md"
-          touchTarget
           id="video-hud-forward-btn"
-          className="shrink-0"
           aria-label="Fast Forward 10 Seconds"
           title="Fast Forward 10 Seconds"
           onClick={onFastForward}
+          render={({ className: _cls, ...props }) => <Button {...props} className="shrink-0" variant="secondary" size="md" touchTarget />}
         >
           <HudFastForwardIcon /> 10s
-        </Button>
+        </Toolbar.Button>
 
-        <Button
+        <Toolbar.Button
           type="button"
-          variant="secondary"
-          size="md"
-          iconOnly
-          touchTarget
           id="video-hud-next-btn"
-          className="shrink-0"
           aria-label="Next Episode"
           title="Next Episode"
           onClick={onNext}
+          render={({ className: _cls, ...props }) => <Button {...props} className="shrink-0" variant="secondary" size="md" iconOnly touchTarget />}
         >
           <HudNextIcon />
-        </Button>
+        </Toolbar.Button>
       </Toolbar.Root>
     </div>
   );
