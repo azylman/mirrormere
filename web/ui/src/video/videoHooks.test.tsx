@@ -484,6 +484,7 @@ describe('useStreamProgress, formatDuration, and useHudAutoFade', () => {
 describe('video/api helpers', () => {
   it.each([
     [null, 'Live Video'],
+    [{ id: '' } as VideoSource, 'Live Video'],
     [{ id: 'cam1' } as VideoSource, 'Stream: cam1'],
     [{ title: 'Single Title' } as VideoSource, 'Single Title'],
     [{ series: 'Show', title: 'Ep' } as VideoSource, 'Show: Ep'],

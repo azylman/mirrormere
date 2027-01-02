@@ -495,14 +495,18 @@ describe('LiveViewWidget component', () => {
     }
 
     seedLiveView({ stream_url: 'https://cam.example.com/stream' });
-    const { container } = renderWidget(LiveViewWidget, WIDGET_ID, 'live-view');
-    const root = container.querySelector('.widget-live-view')!;
-    const badDown = createEvent.pointerDown(root);
+    const badRender = renderWidget(LiveViewWidget, WIDGET_ID, 'live-view');
+    const badRoot = badRender.container.querySelector('.widget-live-view')!;
+    vi.mocked(globalThis.fetch).mockClear();
+    const badDown = createEvent.pointerDown(badRoot);
     Object.defineProperties(badDown, { clientX: { value: NaN }, clientY: { value: NaN } });
-    fireEvent(root, badDown);
-    const badUp = createEvent.pointerUp(root);
+    fireEvent(badRoot, badDown);
+    const badUp = createEvent.pointerUp(badRoot);
     Object.defineProperties(badUp, { clientX: { value: NaN }, clientY: { value: NaN } });
-    fireEvent(root, badUp);
+    fireEvent(badRoot, badUp);
+    // NaN coordinates fall back to null so handlePointerUp treats the gesture as a tap.
+    expect(globalThis.fetch).toHaveBeenCalledWith('api/video/trigger', expect.anything());
+    expect(badRoot.classList.contains('loading')).toBe(true);
   });
 
   it('waits for ICE gathering completion or 500ms timeout before sending SDP offer', async () => {
@@ -572,7 +576,7 @@ describe('LiveViewWidget component', () => {
     expect(pcCapture.last).toBeNull();
   });
 
-  it('handles WebRTC SDP failure, missing RTCPeerConnection, and video mode mount guard', async () => {
+  it('handles WebRTC SDP failure and missing RTCPeerConnection', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     globalThis.fetch = vi.fn().mockImplementation((url: string) =>
       Promise.resolve(new Response(url.includes('webrtc-err') ? 'Server Error' : '{}', { status: url.includes('webrtc-err') ? 500 : 200 })),
@@ -585,12 +589,17 @@ describe('LiveViewWidget component', () => {
     vi.stubGlobal('RTCPeerConnection', undefined);
     seedLiveView({ stream_url: WEBRTC_URL, stream_type: 'webrtc' });
     expect(renderWidget(LiveViewWidget, WIDGET_ID, 'live-view').container.querySelector('.widget-live-view')).not.toBeNull();
-
-    useDisplayStore.setState({ video: { mode: 'video', primary: null, pip: null } });
-    expect(renderWidget(LiveViewWidget, WIDGET_ID, 'live-view').container.querySelector('.widget-live-view')).not.toBeNull();
   });
 
-  it.each(['ice', 'sdp-fetch', 'sdp-text', 'set-remote'] as const)('closes RTCPeerConnection if unmounted during %s', async (stage) => {
+  it('does not create RTCPeerConnection when mounted in fullscreen video mode', async () => {
+    useDisplayStore.setState({ video: { mode: 'video', primary: null, pip: null } });
+    seedLiveView({ stream_url: WEBRTC_URL, stream_type: 'webrtc' });
+    renderWidget(LiveViewWidget, WIDGET_ID, 'live-view');
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(pcCapture.last).toBeNull();
+  });
+
+  it.each(['ice', 'sdp-fetch', 'sdp-text', 'set-remote'] as const)('closes RTCPeerConnection and aborts continuation if unmounted during %s', async (stage) => {
     if (stage === 'ice') {
       pcCapture = stubPeerConnection((pc) => { pc.iceGatheringState = 'gathering'; });
     }
@@ -606,21 +615,35 @@ describe('LiveViewWidget component', () => {
     }
 
     seedLiveView({ stream_url: WEBRTC_URL, stream_type: 'webrtc' });
-    const { unmount } = renderWidget(LiveViewWidget, WIDGET_ID, 'live-view');
+    const { container, unmount } = renderWidget(LiveViewWidget, WIDGET_ID, 'live-view');
+    const video = container.querySelector('video.live-view-media') as HTMLVideoElement;
+    const playSpy = vi.spyOn(video, 'play').mockResolvedValue(undefined);
     await vi.waitFor(() => { expect(pcCapture.last).not.toBeNull(); });
     const pc = pcCapture.last!;
+    const setRemoteSpy = stage === 'set-remote'
+      ? vi.spyOn(pc, 'setRemoteDescription').mockImplementation(() => new Promise<void>((r) => { pending.resolve = r; }))
+      : vi.spyOn(pc, 'setRemoteDescription');
 
-    if (stage === 'set-remote') {
-      pc.setRemoteDescription = () => new Promise<void>((r) => { pending.resolve = r; });
-    }
-    if (stage === 'sdp-text' || stage === 'set-remote') {
-      act(() => { pc.iceGatheringState = 'complete'; pc.dispatchEvent('icegatheringstatechange'); });
-      await vi.waitFor(() => { expect(globalThis.fetch).toHaveBeenCalledWith(WEBRTC_URL, expect.anything()); });
+    if (stage === 'ice') {
+      await vi.waitFor(() => { expect(pc.listeners.icegatheringstatechange?.length).toBe(1); });
+    } else {
+      await vi.waitFor(() => { expect(pending.resolve).not.toBeNull(); });
     }
 
     unmount();
-    pending.resolve?.();
     expect(pc.closed).toBe(true);
+    await act(async () => {
+      pending.resolve?.();
+      for (let i = 0; i < 6; i++) await Promise.resolve();
+    });
+
+    if (stage === 'ice') {
+      expect(globalThis.fetch).not.toHaveBeenCalledWith(WEBRTC_URL, expect.anything());
+    } else if (stage === 'sdp-fetch' || stage === 'sdp-text') {
+      expect(setRemoteSpy).not.toHaveBeenCalled();
+    } else {
+      expect(playSpy).not.toHaveBeenCalled();
+    }
   });
 
   it('staggers on-screen mjpeg refresh and preserves img.src off-pane into 5-minute background refresh', async () => {

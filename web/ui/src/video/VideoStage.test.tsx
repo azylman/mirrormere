@@ -371,7 +371,7 @@ describe('VideoStage Declarative Suite', () => {
       expect(useDisplayStore.getState().video.primary?.id).toBe('p3');
     });
 
-    it('auto-dismisses waking spinner after 12s safety timeout and runs flushCompositorPaint with/without rAF', () => {
+    it('auto-dismisses waking spinner after 12s safety timeout and runs flushCompositorPaint with rAF', () => {
       render(<VideoStage />);
       const primarySlot = document.getElementById('video-primary-slot')!;
       setVideoState({ id: 'p_timeout', stream_url: 'http://p/mjpeg', type: 'mjpeg' });
@@ -384,7 +384,9 @@ describe('VideoStage Declarative Suite', () => {
       flushCompositorPaint();
       expect(document.getElementById('mm-compositor-heartbeat')).not.toBeNull();
       expect(rAFSpy).toHaveBeenCalled();
+    });
 
+    it('falls back to setTimeout frames for flushCompositorPaint when requestAnimationFrame is unavailable', () => {
       vi.stubGlobal('requestAnimationFrame', undefined);
       flushCompositorPaint();
       act(() => { vi.advanceTimersByTime(32); });
@@ -448,7 +450,9 @@ describe('VideoStage Declarative Suite', () => {
   });
 
   describe('HUD Synchronization', () => {
-    it('syncs HUD stream state across swap, PiP dismiss, title update, and mode exit', async () => {
+    it('syncs HUD stream state across swap, PiP dismiss, title update, window remoteUrl fallback, and mode exit', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+      window.fetch = fetchMock;
       (window as unknown as { MIRRORMERE_REMOTE_URL?: string }).MIRRORMERE_REMOTE_URL = 'http://window-remote';
       try {
         render(<VideoStage />);
@@ -460,6 +464,12 @@ describe('VideoStage Declarative Suite', () => {
         const hud = window.videoHUD!;
         expect(hud.activeStream?.id).toBe('primary_stream');
         expect(hud.titleEl?.textContent).toBe('Primary Live');
+
+        fireEvent.click(document.getElementById('video-hud-back-btn')!);
+        expect(fetchMock).toHaveBeenCalledWith(
+          'http://window-remote/key',
+          expect.objectContaining({ body: JSON.stringify({ key: 'back' }) }),
+        );
 
         act(() => { fireEvent.click(document.querySelector('#video-pip-slot button.video-pip-hit-target')!); });
         expect(hud.activeStream?.id).toBe('pip_stream');
@@ -567,16 +577,36 @@ describe('VideoStage Declarative Suite', () => {
       act(() => { window.videoHUD?.handleDismiss?.(); });
       expect(fetchCalls.at(-1)).toBe(JSON.stringify({ id: 'cam2' }));
 
-      // Failing cam2 (HLS -> MJPEG fallback -> slot failure) keeps cam1 mounted in place; failing cam1 exits video mode.
+      // Clicking the focused tile again toggles focus off and restores original mute state.
+      act(() => { fireEvent.click(focusBtn2); });
+      expect(stage.dataset.focusedStream).toBeUndefined();
+      expect(tile1.classList.contains('is-obscured')).toBe(false);
+      expect(v1.muted).toBe(false);
+      expect(v2.muted).toBe(true);
+
+      // Refocus cam2 before failing it so failure-clear of focusedStream is also verified.
+      act(() => { fireEvent.click(focusBtn2); });
+      expect(stage.dataset.focusedStream).toBe('cam2');
+
+      // Failing cam2 (HLS -> MJPEG fallback -> slot failure) promotes cam1 unmuted in place; failing cam1 exits video mode.
       act(() => { fireEvent.error(v2); });
       act(() => { fireEvent.error(tile2.querySelector('img')!); });
-      expect(useDisplayStore.getState().video.primary?.id).toBe('cam1');
+      const afterFail = useDisplayStore.getState().video;
+      expect(afterFail.mode).toBe('video');
+      expect(afterFail.streams?.map((s) => s.id)).toEqual(['cam1']);
+      expect(afterFail.primary?.id).toBe('cam1');
+      expect(afterFail.primary?.muted).toBe(false);
+      expect(v1.muted).toBe(false);
       expect(stage.dataset.focusedStream).toBeUndefined();
       expect(stage.dataset.multicam).toBeUndefined();
+      expect(tile1.style.width).toBe('100%');
+      expect(tile1.style.height).toBe('100%');
+      expect(tile1.querySelector('button.video-multicam-hit-target')).toBeNull();
       expect(document.querySelector('#video-stream-slot-cam1 video')).toBe(v1);
       act(() => { fireEvent.error(v1); });
       act(() => { fireEvent.error(tile1.querySelector('img')!); });
       expect(useDisplayStore.getState().video.mode).toBe('widgets');
+      expect(useDisplayStore.getState().video.streams).toBeUndefined();
     });
   });
 

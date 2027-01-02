@@ -6,8 +6,6 @@ import { Hud, VideoHUDController } from './Hud';
 import { HudMuteIcon, HudNextIcon, HudPauseIcon, HudPlayIcon, HudPrevIcon, HudUnmuteIcon } from './HudIcons';
 import { HudTopBar } from './HudTopBar';
 import { HudTransportBar } from './HudTransportBar';
-import { formatStreamTitle } from './api';
-import { formatDuration } from './useStreamProgress';
 
 function renderHud(props: React.ComponentProps<typeof Hud> = {}) {
   let stage: HTMLElement | null = null;
@@ -38,29 +36,31 @@ describe('Hud component and declarative decomposition', () => {
     delete window.videoHUD;
   });
 
-  it('renders all HudIcon components and hits memoization cache', () => {
-    function IconWrapper({ count }: { count: number }) {
-      return (
-        <div>
-          <HudPlayIcon {...({ count } as unknown as object)} />
-          <HudPauseIcon {...({ count } as unknown as object)} />
-          <HudMuteIcon {...({ count } as unknown as object)} />
-          <HudUnmuteIcon {...({ count } as unknown as object)} />
-          <HudPrevIcon {...({ count } as unknown as object)} />
-          <HudNextIcon {...({ count } as unknown as object)} />
-        </div>
-      );
-    }
-    const { container, rerender } = render(<IconWrapper count={1} />);
-    expect(container.querySelectorAll('[data-slot="mask-icon"], [data-slot="icon"]')).toHaveLength(6);
-    rerender(<IconWrapper count={2} />);
+  it('renders all HudIcon components', () => {
+    const { container } = render(
+      <div>
+        <HudPlayIcon />
+        <HudPauseIcon />
+        <HudMuteIcon />
+        <HudUnmuteIcon />
+        <HudPrevIcon />
+        <HudNextIcon />
+      </div>,
+    );
     expect(container.querySelectorAll('[data-slot="mask-icon"], [data-slot="icon"]')).toHaveLength(6);
   });
 
   describe('<Hud /> DOM rendering & hierarchy', () => {
     it('renders complete HUD overlay hierarchy, attaches window.videoHUD, responds to store updates, and stops propagation', () => {
       const mockFetch = vi.fn().mockResolvedValue({ ok: true });
-      const { container, unmount, getCtrl } = renderHud({ fetch: mockFetch as unknown as typeof fetch });
+      const parentPointerDown = vi.fn();
+      const parentTouchStart = vi.fn();
+      const { container, unmount } = render(
+        <div id="video-stage" onPointerDown={parentPointerDown} onTouchStart={parentTouchStart}>
+          <Hud fetch={mockFetch as unknown as typeof fetch} />
+        </div>,
+      );
+      const ctrl = window.videoHUD!;
       const expectedIds = [
         '#video-hud-overlay', '#video-hud-nav-bar', '#video-hud-back-btn', '#video-hud-home-btn',
         '#video-hud-title', '#video-hud-side-rail', '#video-hud-dismiss-btn', '#video-hud-volume-slider',
@@ -70,13 +70,12 @@ describe('Hud component and declarative decomposition', () => {
         '#video-hud-progress-fill', '#video-hud-time-total', '#video-hud-forward-btn', '#video-hud-next-btn',
       ];
       for (const sel of expectedIds) expect(container.querySelector(sel)).not.toBeNull();
-      expect(getCtrl()).toBeInstanceOf(VideoHUDController);
-      expect(window.videoHUD).toBe(getCtrl());
+      expect(ctrl).toBeInstanceOf(VideoHUDController);
 
       act(() => { useDisplayStore.setState({ audio: { volume: 45, muted: true } }); });
-      expect(getCtrl()?.currentMuted).toBe(true);
+      expect(ctrl.currentMuted).toBe(true);
       setVideo({ id: 'stream-1', title: 'Episode 1', stream_url: 'rtsp://test', type: 'webrtc', controllable: true, player_state: 'playing' });
-      expect(getCtrl()?.activeStream?.id).toBe('stream-1');
+      expect(ctrl.activeStream?.id).toBe('stream-1');
       expect(document.getElementById('video-hud-title')?.textContent).toBe('Episode 1');
 
       fireEvent.pointerDown(container.querySelector('#video-hud-play-btn')!);
@@ -84,27 +83,14 @@ describe('Hud component and declarative decomposition', () => {
         fireEvent.pointerDown(container.querySelector(sel)!);
         fireEvent.touchStart(container.querySelector(sel)!);
       }
+      expect(parentPointerDown).not.toHaveBeenCalled();
+      expect(parentTouchStart).not.toHaveBeenCalled();
       fireEvent.pointerCancel(container.querySelector('#video-hud-volume-slider')!);
       fireEvent.touchEnd(container.querySelector('#video-hud-volume-slider')!);
 
       unmount();
       expect(window.videoHUD).toBeUndefined();
     });
-  });
-
-  it.each([
-    [null, 'Live Video'],
-    [{ id: 's1', stream_url: '', type: 'webrtc' as const }, 'Stream: s1'],
-    [{ id: '', stream_url: '', type: 'webrtc' as const }, 'Live Video'],
-    [{ id: 's1', stream_url: '', type: 'webrtc' as const, series: 'Severance', season: 1, episode: 9, title: 'The Grim Barbarity' }, 'Severance S1E9: The Grim Barbarity'],
-    [{ id: 's1', stream_url: '', type: 'webrtc' as const, series: 'Severance', title: 'Pilot' }, 'Severance: Pilot'],
-    [{ id: 's1', stream_url: '', type: 'webrtc' as const, title: 'Security Feed' }, 'Security Feed'],
-  ])('formatStreamTitle(%j) -> %s', (source, want) => {
-    expect(formatStreamTitle(source)).toBe(want);
-  });
-
-  it.each([[-10, '0:00'], [0, '0:00'], [65, '1:05'], [599, '9:59'], [3665, '1:01:05']] as const)('formatDuration(%d) -> %s', (sec, want) => {
-    expect(formatDuration(sec)).toBe(want);
   });
 
   describe('Auto-fade lifecycle and stage gestures', () => {
@@ -371,25 +357,36 @@ describe('Hud component and declarative decomposition', () => {
 
   describe('HudTopBar and HudTransportBar subcomponents', () => {
     it('renders HudTopBar and HudTransportBar transitions, stopProp, Slider scrubbing, and pointerCancel', () => {
+      const topPointerDown = vi.fn();
+      const topTouchStart = vi.fn();
       const topProps = { titleText: 'Camera Front', volume: 50, onBack: vi.fn(), onHome: vi.fn(), onDismiss: vi.fn(), onVolumeInput: vi.fn(), onVolumeCommit: vi.fn(), onMuteToggle: vi.fn() };
-      const top = render(<HudTopBar {...topProps} isMedia={false} isMuted={false} />);
+      const top = render(<div onPointerDown={topPointerDown} onTouchStart={topTouchStart}><HudTopBar {...topProps} isMedia={false} isMuted={false} /></div>);
       expect(top.container.querySelector('#video-hud-nav-bar')?.classList.contains('hidden')).toBe(true);
       fireEvent.pointerDown(top.container.querySelector('#video-hud-side-rail')!);
       fireEvent.touchStart(top.container.querySelector('#video-hud-side-rail')!);
-      top.rerender(<HudTopBar {...topProps} isMedia={true} isMuted={true} />);
+      top.rerender(<div onPointerDown={topPointerDown} onTouchStart={topTouchStart}><HudTopBar {...topProps} isMedia={true} isMuted={true} /></div>);
       expect(top.container.querySelector('#video-hud-mute-icon')?.getAttribute('data-icon')).toBe('muted');
       expect(top.container.querySelector('#video-hud-nav-bar')?.classList.contains('hidden')).toBe(false);
       fireEvent.pointerDown(top.container.querySelector('#video-hud-nav-bar')!);
       fireEvent.touchStart(top.container.querySelector('#video-hud-nav-bar')!);
+      expect(topPointerDown).not.toHaveBeenCalled();
+      expect(topTouchStart).not.toHaveBeenCalled();
 
       const onSeekPosition = vi.fn();
       const onSeekCommit = vi.fn();
       const onSeekCancel = vi.fn();
+      const trPointerDown = vi.fn();
+      const trTouchStart = vi.fn();
       const trProps = { hasProgress: true, currentPosition: 83, duration: 225, currentTimeStr: '1:23', totalTimeStr: '3:45', onCaptions: vi.fn(), onPrevious: vi.fn(), onRewind: vi.fn(), onFastForward: vi.fn(), onNext: vi.fn(), onSeekPosition, onSeekCommit, onSeekCancel };
-      const tr = render(<HudTransportBar {...trProps} isPlaybackActive={false} isScrubbing={false} />);
+      const tr = render(<div onPointerDown={trPointerDown} onTouchStart={trTouchStart}><HudTransportBar {...trProps} isPlaybackActive={false} isScrubbing={false} /></div>);
       expect(tr.container.querySelector('#video-hud-bottom-bar')?.classList.contains('hidden')).toBe(true);
-      tr.rerender(<HudTransportBar {...trProps} isPlaybackActive={true} isScrubbing={false} />);
+      tr.rerender(<div onPointerDown={trPointerDown} onTouchStart={trTouchStart}><HudTransportBar {...trProps} isPlaybackActive={true} isScrubbing={false} /></div>);
       expect(tr.container.querySelector('[role="toolbar"]')).not.toBeNull();
+      const bottomBar = tr.container.querySelector('#video-hud-bottom-bar')!;
+      fireEvent.pointerDown(bottomBar);
+      fireEvent.touchStart(bottomBar);
+      expect(trPointerDown).not.toHaveBeenCalled();
+      expect(trTouchStart).not.toHaveBeenCalled();
       const track = tr.container.querySelector('#video-hud-progress-track')!;
       const sliderInput = track.querySelector('input[type="range"]')!;
       fireEvent.change(sliderInput, { target: { value: '120' } });
@@ -397,7 +394,7 @@ describe('Hud component and declarative decomposition', () => {
       expect(onSeekPosition).toHaveBeenCalledWith(120);
       expect(onSeekCommit).toHaveBeenCalledWith(120);
       expect(onSeekCancel).toHaveBeenCalled();
-      tr.rerender(<HudTransportBar {...trProps} isPlaybackActive={true} isScrubbing={true} />);
+      tr.rerender(<div onPointerDown={trPointerDown} onTouchStart={trTouchStart}><HudTransportBar {...trProps} isPlaybackActive={true} isScrubbing={true} /></div>);
       expect(track.classList.contains('is-scrubbing')).toBe(true);
     });
   });

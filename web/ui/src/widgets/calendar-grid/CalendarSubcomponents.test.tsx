@@ -750,10 +750,18 @@ describe('useCalendarRangeData & useInactivityReset', () => {
         { date: '2026-10-27', day_of_month: 27, is_current_month: true, is_today: true, is_weekend: false, events: [{ id: 'work', title: 'Dave (Work) Birthday' }] },
       ], { shared_color: '#3D405B', members });
       const { container, rerender } = render(<CalendarMonthView activeView="month" monthVM={monthVM} members={members} onOpenModal={vi.fn()} celebrateSpecialDays={true} />);
-      expect(container.querySelector('.cf-month-day[data-date="2026-10-25"] .cf-pill-birthday')?.textContent).toContain('🎂 Family Bday');
-      expect(container.querySelector('.cf-month-day[data-date="2026-10-26"] .cf-pill-holiday')?.textContent).toContain('✨ Holiday');
-      expect(container.querySelector('.cf-month-day[data-date="2026-10-27"] .cf-pill-birthday')).toBeNull();
+      const bdayCell = container.querySelector('.cf-month-day[data-date="2026-10-25"]');
+      expect(bdayCell?.classList.contains('cf-special-birthday')).toBe(true);
+      expect(bdayCell?.querySelector('.cf-pill-birthday')?.textContent).toContain('🎂 Family Bday');
+      const holidayCell = container.querySelector('.cf-month-day[data-date="2026-10-26"]');
+      expect(holidayCell?.classList.contains('cf-special-holiday')).toBe(true);
+      expect(holidayCell?.querySelector('.cf-pill-holiday')?.textContent).toContain('✨ Holiday');
+      const workCell = container.querySelector('.cf-month-day[data-date="2026-10-27"]');
+      expect(workCell?.classList.contains('cf-special-birthday')).toBe(false);
+      expect(workCell?.querySelector('.cf-pill-birthday')).toBeNull();
       rerender(<CalendarMonthView activeView="month" monthVM={monthVM} members={members} onOpenModal={vi.fn()} celebrateSpecialDays={false} />);
+      expect(container.querySelector('.cf-special-birthday')).toBeNull();
+      expect(container.querySelector('.cf-special-holiday')).toBeNull();
       expect(container.querySelector('.cf-special-pill')).toBeNull();
 
       // Custom birthdays & special_days in week and month views.
@@ -792,9 +800,11 @@ describe('useCalendarRangeData & useInactivityReset', () => {
       // Friend birthday excluded in both week and month views.
       const friendEv: FamilyEvent = { id: 'friend_bday', title: "Amelie Zeng's birthday", owners: ['Alpha'], initials: ['A'] };
       const friendWeek = render(<CalendarWeekView activeView="week" daysToRender={[makeDay('2026-10-25', { all_day: [friendEv] })]} visibleAllDayEvents={[]} members={members} currentDateISO="2026-10-25" onOpenModal={vi.fn()} celebrateSpecialDays={true} />);
+      expect(friendWeek.container.querySelector('.cf-day[data-date="2026-10-25"]')?.classList.contains('cf-special-birthday')).toBe(false);
       expect(friendWeek.container.querySelector('.cf-pill-birthday')).toBeNull();
       expect(friendWeek.container.textContent).not.toContain('🎂 Family Bday');
       rerender(<CalendarMonthView activeView="month" monthVM={makeMonthVM([{ date: '2026-10-25', day_of_month: 25, is_current_month: true, is_today: true, is_weekend: true, events: [friendEv] }], { shared_color: '#3D405B', members })} members={members} onOpenModal={vi.fn()} celebrateSpecialDays={true} />);
+      expect(container.querySelector('.cf-month-day[data-date="2026-10-25"]')?.classList.contains('cf-special-birthday')).toBe(false);
       expect(container.querySelector('.cf-pill-birthday')).toBeNull();
       expect(container.textContent).not.toContain('🎂 Family Bday');
     });
